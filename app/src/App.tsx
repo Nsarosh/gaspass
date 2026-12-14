@@ -412,17 +412,23 @@ function Shell() {
       !connection.loading &&
       (connection.error !== null ||
         (connection.data !== null && connection.data.status !== 'connected')) ? (
-        <div className="banner danger no-print" role="alert">
+        <div className="banner danger banner-compact no-print" role="alert">
           <span>
             <strong>
-              RPC {connection.data?.status === 'error' ? 'error' : 'not connected'}.
+              RPC {connection.data?.status === 'error' ? 'error' : 'not connected'}
             </strong>{' '}
-            {connection.data?.lastError ??
-              connection.error?.message ??
-              'The RPC endpoint did not answer.'}{' '}
-            Current posture is NOT CONNECTED / UNKNOWN — panels below show UNKNOWN / error states
-            rather than stale data, and the historical verified record (status pill
-            popover) does not change that.
+            — values UNKNOWN.{' '}
+            <details className="banner-more banner-more-inline">
+              <summary>Why</summary>
+              <span>
+                {connection.data?.lastError ??
+                  connection.error?.message ??
+                  'The RPC endpoint did not answer.'}{' '}
+                Current posture is NOT CONNECTED / UNKNOWN — panels below show UNKNOWN / error
+                states rather than stale data, and the historical verified record (status pill
+                popover) does not change that.
+              </span>
+            </details>
           </span>
         </div>
       ) : null}
@@ -432,14 +438,18 @@ function Shell() {
           the status popover — not live, and not refreshed until the
           browser is back online. */}
       {dataSource === 'live' && !online ? (
-        <div className="banner danger no-print" role="alert">
+        <div className="banner danger banner-compact no-print" role="alert">
           <span>
-            <strong>You are offline.</strong> The browser has no network
-            connection, so nothing here is being re-read from the chain.
-            Values shown are from the last completed check (age in the
-            status pill popover) and must be treated as stale until you are
-            back online; the connection axis re-checks automatically
-            when connectivity returns.
+            <strong>You are offline.</strong> Values shown are stale, not live.{' '}
+            <details className="banner-more banner-more-inline">
+              <summary>Why</summary>
+              <span>
+                The browser has no network connection, so nothing here is being re-read from the
+                chain. Values shown are from the last completed check (age in the status pill
+                popover) and must be treated as stale until you are back online; the connection
+                axis re-checks automatically when connectivity returns.
+              </span>
+            </details>
           </span>
         </div>
       ) : null}
@@ -455,10 +465,24 @@ function Shell() {
         >
           <div className="query-summary">
             <span className="query-summary-text">
-              Policy{' '}
-              <span className="mono">{query.policyId ? `${query.policyId.slice(0, 10)}…${query.policyId.slice(-4)}` : 'not set'}</span>
-              {' · '}user{' '}
-              <span className="mono">{query.user ? `${query.user.slice(0, 10)}…${query.user.slice(-4)}` : 'not set'}</span>
+              {/* Overview leads with the hero, so the inspection line
+                  names what is being inspected in plain words; the
+                  raw policy/user hashes live in the Edit fields
+                  below (and stay in the summary on data screens). */}
+              {route === 'overview' ? (
+                dataSource === 'demo'
+                  ? 'Inspecting the demo sample policy and user'
+                  : isLiveDefaultQuery(query)
+                    ? 'Inspecting the default policy and operator'
+                    : 'Inspecting a custom policy and user'
+              ) : (
+                <>
+                  Policy{' '}
+                  <span className="mono">{query.policyId ? `${query.policyId.slice(0, 10)}…${query.policyId.slice(-4)}` : 'not set'}</span>
+                  {' · '}user{' '}
+                  <span className="mono">{query.user ? `${query.user.slice(0, 10)}…${query.user.slice(-4)}` : 'not set'}</span>
+                </>
+              )}
               {parsed.policyIdError || parsed.userError || parsed.streamIdError ? (
                 <span className="inline-error" role="alert">
                   {' '}— an inspection value is invalid; open Edit to fix it.

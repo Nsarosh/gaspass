@@ -21,7 +21,9 @@ export function HeroV3() {
           </a>
           {/* Cleanup (2026-12-14): hero topnav removed — Overview /
               Proof / Docs / npm duplicated the shell menu and the
-              hero CTAs below; brand + funded status pill remain. */}
+              hero CTAs below. The wordmark shows only where the
+              shell sidebar brand is absent (mobile); on desktop the
+              sidebar already carries it, so it is not repeated. */}
           <a className="v3-nav-cta" href="#/proof">
             <span className="v3-dot" aria-hidden="true" />
             Track 1 · Funded <span aria-hidden="true">↗</span>
@@ -79,18 +81,18 @@ export function HeroV3() {
                 </linearGradient>
               </defs>
               <g className="v3-float">
-                <polygon points="280,70 470,180 280,290 90,180" fill="url(#v3-top)" />
-                <text x="280" y="192" textAnchor="middle" fontWeight="800" fontSize="44" style={{ fill: 'var(--v3-on-navy)' }}>205</text>
-                <text x="280" y="220" textAnchor="middle" fontWeight="600" fontSize="15" letterSpacing="3" style={{ fill: 'var(--v3-on-navy-muted)' }}>
+                <polygon points="280,46 470,156 280,266 90,156" fill="url(#v3-top)" />
+                <text x="280" y="168" textAnchor="middle" fontWeight="800" fontSize="44" style={{ fill: 'var(--v3-on-navy)' }}>205</text>
+                <text x="280" y="196" textAnchor="middle" fontWeight="600" fontSize="15" letterSpacing="3" style={{ fill: 'var(--v3-on-navy-muted)' }}>
                   PROS LOCKED
                 </text>
               </g>
               <g className="v3-float2">
-                <polygon points="280,190 440,282 280,374 120,282" fill="url(#v3-mid)" opacity=".92" />
+                <polygon points="280,222 440,314 280,406 120,314" fill="url(#v3-mid)" opacity=".92" />
                 <g style={{ fill: 'var(--v3-on-navy-soft)' }}>
-                  <circle cx="210" cy="290" r="3" /><circle cx="250" cy="312" r="3" />
-                  <circle cx="290" cy="334" r="3" /><circle cx="330" cy="312" r="3" />
-                  <circle cx="370" cy="290" r="3" />
+                  <circle cx="210" cy="322" r="3" /><circle cx="250" cy="344" r="3" />
+                  <circle cx="290" cy="366" r="3" /><circle cx="330" cy="344" r="3" />
+                  <circle cx="370" cy="322" r="3" />
                 </g>
               </g>
               <polygon points="280,300 410,375 280,450 150,375" style={{ fill: 'var(--v3-hero-panel)', stroke: 'var(--v3-hero-line)' }} />

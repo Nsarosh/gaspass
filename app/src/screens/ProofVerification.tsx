@@ -85,7 +85,7 @@ const TABS: { id: TabId; label: string }[] = [
 const TAB_INTRO: Record<TabId, string> = {
   deployment: 'What is actually deployed on Atlantic — and, just as explicitly, what is implemented but NOT deployed. Every 20-byte address links to the explorer; ids that are not addresses say so and carry no explorer link.',
   userops: 'The op1–op5 I1 ledger and its reserve transactions, with the I1 identity computed from the values — plus the Dec-13 live proofs (op6 bundler, quota unit) outside that ledger. The monitor snapshot at the end is historical (pinned block), not a live feed.',
-  verification: 'Independent checks of the deployment record: VerifyDeployment, B2 provenance, and the D-1–D-10 decision ledger — including REFUTED and NOT PROVEN rows, shown unsoftened.',
+  verification: 'Independent checks of the deployment record: deployment verification, provenance re-derivation, and the D-1–D-10 decision ledger — including REFUTED and NOT PROVEN rows, shown unsoftened.',
   tests: 'Measured results: contract/SDK/app test counts, gas benchmarks, and contract sizes. Local-build figures are labelled as such and are not deployment claims.',
   limitations: 'What is limited, accepted as a bound, unavailable, or simply not proven. Read this tab before scoring any other claim on this page.',
 };
@@ -95,7 +95,7 @@ const TAB_INTRO: Record<TabId, string> = {
  * Wording mirrors the underlying records; nothing here upgrades a
  * state (implemented is not deployed, historical is not live). */
 const EVIDENCE_STATES: { state: string; tone: 'success' | 'info' | 'warning' | 'danger' | 'neutral'; meaning: string; where: string; tab: TabId }[] = [
-  { state: 'Verified', tone: 'success', meaning: 'Deployed on Atlantic and checked: contract addresses, the 5 live UserOps, VerifyDeployment 24 pass / 0 fail / 0 warnings.', where: 'Deployment · Live UserOps · Verification', tab: 'deployment' },
+  { state: 'Verified', tone: 'success', meaning: 'Deployed on Atlantic and checked: contract addresses, the 5 live UserOps, deployment verification 24 pass / 0 fail / 0 warnings.', where: 'Deployment · Live UserOps · Verification', tab: 'deployment' },
   { state: 'Implemented, not deployed', tone: 'info', meaning: 'Built and tested locally, with no Atlantic deployment in that form: GasStreamController (streams OFF on dashboard-read units), TrustRegistry. (QuotaEngine maximal is live on the quota unit only, 2026-12-13; ScopedAuthorization is live on proof/full-stack/quota units.)', where: 'Deployment (Not deployed rows) · Tests & gas', tab: 'tests' },
   { state: 'Historical', tone: 'neutral', meaning: 'True at a pinned moment, not current state: the monitor snapshot (block 34,357,252, 2026-12-11 ~04:04 Dhaka).', where: 'Live UserOps (snapshot card)', tab: 'userops' },
   { state: 'Limited / accepted bound', tone: 'warning', meaning: 'Works within a disclosed bound: MED-1 (B-1:1, owner decision), no public bundler or indexer, fully-configured QuotaEngine stipend overflows.', where: 'Open limitations', tab: 'limitations' },
@@ -111,7 +111,7 @@ const DECISION_TONE: Record<string, 'success' | 'warning' | 'danger' | 'neutral'
   D: 'neutral',
 };
 
-const RECORD_PROV: Provenance = { kind: 'record', detail: 'verified Atlantic deployment evidence (Phases 8.5.74 / 8.5.76)' };
+const RECORD_PROV: Provenance = { kind: 'record', detail: 'verified Atlantic deployment evidence' };
 
 export function ProofVerification() {
   const { push } = useToast();
@@ -224,13 +224,13 @@ export function ProofVerification() {
   ];
   const maxGas = Math.max(...gasRows.map((r) => r.gas));
   const sizeRows: { label: string; size: number; note?: ReactNode; strong?: boolean }[] = [
-    { label: 'GasPassPaymaster (LIVE, HEAD 91998ce)', size: CONTRACT_SIZES.livePaymaster, strong: true, note: <><Badge tone="success">{CONTRACT_SIZES.livePaymasterMargin.toLocaleString('en-US')} B margin</Badge> (EIP-170 limit {CONTRACT_SIZES.eip170Limit.toLocaleString('en-US')} B; verified by eth_getCode — the earlier 24,562 B figure was stale and is retired); nothing redeployed</> },
-    { label: 'GasPassPaymaster (8.5.78 local build)', size: CONTRACT_SIZES.phase178.paymaster, note: 'Lib stipend constants changed; local build only' },
-    { label: 'GasPassPaymasterLib (8.5.78)', size: CONTRACT_SIZES.phase178.lib },
-    { label: 'GasPassRegistry (8.5.78)', size: CONTRACT_SIZES.phase178.registry },
-    { label: 'SelfDefendingController (8.5.78)', size: CONTRACT_SIZES.phase178.defender },
-    { label: 'QuotaEngine (8.5.78)', size: CONTRACT_SIZES.phase178.quotaEngine, note: 'Not deployed on Atlantic' },
-    { label: 'ScopedAuthorization (8.5.78)', size: CONTRACT_SIZES.phase178.scopedAuthorization, note: 'Not deployed on Atlantic' },
+    { label: 'GasPassPaymaster (live)', size: CONTRACT_SIZES.livePaymaster, strong: true, note: <><Badge tone="success">{CONTRACT_SIZES.livePaymasterMargin.toLocaleString('en-US')} B margin</Badge> (EIP-170 limit {CONTRACT_SIZES.eip170Limit.toLocaleString('en-US')} B; verified by eth_getCode — the earlier 24,562 B figure was stale and is retired); nothing redeployed</> },
+    { label: 'GasPassPaymaster (local build)', size: CONTRACT_SIZES.phase178.paymaster, note: 'Lib stipend constants changed; local build only, not deployed' },
+    { label: 'GasPassPaymasterLib (local build)', size: CONTRACT_SIZES.phase178.lib },
+    { label: 'GasPassRegistry (local build)', size: CONTRACT_SIZES.phase178.registry },
+    { label: 'SelfDefendingController (local build)', size: CONTRACT_SIZES.phase178.defender },
+    { label: 'QuotaEngine (local build)', size: CONTRACT_SIZES.phase178.quotaEngine, note: 'Not deployed on Atlantic' },
+    { label: 'ScopedAuthorization (local build)', size: CONTRACT_SIZES.phase178.scopedAuthorization, note: 'Not deployed on Atlantic' },
   ];
 
   return (
@@ -241,23 +241,23 @@ export function ProofVerification() {
         eyebrow="Evidence record"
         title={<>Proof &amp; Verification</>}
         lede="Every technical claim, linked to its evidence. Nothing here is demo data — this is the verified live record."
-        meta={<>Pharos Atlantic Testnet · chain 688689 · commit <code className="mono">{REPO_FACTS.deployedCommitShort}</code></>}
+        meta={<>Pharos Atlantic Testnet · chain 688689</>}
       />
 
       <p className="premium-evidence-note" role="note">
-        <strong>Evidence record — not demo data, not a live feed.</strong> Verified Atlantic deployment
-        (Phases 8.5.74 / 8.5.76, commit <code className="mono">91998ce</code>); unchanged by the demo/live
-        toggle. Monitor snapshot is point-in-time (pinned block 34,357,252, 2026-12-11 ~04:04 Dhaka);
-        the browser-local detector feed on Sponsor/AI Intelligence does not refresh this record.
+        <strong>Evidence record — not demo data, not a live feed.</strong> Verified Atlantic
+        deployment record, unchanged by the demo/live toggle. Monitor snapshot is point-in-time
+        (pinned block 34,357,252, 2026-12-11 ~04:04 Dhaka); the browser-local detector feed on
+        Sponsor/AI Intelligence does not refresh this record.
       </p>
 
       <div className="premium-ledger premium-proof-ledger cinematic-panel inverse-panel" role="group" aria-label="Evidence headline">
         <div className="premium-cell">
-          <div className="premium-label">VerifyDeployment <span className="premium-src">Verified record</span></div>
+          <div className="premium-label">Deployment verification <span className="premium-src">Verified record</span></div>
           <div className="premium-value num">{VERIFY_DEPLOYMENT.pass}/{VERIFY_DEPLOYMENT.failures}/{VERIFY_DEPLOYMENT.warnings}</div>
           <div className="premium-composition compact">
             <CompositionStrip
-              ariaLabel="VerifyDeployment check outcomes"
+              ariaLabel="Deployment verification check outcomes"
               segments={[
                 { label: 'Pass', value: VERIFY_DEPLOYMENT.pass, color: 'var(--success)', detail: `${VERIFY_DEPLOYMENT.pass} pass` },
                 { label: 'Failures', value: VERIFY_DEPLOYMENT.failures, color: 'var(--danger)', detail: `${VERIFY_DEPLOYMENT.failures} failures` },
@@ -265,7 +265,7 @@ export function ProofVerification() {
               ]}
             />
           </div>
-          <div className="premium-sub">{VERIFY_DEPLOYMENT.result} · {VERIFY_DEPLOYMENT.phase}</div>
+          <div className="premium-sub">{VERIFY_DEPLOYMENT.result} · checked on both RPCs</div>
         </div>
         <div className="premium-cell">
           <div className="premium-label">Live UserOps <span className="premium-src">Verified record</span></div>
@@ -365,7 +365,7 @@ export function ProofVerification() {
                 </dd>
                 <dt>Verified</dt><dd><Badge tone="success">verified: true</Badge></dd>
                 <dt>Singleton deposit</dt><dd className="num">5 ether EntryPoint deposit + 1 ether stake / 86,400 s</dd>
-                <dt>Unit deposit</dt><dd className="num">2 ether, funded and activated (Phase 8.5.74)</dd>
+                <dt>Unit deposit</dt><dd className="num">2 ether, funded and activated</dd>
                 <dt>Streams</dt><dd><Badge tone="neutral">OFF — no stream controller</Badge></dd>
               </dl>
             </Card>
@@ -418,22 +418,19 @@ export function ProofVerification() {
               </table>
             </div>
             <p className="secondary text-125 mt-5">
-              Source: the repo’s filled <code>deployments/atlantic-testnet.json</code> (commit 91998ce,{' '}
-              <code>verified: true</code>, brought onto the submission branch in Phase 8.5.87) + Phase 8.5.74
-              S3 live snapshots for the unit paymaster. That record is historical deployment evidence — it
+              Source: the repo’s filled <code>deployments/atlantic-testnet.json</code> (
+              <code>verified: true</code>) plus live snapshots for the unit paymaster. That record
+              is historical deployment evidence — it
               does not claim current RPC health or balances. The dashboard never hardcodes deployment
               addresses for live reads: live mode is configured via .env only.
             </p>
           </Card>
 
           <Card className="section-gap">
-            <CardHead index="04" eyebrow="Provenance" title="Git & phase" sub="Where this evidence comes from" />
+            <CardHead index="04" eyebrow="Provenance" title="Deployment provenance" sub="Where this evidence comes from" />
             <dl className="kv">
               <dt>Deployed commit</dt><dd><code className="mono">{REPO_FACTS.deployedCommit}</code></dd>
-              <dt>Phase 8.5.78 base</dt><dd><code className="mono">{REPO_FACTS.phase178Base}</code> — Advanced Feature Expansion (Phase 1)</dd>
-              <dt>This phase branch</dt><dd><code className="mono">{REPO_FACTS.phase179Branch}</code> — frontend only; no contracts, no deployment, no funds moved</dd>
-              <dt>Main repo HEAD</dt><dd>Unchanged by this phase (frontend-only worktree).</dd>
-              <dt>Phase 8.5.78 branch</dt><dd><code className="mono">{REPO_FACTS.phase178Branch}</code></dd>
+              <dt>Record</dt><dd>Historical deployment evidence — it does not claim current RPC health or balances.</dd>
             </dl>
           </Card>
         </>
@@ -582,7 +579,7 @@ export function ProofVerification() {
           <Card className="section-gap">
             <CardHead
               title="Monitor snapshot — historical record"
-              sub="Phase 8.5.76, S3 final public run (2026-12-11 ~04:04 Dhaka) — POINT IN TIME, not a live feed"
+              sub="Dated run, 2026-12-11 ~04:04 Dhaka — POINT IN TIME, not a live feed"
             />
             <PostureBlock
               title="Historical monitor snapshot — not a live feed"
@@ -617,7 +614,7 @@ export function ProofVerification() {
         <>
           <div className="grid cols-2">
             <Card>
-              <CardHead index="01" eyebrow="Verification" title="VerifyDeployment" sub="scripts/VerifyDeployment.s.sol — Phase 8.5.74" right={<Badge tone="success">{VERIFY_DEPLOYMENT.result}</Badge>} />
+              <CardHead index="01" eyebrow="Verification" title="Deployment verification" sub="scripts/VerifyDeployment.s.sol" right={<Badge tone="success">{VERIFY_DEPLOYMENT.result}</Badge>} />
               <dl className="kv">
                 <dt>Checks passed</dt><dd className="num">{VERIFY_DEPLOYMENT.pass} PASS</dd>
                 <dt>Failures</dt><dd className="num">{VERIFY_DEPLOYMENT.failures}</dd>
@@ -628,7 +625,7 @@ export function ProofVerification() {
               <p className="evidence-source">Source: {VERIFY_DEPLOYMENT.source}</p>
             </Card>
             <Card>
-              <CardHead index="02" eyebrow="Provenance" title="B2 provenance" sub="Phase 8.5.74 — S2 + coordinator" right={<Badge tone="success">P3 PASS · P4 9/9 MATCH</Badge>} />
+              <CardHead index="02" eyebrow="Provenance" title="Provenance re-derivation" sub="Manifest fields + byte-for-byte code check" right={<Badge tone="success">P3 PASS · P4 9/9 MATCH</Badge>} />
               <dl className="kv">
                 <dt>P3 — manifest provenance fields</dt><dd><Badge tone="success">PASS</Badge> {B2_VERIFICATION.p3.detail}</dd>
                 <dt>P4 — re-derivation</dt><dd><Badge tone="success">9/9 MATCH</Badge> {B2_VERIFICATION.p4.detail}</dd>
@@ -640,7 +637,7 @@ export function ProofVerification() {
           <Card className="section-gap">
             <CardHead
               title="Decisions D-1–D-10"
-              sub={`Proof ledger ${PROOF_LEDGER_HEADLINE.phase} — ${PROOF_LEDGER_HEADLINE.totalIds} ids: P${PROOF_LEDGER_HEADLINE.proven} / C${PROOF_LEDGER_HEADLINE.conditional} / NP${PROOF_LEDGER_HEADLINE.notProven} / R${PROOF_LEDGER_HEADLINE.refuted} / S${PROOF_LEDGER_HEADLINE.specified} / D${PROOF_LEDGER_HEADLINE.discharged}. Verdict: ${PROOF_LEDGER_HEADLINE.verdict}.`}
+              sub={`Proof ledger — ${PROOF_LEDGER_HEADLINE.totalIds} ids: P${PROOF_LEDGER_HEADLINE.proven} / C${PROOF_LEDGER_HEADLINE.conditional} / NP${PROOF_LEDGER_HEADLINE.notProven} / R${PROOF_LEDGER_HEADLINE.refuted} / S${PROOF_LEDGER_HEADLINE.specified} / D${PROOF_LEDGER_HEADLINE.discharged}. Verdict: ${PROOF_LEDGER_HEADLINE.verdict}.`}
             />
             <div className="premium-composition">
               <CompositionStrip
@@ -692,7 +689,7 @@ export function ProofVerification() {
             </div>
             )}
             <p className="evidence-source" style={{ marginTop: 10 }}>
-              Source: {PROOF_LEDGER_HEADLINE.source} (§4.3, as carried from the 8.5.9 base). P = PROVEN,
+              Source: {PROOF_LEDGER_HEADLINE.source}. P = PROVEN,
               C = CONDITIONAL, NP = NOT PROVEN, R = REFUTED, S = SPECIFIED, D = DISCHARGED. A design proposal is
               NOT proof; a passing unit test is NOT an integration proof.
             </p>
@@ -705,7 +702,7 @@ export function ProofVerification() {
         <div role="tabpanel" id="proof-panel-tests" aria-labelledby="proof-tab-tests" tabIndex={0}>
         <>
           <Card>
-            <CardHead index="01" eyebrow="Tests" title="Test reports" sub="Current counts (Foundry 8.5.97; SDK/app current battery)" />
+            <CardHead index="01" eyebrow="Tests" title="Test reports" sub="Current counts" />
             <div className="table-wrap">
               <table className="data premium-table">
                 <thead><tr><th scope="col">Suite</th><th scope="col">Result</th><th scope="col">Note</th></tr></thead>
@@ -865,9 +862,9 @@ export function ProofVerification() {
       </p>
       <h2>Verification</h2>
       <p>
-        VerifyDeployment: {report.verifyDeployment.result} — {report.verifyDeployment.pass}{' '}
+        Deployment verification: {report.verifyDeployment.result} — {report.verifyDeployment.pass}{' '}
         pass / {report.verifyDeployment.failures} failures / {report.verifyDeployment.warnings}{' '}
-        warnings ({report.verifyDeployment.phase}). B2 provenance: P3 {report.b2Provenance.p3},
+        warnings. Provenance re-derivation: P3 {report.b2Provenance.p3},
         P4 {report.b2Provenance.p4}. Live paymaster {report.contractSizes.livePaymasterBytes} B
         ({report.contractSizes.marginBytes} B under the {report.contractSizes.eip170LimitBytes} B
         EIP-170 limit).
