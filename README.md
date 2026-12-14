@@ -29,6 +29,52 @@ Public repo: https://github.com/Nsarosh/gaspass (`main`, MIT).
 [![License: MIT](https://img.shields.io/github/license/Nsarosh/gaspass)](LICENSE)
 [![Pharos Atlantic chain 688689](https://img.shields.io/badge/Pharos%20Atlantic-chain%20688689-blue)](docs/PHAROS_COMPATIBILITY.md)
 
+## What is different
+
+- **Dual-rail, native first.** Pharos native sponsored transactions
+  (type `0x53`) through GasPass's own organizer-funded sponsor
+  (205 PROS locked; boundary + control live, sender delta 0 wei on
+  both), plus the same policy/quota/accounting layer on ERC-4337
+  EntryPoint v0.7.0 for smart accounts / chains without a native
+  sponsored-transaction type.
+- **Worst-case reserve, actual settle.** Quota is *reserved* at
+  `gasLimit × maxFeePerGas` before execution, so concurrent ops
+  can't race past a budget; the sponsor is *settled* on actual
+  `gasUsed × fee` only, so a large declared limit never overcharges
+  the sponsor. An approved-then-reverted native transaction keeps
+  its quota reserve consumed (fail-closed); its fee is still
+  `gasUsed × fee`.
+- **Wei-exact re-verification, not trust.** Judge Verify-All
+  (17 PASS / 0 FAIL / 1 N/A; a +1 gwei tamper flips exactly 3 checks
+  to FAIL), `node scripts/verify-claims.mjs` (99/99), offline
+  `./judge-repro.sh`, and SDK `reconcileReceipt` (a 1-wei tamper
+  flips the verdict to `mismatch`) let anyone re-derive every
+  headline number (`docs/VERIFY_EVERY_CLAIM.md`). Limits are
+  stated, not hidden: native proof is
+  exactly 2 transactions, no public ERC-4337 bundler on Atlantic
+  yet, no external audit (`docs/LIMITATIONS.md`).
+
+## Developer: first 60 seconds
+
+No wallet/keys/transaction to start — offline, sends nothing:
+
+```bash
+npm install gaspass-sdk   # v0.1.31
+npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02
+# Decision 0 (accept), exit 0
+npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0
+# Decision 9 (reject, quota shortfall), exit 2
+```
+
+Then: live demo (read-only) https://nsarosh.github.io/gaspass/ ·
+demo video v13 https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 ·
+examples `sdk/examples/` (quickstart, gasless-dapp),
+templates `sdk/templates/`, guide `sdk/INTEGRATION_GUIDE.md`.
+Honest boundary: a real ERC-4337 call needs your own self-hosted
+bundler — no public bundler on Atlantic yet (`docs/BUNDLER.md`);
+the native rail needs none, but runs via GasPass's own sponsor,
+not a public endpoint.
+
 > **Submission status (2026-12-14): NOT submitted yet** — final
 > proof-pack form due before 19 Dec 2026, 21:59 Asia/Dhaka
 > (23:59 UTC+8); owner go + live-form screenshot first.
