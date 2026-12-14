@@ -258,7 +258,7 @@ were **fixed and verified** (6/6 repro tests, 4 invariants, quota-proof
   stipend redesign was adopted then. **Superseded in-repo
   2026-12-13:** sentinel warm-up + reservations-never flag + measured
   stipend raises close the deadlock in-repo (superseded 2026-12-13:
-  QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there —
+  QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13; legacy/dashboard-read units unchanged, maximal config advisory-only there; full record: `evidence/quota-redeploy/RESULT.md`) —
   `docs/LIMITATIONS.md` item 3).
 
 Ship gates, last re-evaluated in 8.5.80 (not re-scored at HEAD
@@ -412,7 +412,7 @@ Foundry/detector labelled by measurement commit)
   topology/redeployment or added false-halt risk), and QuotaEngine
   remained advisory-only for the fully-configured case at that time
   (no safe fix within CH-48 then; in-repo fix landed 2026-12-13,
-  not deployed at that time — superseded: QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there). Measurable adopted improvement: realistic `check()`
+  not deployed at that time — superseded: QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13; legacy/dashboard-read units unchanged, maximal config advisory-only there; full record: `evidence/quota-redeploy/RESULT.md`)). Measurable adopted improvement: realistic `check()`
   margin widened 766 → 2,913 gas (8.5.81), re-measured 2,891 gas at
   HEAD `f56148a` (57,109 gas, 8.5.84).
 

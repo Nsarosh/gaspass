@@ -406,7 +406,7 @@ Evidence also includes 35 local Foundry tests for the deployed ledger
 changes to the existing production contracts.
 
 Repo-contract hardening since the live deployments (source + tests
-only; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there):
+only; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13; legacy/dashboard-read units unchanged, maximal config advisory-only there; full record: `../evidence/quota-redeploy/RESULT.md`)):
 QuotaEngine retroactive caps (a cap set/tightened after reserve binds
 the live reservation and its settlement), a defender foreign-policy
 guard, on-chain allowlist scope validation mirroring the SDK, and
@@ -653,7 +653,7 @@ Registration status:    [OWNER CONFIRMATION: registered or not; if not, register
   EIP-5792 `wallet_sendCalls` helper + runnable ERC-7677 paymaster RPC
   server example, generated SDK API reference, QuotaEngine
   retroactive-cap fix and defender/allowlist hardening (repo source
-  only; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there), Slither static-analysis triage
+  only; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13; legacy/dashboard-read units unchanged, maximal config advisory-only there; full record: `../evidence/quota-redeploy/RESULT.md`)), Slither static-analysis triage
   (1 High false positive in context + 21 Medium triaged; not an
   external audit), judge-first
   README/quickstart/demo script, dashboard trust model,

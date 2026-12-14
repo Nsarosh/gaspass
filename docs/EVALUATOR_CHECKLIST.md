@@ -101,7 +101,7 @@ needs a wallet, signing, secrets, or a transaction.
    bundler, single operator key, no external audit, 2-tx native
    density — each answered in one paragraph), then
    `docs/LIMITATIONS.md` — R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; fully-configured QuotaEngine
-   QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there, streams OFF on old units (ON only on the latched
+   QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13; legacy/dashboard-read units unchanged, maximal config advisory-only there; full record: `../evidence/quota-redeploy/RESULT.md`), streams OFF on old units (ON only on the latched
    closure unit), no public bundler, AI-screen detector
    feed browser-local (10,000-block window, singleton plus unit/proof
    when configured, UNKNOWN on RPC

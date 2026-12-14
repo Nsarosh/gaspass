@@ -35,7 +35,7 @@ Deployment verification: VerifyDeployment 24 passed / 0 failed /
 0 warnings (see `../SUBMISSION_README.md` and
 `../feature-ui/DASHBOARD_GUIDE.md`).
 
-## All records in this folder (A-Z audit S2, 2026-12-13)
+## All records in this folder (A-Z audit S2, 2026-12-13; quota record + native proof state updated 2026-12-14)
 
 Naming, plainly: the repo root folder is `deployments/` (plural);
 this bundle folder is `deployment/` (singular). Every JSON here is a
@@ -46,8 +46,13 @@ byte-identical copy of the same-named file in repo-root
 - `atlantic-scoped-proof-unit.json` — ScopedAuthorization proof unit.
 - `atlantic-full-stack-unit.json` — full-stack unit (op5).
 - `atlantic-r23-unit.json` — latched R-23 closure unit.
+- `atlantic-quota-unit.json` — QuotaEngine maximal quota unit
+  `0x73570EC757E9d7a717E1f5B485874C8146299D2A` (2026-12-13; streams OFF;
+  full record `../evidence/quota-redeploy/RESULT.md`).
 - `native-sponsor.json` — GasPassNativeSponsor
   `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, deployed 2026-12-12,
-  registry cap 10 gwei set, locked balance 204.999772581 PROS after proof, organizer funding received 2026-12-13; live native sponsorship NOT proven. This record was
-  missing from the bundle until the A-Z audit S2 pass added it —
-  the other four were already here but undocumented in this note.
+  registry cap 10 gwei set, organizer funding received 2026-12-13
+  (205 PROS locked), live native type-`0x53` boundary+control proof
+  executed with sender delta 0 on both, locked balance
+  204.999772581 PROS after proof fees. This record was missing from
+  the bundle until the A-Z audit S2 pass added it.

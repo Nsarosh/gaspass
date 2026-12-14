@@ -226,6 +226,11 @@ STALE = [
     "current demo is release demo-v8",  # ditto, docs/README form slipped v8 tokens
     "hero is now the Carbon Mint", # hero is royal blue + white capture (2026-12-14)
     "6-job",                       # CI is 7 jobs: 6 gating + 1 report-only
+    "five topologies",             # six topologies incl. quota unit (consistency S2, 2026-12-14)
+    "five deployment record copies",  # six record copies in deployments/ (ditto)
+    "current 2026-12-13",          # current-state headings carry 2026-12-14 data (ditto)
+    "Current at 2026-12-13",       # ditto, LIMITATIONS header form
+    "at HEAD (2026-12-13",         # ditto, EVIDENCE_PACK_INDEX heading form
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately

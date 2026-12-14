@@ -1,5 +1,53 @@
 # CHANGELOG — GasPass
 
+## Consistency S2: dates / topology / quota-paragraph dedup / mobile headline (2026-12-14, base `79b26b4`, branch `consistency-s2-dates-topology-counts`)
+
+- Current-state date headings that carried 2026-12-14 data under a
+  2026-12-13 label moved to 2026-12-14, with the 2026-12-13 events
+  (op6, quota unit, funding) still dated as events:
+  `EVIDENCE_PACK_INDEX.md` header + consistency heading + SDK
+  884/884 label (2026-12-14 azfix recount 866+18),
+  `FINAL_SUBMISSION_SUMMARY.md` headline-numbers heading,
+  `docs/LIMITATIONS.md` header. Bundle mirrors synced.
+- Topology count unified at six: `SUBMISSION_CHECKLIST.md` said
+  "five topologies" / "all five deployment record copies" — now six
+  topologies (quota unit added, op1-op6) and six deployment record
+  copies (`atlantic-testnet.json` covers singleton + per-policy
+  unit); bundle deployment note now lists
+  `atlantic-quota-unit.json` and states the native proof as
+  executed (it still said NOT proven). Doc-claims gate now bans
+  "five topologies", "five deployment record copies" and the stale
+  current-state 2026-12-13 heading forms.
+- Copy-paste quota-unit paragraph reduced: the full canonical
+  paragraph (engine/policy/consumed/net) appeared 53 times; 42
+  secondary copies are now a short form (unit address + date +
+  advisory-only scope + pointer to
+  `evidence/quota-redeploy/RESULT.md`). Full text kept in
+  `README.md` limitations, `docs/LIMITATIONS.md` item 3,
+  `SUBMISSION_PROOF.md`, `SUBMISSION_README.md` limitations,
+  form-draft section 12, bundle mirrors of those, and the dated
+  CHANGELOG history entries (11 full copies remain).
+- App count verified against an actual run in a fresh clone at
+  `79b26b4`: `npm --prefix app test` exit 0, suite-sum
+  **1,996/1,996 (34 suites)** — matches the synced headline count;
+  no count change in this pass.
+- Mobile hero headline reproduced at 320-350px: "SPONSORS COVER"
+  wrapped onto two lines (old 1.85rem floor) and the eyebrow onto a
+  second line. `app/src/index.css` only: title scales with the
+  viewport at <=400px (`clamp(1.5rem,8vw,2.35rem)`), eyebrow
+  tightened at <=640px/<=400px, CTA label nowrap at <=400px.
+  Verified by rebuild + headless screenshots at 320/340/360/390px
+  (four headline lines, one eyebrow line). No copy/figure change.
+- Bundle mirrors re-synced (byte-identical or link-adjusted as
+  before), including `feature-ui/LIMITATIONS.md`, which had lagged
+  the source (26 KB stale copy still saying bundler transport
+  unproven) and is now synced from `docs/LIMITATIONS.md` (one
+  relative link made plain code text, as in the other mirrors);
+  manifest rows regenerated for changed files. Bundle
+  file set unchanged: 142 files total (141 listed + MANIFEST.md).
+  No form submit/email/wallet/tx/npm publish/deploy/merge in this
+  pass.
+
 ## Reservation Monitor + topology/analytics merge (2026-12-14, base `211bc07`)
 
 - Merged `feature-audit-broken-partial` (`c2a5a5f`): live Reservation
