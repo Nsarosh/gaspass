@@ -22,6 +22,53 @@ Reusable gas-sponsorship infrastructure for the Pharos Atlantic testnet
    self-defending controller, with reserve-inclusive postOp accounting
    an evaluator can verify wei-exactly, offline.
 
+## Security mechanism — authorization, replay, drain bounds
+
+- **Authorization is checked before any payment.** On the native
+  rail, only a sender with an owner-granted budget can consume it,
+  and only as itself (or via an owner-confirmed protocol caller);
+  enabled allowlist/selector caps check every call. On the
+  ERC-4337 rail, the policy allowlist plus a registry or scoped
+  grant must authorize the user; a scoped
+  EIP-712 grant binds sponsor, user, policy, target, selector,
+  `maxCost`, expiry, EntryPoint and paymaster, and on the proof and
+  full-stack units every decoded call must match its signed
+  target + selector (singleton/unit scope-blind —
+  `docs/LIMITATIONS.md` item 13).
+- **Replay cannot re-spend.** A consumed native `(sender, nonce)`
+  pair and a registered scoped-grant `(sponsor, nonce)` pair can
+  never be used again; the EIP-712 domain binds chain ID +
+  verifying contract. ERC-4337 adds account nonce and idempotent
+  `settled[userOpHash]` postOp accounting.
+- **Quota, caps and freeze bound the drain.** The worst case
+  (`gasLimit × maxFeePerGas`) is reserved up front — deducted from
+  the native sender budget (kept on revert) and reserved against
+  ERC-4337 quota, then settled on actual `gasUsed × fee`.
+  Per-sender budgets, per-policy/user quotas, per-transaction and
+  selector caps where configured, the native 300,000 gas bound and
+  10 gwei registry cap, and global/per-sender freeze (native) or
+  global/sponsor/policy freeze plus defender pause/circuit breaker
+  (ERC-4337, where wired; QuotaEngine maximal config is live on
+  the quota unit only, advisory-only on legacy units) bound
+  abusive spend. On a per-policy unit a compromised sponsor is
+  confined to its own
+  policy's deposit (MED-1); the singleton's shared deposit is the
+  disclosed exception.
+- **Exhaustion declines, fail-closed.** No grant, zero/insufficient
+  budget or quota, a frozen sender/policy, or an out-of-scope or
+  undecodable call means no sponsorship — never a partial payment.
+  A native exact-edge budget approves; +1 wei of reserve rejects
+  (Decision 9). Sender budgets are 0 after the live proof.
+- **Trust boundary, plainly.** One operator key administers the
+  deployed units today: no multisig/timelock is deployed and no
+  separate guardian is appointed (guardian = none), although a
+  pause/freeze-only guardian role exists that cannot unfreeze or
+  move funds. Owner-key compromise is the largest standing risk;
+  no external audit yet.
+  Full register: [threat model](docs/THREAT_MODEL.md) ·
+  [limitations](docs/LIMITATIONS.md) ·
+  [security policy](SECURITY.md).
+
 Public repo: https://github.com/Nsarosh/gaspass (`main`, MIT).
 
 [![CI](https://github.com/Nsarosh/gaspass/actions/workflows/ci.yml/badge.svg)](https://github.com/Nsarosh/gaspass/actions/workflows/ci.yml)
