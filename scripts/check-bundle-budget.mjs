@@ -95,11 +95,14 @@
  * stale-state guards). Stylesheet 39,200 -> 40,200; initial
  * 169,000 -> 171,000. Index budget unchanged (61,367 B measured).
  *
- * Index raised 2026-12-14 (website improvement S1, measured index
- * 61,532 B gzip): hero Verify-All judge-path line + plain-language
- * hero/overview copy on the eager Overview path; copy was trimmed
- * first and still landed ~100 B over. Index 61,500 -> 62,000;
- * initial-load budget unchanged (measured 170,644 / 171,000 B).
+ * Budgets raised 2026-12-14 (webimp S2 how-it-works diagrams,
+ * measured index 62,159 B, stylesheet 40,355 B, initial 171,683 B
+ * gzip): the flow diagram (user tx -> quota check -> sponsor pays
+ * -> sender 0 wei) and two-rail diagram (native 0x53 primary +
+ * ERC-4337 fallback) sit on the eager Overview path so the
+ * mechanism is readable before the proof record, on mobile too.
+ * Index 61,500 -> 63,000; stylesheet 40,200 -> 40,800; initial
+ * 171,000 -> 172,500.
  *
  * The gate also fails if index.html modulepreloads a lazy chain
  * chunk (viem/http/abis/liveAdapter): that is exactly the regression
@@ -117,11 +120,11 @@ const distDir = process.argv[2] ?? join(process.cwd(), 'app', 'dist');
 const assetsDir = join(distDir, 'assets');
 
 const BUDGETS = [
-  { label: 'index chunk', pattern: /^index-.*\.js$/, gzipMax: 62_000 },
+  { label: 'index chunk', pattern: /^index-.*\.js$/, gzipMax: 63_000 },
   { label: 'vendor chunk', pattern: /^vendor-.*\.js$/, gzipMax: 76_000 },
-  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 40_200 },
+  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 40_800 },
 ];
-const INITIAL_GZIP_MAX = 171_000;
+const INITIAL_GZIP_MAX = 172_500;
 
 let files;
 try {
