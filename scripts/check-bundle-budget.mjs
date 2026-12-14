@@ -85,7 +85,16 @@
  * path so first paint carries the funded Track 1 story; wordmark is
  * a separate cached asset. Index 59,000 -> 61,500, stylesheet
  * 36,000 -> 38,500, initial 164,000 -> 169,000.
- * * The gate also fails if index.html modulepreloads a lazy chain
+ * Budgets raised 2026-12-14 (website polish + functional bughunt,
+ * measured stylesheet 39,912 B, initial 170,448 B gzip): the polish
+ * layout/diagram layer had already taken the stylesheet over its
+ * 39,200 B budget at base 8b7eda9 (39,756 B measured), and the
+ * bughunt navigation/controls/console-mobile fixes add real shell
+ * behaviour (popover sheet, 44px targets, scroll lock, prefill and
+ * stale-state guards). Stylesheet 39,200 -> 40,200; initial
+ * 169,000 -> 171,000. Index budget unchanged (61,367 B measured).
+ *
+ * The gate also fails if index.html modulepreloads a lazy chain
  * chunk (viem/http/abis/liveAdapter): that is exactly the regression
  * where a manual-chunk change silently put all of viem back into
  * first paint while the byte budgets still passed.
@@ -103,9 +112,9 @@ const assetsDir = join(distDir, 'assets');
 const BUDGETS = [
   { label: 'index chunk', pattern: /^index-.*\.js$/, gzipMax: 61_500 },
   { label: 'vendor chunk', pattern: /^vendor-.*\.js$/, gzipMax: 76_000 },
-  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 39_200 },
+  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 40_200 },
 ];
-const INITIAL_GZIP_MAX = 169_000;
+const INITIAL_GZIP_MAX = 171_000;
 
 let files;
 try {
