@@ -22,8 +22,8 @@ Repository: https://github.com/Nsarosh/gaspass (`main`, MIT) ·
 Chain: Pharos Atlantic testnet, chain ID **688689** ·
 Hosted read-only demo: https://nsarosh.github.io/gaspass/ ·
 SDK: `gaspass-sdk` on npm (v0.1.31) ·
-Demo video v9 (2:57, voiceover + captioned):
-https://github.com/Nsarosh/gaspass/releases/tag/demo-v9
+Demo video v13 (2:51, English voiceover + captions; current demo):
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v13
 
 ---
 
@@ -113,7 +113,8 @@ recomputes the I1 identity (realised + unspent reserve = settled)
 in-browser from recorded evidence and performs no chain write;
 screenshots are dated captures, labelled HISTORICAL where they no
 longer match the current UI (`SCREENSHOTS.md` is the inventory);
-demo v9 states its recording-time counts (claims 77/77, SDK
+current demo v13 (2:51, royal blue + white UI, 205 PROS locked,
+Verify-All 17 PASS / 0 FAIL / 1 N/A) supersedes v9; v9 states its recording-time counts (claims 77/77, SDK
 856/856, app 1,744/1,744; current claims 99/99, SDK 884/884, app
 1,905/1,905) and predates the 2026-12-13 native funding
 (historical recording); the superseded v8's counts are likewise
@@ -277,9 +278,11 @@ owner final go + live-form screenshot remain hard gates. Deadline
 
 ## 6. Common misreadings (please don't score these)
 
-- **"Demo video counts are current."** For v9 they are (it states
-  the README headline counts); for the superseded v8 they are
-  recording-time counts (HEAD `23c0949`), never current.
+- **"Demo video counts are current."** Cite the current v13 demo
+  (2:51; royal blue + white UI, 205 PROS locked, Verify-All
+  17 PASS / 0 FAIL / 1 N/A). The superseded v9 states recording-time
+  counts (claims 77/77, SDK 856/856, app 1,744/1,744, npm v0.1.30),
+  predates native funding, and is never current; v8 likewise.
   Screenshots are HISTORICAL captures with date/block stated.
 - **"Streams are live."** Only on the latched R-23 closure unit.
   Everywhere else OFF, by design.

@@ -257,17 +257,19 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 
 ## Is there a demo video or hosted demo?
 
-Yes — demo video v9 (2:57, 177 s, voiceover + captioned; states
-current counts claims 99/99, Foundry 1,954/0/0, SDK 884/884, app
-1,905/1,905, npm `gaspass-sdk` v0.1.30 at recording time (current npm v0.1.31), the op6 self-hosted-bundler
-proof and the maximal QuotaEngine quota unit, and discloses native
-funding not yet landed at recording time (historical; superseded 2026-12-13
-evening by the 205 PROS lock + live proof) / no public bundler / no
-external audit; see
+Yes — current demo video v13 (2:51, 171 s, 7,912,987 bytes, English
+voiceover + captions; current royal blue + white UI, 205 PROS locked
+in the SponsorRegistry, sender delta 0 wei on the sponsored boundary
+and control runs, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1),
++1 gwei tamper flips exactly 3 checks to FAIL; discloses no public
+ERC-4337 bundler yet and no external audit yet; see
 `docs/DEMO_SCRIPT.md`) is public as a GitHub Release:
-https://github.com/Nsarosh/gaspass/releases/tag/demo-v9 (direct asset
-`gaspass-demo-v9.mp4`). The superseded v8 (2:47, recording counts
-1,942/808/1,696 at HEAD `23c0949`) and earlier remain as history. Script: `docs/DEMO_SCRIPT.md`. Hosted demo
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 (direct asset
+`gaspass-demo-v13.mp4`). The superseded v9 (2:57) states
+recording-time counts (claims 77/77, SDK 856/856, app 1,744/1,744,
+npm `gaspass-sdk` v0.1.30), predates the 2026-12-13 native funding,
+and remains history — its counts are not current; v8 and earlier
+likewise. Script record: `docs/DEMO_SCRIPT.md`. Hosted demo
 (read-only): https://nsarosh.github.io/gaspass/ — GitHub Pages,
 deployed 2026-12-11 (owner-approved), LIVE read-only Atlantic RPC
 default (LIVE only where actually read; RPC failure NOT CONNECTED /

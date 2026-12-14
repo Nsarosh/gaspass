@@ -1,5 +1,33 @@
 # CHANGELOG — GasPass
 
+## Demo v13 current — S1 README/docs/form (2026-12-14, base `d364668`)
+
+- Current demo moved v9 -> **v13** (2:51/171 s, 7,912,987 bytes,
+  English voiceover + captions, asset `gaspass-demo-v13.mp4`):
+  https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 — current
+  royal blue + white UI, 205 PROS locked, sender delta 0 wei on
+  boundary/control, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1),
+  +1 gwei tamper flips exactly 3 checks to FAIL. README judge box +
+  headline + currency paragraphs, form draft §6A (+ §10/§13 pointers,
+  frozen track forms), and judge docs (evidence index/map, evaluator
+  checklist, FAQ, reviewer manual, verify-every-claim, submission
+  checklist/readme/summary, demo script status, deadline/registration
+  packs, runbook, preview generator) now cite v13 as current.
+- False "v9 states current counts" claims corrected (FAQ,
+  VERIFY_EVERY_CLAIM, FINAL_FORM_DRAFT, DEADLINE checklist,
+  REVIEWER_MANUAL misreadings, EVALUATOR_CHECKLIST, make_preview
+  v9-URL/v8-asset mismatch, runbook v8-label/v9-URL mismatch): v9
+  states recording-time counts (claims 77/77, SDK 856/856, app
+  1,744/1,744, npm v0.1.30), predates the 2026-12-13 native funding,
+  and is history only. Historical records below (older CHANGELOG
+  entries, DEMO_V9_UPLOAD_PLAN, bundle MANIFEST entries, "v9
+  predates" banners) are unchanged.
+- Claims pin (`evidence/claims.json` demo claim + `verify-claims.mjs`
+  judge-box URL) is Sergeant 2's pass, not touched here — until it
+  lands, the claims gate fails its README judge-box demo-video check.
+  Bundle mirrors/app demo chip likewise not synced in this S1 pass.
+  No form submit, email, spend, wallet or npm publish in this pass.
+
 ## Azfix integration — docs + examples/preflight (2026-12-14, base `b39d4cd`)
 
 - Merged S1 docs (`0db2ec1`: royal hero capture, native-first dual-rail,

@@ -59,9 +59,12 @@ self-hosted loopback bundler. Limits: `docs/LIMITATIONS.md`.
 - Proof, UserOps tab: https://nsarosh.github.io/gaspass/#/proof?tab=userops
 - Transaction lookup by hash: https://nsarosh.github.io/gaspass/#/transactions
 - AI Intelligence (deterministic, no LLM): https://nsarosh.github.io/gaspass/#/ai
-- Demo video v9 (2:57, 177 s, voiceover + captioned; states current
-  counts, op6 and quota-unit proofs):
-  https://github.com/Nsarosh/gaspass/releases/tag/demo-v9
+- Demo video v13 (2:51, 171 s, 7,912,987 bytes, English voiceover +
+  captions; current demo — royal blue + white UI, 205 PROS locked,
+  sender delta 0 wei on boundary/control, Judge Verify-All
+  17 PASS / 0 FAIL / 1 N/A (Op1), +1 gwei tamper flips exactly
+  3 checks to FAIL):
+  https://github.com/Nsarosh/gaspass/releases/tag/demo-v13
 - SDK on npm: https://www.npmjs.com/package/gaspass-sdk
 - Repo: https://github.com/Nsarosh/gaspass
 
@@ -149,7 +152,7 @@ intelligence 59/59 · monitor 72/72 · claims 99/99 (20 claims, see
 `evidence/claims.json`). `verify-claims.mjs` checks these headline counts
 agree across `README.md`, `docs/submission/FINAL_FORM_DRAFT.md` and
 `docs/EVIDENCE_MAP.md`; re-running the suites themselves is
-`docs/QUICKSTART.md` §3. Demo v9 states its recording-time counts
+`docs/QUICKSTART.md` §3. Current demo is v13 (above); superseded v9 states its recording-time counts
 (claims 77/77, SDK 856/856, app 1,744/1,744) and predates the
 2026-12-13 native funding (historical recording); the superseded
 v8 shows recording-time counts (1,942 / 808 / 1,696 at `23c0949`)
