@@ -1,6 +1,6 @@
 /**
  * nativeProof.ts — Track 1 native (type 0x53) sponsored-transaction
- * record: all 8 sponsored transactions, in order.
+ * record: all 13 sponsored transactions, in order.
  *
  * Sources (exact values only, nothing estimated):
  * - Steps 1–2 (2026-12-13): evidence/native-funding-live/RESULT.md
@@ -8,6 +8,9 @@
  * - Steps 3–8 (2026-12-15): evidence/native-proof-extended/RESULT.md
  *   + results.json (M sequence S1/S2/S3/S5/S8/M6), branch
  *   native-proof-extended-evidence @ 7c3b8f5.
+ * - Steps 9–13 (2026-12-15): F sequence journal record
+ *   (S4/S6/S7/S9/S10; registry-cap, selector-cap and per-tx-cap
+ *   exact edges, per-sender freeze isolation + recovery).
  *
  * Imported ONLY by the Proof screen (lazy chunk) and verifyAll.ts,
  * so the homepage/index bundle carries none of this. This is a dated
@@ -16,7 +19,7 @@
  */
 export interface NativeProofTx {
   step: number;
-  /** Record label (evidence step id for steps 3–8). */
+  /** Record label (evidence step id for steps 3–13). */
   label: string;
   date: string;
   hash: string;
@@ -45,7 +48,12 @@ export const NATIVE_PROOF_TXS: readonly NativeProofTx[] = [
   { step: 5, label: 'S3 · Gas bound exact edge (300,000)', date: '2026-12-15', hash: '0xaf5fbf4be6cb30f9813be88e19a8634daf75a00bea646adf7888f7eaf3c21d36', block: 34_682_850, status: 1, expectedStatus: 1, gasUsed: 101_426, senderDeltaWei: 0n, feeWei: 101_426_000_000_000n },
   { step: 6, label: 'S5 · Success with target allowlist enabled', date: '2026-12-15', hash: '0xbaa1932b5e7320823ddbfe9d5aa7140262c0e82bcaf2bc373ed0b20889b1f953', block: 34_682_925, status: 1, expectedStatus: 1, gasUsed: 103_795, senderDeltaWei: 0n, feeWei: 103_795_000_000_000n },
   { step: 7, label: 'S8 · Freeze recovery', date: '2026-12-15', hash: '0xa925e87115e02073489603729260066cd57a018b1dbdb9549e099cea3c67e548', block: 34_683_038, status: 1, expectedStatus: 1, gasUsed: 101_426, senderDeltaWei: 0n, feeWei: 101_426_000_000_000n },
-  { step: 8, label: 'M6 · Final sponsored tx — budget to exactly 0 (fail-closed)', date: '2026-12-15', hash: '0x7d8dc4a3fa5dfbc7ccd2c43e70a367bef6e74da12894750ec212235464a530d9', block: 34_683_055, status: 1, expectedStatus: 1, gasUsed: 96_626, senderDeltaWei: 0n, feeWei: 96_626_000_000_000n },
+  { step: 8, label: 'M6 · Budget to exactly 0 (fail-closed then)', date: '2026-12-15', hash: '0x7d8dc4a3fa5dfbc7ccd2c43e70a367bef6e74da12894750ec212235464a530d9', block: 34_683_055, status: 1, expectedStatus: 1, gasUsed: 96_626, senderDeltaWei: 0n, feeWei: 96_626_000_000_000n },
+  { step: 9, label: 'F S4 · Registry cap exact edge (maxFee 10 gwei = cap)', date: '2026-12-15', hash: '0xe769e5c9bb186b823ae10228103c7eaef5c3cceb65e99d54d168fbdb42679744', block: 34_687_990, status: 1, expectedStatus: 1, gasUsed: 101_426, senderDeltaWei: 0n, feeWei: 101_426_000_000_000n },
+  { step: 10, label: 'F S6 · Selector cap exact edge', date: '2026-12-15', hash: '0xe977233f50cac3ed0c6f57492d20cd4f08cf430f41cd510430b55e17cf226596', block: 34_688_102, status: 1, expectedStatus: 1, gasUsed: 103_626, senderDeltaWei: 0n, feeWei: 103_626_000_000_000n },
+  { step: 11, label: 'F S7 · Per-tx reserve cap exact edge', date: '2026-12-15', hash: '0xcbad216cc5a299f099b57483110f10cb00ec4026ef9a31a897eea06fc8980ba5', block: 34_688_208, status: 1, expectedStatus: 1, gasUsed: 101_437, senderDeltaWei: 0n, feeWei: 101_437_000_000_000n },
+  { step: 12, label: 'F S9 · Freeze isolation — A succeeds while B frozen, A budget to 0', date: '2026-12-15', hash: '0xed4161e71e2bc675fe6b3f36f7ea9daadeebc523df421ceb867297f9cc9bbdbd', block: 34_688_288, status: 1, expectedStatus: 1, gasUsed: 96_626, senderDeltaWei: 0n, feeWei: 96_626_000_000_000n },
+  { step: 13, label: 'F S10 · Freeze recovery — B budget to exactly 0 (fail-closed)', date: '2026-12-15', hash: '0xec255d6b46a8c60790379ae5781ad3203748690cf8a761bd604d34fc4cef3765', block: 34_688_430, status: 1, expectedStatus: 1, gasUsed: 96_626, senderDeltaWei: 0n, feeWei: 96_626_000_000_000n },
 ] as const;
 
 /** Exact PROS decimal for a wei amount (no rounding, trailing zeros trimmed). */
