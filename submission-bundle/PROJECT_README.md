@@ -48,6 +48,8 @@ Spent **0.001333252 PROS** cumulative over **13 sponsored txs** (2 on 2026-12-13
 
 Full list: [`docs/LIMITATIONS.md`](https://github.com/Nsarosh/gaspass/blob/main/docs/LIMITATIONS.md) · [`docs/THREAT_MODEL.md`](https://github.com/Nsarosh/gaspass/blob/main/docs/THREAT_MODEL.md)
 
+Starter-kit interface crosscheck: [`docs/NATIVE_WILLPAY_ADAPTER.md`](https://github.com/Nsarosh/gaspass/blob/main/docs/NATIVE_WILLPAY_ADAPTER.md) · Native doctor water-level warning: [`sdk/NATIVE_DOCTOR.md`](https://github.com/Nsarosh/gaspass/blob/main/sdk/NATIVE_DOCTOR.md)
+
 ---
 
 ## Full submission record

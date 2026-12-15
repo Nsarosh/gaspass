@@ -286,7 +286,7 @@ forge test   # full suite
 | `willPay` is state-changing; writes persist only on canonical `true` and survive a target revert; rejection returns `false` | Starter kit `SKILL.md` / `SPONSOR_POLICY_NOTES.md` | High |
 | Caller model: node calls `willPay` as the recovered sender (`ctx.sender == msg.sender`) | Starter kit `SKILL.md` | High — sender-calling must stay enabled for real sponsored txs; `protocolCaller`/protocol-only mode remains available but must NOT be enabled under this model |
 | `payerData` semantics | Opaque bytes, usually `0x` (starter kit) | Fail-closed: non-empty `payerData` rejected until owner explicitly allows it |
-| SponsorRegistry lifecycle ABI (`setMaxGasPrice`/`lock`/`lockFor`/`withdraw`/`claim` + views), caller-keyed, full-exit withdraw, 256-block claim delay, water level ~200 PROS @10 gwei / ~400 @20 gwei | Starter kit `ISponsor.sol` + `SPONSOR_POLICY_NOTES.md`; organizer email 2026-12-12 directing GasPass to wire it | High — wired and mock-tested; not yet exercised live |
+| SponsorRegistry lifecycle ABI (`setMaxGasPrice`/`lock`/`lockFor`/`withdraw`/`claim` + views), caller-keyed, full-exit withdraw, 256-block claim delay, water level ~200 PROS @10 gwei / ~400 @20 gwei | Starter kit `ISponsor.sol` + `SPONSOR_POLICY_NOTES.md`; organizer email 2026-12-12 directing GasPass to wire it | High — wired and mock-tested; not yet exercised live *(historical pre-funding note — superseded in part: 205 PROS locked live 2026-12-13 and 13 sponsored txs since recorded above (sender delta 0 on all 13; locked 204.998666748 PROS); full-exit `withdraw`/`claim` remain not exercised live)* |
 
 #### Field-by-field crosscheck vs the organizer starter kit (2026-12-15)
 
