@@ -2,6 +2,17 @@
 
 ## Unreleased (repo only, not published)
 
+- Bug-hunt S1 code/SDK/security fixes (2026-12-15): fail-closed
+  verify (no false-verified on malformed/short data), CSP gate
+  duplicate/unknown-directive and case bypasses closed, gate
+  scripts refuse unknown/typo flags and empty evidence instead of
+  passing, prototype-chain / mutation / redaction hardening, ABI
+  generators (SDK + app) refuse `--check` instead of rewriting
+  generated files. SDK suite 919 -> **939/939** (51 files, +20
+  regression tests in 1 new file; chain 884 + 27 + 8 + 20 = 939);
+  published v0.1.31 (866) unchanged, gap +73 repo-only; exports
+  357 unchanged.
+
 - Packaging + API docs (improve S1, 2026-12-15): `prepack` now builds
   `dist/` and regenerates the preflight bin before packing, so a
   publish without a prior build can no longer ship a tarball whose

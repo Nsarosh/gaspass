@@ -286,6 +286,7 @@ describe('bughunt-s1 root gate scripts', () => {
       'sdk/scripts/generate-abis.mjs',
       'sdk/scripts/generate-inspection-abis.mjs',
       'sdk/scripts/generate-reservation-abi.mjs',
+      'app/scripts/generate-abis.mjs',
     ]) {
       expect(run(script, ['--check'])).toBe(2);
     }

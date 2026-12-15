@@ -1,5 +1,25 @@
 # CHANGELOG — GasPass
 
+## Unreleased — Bug-hunt integration (2026-12-15)
+
+- Merged bug-hunt S1 code/SDK/security (`a298c34`), S2 app
+  (`cfd14b6`: prose-table wrap incl. LEVEL clip, timeline chip
+  state, export download, copy guards) and S3 docs (`c84dfde`:
+  bundle-mirror arithmetic/links/sync, garbled evidence number,
+  doc-claims gate) onto `eee8bb1`; no merge conflicts. App
+  `generate-abis.mjs` `--check`-rewrite bug fixed (any argument
+  refuses, exit 2, same as the SDK generators) and the SDK
+  generators' garbled usage strings corrected.
+- SDK count 919 -> **939/939** (51 files, +20 bug-hunt regression
+  tests; chain 884 + 27 + 8 + 20 = 939) synced across docs, app,
+  claims pins, bundle mirrors and preview generators; published
+  npm v0.1.31 suite 866 unchanged, gap +53 -> +73 repo-only;
+  exports 357 and app **2,050/2,050** unchanged. Historical dated
+  counts kept as history. Native proof unchanged: 13 sponsored,
+  sender delta 0 wei on all 13, locked 204.998666748 PROS,
+  cumulative fees 0.001333252, attempts 20/landed 18 disclosed,
+  budgets 0/0 fail-closed.
+
 ## Unreleased — Sponsor Safety Score gauge (2026-12-15)
 
 - Security Center (lazy route only) gains the Sponsor Safety Score:

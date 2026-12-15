@@ -26,8 +26,9 @@ Checks, offline, from the repo root:
 8. The SDK recount chain adds up in context: every `884 + 27`
    (doctor/verify step) in judge docs / current bundle mirrors
    is either the dated 911 recount step (911 stated just before)
-   or carries the following `+ 8` A-Z step before the 919
-   headline — `884 + 27` alone under a 919 headline (911 != 919)
+   or carries the following `+ 8` A-Z step and `+ 20` bug-hunt
+   step before the 939 headline — `884 + 27` alone (or with only
+   `+ 8`) under a 939 headline (911/919 != 939)
    slipped past check 5 because the addends are not parenthesised
    as a plain breakdown. Garbled word-numbers (`zero.000227419`,
    a stale-phrase rewrite eating the leading digit) also fail.
@@ -275,12 +276,12 @@ STALE = [
     "fee is charged by declared gas_limit", # ditto, form-draft form
     "four topologies",             # six topologies incl. R-23 closure + quota units (integration merge, 2026-12-14)
     "@pharos-gaspass/sdk",         # published package name is gaspass-sdk (A-Z S1)
-    "884/884",                     # SDK is 919/919 (doctor/verify +27, A-Z S1 +8, 2026-12-15); plain 884 stays legitimate as labelled recount history
-    "SDK 884 / app 2,002 are",     # current headline is SDK 919 / app 2,002 (A-Z S1 recount)
-    "+18 repo-only",               # gap vs published 866 is +53 (A-Z S1 recount)
-    "911/911",                     # SDK is 919/919 (A-Z S1 +8, 2026-12-15); plain 911 stays legitimate as labelled recount history
-    "SDK 911 / app 2,002 are",     # current headline is SDK 919 / app 2,002 (A-Z S1 recount)
-    "+45 repo-only",               # gap vs published 866 is +53 (A-Z S1 recount)
+    "884/884",                     # SDK is 939/939 (doctor/verify +27, A-Z S1 +8, bug-hunt S1 +20, 2026-12-15); plain 884 stays legitimate as labelled recount history
+    "SDK 884 / app 2,002 are",     # current headline is SDK 939 / app 2,050 (bug-hunt recount)
+    "+18 repo-only",               # gap vs published 866 is +73 (bug-hunt recount)
+    "911/911",                     # SDK is 939/939 (A-Z S1 +8, bug-hunt S1 +20, 2026-12-15); plain 911 stays legitimate as labelled recount history
+    "SDK 911 / app 2,002 are",     # current headline is SDK 939 / app 2,050 (bug-hunt recount)
+    "+45 repo-only",               # gap vs published 866 is +73 (bug-hunt recount)
     "341 exports",                 # API reference is 357 exports (native doctor/verify)
     "**8** sponsored transactions (2 + 6 + 5)",  # 2+6+5 = 13 sponsored (F sequence, 2026-12-15)
     "**8** native sponsored transactions (2 + 6 + 5)",  # ditto, "native" form that evaded the literal ban (arithmetic check below is wording-independent)
@@ -297,7 +298,12 @@ STALE = [
     "current at **2026-12-14",     # evidence index current at 2026-12-15 (M + F extension)
     "Headline numbers (current 2026-12-14",  # headline numbers current 2026-12-15
     "2,002/2,002",                 # app is 2,050/2,050 (health-gauge +48, 2026-12-15); plain 2,002 stays legitimate as labelled recount history
-    "SDK 919 / app 2,002 are",     # current headline is SDK 919 / app 2,050 (health-gauge recount)
+    "SDK 919 / app 2,002 are",     # current headline is SDK 939 / app 2,050 (bug-hunt recount)
+    "919/919",                     # SDK is 939/939 (bug-hunt S1 +20, 2026-12-15); plain 919 stays legitimate as labelled recount history
+    "SDK 919 / app 2,050 are",     # current headline is SDK 939 / app 2,050 (bug-hunt recount)
+    "+53 repo-only",               # gap vs published 866 is +73 (bug-hunt recount); "+53 were repo-only" stays legitimate history
+    "53 newer",                    # 73 newer unpublished vs npm 866 (bug-hunt recount)
+    "53-test gap",                 # 73-test gap vs npm 866 (bug-hunt recount)
     "docs now cite 2,002",         # docs cite 2,050 (health-gauge recount)
     "app count 2,002",             # current app is 2,050/2,050 (35 suites); plain 2,002 stays legitimate only as labelled recount history
 ]
@@ -424,9 +430,10 @@ def main():
                 )
 
     # Recount-chain + garble check (check 8). 884 + 27 = 911 is the
-    # dated doctor/verify step; under the current 919 headline the
-    # chain must continue "+ 8" (A-Z S1 regressions). Either context
-    # is legitimate, neither is not.
+    # dated doctor/verify step; under the current 939 headline the
+    # chain must continue "+ 8" (A-Z S1 regressions) and "+ 20"
+    # (bug-hunt S1 regressions). Either context is legitimate,
+    # neither is not.
     for rel in JUDGE_DOCS + bundle_current:
         if not os.path.exists(os.path.join(ROOT, rel)):
             continue
@@ -434,11 +441,14 @@ def main():
         for m in re.finditer(r"884\s*\+\s*27\b", text):
             before = text[max(0, m.start() - 90):m.start()]
             after = text[m.end():m.end() + 180]
-            if "911" not in before and not re.search(r"\+\s*8\b", after):
+            if "911" not in before and not (
+                re.search(r"\+\s*8\b", after)
+                and re.search(r"\+\s*20\b", after)
+            ):
                 failures.append(
                     f"recount arithmetic in {rel}: '884 + 27' (= 911) "
                     f"with neither the dated 911 step before it nor "
-                    f"the '+ 8' step after it, under the 919 headline: "
+                    f"the '+ 8' and '+ 20' steps after it, under the 939 headline: "
                     f"{text[max(0, m.start() - 60):m.end() + 60]!r}"
                 )
         for m in re.finditer(r"\b(?:zero|one|two)\.\d{3,}\b", text):

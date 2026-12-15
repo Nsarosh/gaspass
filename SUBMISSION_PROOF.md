@@ -23,7 +23,7 @@ smoothed over. Full limitation list: `docs/LIMITATIONS.md`. Claim
 index with an offline verifier: `evidence/claims.json` +
 `node scripts/verify-claims.mjs`.
 
-Counts on this page: SDK **919/919 in repo** (50 files, 357 exports; published npm `gaspass-sdk@0.1.31` suite is 866, +53 repo-only; `npm --prefix sdk test`,
+Counts on this page: SDK **939/939 in repo** (51 files, 357 exports; published npm `gaspass-sdk@0.1.31` suite is 866, +73 repo-only; `npm --prefix sdk test`,
 exit 0), dashboard app **2,050/2,050** (sum of the 35 suites in
 `npm --prefix app test`, exit 0 — see the recount note in §6), Foundry
 **1,954/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
@@ -222,7 +222,7 @@ export PATH="$HOME/.foundry/bin:$PATH"
 git submodule update --init --recursive
 forge build
 forge test                       # Foundry 1,954 passed / 0 failed / 0 skipped
-npm --prefix sdk test            # SDK 919/919 (50 files)
+npm --prefix sdk test            # SDK 939/939 (51 files)
 npm --prefix sdk run typecheck && npm --prefix sdk run typecheck:examples
 npm --prefix app test            # app 2,050/2,050 (35 suites)
 python3 -m unittest discover -s detector/tests            # 420
@@ -236,20 +236,29 @@ from an RPC you trust — reconciliation proves the supplied evidence
 is mutually consistent, not that a supplied receipt is genuine
 (`sdk/RECONCILE.md`).
 
-## 6. Count recount note (app 2,050, SDK 919, intelligence 59, monitor 72)
+## 6. Count recount note (app 2,050, SDK 939, intelligence 59, monitor 72)
+
+Bug-hunt recount (2026-12-15): SDK **939** (51 files)
+= 919 + 20 regression tests in 1 new file
+(`sdk/test/bughunt-s1-code-20261215.test.ts`: fail-closed verify,
+CSP duplicate/unknown-directive bypass, gate empty-pass,
+prototype-chain, mutation and redaction fixes). Full chain:
+884 + 27 + 8 + 20 = 939. Published npm v0.1.31 suite was 866, so
+the +73 are repo-only until the next publish. SDK 939 / app 2,050
+are the current headline counts. The dated recount steps below are
+history and are not rewritten.
 
 Health-gauge recount (2026-12-15): app **2,050** (35 suites)
 = 2,002 + 48 new healthScore checks (new 35th suite: Sponsor Safety
 Score heuristic, one conservative number, critical cap 39, UNKNOWN
-gate, DEMO watermark). SDK 919 / app 2,050 are the current headline
-counts. The dated recount steps below are history and are not
-rewritten.
+gate, DEMO watermark). SDK 919 / app 2,050 were the then-current
+headline counts.
 
 A-Z bug-fix recount (2026-12-15): SDK **919** (50 files)
 = 911 + 8 regression tests (native-doctor block pinning / provenance /
 malformed-RPC / timeout, CLI credential-echo, paymaster-template
 streaming body cap, colon-no-space secret redaction, polling-timeout
-bound). Published npm v0.1.31 suite was 866, so the +53 are repo-only
+bound). Published npm v0.1.31 suite was 866, so the +53 were repo-only
 until the next publish. SDK 919 / app 2,002 were the then-current
 headline counts.
 

@@ -24,7 +24,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 // Any argument refuses (bughunt-s1): `--check` here previously fell
 // through and REWROTE the generated file instead of checking it.
 if (process.argv.length > 2) {
-  console.error('usage: node scripts/"+f.split('/')[-1]+"  (no arguments; regenerates in place)');
+  console.error('usage: node scripts/generate-reservation-abi.mjs  (no arguments; regenerates in place)');
   process.exit(2);
 }
 import { fileURLToPath } from 'node:url';

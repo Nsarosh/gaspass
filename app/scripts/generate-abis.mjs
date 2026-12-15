@@ -39,6 +39,13 @@
  *   (inside the interface, so solc emits them into the ABI).
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+// Any argument refuses (bughunt integration): `--check` here
+// previously fell through and REWROTE src/abis.generated.ts
+// instead of checking it (same bug S1 fixed in the SDK generators).
+if (process.argv.length > 2) {
+  console.error('usage: node scripts/generate-abis.mjs  (no arguments; regenerates in place)');
+  process.exit(2);
+}
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 

@@ -237,8 +237,8 @@ export function HeroV3() {
 
         {/* Developer quickstart: one paste, offline, nothing sent.
             Version/count disclosure matches the README — published
-            v0.1.31 carries 866 tests; the repo SDK is at 919 and the
-            53 newer tests are not on npm yet. */}
+            v0.1.31 carries 866 tests; the repo SDK is at 939 and the
+            73 newer tests are not on npm yet. */}
         <section
           className="v3-qs"
           id="dev-quickstart"
@@ -252,7 +252,7 @@ export function HeroV3() {
             </p>
             <p className="v3-qs-note">
               npm: <strong>gaspass-sdk v0.1.31</strong> (866 tests in that
-              release; the repo SDK is at 919 — 53 newer unpublished).{' '}
+              release; the repo SDK is at 939 — 73 newer unpublished).{' '}
               <a href="#/developer?tab=quickstart">Developer Hub →</a>
             </p>
           </div>
