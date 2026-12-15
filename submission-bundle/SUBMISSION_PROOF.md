@@ -24,7 +24,7 @@ index with an offline verifier: `evidence/claims.json` +
 `node scripts/verify-claims.mjs`.
 
 Counts on this page: SDK **981/981** (53 files, 357 exports; published npm `gaspass-sdk@0.1.32`, same suite; `npm --prefix sdk test`,
-exit 0), dashboard app **2,090/2,090** (sum of the 36 suites in
+exit 0), dashboard app **2,100/2,100** (sum of the 36 suites in
 `npm --prefix app test`, exit 0 — see the recount note in §6), Foundry
 **1,954/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
 (re-run: `forge test`, see §5).
@@ -224,7 +224,7 @@ forge build
 forge test                       # Foundry 1,954 passed / 0 failed / 0 skipped
 npm --prefix sdk test            # SDK 981/981 (53 files)
 npm --prefix sdk run typecheck && npm --prefix sdk run typecheck:examples
-npm --prefix app test            # app 2,090/2,090 (36 suites)
+npm --prefix app test            # app 2,100/2,100 (36 suites)
 python3 -m unittest discover -s detector/tests            # 420
 python3 -m unittest discover -s detector/intelligence/tests  # 59
 python3 -m unittest discover -s detector/monitor/tests       # 72
@@ -236,14 +236,21 @@ from an RPC you trust — reconciliation proves the supplied evidence
 is mutually consistent, not that a supplied receipt is genuine
 (`sdk/RECONCILE.md`).
 
-## 6. Count recount note (app 2,090, SDK 981, intelligence 59, monitor 72)
+## 6. Count recount note (app 2,100, SDK 981, intelligence 59, monitor 72)
+
+Improve2 integration recount (2026-12-16): app **2,100**
+(36 suites) = 2,090 + 10 improve2 palette/a11y regression checks
+(command-palette Inspector/Verify-All actions, dead dark CSS
+removal, Risk Signals rename, aria-label/focus/table-scroll
+fixes); SDK **981** (53 files) unchanged. SDK 981 / app 2,100 are
+the current headline counts.
 
 Website-improve integration recount (2026-12-16): app **2,090**
 (36 suites) = 2,083 + 7 website regression checks (Inspector
 stale sub-line/copy, Explorer UNKNOWN, Reservations
 Failed/Released, DEMO contrast/touch-target/aria/dvh); SDK
-**981** (53 files) unchanged. SDK 981 / app 2,090 are the
-current headline counts.
+**981** (53 files) unchanged. The dated recount steps below are
+history and are not rewritten.
 
 Supplied-brief integration recount (2026-12-16): app **2,083**
 (36 suites) = 2,078 + 5 supplied-brief S2 regression checks

@@ -1,5 +1,33 @@
 # CHANGELOG — GasPass
 
+## Unreleased — Improve2 integration (2026-12-16)
+
+- Docs/form/evidence: native-first 3-sentence form short
+  description (native type 0x53, 205 PROS locked, 13 sponsored,
+  sender delta 0 wei, locked 204.998666748 PROS, budgets 0/0) in
+  the form draft and Track 1 frozen paste source; EVIDENCE_MAP
+  links the Dec-13/M/F native evidence packs; table rendering
+  fixes; LIMITATIONS sync note; dated royal screenshot embedded
+  early in README outside the first 4,000 bytes.
+- Website: command palette finds Sponsor Inspector and Judge
+  Verify-All; dead dark-theme CSS removed (stylesheet margin
+  recovered); Risk Signals rename completed on user-visible
+  strings; aria-label, palette-focus and mobile table-scroll
+  fixes. App 2,090 -> **2,100/2,100** (36 suites, +10 regression
+  checks); count-sync across judge docs, form drafts, app
+  surface, claims pins, bundle mirrors and preview generators.
+- Gates/scripts: willPay preview matrix offline mode ignores
+  ambient RPC env (explicit --rpc only); judge-repro exit 3 is
+  SKIP only for the documented python3-missing skip; examples
+  index labels the live operator example honestly; invariant
+  catalogue gate wired into CI; counts-manifest counts test
+  files/suites on disk (53 checks); verify-claims reports a FAIL
+  verdict instead of crashing on missing/malformed claims.
+  SDK **981/981**, Foundry 1,954, claims 99/99, exports 357,
+  npm v0.1.32 unchanged; native proof unchanged. No contract
+  edit, form submit/email/wallet/live tx/npm publish/demo
+  upload in this pass.
+
 ## npm 0.1.32 sync (2026-12-16)
 
 - Published npm `gaspass-sdk` v0.1.32 carries the same SDK suite

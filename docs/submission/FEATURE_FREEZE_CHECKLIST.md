@@ -46,13 +46,13 @@ not paste around it.
   v14 uploaded as current). Re-verify the locked balance on-chain at
   fill time and state the fill-time amount + block exactly.
 - **Current counts (2026-12-15):** Foundry 1,954/0/0 · SDK 981/981 ·
-  app 2,090/2,090 · detector 420/420 · intelligence 59/59 ·
+  app 2,100/2,100 · detector 420/420 · intelligence 59/59 ·
   monitor 72/72 · claims 99/99 (99 checks over 20 claims) ·
   Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1; 18 UI checks —
   a different set from claims 99/99, do not add them together) ·
   npm `gaspass-sdk` v0.1.32 · demo v13. Any different count must be
   labelled historical (recording/deployment time) on the same line.
-- Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 2,090/2,090; npm `gaspass-sdk` v0.1.32, published suite 981/981, same as the repo); the 2026-12-15 date above is the native-proof/status date, not the count-sync date.
+- Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 2,100/2,100; npm `gaspass-sdk` v0.1.32, published suite 981/981, same as the repo); the 2026-12-15 date above is the native-proof/status date, not the count-sync date.
 - **Canonical links:** repo https://github.com/Nsarosh/gaspass ·
   hosted demo https://nsarosh.github.io/gaspass/ · demo video
   https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 ·

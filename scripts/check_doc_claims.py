@@ -378,10 +378,15 @@ STALE = [
     "app count 2,078",             # current app is 2,083/2,083 (36 suites); plain 2,078 stays legitimate only as labelled recount history
     "docs now cite 2,078",         # docs cite 2,083 (supplied-brief recount)
     "app 2,078 ·",                 # bare current-headline form; labelled recount history does not use it
-    "2,083/2,083",                 # app is 2,090/2,090 (website-improve +7, 36 suites, 2026-12-16); plain 2,083 stays legitimate as labelled recount history
-    "app count 2,083",             # current app is 2,090/2,090 (36 suites); plain 2,083 stays legitimate only as labelled recount history
-    "docs now cite 2,083",         # docs cite 2,090 (website-improve recount)
+    "2,083/2,083",                 # app is 2,100/2,100 (website-improve +7, 36 suites, 2026-12-16); plain 2,083 stays legitimate as labelled recount history
+    "app count 2,083",             # current app is 2,100/2,100 (36 suites); plain 2,083 stays legitimate only as labelled recount history
+    "docs now cite 2,083",         # docs cite 2,100 (improve2 recount)
     "app 2,083 ·",                 # bare current-headline form; labelled recount history does not use it
+    "2,090/2,090",                 # app is 2,100/2,100 (improve2 palette/a11y +10, 36 suites, 2026-12-16); plain 2,090 stays legitimate as labelled recount history
+    "app count 2,090",             # current app is 2,100/2,100 (36 suites); plain 2,090 stays legitimate only as labelled recount history
+    "docs now cite 2,090",         # docs cite 2,100 (improve2 recount)
+    "app 2,090 ·",                 # bare current-headline form; labelled recount history does not use it
+    "SDK 981 / app 2,090 are",     # current headline is SDK 981 / app 2,100 (improve2 recount)
     "+115 repo-only",               # gap closed by npm v0.1.32 (981/981 same suite, 2026-12-16); "+115 were repo-only" stays legitimate history
     "+115 are repo-only",           # ditto, present-tense recount form
     "115 newer",                    # ditto, app form; no gap vs npm v0.1.32

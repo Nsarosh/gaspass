@@ -165,9 +165,9 @@ export const TEST_EVIDENCE = {
     proof: '79/79',
     hardening: '127/127',
     simulation: '20/20',
-    note: 'Current app battery: 2,090/2,090 checks (36 suites, 2026-12-16 website-improve recount: 2,083 + 7 Inspector-stale/Explorer-UNKNOWN/Reservations/contrast-touch-aria-dvh regression checks; Verify-All 37/37, hex 50/50, designSystem 218/218), typecheck/build exit 0.',
+    note: 'Current app battery: 2,100/2,100 checks (36 suites, 2026-12-16 improve2 recount: 2,083 + 7 Inspector-stale/Explorer-UNKNOWN/Reservations/contrast-touch-aria-dvh regression checks + 10 improve2 palette/a11y regression checks; Verify-All 37/37, hex 50/50, designSystem 219/219), typecheck/build exit 0.',
   },
-  source: 'Current gate counts (2026-12-16 website-improve recount; SDK 981 / app 2,090)',
+  source: 'Current gate counts (2026-12-16 improve2 recount; SDK 981 / app 2,100)',
 } as const;
 
 /* ------------------------------------------------------------------ */

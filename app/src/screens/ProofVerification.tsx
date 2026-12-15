@@ -781,7 +781,7 @@ export function ProofVerification() {
                   </tr>
                   <tr>
                     <td style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}><strong>App (current)</strong></td>
-                    <td className="num" style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}>2,090/2,090 checks (36 suites) · typecheck {TEST_EVIDENCE.app.typecheck} · build {TEST_EVIDENCE.app.build}</td>
+                    <td className="num" style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}>2,100/2,100 checks (36 suites) · typecheck {TEST_EVIDENCE.app.typecheck} · build {TEST_EVIDENCE.app.build}</td>
                     <td style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}>{TEST_EVIDENCE.app.note}</td>
                   </tr>
                 </tbody>
