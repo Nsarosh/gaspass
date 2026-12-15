@@ -144,8 +144,11 @@ check('TEST_EVIDENCE app sub-counts current',
  * aria-live summary, tamper toggle — and no colour literals. */
 const panel = readFileSync(new URL('./components/VerifyAllPanel.tsx', import.meta.url), 'utf8');
 const proofScreen = readFileSync(new URL('./screens/ProofVerification.tsx', import.meta.url), 'utf8');
-check('panel + timeline + claim index mounted on Proof screen (lazy chunk only)',
-  proofScreen.includes('<VerifyAllPanel />')
+check('panel + timeline + claim index mounted on Proof screen (lazy chunk only); tamper disables export',
+  proofScreen.includes('<VerifyAllPanel onTamperChange={setTamperOn} />')
+  && proofScreen.includes('disabled={tamperOn}')
+  && proofScreen.includes('Export disabled while the Verify-All tamper test is on')
+  && panel.includes('onTamperChange?.(next)')
   && proofScreen.includes('<NativeProofTimeline />')
   && proofScreen.includes('<ClaimEvidenceIndex />')
   && proofScreen.includes('focus=native-timeline')

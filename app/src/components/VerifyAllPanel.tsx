@@ -36,7 +36,7 @@ const FILTERS: readonly { id: VerifyFilter; label: string }[] = [
   { id: 'na', label: 'N/A' },
 ];
 
-export function VerifyAllPanel() {
+export function VerifyAllPanel({ onTamperChange }: { onTamperChange?: (tamper: boolean) => void } = {}) {
   const { push } = useToast();
   const [result, setResult] = useState<VerifyAllResult | null>(null);
   const [tamper, setTamper] = useState(false);
@@ -52,6 +52,9 @@ export function VerifyAllPanel() {
   };
   const toggleTamper = (next: boolean) => {
     setTamper(next);
+    // Let the Proof screen disable export while tamper is on, so a
+    // tampered copy can never be mistaken for the exported record.
+    onTamperChange?.(next);
     if (result !== null) run(next);
   };
   const copySummary = () => {

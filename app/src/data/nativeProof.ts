@@ -57,6 +57,27 @@ export const NATIVE_PROOF_TXS: readonly NativeProofTx[] = [
   { step: 13, label: 'F S10 · Freeze recovery — B budget to exactly 0 (fail-closed)', date: '2026-12-15', hash: '0xec255d6b46a8c60790379ae5781ad3203748690cf8a761bd604d34fc4cef3765', block: 34_688_430, status: 1, expectedStatus: 1, gasUsed: 96_626, senderDeltaWei: 0n, feeWei: 96_626_000_000_000n },
 ] as const;
 
+/**
+ * F-sequence broadcast disclosure (steps 9–13), transcribed from
+ * evidence/native-proof-extended-f/results.json `summary` +
+ * `incidents`: 20 attempts, 18 landed (13 config + 5 sponsored);
+ * the 2 rejected-not-landed FC10 attempts (TX_OVER_SIZE, nonce
+ * unchanged) are disclosed, not counted as landed. Decline paths
+ * were checkPayment previews only — 0 decline broadcasts. This is
+ * the structured source the proof-report export derives from, so
+ * the export never retypes these counts.
+ */
+export const NATIVE_F_SEQUENCE_DISCLOSURE = {
+  attempts: 20,
+  landed: 18,
+  configBroadcasts: 13,
+  newSponsored: 5,
+  rejectedNotLanded: 2,
+  declinesBroadcast: 0,
+  declinesPreviewOnly: true,
+  source: 'evidence/native-proof-extended-f/results.json (summary + incidents)',
+} as const;
+
 /** Exact PROS decimal for a wei amount (no rounding, trailing zeros trimmed). */
 export function formatPros(wei: bigint): string {
   const sign = wei < 0n ? '-' : '';

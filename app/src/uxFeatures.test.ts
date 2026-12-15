@@ -13,7 +13,16 @@ import {
   proofReportFilename,
   proofShareUrl,
   serializeProofReport,
+  serializeProofReportMarkdown,
 } from './proofReport.ts';
+import { runVerifyAll } from './verifyAll.ts';
+import {
+  NATIVE_F_SEQUENCE_DISCLOSURE,
+  NATIVE_PROOF_TXS,
+  formatPros,
+  nativeRemainingWei,
+  nativeTotalFeesWei,
+} from './data/nativeProof.ts';
 import { SHORTCUTS, matchShortcut, paletteActionMatches } from './shortcuts.ts';
 import {
   GUIDE_STEPS,
@@ -73,23 +82,57 @@ check('I1 totals recomputed, difference is arithmetic not asserted',
   report.i1Totals.identityHolds === (totals.realisedGwei + totals.unspentGwei === totals.settledGwei));
 check('explorer URLs point at the real hashes',
   report.liveUserOps.every((op) => op.bundleTx.explorerUrl.endsWith(`/tx/${op.bundleTx.hash}`)));
-check('open limitations travel with the export (none dropped)',
-  report.openLimitations.length === Object.keys(OPEN_LIMITATIONS).length &&
-  report.openLimitations.some((l) => /R-23/.test(l.title)));
-check('disclosures keep streams OFF / MED-1 / no-bundler honesty',
+check('open limitations travel with the export (none dropped, operator/audit/decline attached)',
+  report.openLimitations.length >= Object.keys(OPEN_LIMITATIONS).length &&
+  Object.keys(OPEN_LIMITATIONS).every((id) => report.openLimitations.some((l) => l.id === id)) &&
+  report.openLimitations.some((l) => /R-23/.test(l.title)) &&
+  ['single-operator-key', 'no-multisig-timelock', 'no-external-audit', 'no-public-bundler', 'decline-preview-only', 'present-day-balance-unknown']
+    .every((id) => report.openLimitations.some((l) => l.id === id)));
+check('disclosures keep streams OFF / MED-1 / no-bundler / attempts / UNKNOWN honesty',
   report.disclosures.some((d) => /Streams are OFF on the dashboard-read/.test(d)) &&
   report.disclosures.some((d) => /R-23 is CLOSED on the closure unit only/.test(d)) &&
   report.disclosures.every((d) => !/R-23 remains OPEN/.test(d)) &&
   report.disclosures.some((d) => /MED-1 is an accepted bound/.test(d)) &&
-  report.disclosures.some((d) => /No public ERC-4337 bundler/.test(d)));
+  report.disclosures.some((d) => /No public ERC-4337 bundler/.test(d)) &&
+  report.disclosures.some((d) => d.includes(`${NATIVE_F_SEQUENCE_DISCLOSURE.attempts} attempts, ${NATIVE_F_SEQUENCE_DISCLOSURE.landed} landed`)) &&
+  report.disclosures.some((d) => /Present-day locked balance is UNKNOWN/.test(d)));
 check('monitor snapshot labelled point-in-time, never live',
   /POINT-IN-TIME/.test(report.monitorSnapshot.label) && /not a live feed/.test(report.monitorSnapshot.label));
 check('not-deployed contracts export null address + null explorer link',
   report.contracts.some((c) => c.address === null && c.explorerUrl === null));
 const json = serializeProofReport('2026-12-12T04:00:00.000Z');
-check('serialized report is valid JSON with no bigint leakage',
-  (() => { try { return JSON.parse(json).schema === PROOF_REPORT_SCHEMA; } catch { return false; } })());
-check('filename carries the export date', proofReportFilename('2026-12-12T04:00:00.000Z') === 'gaspass-proof-report-2026-12-12.json');
+const markdown = serializeProofReportMarkdown('2026-12-12T04:00:00.000Z');
+const verifyRecord = runVerifyAll();
+const verifyTamper = runVerifyAll({ tamper: true });
+check('serialized JSON+Markdown carry Verify-All + 13 native records from the same derivation, no bigint leakage',
+  (() => { try { return JSON.parse(json).schema === PROOF_REPORT_SCHEMA; } catch { return false; } })() &&
+  report.verifyAll.record.passed === verifyRecord.passed &&
+  report.verifyAll.record.failed === verifyRecord.failed &&
+  report.verifyAll.record.notApplicable === verifyRecord.notApplicable &&
+  report.verifyAll.record.checks.length === verifyRecord.checks.length &&
+  report.verifyAll.tamperTest.failed === verifyTamper.failed &&
+  report.verifyAll.tamperTest.failedCheckIds.join(',') ===
+    verifyTamper.checks.filter((c) => c.status === 'fail').map((c) => c.id).join(',') &&
+  report.nativeProof.transactions.length === NATIVE_PROOF_TXS.length &&
+  report.nativeProof.transactions.every((tx, i) =>
+    tx.hash === NATIVE_PROOF_TXS[i].hash && tx.block === NATIVE_PROOF_TXS[i].block &&
+    tx.gasUsed === NATIVE_PROOF_TXS[i].gasUsed && tx.senderDeltaWei === NATIVE_PROOF_TXS[i].senderDeltaWei.toString() &&
+    tx.explorerUrl.endsWith(`/tx/${tx.hash}`)) &&
+  report.nativeProof.cumulativeFeesPros === formatPros(nativeTotalFeesWei()) &&
+  report.nativeProof.remainingAfterRecordPros === formatPros(nativeRemainingWei()) &&
+  report.nativeProof.presentDayLockedBalance === 'UNKNOWN' &&
+  report.nativeProof.budgetsWei.a === '0' && report.nativeProof.budgetsWei.b === '0' &&
+  report.nativeProof.budgetsFailClosed &&
+  report.nativeProof.fSequenceDisclosure.attempts === NATIVE_F_SEQUENCE_DISCLOSURE.attempts &&
+  report.nativeProof.fSequenceDisclosure.declinesPreviewOnly &&
+  markdown.includes(`${report.verifyAll.record.passed} pass / ${report.verifyAll.record.failed} fail / ${report.verifyAll.record.notApplicable} N/A`) &&
+  markdown.includes(report.nativeProof.remainingAfterRecordPros) &&
+  markdown.includes('Present-day locked balance: **UNKNOWN**') &&
+  NATIVE_PROOF_TXS.every((tx) => markdown.includes(tx.hash)) &&
+  report.openLimitations.every((l) => markdown.includes(l.title)));
+check('filename carries the export date (JSON + Markdown)',
+  proofReportFilename('2026-12-12T04:00:00.000Z') === 'gaspass-proof-report-2026-12-12.json' &&
+  proofReportFilename('2026-12-12T04:00:00.000Z', 'md') === 'gaspass-proof-report-2026-12-12.md');
 check('filename falls back safely on a malformed timestamp', proofReportFilename('soon') === 'gaspass-proof-report.json');
 
 /* ---- Shareable proof-tab links ---- */
