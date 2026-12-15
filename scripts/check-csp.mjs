@@ -10,7 +10,9 @@
  * is the independent verification that what shipped is what was
  * intended — it fails CI if:
  *   - the CSP meta is missing, or 404.html diverges from index.html;
- *   - script-src allows 'unsafe-inline' / 'unsafe-eval' / a wildcard;
+ *   - script-src allows 'unsafe-inline' / 'unsafe-eval' / a wildcard /
+ *     any external origin (allowlist: 'self' + sha hashes only, and
+ *     every hash must match an inline script in the shell);
  *   - any inline <script> in the shell is not covered by a sha256
  *     hash in script-src (it would be blocked in the browser);
  *   - connect-src does not include the Atlantic RPC origin, or allows
@@ -101,6 +103,27 @@ if (indexHtml) {
       }
     }
     if (!scriptSrc.includes("'self'")) fail("script-src must include 'self'");
+    // Allowlist, not denylist (audit-fix S3): the banned-token list
+    // above let any external origin (https://evil.example) into
+    // script-src — a remote script source is exactly what this gate
+    // exists to refuse. The build (app/vite.config.ts) emits only
+    // 'self' plus sha256 hashes of the inline scripts present, so
+    // every other token — origin, scheme, 'nonce-…', keyword — fails.
+    // A deliberate widening must change vite.config.ts AND this gate
+    // together, like connect-src below.
+    for (const src of scriptSrc) {
+      if (src === "'self'" || /^'sha(256|384|512)-[A-Za-z0-9+/]+={0,2}'$/.test(src)) continue;
+      fail(`script-src source is not 'self' or a sha hash (external origins are refused): ${src}`);
+    }
+    // Every hash in script-src must cover an inline script actually
+    // in the shell — a stray hash is dead weight today and a silent
+    // allowlist entry for injected inline code tomorrow.
+    const shellHashes = inlineScriptHashes(indexHtml);
+    for (const src of scriptSrc) {
+      if (src.startsWith("'sha") && !shellHashes.includes(src)) {
+        fail(`script-src hash ${src} matches no inline script in the shell (stale allowlist entry)`);
+      }
+    }
     for (const hash of inlineScriptHashes(indexHtml)) {
       if (!scriptSrc.includes(hash)) {
         fail(`inline script hash ${hash} missing from script-src (browser would block it)`);

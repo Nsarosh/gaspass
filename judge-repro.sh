@@ -28,9 +28,11 @@
 #   7. boundary-proof pins      docs/BOUNDARY_PROOF.md still carries the
 #                               exact A/B hashes, I1 totals and the
 #                               unfunded-sponsor statement; doc-claims
-#                               gate when python3 is available (an
-#                               explicit SKIP line otherwise, never
-#                               silent)
+#                               gate when python3 is available
+#                               (otherwise the step is recorded
+#                               SKIP — never folded into PASS —
+#                               and the verdict says PASS WITH
+#                               SKIP, not 7/7)
 #
 # JUDGE_REPRO_OFFLINE=1 makes step 2 fail fast with a clear message
 # instead of attempting a network install when SDK dependencies are
@@ -41,7 +43,7 @@
 # dependencies from the committed sdk/package-lock.json, or the
 # container path: docker build -f Dockerfile.judge-repro .
 #
-# Honest verdict: every step is reported PASS/FAIL, any failure makes
+# Honest verdict: every step is reported PASS/SKIP/FAIL, any failure makes
 # the final verdict FAIL and the exit code non-zero. Nothing is
 # skipped silently and no step is faked. This script sends no
 # transaction, needs no wallet/signing/secrets, and does not run the
@@ -55,6 +57,7 @@ START_SECONDS=$SECONDS
 STEP_NAMES=()
 STEP_RESULTS=()
 FAILURES=0
+SKIPS=0
 
 step() {
   # step <name> <command...> — run, record PASS/FAIL, keep going so the
@@ -64,13 +67,20 @@ step() {
   echo
   echo "=== ${name} ==="
   echo "\$ $*"
-  if "$@"; then
-    STEP_NAMES+=("$name")
+  "$@"
+  local code=$?
+  STEP_NAMES+=("$name")
+  if [ "$code" -eq 0 ]; then
     STEP_RESULTS+=("PASS")
     echo "--- PASS: ${name}"
+  elif [ "$code" -eq 3 ]; then
+    # Exit 3 = a sub-check was explicitly skipped (audit-fix S3):
+    # recorded as SKIP, never folded into PASS — the summary and
+    # verdict must not claim 7/7 when a gate did not run.
+    STEP_RESULTS+=("SKIP (a sub-check did not run; see above)")
+    SKIPS=$((SKIPS + 1))
+    echo "--- SKIP: ${name} (a sub-check did not run)"
   else
-    local code=$?
-    STEP_NAMES+=("$name")
     STEP_RESULTS+=("FAIL (exit ${code})")
     FAILURES=$((FAILURES + 1))
     echo "--- FAIL: ${name} (exit ${code})"
@@ -235,6 +245,9 @@ run_boundary_pins() {
   else
     echo "SKIP doc-claims gate: python3 not on PATH (explicit skip; run"
     echo "     python3 scripts/check_doc_claims.py where python3 exists)."
+    # Pins passed but the gate did not run: report SKIP (exit 3),
+    # not PASS. A pin failure still wins (exit 1).
+    [ "$ok" -eq 0 ] && return 3
   fi
   return "$ok"
 }
@@ -270,7 +283,11 @@ for i in "${!STEP_NAMES[@]}"; do
 done
 echo "  Elapsed: ${ELAPSED}s"
 if [ "$FAILURES" -eq 0 ]; then
-  echo "  VERDICT: PASS — quickstart, curated tests and evidence parity all verified."
+  if [ "$SKIPS" -gt 0 ]; then
+    echo "  VERDICT: PASS WITH SKIP — ${SKIPS} step(s) had a sub-check that did NOT run (see SKIP above); this is not a full 7/7."
+  else
+    echo "  VERDICT: PASS — quickstart, curated tests and evidence parity all verified."
+  fi
   echo "  Spot-check on the explorer (docs/BOUNDARY_PROOF.md):"
   echo "    A run(0) status 0: https://atlantic.pharosscan.xyz/tx/0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d"
   echo "    B run(1) status 1: https://atlantic.pharosscan.xyz/tx/0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61"

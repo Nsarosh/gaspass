@@ -152,6 +152,19 @@ export function redactRpcUrl(raw: string): string {
   }
 }
 
+/** May this RPC URL be persisted in localStorage? Only a bare origin
+ *  (optional root slash). Path/query/fragment routinely carry
+ *  provider API keys and the stated policy is that keys are never
+ *  persisted or echoed — embedded userinfo credentials are already
+ *  rejected by parseEnvRpcUrl, but a key-bearing path/query
+ *  previously survived in localStorage across visits (audit-fix
+ *  S3). Such URLs stay session-only: held in memory, applied to
+ *  live reads, gone on reload. A non-canonical spelling (default
+ *  port, uppercase host) is conservatively session-only too. */
+export function isPersistableRpcUrl(raw: string): boolean {
+  return redactRpcUrl(raw) === raw.replace(/\/$/, '');
+}
+
 /** import.meta.env is injected by Vite; guard so this module also
  *  loads under plain Node (unit tests) instead of throwing. */
 const ENV: Record<string, string | undefined> =

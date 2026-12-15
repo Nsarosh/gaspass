@@ -140,7 +140,7 @@ export function Settings({
       </div>
 
       <Card className="section-gap">
-        <CardHead title="Network" sub="RPC endpoint for live mode — overridable here, persisted locally" />
+        <CardHead title="Network" sub="RPC endpoint for live mode — key-bearing URLs are session-only" />
         <div className="field-row">
           <div className="field flex-3">
             <label className="field-label" htmlFor="rpc-url">RPC URL</label>

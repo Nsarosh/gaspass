@@ -40,6 +40,7 @@ import {
   parseEnvAddress,
   parseEnvBytes32,
   parseEnvChainId,
+  isPersistableRpcUrl,
   parseEnvRpcUrl,
   redactRpcUrl,
   rpcOriginAllowedByCsp,
@@ -169,6 +170,15 @@ eq('parseEnvRpcUrl remote http rejected (MITM live data)', parseEnvRpcUrl('http:
 eq('parseEnvRpcUrl localhost http ok', parseEnvRpcUrl('http://127.0.0.1:8545'), 'http://127.0.0.1:8545');
 eq('parseEnvRpcUrl embedded credentials rejected', parseEnvRpcUrl('https://user:pass@rpc.example.com'), null);
 eq('redactRpcUrl strips key-bearing path/query', redactRpcUrl('https://rpc.example.com/v2/SECRET?k=1'), 'https://rpc.example.com');
+// Audit-fix S3: only a bare origin may persist in localStorage; a
+// path/query/fragment can carry a provider API key (session-only).
+eq('isPersistableRpcUrl bare origin', isPersistableRpcUrl('https://atlantic.dplabs-internal.com'), true);
+eq('isPersistableRpcUrl bare origin slash', isPersistableRpcUrl('https://rpc.example.com/'), true);
+eq('isPersistableRpcUrl localhost port', isPersistableRpcUrl('http://127.0.0.1:8545'), true);
+eq('isPersistableRpcUrl key path refused', isPersistableRpcUrl('https://rpc.example.com/v2/SECRET'), false);
+eq('isPersistableRpcUrl query key refused', isPersistableRpcUrl('https://rpc.example.com/?apiKey=SECRET'), false);
+eq('isPersistableRpcUrl fragment refused', isPersistableRpcUrl('https://rpc.example.com/#SECRET'), false);
+eq('isPersistableRpcUrl garbage refused', isPersistableRpcUrl(':::'), false);
 
 // --- live default inspection query ---
 // Under plain Node no VITE_DEFAULT_* env is injected, so the live

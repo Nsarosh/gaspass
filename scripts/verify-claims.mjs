@@ -290,6 +290,16 @@ const walk = (dir) => {
 for (const d of ['evidence', 'deployments', 'app/src/data']) walk(d);
 corpusFiles.push('docs/archive/SECURITY_REPORT.md', 'TEST_EVIDENCE.md');
 const corpus = corpusFiles.map((f) => read(f).toLowerCase()).join('\n');
+// Boundary-aware containment (audit-fix S3): plain substring search
+// let a hash/address "appear" inside a longer hex string and a
+// headline count inside a bigger number (976/976 inside 1976/9760),
+// so the corpus/count checks could pass on text that records
+// neither. Require non-token characters on both sides.
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const containsHexToken = (text, token) =>
+  new RegExp(`(?<![0-9a-f])${escapeRe(token)}(?![0-9a-f])`).test(text);
+const containsCount = (text, count) =>
+  new RegExp(`(?<![0-9,])${escapeRe(count)}(?![0-9])`).test(text);
 const judgeText = JUDGE_DOCS.map(read).join('\n');
 const hashes = [...new Set(
   [...judgeText.matchAll(/0x[0-9a-fA-F]{64}/g)].map((m) => m[0].toLowerCase()))];
@@ -298,24 +308,24 @@ for (const c of claims.claims)
 const addresses = [...new Set(
   [...judgeText.matchAll(/0x[0-9a-fA-F]{40}(?![0-9a-fA-F])/g)]
     .map((m) => m[0].toLowerCase()))];
-const missingHash = hashes.filter((h) => !corpus.includes(h));
+const missingHash = hashes.filter((h) => !containsHexToken(corpus, h));
 check(`all ${hashes.length} judge-facing hashes recorded in evidence corpus` +
   (missingHash.length ? ` — MISSING: ${missingHash.join(' ')}` : ''),
   missingHash.length === 0);
-const missingAddr = addresses.filter((a) => !corpus.includes(a));
+const missingAddr = addresses.filter((a) => !containsHexToken(corpus, a));
 check(`all ${addresses.length} judge-facing addresses recorded in evidence corpus` +
   (missingAddr.length ? ` — MISSING: ${missingAddr.join(' ')}` : ''),
   missingAddr.length === 0);
 const verifyPage = read('docs/VERIFY_EVERY_CLAIM.md').toLowerCase();
 check('VERIFY_EVERY_CLAIM.md lists every judge-facing hash',
-  hashes.every((h) => verifyPage.includes(h)));
+  hashes.every((h) => containsHexToken(verifyPage, h)));
 check('VERIFY_EVERY_CLAIM.md lists every judge-facing address',
-  addresses.every((a) => verifyPage.includes(a)));
+  addresses.every((a) => containsHexToken(verifyPage, a)));
 const COUNT_DOCS = ['README.md', 'docs/submission/FINAL_FORM_DRAFT.md',
   'docs/EVIDENCE_MAP.md'];
 const COUNTS = ['1,954', '976/976', '2,071', '420/420', '59/59', '72/72'];
 check(`headline counts (${COUNTS.join(' · ')}) agree in README/form/evidence-map`,
-  COUNT_DOCS.every((f) => COUNTS.every((n) => read(f).includes(n))));
+  COUNT_DOCS.every((f) => COUNTS.every((n) => containsCount(read(f), n))));
 // Structural bound, not a fixed line count: everything from the top
 // of the README through the end of the 60-second judge box blockquote
 // (the security-mechanism section above the box pushed it past the

@@ -251,8 +251,8 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `evidence/live-target-call/PREDICTION.md` | 2,529 | `4d4957e99eee142d` |
 | `evidence/live-target-call/RESULT.md` | 5,522 | `03c4764ff35005bd` |
 | `evidence/live-target-call/results.json` | 7,639 | `b110d057250022bb` |
-| `evidence/native-funding-live/RESULT.md` | 5,742 | `9d7a8af3fd0e4464` |
-| `evidence/native-sponsor-live/RESULT.md` | 4,649 | `2ec0c8e2a5907d02` |
+| `evidence/native-funding-live/RESULT.md` | 5,723 | `bb80f0b459689e1d` |
+| `evidence/native-sponsor-live/RESULT.md` | 4,644 | `1aad40a53bd8a487` |
 | `evidence/native-willpay-adapter/PREDICTION.md` | 5,125 | `9ed0bf43374821c8` |
 | `evidence/native-willpay-adapter/RESULT.md` | 9,043 | `45fecea9e34b5da0` |
 | `evidence/native-willpay-adapter/results.json` | 16,470 | `c707d57922f3a6d9` |
@@ -260,7 +260,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `evidence/quota-redeploy/RESULT.md` | 5,948 | `41c623b1a2583541` |
 | `evidence/r23-closure/RESULT.md` | 9,813 | `6022fc4ae9546b19` |
 | `evidence/r23-closure/results-live.json` | 19,012 | `08cbfcba2785e540` |
-| `evidence/scoped-authorization-deploy/PLAN_AND_BLOCKER.md` | 14,500 | `28225edb90190751` |
+| `evidence/scoped-authorization-deploy/PLAN_AND_BLOCKER.md` | 14,500 | `3abec142f29a19c8` |
 | `evidence/scoped-authorization-deploy/RESULT.md` | 8,160 | `cf4414fe539a06bb` |
 | `evidence/scoped-authorization-deploy/scripts/verify-scoped-stack.py` | 6,282 | `4fcd01e5c000a50e` |
 | `feature-ui/ACCESSIBILITY_REPORT.md` | 10,191 | `92b9e85fa2dbfc5d` |

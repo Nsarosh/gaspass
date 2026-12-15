@@ -4,7 +4,9 @@ stale counts or broken internal links.
 
 Checks, offline, from the repo root:
 1. Internal Markdown links resolve in judge-facing docs and in the
-   whole submission-bundle/ (historical PHASE_* reports excluded).
+   whole submission-bundle/ (historical PHASE_* reports excluded),
+   including `#anchor` targets: a same-file or cross-file anchor
+   must name a heading that exists (GitHub slug rules).
 2. Known-stale strings from the Round 5 audit are absent from the
    judge-facing set.
 3. The verify-claims count in README.md matches evidence/claims.json.
@@ -422,23 +424,57 @@ def bundle_md():
     return sorted(out)
 
 
+def _heading_anchors(rel):
+    """GitHub-style heading slugs (+ explicit id/name anchors) of a
+    Markdown file. Fenced code blocks are not headings."""
+    anchors, seen, in_fence = set(), {}, False
+    for line in read(rel).splitlines():
+        if line.strip().startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        m = re.match(r"#{1,6}\s+(.*)", line)
+        if m:
+            slug = m.group(1).rstrip("#").strip().lower()
+            slug = re.sub(r"<[^>]+>", "", slug)
+            slug = re.sub(r"[`*_~]", "", slug)
+            slug = re.sub(r"[^\w\- ]", "", slug, flags=re.UNICODE)
+            slug = slug.replace(" ", "-")
+            n = seen.get(slug, 0)
+            seen[slug] = n + 1
+            anchors.add(slug if n == 0 else f"{slug}-{n}")
+        anchors.update(re.findall(r'(?:id|name)="([^"]+)"', line))
+    return anchors
+
+
 def main():
     failures = []
 
+    anchor_cache = {}
     for rel in JUDGE_DOCS + bundle_md():
         if not os.path.exists(os.path.join(ROOT, rel)):
             failures.append(f"missing judge doc: {rel}")
             continue
         for m in LINK_RE.finditer(read(rel)):
             url = m.group(1).strip("<>")
-            if url.startswith(("http://", "https://", "mailto:", "#", "data:")):
+            if url.startswith(("http://", "https://", "mailto:", "data:")):
                 continue
-            path = urllib.parse.unquote(url.split("#")[0])
-            if not path:
-                continue
-            target = os.path.normpath(os.path.join(os.path.dirname(rel), path))
+            # Anchor verification (audit-fix S3): `#…` links were
+            # skipped wholesale, so a link to a renamed/removed
+            # heading passed while landing the judge nowhere.
+            path, _, anchor = url.partition("#")
+            path = urllib.parse.unquote(path)
+            target = rel if not path else os.path.normpath(
+                os.path.join(os.path.dirname(rel), path))
             if not os.path.exists(os.path.join(ROOT, target)):
                 failures.append(f"broken link: {rel} -> {url}")
+                continue
+            if anchor and target.endswith(".md"):
+                if target not in anchor_cache:
+                    anchor_cache[target] = _heading_anchors(target)
+                if urllib.parse.unquote(anchor).lower() not in anchor_cache[target]:
+                    failures.append(f"broken anchor: {rel} -> {url}")
 
     # Bundle mirrors are current-facing too, except the manifest's
     # dated history paragraphs and audit/ (dated reports/changelog).
@@ -459,8 +495,18 @@ def main():
                 failures.append(f"stale claim in {rel}: {token!r}")
     # Dated feature-ui guides/reports in the bundle legitimately
     # describe their era's detector wiring, so bundle mirrors are
-    # checked for stale counts only.
+    # checked for stale counts only. Bundle evidence/ copies are
+    # dated records of their era, like audit/ — and their repo
+    # sources under evidence/ are not swept either. Sweeping only
+    # the copy forced the bundle RESULT.md files to diverge from
+    # their sources (reworded quotes, a drifted block number) to
+    # dodge stale tokens the source legitimately carries as
+    # superseded history (audit-fix S3); byte-identical evidence
+    # copies matter more. Arithmetic/recount checks below still
+    # cover bundle evidence.
     for rel in bundle_current:
+        if rel.startswith("submission-bundle/evidence/"):
+            continue
         text = normalized(rel)
         for token in COUNT_STALE:
             if token in text:

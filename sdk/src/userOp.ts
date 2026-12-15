@@ -280,6 +280,17 @@ export function encodePaymasterData(policyId: Hex, validUntil: bigint): Hex {
       `validUntil must be a non-negative bigint (unix seconds), got: ${typeof validUntil === 'bigint' ? validUntil.toString() : typeof validUntil}.`,
     );
   }
+  // Zero anchor (audit-fix S3): the paymaster rejects validUntil == 0
+  // outright (GasPassPaymaster._parseUserOp, Phase 8.5 8.5-CRIT-1 —
+  // 0 defeats every downward expiry clamp and the EntryPoint reads it
+  // as "no expiry"). Encoding it here only deferred the failure to
+  // an on-chain InvalidPaymasterData revert; refuse it at build time
+  // like every other out-of-contract anchor.
+  if (validUntil === 0n) {
+    throw new ConfigurationError(
+      'validUntil must not be 0: the paymaster rejects a zero anchor with InvalidPaymasterData (0 would defeat every expiry clamp); pass chainNow + validityWindowSeconds (see computeValidUntil).',
+    );
+  }
   if (validUntil > MAX_VALID_UNTIL) {
     throw new ConfigurationError(
       `validUntil ${validUntil} does not fit uint48 (contract field in abi.encode(policyId, validUntil)).`,
