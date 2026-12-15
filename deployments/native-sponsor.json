@@ -12,11 +12,11 @@
   "setSponsorRegistryTx": "0xfe1fb4a63bded409c8e76b4550510dd9fe0031c8f6462865073c3138874984ef",
   "setVaultMaxGasPriceTx": "0x68d7ed09c33defe5c0d82e7906f86bbc54791c7d001e58670de7d49092c9585b",
   "totalCostWei": "3111988003111988",
-  "lockedBalanceWei": "204999772581000000000",
+  "lockedBalanceWei": "204999166489000000000",
   "explorerVerified": true,
   "evidence": "evidence/native-funding-live/RESULT.md",
-  "note": "Deployed + registry cap 10 gwei set 2026-12-12; organizer review passed, 205 PROS locked 2026-12-13; live native type-0x53 boundary+control proof executed, sender delta 0 both, locked 204.999772581 PROS wei-exact; budgets 0 fail-closed; vault active until judging ends, remainder returns to Event Treasury; final proof-pack form due before Dec 19 23:59 UTC+8.",
-  "lockedBalancePros": "204.999772581",
+  "note": "Deployed + registry cap 10 gwei set 2026-12-12; organizer review passed, 205 PROS locked 2026-12-13; live native type-0x53 boundary+control proof executed 2026-12-13, sender delta 0 both, locked 204.999772581 PROS wei-exact; extended M-sequence proof 2026-12-15: 18/18 PASS (12 owner config + 6 new sponsored, 8 native sponsored cumulative), sender delta 0 on all 6, new locked fees 0.000606092 PROS, cumulative sponsored fees 0.000833511 PROS, locked 204.999166489 PROS wei-exact, budgets 0/0 fail-closed, config restored to original, cap 10 gwei; vault active until judging ends, remainder returns to Event Treasury; final proof-pack form due before Dec 19 23:59 UTC+8.",
+  "lockedBalancePros": "204.999166489",
   "organizerFundedPros": "205",
   "lockTx": "0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8",
   "lockBlock": 34574573,
@@ -37,12 +37,192 @@
     "proofFeesWei": "227419000000000",
     "senderBudgetsAfter": "0 (fail-closed)"
   },
-  "lockedBalanceAsOfBlock": 34575515,
+  "lockedBalanceAsOfBlock": 34683160,
   "fundingLockTx": "0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8",
   "fundingLockBlock": 34574573,
   "fundingLockedWei": "205000000000000000000",
   "fundingFunder": "0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B",
   "grantTx": "0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740",
   "liveBoundaryTx": "0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992",
-  "liveControlTx": "0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af"
+  "liveControlTx": "0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af",
+  "extendedProof": {
+    "date": "2026-12-15",
+    "tier": "M",
+    "evidence": "evidence/native-proof-extended/RESULT.md",
+    "broadcasts": 18,
+    "configBroadcasts": 12,
+    "newSponsored": 6,
+    "historicalSponsored": 2,
+    "totalNativeSponsored": 8,
+    "pass": "18/18",
+    "senderDeltaWeiEachNewSponsored": "0",
+    "sponsoredTxs": [
+      {
+        "step": "S1",
+        "tx": "0x50e4002c4c18dd49dc5ed732515ce7dc6020815b251c693c66a86904c01805aa",
+        "block": 34682791,
+        "status": 1,
+        "gasUsed": "101426",
+        "lockedFeeWei": "101426000000000",
+        "senderDeltaWei": "0"
+      },
+      {
+        "step": "S2",
+        "tx": "0x93f24173ec2c9ae0dd99ed3871de0b5c34f87aa62dcbb67381616b066c75e2e0",
+        "block": 34682823,
+        "status": 0,
+        "gasUsed": "101393",
+        "lockedFeeWei": "101393000000000",
+        "senderDeltaWei": "0"
+      },
+      {
+        "step": "S3",
+        "tx": "0xaf5fbf4be6cb30f9813be88e19a8634daf75a00bea646adf7888f7eaf3c21d36",
+        "block": 34682850,
+        "status": 1,
+        "gasUsed": "101426",
+        "lockedFeeWei": "101426000000000",
+        "senderDeltaWei": "0"
+      },
+      {
+        "step": "S5",
+        "tx": "0xbaa1932b5e7320823ddbfe9d5aa7140262c0e82bcaf2bc373ed0b20889b1f953",
+        "block": 34682925,
+        "status": 1,
+        "gasUsed": "103795",
+        "lockedFeeWei": "103795000000000",
+        "senderDeltaWei": "0"
+      },
+      {
+        "step": "S8",
+        "tx": "0xa925e87115e02073489603729260066cd57a018b1dbdb9549e099cea3c67e548",
+        "block": 34683038,
+        "status": 1,
+        "gasUsed": "101426",
+        "lockedFeeWei": "101426000000000",
+        "senderDeltaWei": "0"
+      },
+      {
+        "step": "M6",
+        "tx": "0x7d8dc4a3fa5dfbc7ccd2c43e70a367bef6e74da12894750ec212235464a530d9",
+        "block": 34683055,
+        "status": 1,
+        "gasUsed": "96626",
+        "lockedFeeWei": "96626000000000",
+        "senderDeltaWei": "0"
+      }
+    ],
+    "configTxs": [
+      {
+        "step": "C1",
+        "tx": "0x5b09e955c9153ed896351c05645b840a625c3215d82dca4146d84e239c7a4c74",
+        "block": 34682751,
+        "status": 1,
+        "gasUsed": "47880",
+        "ownerCostWei": "47880000047880"
+      },
+      {
+        "step": "C2",
+        "tx": "0x4ae9b9c6d178e6d9d30d7c7c8386d40830edbd94b48272ed30ff72b4f01ecc9a",
+        "block": 34682772,
+        "status": 1,
+        "gasUsed": "85057",
+        "ownerCostWei": "85057000085057"
+      },
+      {
+        "step": "C3",
+        "tx": "0x37668b6f7d4f7989f8ec64bbd684a0d0b6462fe4945f2cf46a0db35e4634eebe",
+        "block": 34682882,
+        "status": 1,
+        "gasUsed": "27838",
+        "ownerCostWei": "27838000027838"
+      },
+      {
+        "step": "C4",
+        "tx": "0x586adadae0b0fe68bdfa08c4116d26c11e815cfbc41550c70fdb057fab242451",
+        "block": 34682898,
+        "status": 1,
+        "gasUsed": "47880",
+        "ownerCostWei": "47880000047880"
+      },
+      {
+        "step": "C5",
+        "tx": "0x5cdae467027d84dad8a2f73d5c7bdd8d9fbc3659ec2d2b6419addc8c5ef78858",
+        "block": 34682949,
+        "status": 1,
+        "gasUsed": "27826",
+        "ownerCostWei": "27826000027826"
+      },
+      {
+        "step": "C5b",
+        "tx": "0xe355032155e18a36c1a5b252feb101697daab4292e7fbed76501682a7ad116dc",
+        "block": 34682973,
+        "status": 1,
+        "gasUsed": "25968",
+        "ownerCostWei": "25968000025968"
+      },
+      {
+        "step": "C6",
+        "tx": "0x96bc2fe3ef94e46737b8ba3d91a8e04383f1d0a39c59c33f0d090413657f8aeb",
+        "block": 34682991,
+        "status": 1,
+        "gasUsed": "28352",
+        "ownerCostWei": "28352000028352"
+      },
+      {
+        "step": "C7",
+        "tx": "0xdedd328048dfa83e388f5cf5d9861f927945a6f17e4b607d08c48dd0064db725",
+        "block": 34683013,
+        "status": 1,
+        "gasUsed": "28470",
+        "ownerCostWei": "28470000028470"
+      },
+      {
+        "step": "C8",
+        "tx": "0xfc1cb8b80a351174a5cb99d1724498ee201c1f64ae3866fb23e0b1dc9d9e0b30",
+        "block": 34683088,
+        "status": 1,
+        "gasUsed": "25752",
+        "ownerCostWei": "25752000025752"
+      },
+      {
+        "step": "C9",
+        "tx": "0xb361acf49a6463ca4be2d188ba69aef897fe5ea01a651d89a143484ad2f20346",
+        "block": 34683110,
+        "status": 1,
+        "gasUsed": "56640",
+        "ownerCostWei": "56640000056640"
+      },
+      {
+        "step": "C10",
+        "tx": "0xe7f3c88e7c5f2ce747fcbab57df3ddd882e3ed8f131933ecd4cd65552a094024",
+        "block": 34683138,
+        "status": 1,
+        "gasUsed": "56665",
+        "ownerCostWei": "56665000056665"
+      },
+      {
+        "step": "C11",
+        "tx": "0x8a1908e003831356c81134bba51b8830e72fa0cfdde1b840e0dedd766ec98069",
+        "block": 34683155,
+        "status": 1,
+        "gasUsed": "25968",
+        "ownerCostWei": "25968000025968"
+      }
+    ],
+    "newLockedFeesWei": "606092000000000",
+    "newLockedFeesPros": "0.000606092",
+    "historicalSponsoredFeesWei": "227419000000000",
+    "cumulativeSponsoredFeesWei": "833511000000000",
+    "cumulativeSponsoredFeesPros": "0.000833511",
+    "ownerConfigCostWei": "484296000484296",
+    "ownerConfigCostPros": "0.000484296000484296",
+    "lockedBeforeWei": "204999772581000000000",
+    "lockedAfterWei": "204999166489000000000",
+    "lockedAfterPros": "204.999166489",
+    "finalStateBlock": 34683160,
+    "senderBudgetsAfter": "0/0 (fail-closed)",
+    "configRestoredToOriginal": true,
+    "registryCapGwei": 10
+  }
 }
