@@ -5130,3 +5130,23 @@ table.data .badge.premium-status{white-space:normal;text-align:center;line-heigh
   .v3-v{font-size:clamp(1.55rem,7.5vw,2rem)}
   .v3-l{font-size:.85rem}
 }
+
+/* ---------- S1 homepage developer quickstart (2026-12-15) ----------
+   Two CTAs kept apart (judge proof / developer paste) and one
+   copy-paste block under the stat strip. Royal blue + white tokens
+   only; no proof figure or route changes. */
+button.v3-btn{font:inherit;cursor:pointer;text-align:left}
+.v3-qs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:2rem;align-items:start;border-top:1px solid var(--v3-hero-line);padding:1.6rem 0 2rem;scroll-margin-top:1rem}
+.v3-qs-copy h2{margin:.7rem 0 0;font-size:clamp(1.5rem,2.6vw,2.1rem);line-height:1.12;letter-spacing:-.02em;color:var(--v3-hero-ink)}
+.v3-qs-copy h2:focus-visible{outline:3px solid var(--v3-hero-blue);outline-offset:3px}
+.v3-qs-copy p{margin:.8rem 0 0;max-width:34rem;font-size:1rem;line-height:1.55;color:var(--v3-hero-soft)}
+.v3-qs-copy .v3-qs-note{font-size:.88rem;color:var(--v3-hero-muted)}
+.v3-install a,.v3-qs-note a{color:var(--v3-hero-blue);font-weight:600}
+.v3-qs-code{background:var(--v3-hero-panel);border:1px solid var(--v3-hero-line);border-radius:14px;overflow:hidden;box-shadow:var(--v3-shadow)}
+.v3-qs-head{display:flex;justify-content:flex-end;padding:.55rem .8rem;border-bottom:1px solid var(--v3-hero-line);font-size:.82rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--v3-hero-muted)}
+.v3-qs-head button{font:inherit;min-height:36px;padding:.35rem .9rem;border:1px solid var(--v3-hero-line);border-radius:9px;background:var(--v3-hero-paper);color:var(--v3-hero-blue);font-weight:700;cursor:pointer}
+.v3-qs-head button:hover{border-color:var(--v3-hero-blue)}
+.v3-qs-head button:focus-visible{outline:3px solid var(--v3-hero-blue);outline-offset:2px}
+.v3-qs-code pre{margin:0;padding:1rem;overflow-x:auto;font-family:var(--font-mono);font-size:.86rem;line-height:1.65;color:var(--v3-hero-ink)}
+@media(max-width:860px){.v3-qs{grid-template-columns:minmax(0,1fr);gap:1.1rem}}
+@media(max-width:640px){.v3-qs{padding:1.2rem 0 1.5rem}.v3-qs-code pre{font-size:.78rem}.v3-btn{gap:1rem;white-space:normal}}
