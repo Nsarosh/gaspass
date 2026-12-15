@@ -2,6 +2,16 @@
 
 ## Unreleased (repo only, not published)
 
+- Native doctor preview parity (2026-12-15): the `checkPayment`
+  preview now cross-checks the contract-returned reserve against
+  `gasLimit x maxFeePerGas` and remaining against the sender
+  budget; a mismatch blocks even on Decision 0, and absent parity
+  fields warn instead of silently passing (overall verdict
+  unchanged by warn alone). SDK suite 973 -> **976/976** (52
+  files, +3 tests; chain 884 + 27 + 8 + 20 + 22 + 7 + 5 + 3 =
+  976); published v0.1.31 (866) unchanged, gap +110 repo-only;
+  exports 357 unchanged.
+
 - Sponsor-audit CLI (2026-12-15): `gaspass-sdk audit --sponsor
   <0x-address>` — one-command read-only sponsor-level audit from
   the address alone (chain, code, locked balance, registry cap,

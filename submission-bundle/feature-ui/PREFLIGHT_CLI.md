@@ -23,7 +23,7 @@ boundary rejects it and what fixes it?
 > accepting verdict is downgraded to `limited`, never silently passed.
 
 > **Repo vs published:** the allowlist / `--tx-data` / proof-bundle
-> surface described here is in the repository (SDK suite 973/973);
+> surface described here is in the repository (SDK suite 976/976);
 > the published npm `gaspass-sdk` v0.1.31 predates it (its suite was
 > 866) and does not carry these flags until the next publish. Run it
 > from a clone as shown under Usage.

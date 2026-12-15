@@ -28,9 +28,10 @@ Checks, offline, from the repo root:
    is either the dated 911 recount step (911 stated just before)
    or carries the following `+ 8` A-Z step, `+ 20` bug-hunt step,
    `+ 22` deep bug-hunt step, `+ 7` water-level step and `+ 5`
-   sponsor-audit step before the 973 headline — `884 + 27` alone
-   (or missing a later step) under a 973 headline
-   (911/919/939/961/964/968 != 973)
+   sponsor-audit step and `+ 3`
+   doctor preview-parity step before the 976 headline — `884 + 27` alone
+   (or missing a later step) under a 976 headline
+   (911/919/939/961/964/968/973 != 976)
    slipped past check 5 because the addends are not parenthesised
    as a plain breakdown. Garbled word-numbers (`zero.000227419`,
    a stale-phrase rewrite eating the leading digit) also fail.
@@ -45,7 +46,7 @@ Checks, offline, from the repo root:
    the maximal-config deadlock — fails here instead of shipping.
 10. Deep docs sweep (2026-12-15): the lock-spend percentage
     recomputes from 0.001333252 / 205 (0.00041% was the M-era
-    figure under the 13-tx total); the current 973 SDK suite is
+    figure under the 13-tx total); the current 976 SDK suite is
     never paired with an old file count (52 files; dated
     911/919 recounts at 50 files and the 939 recount at 51 files
     stay legitimate history);
@@ -346,6 +347,11 @@ STALE = [
     "+102 repo-only",              # gap vs published 866 is +107 (audit/inspector recount); "+102 were repo-only" stays legitimate history
     "102 newer",                   # 107 newer unpublished vs npm 866 (audit/inspector recount)
     "102-test gap",                # 107-test gap vs npm 866 (audit/inspector recount)
+    "973/973",                     # SDK is 976/976 (doctor preview-parity +3, 2026-12-15); plain 973 stays legitimate as labelled recount history
+    "SDK 973 / app 2,071 are",     # current headline is SDK 976 / app 2,071 (top-1 improvement recount)
+    "+107 repo-only",              # gap vs published 866 is +110 (top-1 improvement recount); "+107 were repo-only" stays legitimate history
+    "107 newer",                   # 110 newer unpublished vs npm 866 (top-1 improvement recount)
+    "107-test gap",                # 110-test gap vs npm 866 (top-1 improvement recount)
     "2,050/2,050",                 # app is 2,071/2,071 (sponsor-inspector +21, 36 suites, 2026-12-15); plain 2,050 stays legitimate as labelled recount history
     "app count 2,050",             # current app is 2,071/2,071 (36 suites); plain 2,050 stays legitimate only as labelled recount history
     "docs now cite 2,050",         # docs cite 2,071 (sponsor-inspector recount)
@@ -483,11 +489,12 @@ def main():
                 )
 
     # Recount-chain + garble check (check 8). 884 + 27 = 911 is the
-    # dated doctor/verify step; under the current 973 headline the
+    # dated doctor/verify step; under the current 976 headline the
     # chain must continue "+ 8" (A-Z S1 regressions), "+ 20"
     # (bug-hunt S1 regressions), "+ 22" (deep bug-hunt regressions),
     # "+ 7" (native-doctor water-level warn + supplied-level tests)
-    # and "+ 5" (sponsor-audit CLI tests).
+    # "+ 5" (sponsor-audit CLI tests) and "+ 3" (doctor
+    # preview-parity tests).
     # Either context is legitimate, neither is not.
     for rel in JUDGE_DOCS + bundle_current:
         if not os.path.exists(os.path.join(ROOT, rel)):
@@ -506,11 +513,12 @@ def main():
                 and re.search(r"\+\s*22\b", after)
                 and re.search(r"\+\s*7\b", after)
                 and re.search(r"\+\s*5\b", after)
+                and re.search(r"\+\s*3\b", after)
             ):
                 failures.append(
                     f"recount arithmetic in {rel}: '884 + 27' (= 911) "
                     f"with neither the dated 911 step before it nor "
-                    f"the '+ 8', '+ 20', '+ 22', '+ 7' and '+ 5' steps after it, under the 973 headline: "
+                    f"the '+ 8', '+ 20', '+ 22', '+ 7', '+ 5' and '+ 3' steps after it, under the 976 headline: "
                     f"{text[max(0, m.start() - 60):m.end() + 60]!r}"
                 )
         for m in re.finditer(r"\b(?:zero|one|two)\.\d{3,}\b", text):
@@ -597,14 +605,14 @@ def main():
                 )
         for m in re.finditer(r"\((50|51) files\b", text):
             before = text[max(0, m.start() - 200):m.start()]
-            counts = re.findall(r"\b(973|968|964|961|939|919|911|884)\b", before)
+            counts = re.findall(r"\b(976|973|968|964|961|939|919|911|884)\b", before)
             if counts and (
-                counts[-1] in ("973", "968", "964", "961")
+                counts[-1] in ("976", "973", "968", "964", "961")
                 or (m.group(1) == "50" and counts[-1] == "939")
             ):
                 failures.append(
                     f"SDK file count in {rel}: current {counts[-1]} suite "
-                    f"paired with {m.group(1)} files (973 suite is 52 "
+                    f"paired with {m.group(1)} files (976 suite is 52 "
                     f"files; 51 was the 939 era, 50 the 911/919 era): "
                     f"{text[max(0, m.start() - 60):m.end() + 20]!r}"
                 )

@@ -23,7 +23,7 @@ smoothed over. Full limitation list: `docs/LIMITATIONS.md`. Claim
 index with an offline verifier: `evidence/claims.json` +
 `node scripts/verify-claims.mjs`.
 
-Counts on this page: SDK **973/973 in repo** (52 files, 357 exports; published npm `gaspass-sdk@0.1.31` suite is 866, +107 repo-only; `npm --prefix sdk test`,
+Counts on this page: SDK **976/976 in repo** (52 files, 357 exports; published npm `gaspass-sdk@0.1.31` suite is 866, +110 repo-only; `npm --prefix sdk test`,
 exit 0), dashboard app **2,071/2,071** (sum of the 36 suites in
 `npm --prefix app test`, exit 0 — see the recount note in §6), Foundry
 **1,954/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
@@ -222,7 +222,7 @@ export PATH="$HOME/.foundry/bin:$PATH"
 git submodule update --init --recursive
 forge build
 forge test                       # Foundry 1,954 passed / 0 failed / 0 skipped
-npm --prefix sdk test            # SDK 973/973 (52 files)
+npm --prefix sdk test            # SDK 976/976 (52 files)
 npm --prefix sdk run typecheck && npm --prefix sdk run typecheck:examples
 npm --prefix app test            # app 2,071/2,071 (36 suites)
 python3 -m unittest discover -s detector/tests            # 420
@@ -236,17 +236,17 @@ from an RPC you trust — reconciliation proves the supplied evidence
 is mutually consistent, not that a supplied receipt is genuine
 (`sdk/RECONCILE.md`).
 
-## 6. Count recount note (app 2,071, SDK 973, intelligence 59, monitor 72)
+## 6. Count recount note (app 2,071, SDK 976, intelligence 59, monitor 72)
 
-Audit/inspector integration recount (2026-12-15): SDK **973**
-(52 files) = 968 + 5 sponsor-audit CLI tests
+Top-1 improvement recount (2026-12-15): SDK **976**
+(52 files) = 968 + 5 sponsor-audit CLI tests + 3 doctor preview-parity tests
 (`sdk/test/native-doctor.test.ts`: sponsor-address-alone parsing,
 water-level/paused warnings never silent passes, supplied-level
 healthy, named blocked declines, unknown on missing reads); app
 **2,071** (36 suites) = 2,050 + 21 sponsorInspector checks (new
 36th suite, `app/src/sponsorInspector.test.ts`). Full SDK chain:
-884 + 27 + 8 + 20 + 22 + 7 + 5 = 973. Published npm v0.1.31 suite
-was 866, so the +107 are repo-only until the next publish. SDK 973
+884 + 27 + 8 + 20 + 22 + 7 + 5 + 3 = 976. Published npm v0.1.31 suite
+was 866, so the +110 are repo-only until the next publish. SDK 976
 / app 2,071 are the current headline counts. The dated recount
 steps below are history and are not rewritten.
 

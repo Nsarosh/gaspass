@@ -1,5 +1,27 @@
 # CHANGELOG — GasPass
 
+## Unreleased — Top-1 improvement integration (2026-12-15)
+
+- Merged three branches onto main `4ebb7ff`: S1 doctor preview
+  parity (`3b67a78`: `checkPayment` reserve/remaining cross-check,
+  mismatch blocks even on Decision 0, absent parity warns, +3
+  tests); S2 Sponsor Inspector stale-verdict guard (`5ec550f`:
+  inputs-changed warning, copy summary, reset, Enter, aria-busy;
+  app count unchanged); S3 README judge-map pointer (`b0c0c87`,
+  add-only outside the first 4,000 bytes). Count-sync measured:
+  SDK 973 -> **976/976** (52 files; chain 884 + 27 + 8 + 20 + 22
+  + 7 + 5 + 3 = 976), app **2,071/2,071** (36 suites) unchanged,
+  across docs/app/claims pins/form draft+frozen/bundle
+  mirrors/preview generators + images regenerated; published npm
+  v0.1.31 suite 866 unchanged, gap +107 -> +110 repo-only;
+  exports 357, claims 99/99 unchanged; historical dated counts
+  kept as history; doc-claims gate bans the stale 973/973 / +107
+  forms and requires the +3 recount step. Native proof unchanged:
+  13 sponsored (2 + 6 + 5), sender delta 0 wei on all 13, locked
+  204.998666748 PROS, cap 10 gwei, budgets 0/0 fail-closed. No
+  contract edit, form submit/email/wallet/live tx/npm
+  publish/demo upload in this pass.
+
 ## Unreleased — Audit/inspector integration (2026-12-15)
 
 - Merged three branches onto main `e04da2c`: S1 SDK sponsor-audit
