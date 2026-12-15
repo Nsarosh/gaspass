@@ -12,6 +12,18 @@ Session 8).
 Coordinator integrates/commits; the owner's explicit final go (with
 screenshot) is still required before any submission.
 
+**Update (2026-12-15):** CI exists (`.github/workflows/ci.yml`,
+7 jobs: 6 gating + 1 report-only; plus `pages.yml`), the read-only
+dashboard is hosted at https://nsarosh.github.io/gaspass/, and demo
+video v13 is public (it predates the 13-tx native proof; no v14 is
+uploaded as current). Track 1 is funded (205 PROS locked
+2026-12-13) with 13 sponsored native transactions live-proven
+(2 + 6 M + 5 F, sender delta 0 wei on all 13, locked
+204.998666748 PROS). The final form is still not submitted; owner
+go + live-form screenshot remain hard gates. Sections below keep
+their dated decision record where labelled; §6 states current
+repo/CI/demo/hosted state.
+
 ## 1. Deadlines — Dec 19 confirmed binding
 
 Two official-looking sources disagreed; both are recorded. The owner
@@ -103,7 +115,10 @@ full expected-vs-actual in `evidence/challenge-sponsor/RESULTS.md`.
 Decision (2026-12-11): public GitHub repository `gaspass` under
 Nsarosh (fallback `pharos-gaspass`), `main` branch. Full-history
 secret scan reported clean in Session 5; root MIT `LICENSE` added in
-Session 6. No CI. Clean-clone gate PASSED 2026-12-11 (Phase 8.5.92
+Session 6. CI was added later (Session 10) and now runs
+`.github/workflows/ci.yml` (7 jobs: 6 gating + 1 report-only) plus
+`pages.yml` for the hosted dashboard. Clean-clone gate PASSED
+2026-12-11 (Phase 8.5.92
 Session 7). The repository is live at https://github.com/Nsarosh/gaspass (public, default branch
 `main`, MIT detected by GitHub); the initial push of integration
 commit `be75f5c` and logged-out verification (fresh unauthenticated
@@ -151,28 +166,26 @@ below is retained as the decision record.
 Owner picked MIT (holder above) on 2026-12-11; `LICENSE` added in
 Session 6.
 
-### 6.3 Demo video (owner decision; assets ready)
+### 6.3 Demo video (demo v13 public; predates the 13-tx proof)
 
-No video exists in tree (no .mp4/.mov/.webm). Available assets: 23
-dashboard screenshots + 6 final PNGs (`submission-bundle/screenshots/`),
-dashboard guide, live-proof figures. Suggested 2–3 min script if owner
-approves recording: (1) problem + GasPass in one line; (2) dashboard
-overview/trust posture (demo labelled DEMO, live axes separate);
-(3) policy/quota + sponsor intelligence screens; (4) proof screen: op2/
-op3/op4 + I1 identity exact; (5) ChallengeSponsor boundary + B control
-receipts once S1 lands; (6) limitations stated plainly (R-23, streams
-OFF, QuotaEngine advisory-only) + repo/verification path. Record only
-with owner approval; never show secrets/wallet keys on screen.
+Demo video v13 (2:51, English voiceover + captions) is public at
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 (asset
+`gaspass-demo-v13.mp4`; no video file is stored in the repo tree).
+It predates the 2026-12-15 M + F extension, so it does not show
+the 13 sponsored transactions; no demo v14 is uploaded as current,
+and the superseded v9 recording states recording-time counts only.
+Other assets: 23 dashboard screenshots + 6 final PNGs
+(`submission-bundle/screenshots/`), dashboard guide, live-proof
+figures. Any future recording needs owner approval before upload
+and must never show secrets/wallet keys on screen.
 
-### 6.4 Hosted demo (owner decision; risks)
+### 6.4 Hosted demo (live, read-only)
 
-Dashboard is a local Vite/React app (`app/`, read-only: no wallet, no
-signing). Options: static hosting of `npm --prefix app run build`
-output (e.g. GitHub Pages / Netlify / Vercel — owner account needed),
-or submit screenshots + local-run instructions only. Risks: hosted demo
-must not imply live RPC health (keep DEMO labelling and UNKNOWN posture
-honest), public RPC rate limits (500 req/5 min), and any hosted URL is
-a public surface needing owner approval. S2 hosted nothing.
+The dashboard is hosted at https://nsarosh.github.io/gaspass/
+(GitHub Pages, owner-approved, deployed 2026-12-11): read-only
+live Pharos Atlantic reads (chain 688689), no wallet/signing, and
+RPC failure shows UNKNOWN, never simulated live data. The local
+Vite/React app in `app/` is the same UI.
 
 ## 7. Exact remaining user decisions
 

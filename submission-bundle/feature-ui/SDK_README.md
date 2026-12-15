@@ -22,7 +22,7 @@ paid exactly 0 wei; a status-0 boundary tx can still verify), plus the
 [`NATIVE_DOCTOR.md`](../../sdk/NATIVE_DOCTOR.md). Repo-only until the next
 publish — npm v0.1.31 does not contain them yet.
 
-> **Status (2026-12-14):** published on npm as
+> **Status (2026-12-15; published latest registry-verified 2026-12-14):** published on npm as
 > [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk)
 > (published latest v0.1.31, registry-verified 2026-12-14)
 > (`npm install gaspass-sdk`; preflight CLI via
@@ -41,9 +41,17 @@ publish — npm v0.1.31 does not contain them yet.
 > **QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13; legacy/dashboard-read units unchanged, maximal config advisory-only there; full record: `../../evidence/quota-redeploy/RESULT.md`).** **Still unverified:** public
 > bundler transport (none exists). Live native willPay sponsorship is
 > proven: 205 PROS organizer-locked in SponsorRegistry for the native
-> sponsor, boundary `run(0)` + control `run(1)` type-0x53 transactions
-> with sender delta 0 wei on both (recorded evidence in
-> `../../evidence/native-sponsor-live/`). See
+> sponsor; **13 sponsored type-0x53 transactions** (boundary `run(0)` +
+> control `run(1)` on 2026-12-13, then 6 M-sequence + 5 F-sequence on
+> 2026-12-15; F: 18 landed of 20 attempts — two FC10 pre-landing
+> TX_OVER_SIZE rejects and an FC3 post-verify runner crash, disclosed),
+> sender delta 0 wei on all 13, cumulative fees 0.001333252 PROS,
+> 204.998666748 PROS still locked, budgets 0/0 fail-closed, decline
+> cases read-only previews (not broadcast). Evidence:
+> `../../evidence/native-sponsor-live/`,
+> `../../evidence/native-proof-extended/`,
+> `../../evidence/native-proof-extended-f/`; hashes in
+> `../../docs/BOUNDARY_PROOF.md` §3. See
 > [Limitations](#limitations--what-is-unverified).
 
 ## Try it — no install, no keys, no transaction

@@ -41,6 +41,21 @@ Checks, offline, from the repo root:
    live bundler/native proof, PREFLIGHT_CLI still claiming the
    CLI assumes authorization, QUOTA_ENGINE_SPEC still claiming
    the maximal-config deadlock — fails here instead of shipping.
+10. Deep docs sweep (2026-12-15): the lock-spend percentage
+    recomputes from 0.001333252 / 205 (0.00041% was the M-era
+    figure under the 13-tx total); the current 939 SDK suite is
+    never paired with the old 50-file count (51 files; dated
+    911/919 recounts at 50 files stay legitimate history);
+    README carries exactly one H1 title (the summary + full
+    record duplication carried it twice); the route doc does
+    not claim "no video" / "No CI" as current state (demo v13
+    and the 7-job CI exist); sdk/README states the 13-tx native
+    proof, not only the Dec-13 pair; and a bundle that calls
+    itself send-ready actually contains the form paste source
+    (submission/FORM_TRACK1_FROZEN.md, byte-identical to
+    docs/submission/), with MANIFEST rows matching the files
+    on disk (size + SHA-256 prefix) and the bundle file count
+    cited in its README matching the tree.
 
 Exit 0 = pass, 1 = fail (each failure printed). No network, no writes.
 """
@@ -306,6 +321,8 @@ STALE = [
     "53-test gap",                 # 73-test gap vs npm 866 (bug-hunt recount)
     "docs now cite 2,002",         # docs cite 2,050 (health-gauge recount)
     "app count 2,002",             # current app is 2,050/2,050 (35 suites); plain 2,002 stays legitimate only as labelled recount history
+    "0.00041%",                    # 0.001333252/205 = 0.00065% (13-tx cumulative); 0.00041% was the M-era subtotal
+    "142 files",                   # bundle is 143 files (FORM_TRACK1_FROZEN paste source copied in, 2026-12-15)
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately
@@ -332,6 +349,16 @@ MIRROR_PAIRS = [
     ("sdk/PREFLIGHT_CLI.md", "submission-bundle/feature-ui/PREFLIGHT_CLI.md"),
     ("contracts/QUOTA_ENGINE_SPEC.md",
      "submission-bundle/feature-ui/QUOTA_ENGINE_SPEC.md"),
+    ("SUBMISSION_CHECKLIST.md", "submission-bundle/SUBMISSION_CHECKLIST.md"),
+    ("FINAL_SUBMISSION_SUMMARY.md",
+     "submission-bundle/FINAL_SUBMISSION_SUMMARY.md"),
+    ("SUBMISSION_PROOF.md", "submission-bundle/SUBMISSION_PROOF.md"),
+    ("docs/archive/SUBMISSION_ROUTE_AND_READINESS.md",
+     "submission-bundle/SUBMISSION_ROUTE_AND_READINESS.md"),
+    ("docs/submission/FINAL_FORM_DRAFT.md",
+     "submission-bundle/submission/FINAL_FORM_DRAFT.md"),
+    ("docs/submission/FORM_TRACK1_FROZEN.md",
+     "submission-bundle/submission/FORM_TRACK1_FROZEN.md"),
 ]
 
 # "**N** <up to 60 non-paren chars> (a + b + ...)" — integers only,
@@ -514,6 +541,128 @@ def main():
                 f"'@pharos-gaspass/sdk' (published name is "
                 f"'{sdk_pkg.get('name')}')"
             )
+
+    # Deep docs sweep (check 10, 2026-12-15).
+    import hashlib
+
+    for rel in JUDGE_DOCS + bundle_current:
+        if not os.path.exists(os.path.join(ROOT, rel)):
+            continue
+        text = normalized(rel)
+        for m in re.finditer(
+            r"0\.001333252 PROS[^)]{0,80}?\((\d+\.\d+)% of the", text
+        ):
+            claimed_pct = float(m.group(1))
+            decimals = len(m.group(1).split(".")[1])
+            expected_pct = 0.001333252 / 205 * 100
+            if abs(claimed_pct - expected_pct) > 0.5 * 10 ** -decimals + 1e-12:
+                failures.append(
+                    f"lock-spend percentage in {rel}: {claimed_pct}% != "
+                    f"0.001333252/205 = {expected_pct:.5f}%"
+                )
+        for m in re.finditer(r"\(50 files\b", text):
+            before = text[max(0, m.start() - 200):m.start()]
+            counts = re.findall(r"\b(939|919|911|884)\b", before)
+            if counts and counts[-1] == "939":
+                failures.append(
+                    f"SDK file count in {rel}: current 939 suite paired "
+                    f"with 50 files (51 files; 50 was the 911/919 era): "
+                    f"{text[max(0, m.start() - 60):m.end() + 20]!r}"
+                )
+
+    # README: exactly one H1 outside code fences (duplicate title
+    # from the summary + full-record duplication).
+    in_fence = False
+    h1 = []
+    for line in read("README.md").splitlines():
+        if line.startswith("```"):
+            in_fence = not in_fence
+        elif not in_fence and line.startswith("# "):
+            h1.append(line)
+    if len(h1) != 1:
+        failures.append(
+            f"README.md: {len(h1)} H1 titles outside code fences "
+            f"(exactly one expected): {h1!r}"
+        )
+
+    # Route doc must not present pre-CI / pre-video state as current.
+    for rel in (
+        "docs/archive/SUBMISSION_ROUTE_AND_READINESS.md",
+        "submission-bundle/SUBMISSION_ROUTE_AND_READINESS.md",
+    ):
+        text = normalized(rel)
+        for phrase in (
+            "No video exists in tree",
+            "Session 6. No CI.",
+            "owner account needed",
+        ):
+            if phrase in text:
+                failures.append(
+                    f"stale route-doc claim in {rel}: {phrase!r} "
+                    f"(demo v13 + 7-job CI + hosted dashboard exist)"
+                )
+
+    # SDK README must state the current 13-tx native proof.
+    for rel in ("sdk/README.md", "submission-bundle/feature-ui/SDK_README.md"):
+        if "13 sponsored" not in normalized(rel):
+            failures.append(
+                f"{rel}: 13 sponsored native transactions not stated "
+                f"(only the Dec-13 pair would be stale)"
+            )
+
+    # Send-ready bundle: paste source present + identical, manifest
+    # rows match disk, cited bundle count matches the tree.
+    bundle_root = os.path.join(ROOT, "submission-bundle")
+    bundle_files = sorted(
+        os.path.relpath(os.path.join(dirpath, name), bundle_root)
+        for dirpath, _dirs, files in os.walk(bundle_root)
+        for name in files
+    )
+    paste_rel = "submission-bundle/submission/FORM_TRACK1_FROZEN.md"
+    if not os.path.exists(os.path.join(ROOT, paste_rel)):
+        failures.append(
+            "send-ready bundle missing form paste source: " + paste_rel
+        )
+    elif read(paste_rel) != read("docs/submission/FORM_TRACK1_FROZEN.md"):
+        failures.append(
+            "bundle paste source differs from "
+            "docs/submission/FORM_TRACK1_FROZEN.md"
+        )
+    manifest = read("submission-bundle/MANIFEST.md")
+    rows = re.findall(
+        r"^\| `([^`]+)` \| ([\d,]+) \| `([0-9a-f]{16})` \|",
+        manifest,
+        re.M,
+    )
+    row_files = [r[0] for r in rows]
+    expected_rows = [f for f in bundle_files if f != "MANIFEST.md"]
+    if sorted(row_files) != expected_rows:
+        failures.append(
+            "MANIFEST rows != bundle files on disk "
+            f"(rows {len(row_files)}, files {len(expected_rows)}; "
+            f"missing {sorted(set(expected_rows) - set(row_files))}, "
+            f"extra {sorted(set(row_files) - set(expected_rows))})"
+        )
+    for rel, size, sha16 in rows:
+        path = os.path.join(bundle_root, rel)
+        if not os.path.exists(path):
+            continue
+        with open(path, "rb") as fh:
+            data = fh.read()
+        if len(data) != int(size.replace(",", "")) or \
+                hashlib.sha256(data).hexdigest()[:16] != sha16:
+            failures.append(
+                f"MANIFEST row stale for {rel}: size/hash on disk "
+                f"differ (regenerate MANIFEST.md)"
+            )
+    if f"Bundle: {len(bundle_files)} files" not in normalized(
+        "submission-bundle/README.md"
+    ):
+        failures.append(
+            f"submission-bundle/README.md: cited bundle count != "
+            f"{len(bundle_files)} files on disk"
+        )
+
 
     claims = json.loads(read("evidence/claims.json"))
     n_claims = len(claims.get("claims", claims))

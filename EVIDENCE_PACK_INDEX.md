@@ -145,7 +145,7 @@ preserved as history, not rewritten.
   ScopedAuthorization fix added 37 scope-enforcement tests; 8.5.96 fixed the
   failures + 2 skips (21 test-rig setup, 35 outdated expectations,
   0 contract bugs; changes only under `tests/`).
-- SDK `npm test` (vitest): **939/939** (50 files; 2026-12-15 recount 884 + 27 doctor/verify + 8 A-Z regression + 20 bug-hunt S1 regression, published 866, +73 repo-only; recount in
+- SDK `npm test` (vitest): **939/939** (51 files; 2026-12-15 recount 884 + 27 doctor/verify in 2 new files + 8 A-Z regression + 20 bug-hunt S1 regression in 1 new file, published 866, +73 repo-only; recount in
   `SUBMISSION_PROOF.md` §6; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool), exit 0;
   `typecheck`, `typecheck:examples`, `example:quickstart`, and build
   exit 0.

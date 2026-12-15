@@ -1,5 +1,27 @@
 # CHANGELOG — GasPass
 
+## Unreleased — Deep docs bug hunt S3 (2026-12-15)
+
+- README lock-spend percentage corrected 0.00041% -> **0.00065%**
+  (0.001333252 / 205, 13-tx cumulative; 0.00041% was the M-era
+  subtotal), duplicate README H1 + repeated intro removed
+  (first 4,000 chars unchanged), current 939 SDK suite file count
+  corrected 50 -> **51 files** in 7 places (dated 911/919 recounts
+  at 50 files kept as history), route doc §6 updated (CI 7 jobs,
+  demo v13 public, hosted dashboard live), SDK README now states
+  the **13 sponsored** native transactions, and the form paste
+  source `FORM_TRACK1_FROZEN.md` is copied into the submission
+  bundle (bundle 142 -> **143 files**, MANIFEST regenerated).
+  Doc-claims gate check 10 guards each class (percentage recompute,
+  939/50-file pairing, single README H1, route stale phrases,
+  SDK 13-tx statement, paste-source identity, MANIFEST vs disk);
+  it failed on the pre-fix tree listing each bug and passes after.
+  Counts unchanged: SDK 939/939 (51 files) vs published npm
+  v0.1.31 866 (+73 repo-only), app 2,050/2,050 (35 suites),
+  claims 99/99, native proof 13 sponsored / sender delta 0 wei /
+  locked 204.998666748 PROS. No form submit/email/wallet/live
+  tx/npm publish/demo upload.
+
 ## Unreleased — Bug-hunt integration (2026-12-15)
 
 - Merged bug-hunt S1 code/SDK/security (`a298c34`), S2 app

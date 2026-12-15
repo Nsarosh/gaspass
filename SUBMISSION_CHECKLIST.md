@@ -46,7 +46,7 @@ Status key: **ready** = done/in bundle · **needs-user** = owner decision/action
 | Screenshots | ready | `submission-bundle/screenshots/` — 23 numbered PNGs (dark/light/mobile) + 6 final live/demo PNGs + 5 Frost Blue live PNGs + `playground-full.png` (35 PNGs) + `screenshot-report.json` (report covers shots 01–21; 22–23 and finals noted in bundle README). |
 | Deployment proof (addresses, chain, verification) | ready | Filled historical record on branch: `deployments/atlantic-testnet.json` (`verified: true`, historical commit `91998ce`, Atlantic 688689, VerifyDeployment 24/0/0) + bundle copy/note; six topologies (singleton, per-policy unit, scoped proof unit, full-stack unit, latched R-23 closure unit, quota unit) and op1-op6 proof (op4 unit + op5 full-stack real target calls, op6 self-hosted bundler) in `SUBMISSION_README.md`. Historical evidence, not current RPC health. |
 | Test evidence | ready | `submission-bundle/audit/TEST_EVIDENCE.md` + 8.5.84 report: current Foundry 1,954/0/0, SDK 939/939 in repo (51 files; published npm `gaspass-sdk@0.1.31` suite: 866, +73 repo-only), app 2,050/2,050, detector 420/420, intelligence 59/59, monitor 72/72 (8.5.84 report counts are audit-time history), WCAG 2.2 AA. |
-| Source snapshot reference | ready | `submission-bundle/SOURCE_REFERENCE.md` — bundle copies re-synced 2026-12-15 against `main` (13 sponsored native txs); the final submitted commit is recorded at submission, not pre-claimed here. Bundle is 142 files (`submission-bundle/MANIFEST.md`). |
+| Source snapshot reference | ready | `submission-bundle/SOURCE_REFERENCE.md` — bundle copies re-synced 2026-12-15 against `main` (13 sponsored native txs); the final submitted commit is recorded at submission, not pre-claimed here. Bundle is 143 files (`submission-bundle/MANIFEST.md`). |
 | ChallengeSponsor boundary/control evidence | **ready** | ChallengeSponsor `0xfa219F1493D5ee63cEbC266327E40F0A299D431B`, ReferenceApp `0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983`, SponsorRegistry `0x6971878d08a820dcd2ac83a879752788ade4f6c5`; A boundary + zero-spend boundaries + B control executed, receipts independently verified; bundle copy under `evidence/challenge-sponsor/`. |
 | Verification scripts | ready | `scripts/VerifyDeployment.s.sol`, offline `npm --prefix sdk run example:quickstart`, simulation/explainability/reconcile test suites, and receipt checks per `evidence/challenge-sponsor/TX_PLAN.md` + `sdk/RECONCILE.md`. |
 | Repository link | **ready** | https://github.com/Nsarosh/gaspass — public, default branch `main`, MIT license (root `LICENSE`, Copyright (c) 2026 Noman Siddik Arosh), detected as MIT by GitHub. Initial push of integration commit `be75f5c` and logged-out verification (fresh unauthenticated clone, README rendered, offline quickstart exit 0) completed 2026-12-11 (Phase 8.5.93 Session 8); clean-clone gate PASSED Session 7. |
@@ -62,8 +62,10 @@ Status key: **ready** = done/in bundle · **needs-user** = owner decision/action
 ## Draft form-field values (summary only — do not paste from here)
 
 **Paste rule:** form text is copied only from
-`docs/submission/FORM_TRACK1_FROZEN.md` (backed by
-`docs/submission/FINAL_FORM_DRAFT.md`); the values below are a
+`docs/submission/FORM_TRACK1_FROZEN.md` in the repo — copied into
+the bundle as `submission-bundle/submission/FORM_TRACK1_FROZEN.md`
+(`submission/FORM_TRACK1_FROZEN.md` from inside the bundle),
+backed by `docs/submission/FINAL_FORM_DRAFT.md`; the values below are a
 summary for orientation and can lag the frozen draft. The track
 must paste as `Custom willPay Policy Contract` (Track 1 primary,
 organizer-funded 205 PROS + live native proof 2026-12-13).
@@ -128,11 +130,11 @@ Full list with sizes and SHA-256 hashes: `submission-bundle/MANIFEST.md`.
   full-stack, live-target-call, scoped-authorization and
   native-willpay-adapter records (the Dec-15 M/F extended-proof
   evidence dirs are repo-only; their hashes are in the form draft)
-- `submission/` — 11 submission-preparation files (form draft,
+- `submission/` — 12 submission-preparation files (form paste source `FORM_TRACK1_FROZEN.md`, form draft,
   checklists, runbook, owner pack; preparation only, form not sent)
 - `deployment/` — all six deployment record copies (byte-identical to repo-root `deployments/`, incl. `native-sponsor.json`; `atlantic-testnet.json` covers singleton + per-policy unit) + provenance note (7 files)
 - `screenshots/` — 35 PNGs (23 numbered + 6 final + 5 Frost Blue + playground-full.png) + screenshot-report.json (36 files)
-- Total: 142 files (141 listed in MANIFEST.md + MANIFEST.md itself)
+- Total: 143 files (142 listed in MANIFEST.md + MANIFEST.md itself)
 
 `docs/archive/SUBMISSION_ROUTE_AND_READINESS.md` (route/deadlines/readiness) is in
 the bundle top level. `FINAL_SUBMISSION_SUMMARY.md` and the 6 `final-*.png` screenshots
