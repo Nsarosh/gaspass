@@ -147,7 +147,7 @@ https://github.com/Nsarosh/gaspass (`main`, MIT).
 
 [![CI](https://github.com/Nsarosh/gaspass/actions/workflows/ci.yml/badge.svg)](https://github.com/Nsarosh/gaspass/actions/workflows/ci.yml)
 [![npm: gaspass-sdk](https://img.shields.io/npm/v/gaspass-sdk)](https://www.npmjs.com/package/gaspass-sdk)
-[![License: MIT](https://img.shields.io/github/license/Nsarosh/gaspass)](LICENSE)
+[![License: MIT](https://img.shields.io/github/license/Nsarosh/gaspass)](https://github.com/Nsarosh/gaspass/blob/main/LICENSE)
 [![Pharos Atlantic chain 688689](https://img.shields.io/badge/Pharos%20Atlantic-chain%20688689-blue)](https://github.com/Nsarosh/gaspass/blob/main/docs/PHAROS_COMPATIBILITY.md)
 
 **The human version.** A new user arrives with an empty wallet —
@@ -1018,7 +1018,7 @@ the badge above reflects the latest `main` run.
 
 | Suite | Result |
 |---|---|
-| SDK (vitest) | **919/919** (50 files, 2026-12-15 doctor/verify recount: 884 + 27 native doctor/verify tests in 2 new files; published npm v0.1.31 suite was 866, the +53 are repo-only until the next publish; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck, typecheck:examples, build exit 0 |
+| SDK (vitest) | **919/919** (50 files, 2026-12-15 recount: 884 + 27 native doctor/verify tests in 2 new files + 8 A-Z S1 SDK/security regression tests; published npm v0.1.31 suite was 866, the +53 are repo-only until the next publish; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck, typecheck:examples, build exit 0 |
 | Dashboard app | **2,050/2,050** (35 suites, 2026-12-15 health-gauge recount: 2,002 + 48 healthScore checks, new 35th suite; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
 | Foundry | **1,954 passed / 0 failed / 0 skipped** (1,954 total, 124 suites, exit 0 — fully green, +34 Gap 4 GasPassNativeSponsor tests and +48 Gap 2 R-23/streams hardening tests 2026-12-12, +35 native-adapter tests, +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11, +26 Round 4 contracts-deepening tests incl. 4 willPay/native invariants, +13 Round 6 quota-retroactive, +22 Round 8 defender/allowlist/timelock-readiness tests 2026-12-12 (`docs/ROUND4_CONTRACTS_SECURITY.md`, `docs/ROUND8_S1_CONTRACTS.md`); the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`). The slim example in `examples/pharos-gaspass-0x53/` carries its own **6 Foundry boundary tests, counted separately and NOT included in this root 1,954** (`cd examples/pharos-gaspass-0x53 && forge test`) |
 | Detector (Python) | 420/420 (395 + 15 risk-predictor + 10 score-transparency), intelligence correlation 59/59 (40 + 19 Round 7 adversarial), monitor 72/72 (Candidate B cursor pipeline, 2026-12-11; +2 Day-1 hardening, +11 Round 7 alert-dedupe); adversarial 83/85 with 2 documented expected-fail findings (F3, F7) |

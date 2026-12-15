@@ -173,13 +173,15 @@ settlement-feed point. The paymaster is untouched (0 bytes).
 - `SelfDefendingController.checkQuota(policyId, user, worstCaseCost)`:
   after the halted/registry/paymaster guards, and BEFORE its own
   `base == type(uint256).max` early return, it consults the engine FIRST
-  (gas-capped 60,000, `QUOTA_ENGINE_CHECK_CALL_GAS`): `engine.check(...)`.
+  (gas-capped 125,000, `QUOTA_ENGINE_CHECK_CALL_GAS` — Sergeant 2b,
+  was 60,000): `engine.check(...)`.
   Fail-closed on false, on revert, and on a codeless engine pointer
   (the code checks `quotaEngine.code.length == 0` and returns false —
   a non-zero codeless address can only deny, never admit). The pointer
-  is admin-set, 0 = disabled. A fully configured check costs 107,855
-  gas and does NOT fit this stipend (see §9) — realistic
-  configurations fit.
+  is admin-set, 0 = disabled. A maximally configured check costs
+  111,476 gas (reservation mode) / 95,532 (reservations-never) and
+  fits this stipend (see §9, Sergeant 2b) — it did not fit the old
+  60,000 stipend, which deadlocked maximal configurations.
 - `SelfDefendingController.recordSpend(policyId, user, settledCost)`:
   does NOT forward to the engine (its 60k lib stipend cannot carry
   the engine's consume — see §8b). It updates only the defender's own
@@ -199,7 +201,8 @@ settlement-feed point. The paymaster is untouched (0 bytes).
 
 `GasPassRegistry.recordSpend(policyId, user, amount)` — after its own
 bookkeeping (`emit SpendRecorded`) — forwards `engine.consume(policyId,
-user, amount, address(0), bytes4(0))` BEST-EFFORT (gas-capped 150,000,
+user, amount, address(0), bytes4(0))` BEST-EFFORT (gas-capped 210,000
+— Sergeant 2b, was 150,000,
 `QUOTA_ENGINE_CONSUME_CALL_GAS`, try/catch + loud `QuotaEngineConsumeFailed`
 event). The registry's `quotaEngine` pointer is admin-set, `address(0)` =
 disabled. The engine must authorize the REGISTRY as a consumer
@@ -311,6 +314,40 @@ stipend, losing the registry's own recording. First-write consume
 is dominated by ~9 cold SSTOREs (20k each), which no accounting
 reshuffle removes without weakening fail-closed semantics.
 
+Sergeant 2b maximal-configuration fix (2026-12-13, supersedes the
+deadlock conclusion above; historical measurements kept for the
+record). Three accounting-neutral mechanisms: (1) SENTINEL WARM-UP —
+engine-owned spent slots store `actual + 1`, warmed to the sentinel
+at cap-set time and by permissionless `warmUp(policyId,user,target,
+selector)`, moving the ~9 zero->nonzero SSTORE premiums out of the
+stipend-bound settlement path into configuration transactions; every
+read decodes, accounting byte-identical. (2) RESERVATION-NEVER flag
+per policy (`setReservationsNever`, sponsor/admin; enabling requires
+zero live reservations, which proves the policy-scoped committed
+pools are zero): `reserve` reverts while set and `check`/`consume`
+skip those pools; shared sponsor/app committed pools are always
+read/released. (3) VALIDATION STIPENDS sized to measured maximal
+cost: defender `QUOTA_ENGINE_CHECK_CALL_GAS` 60k -> 125k, lib
+checkQuota-only `VALIDATION_DEFENDER_QUOTA_CALL_GAS` 155k
+(checkGlobalCaps/checkRateLimit stay 100k), registry forward
+`QUOTA_ENGINE_CONSUME_CALL_GAS` 150k -> 210k (inside the lib's
+unchanged 400k recordSpend cap, so the CH-48 postOp bound is
+unchanged; the registry's own recording completes before the
+forward). Measured (forge, maximal = every cap level set):
+`check()` 111,476 reservation mode / 95,532 reservations-never (fits
+125k); `defender.checkQuota` maximal total 143,209 (fits 155k);
+`consume()` first-write 121,897 aggregate / 146,988 with
+target+selector (fits 210k; was ~243k); first consume of a fresh
+epoch with unwarmed buckets still fed through the forward (pinned).
+QuotaEngine runtime 23,764 B (812 B under EIP-170; the committed-
+pool walkers were merged to pay for the new surface). Deployed
+2026-12-13 on the quota unit only (paymaster
+0x73570EC757E9d7a717E1f5B485874C8146299D2A, engine
+0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE, maximal configuration
+live there, streams OFF; `evidence/quota-redeploy/RESULT.md`);
+legacy/dashboard-read Atlantic units keep the old stipends and
+maximal configuration on those units remains advisory-only.
+
 The defender's own first-write `recordSpend` (91,882) exceeds its 60k
 lib stipend — PRE-EXISTING, predates this phase (the defender's cold
 SSTOREs alone exceed 60k on the first postOp). The first postOp's
@@ -328,14 +365,16 @@ reporting). Unchanged by this phase.
 2. **`recordSpend` cannot attribute target/selector**, so per-target /
    per-selector SPENT is not updated from the live postOp path — only
    from `consumeReservation` / direct `consume` calls that supply them.
-3. **Fully-configured engines are never fed** (§9, the deadlock). A
-   fully configured engine's spent ledgers stay zero forever through
-   the postOp feed. Its check still enforces the registry-derived
-   levels (policy/user/daily, from live registry ledgers) and the
-   committed-reservation levels; only the engine-owned spent levels
-   (sponsor/app/weekly/monthly/sponsor-window/target/selector) do not
-   accumulate settled spend. Realistic configurations (sponsor budget,
-   app budget, a window or two) are fed from the first op.
+3. **Maximal configuration requires the Sergeant 2b engine +
+   stipends** (§9). The deployed Atlantic units predate it: a maximal
+   configuration wired into an OLD defender/registry pair (60k check
+   stipend, 150k forward) still deadlocks exactly as previously
+   documented on those legacy units. The maximal engine is deployed
+   on the quota unit only (2026-12-13, see §9). With the 2b
+   contracts, maximal engines are
+   fed from the first op and pass validation in both reservation and
+   reservations-never modes (pinned by
+   `tests/regression/QuotaMaximalConfig.t.sol`).
 4. **The feed carries the BASE portion only.** Stream-settled spend
    (the stream portion) is debited from the stream and is not
    forwarded to the engine — the engine's spent stays consistent with
@@ -375,12 +414,21 @@ reporting). Unchanged by this phase.
    leak, all pass post-fix). The dead `ENGINE_ADMIN_ROLE` (declared
    and granted, never checked) was removed in the same pass (QE-16).
 10. **Plain `consume()` records spend only while a cap is
-    configured (residual, Phase 8.5.77).** `consume()` has no
-    reservation to snapshot, so its spent counters follow the CURRENT
-    caps: toggling a cap off between two settlements under-records
-    spend at that level until the cap is re-set. The reservation path
-    (`consumeReservation`) is exact. Operator rule: use freeze to
-    pause enforcement, do not unset caps while spend is in flight.
+    configured (residual, Phase 8.5.77; reaffirmed Round 6).**
+    `consume()` has no reservation to snapshot, so its spent counters
+    follow the CURRENT caps: toggling a cap off between two
+    settlements under-records spend at that level until the cap is
+    re-set, and unreserved spend settled while a level is
+    unconfigured is not recorded there at all. This is deliberate:
+    `consume()` runs inside the registry's 150k forward stipend, and
+    writing every level there would push the realistic configuration
+    (86,705 first-write) toward the fully-configured cost (243,636),
+    expanding the §9 deadlock to every registered policy. The
+    reservation path (`consumeReservation`) is exact and retroactive
+    (item 13). Operator rule: use freeze to pause enforcement, do not
+    unset caps while spend is in flight, and run the SDK
+    `assessQuotaCapChange` guard before setting a cap on a level that
+    was unconfigured.
 11. **Sponsor handover needs an admin resync (Phase 8.5.77, S1
     QE-5 — FIXED).** The registry's `updatePolicy` can change a
     policy's sponsor (admin-only), but the engine's registration
@@ -395,6 +443,27 @@ reporting). Unchanged by this phase.
     S1 QE-14).** The settled amount can never exceed the reserved
     worst case; a larger value reverts `SettledExceedsReserved`
     instead of inflating spent past what was committed.
+
+13. **Caps are retroactive for the reservation path (Round 6,
+    F-R4-1 — FIXED).** Before Round 6 the stored bitmap held only the
+    levels configured at reserve time, so a reservation made while a
+    level was unconfigured committed nothing there: setting/tightening
+    that cap afterwards neither bound the live reservation nor
+    recorded its settlement (its spend could exceed the new cap
+    invisibly). The bitmap now holds EVERY applicable level (all
+    except a zero appId/target/selector — a reservation cannot commit
+    against a scoped key it does not name), so `reserve()` commits
+    everywhere and `consumeReservation()` records spent everywhere,
+    configured or not. `check()`/`remaining()` are unchanged (they
+    read committed only at configured levels), and the aggregate
+    `consume()` feed keeps its current-cap bitmap for stipend reasons
+    (item 10 residual). Cost: `reserve()` pays up to 12 cold SSTOREs
+    even when unconfigured — reserver-paid, not stipend-bound.
+    Observability (F-R4-3): `committedTarget` / `committedSelector`
+    getters expose the scoped committed pools directly. Tests:
+    `tests/security/Round6QuotaRetroactive.t.sol`; design record:
+    `docs/ROUND6_QUOTA_RETROACTIVE.md`. Source-only change — the live
+    Atlantic deployment is untouched until a redeploy.
 
 ## 11. Access control summary
 

@@ -19,6 +19,27 @@ Checks, offline, from the repo root:
    overview pair name the published package `gaspass-sdk`, never
    the unpublished `@pharos-gaspass/sdk` (copy-paste imports from
    that name fail with "Cannot find module").
+7. Link extraction covers nested badge links
+   (`[![alt](img)](target)`): every `](target)` destination is
+   checked, not only `[text](target)` — the outer badge target
+   (LICENSE / package.json in bundle mirrors) evaded check 1.
+8. The SDK recount chain adds up in context: every `884 + 27`
+   (doctor/verify step) in judge docs / current bundle mirrors
+   is either the dated 911 recount step (911 stated just before)
+   or carries the following `+ 8` A-Z step before the 919
+   headline — `884 + 27` alone under a 919 headline (911 != 919)
+   slipped past check 5 because the addends are not parenthesised
+   as a plain breakdown. Garbled word-numbers (`zero.000227419`,
+   a stale-phrase rewrite eating the leading digit) also fail.
+9. Current-facing bundle mirrors stay in sync with their source
+   (MIRROR_PAIRS): identical text once Markdown link destinations
+   are normalised (bundle copies may rewrite destinations so they
+   resolve from inside submission-bundle/, and the two
+   SUBMISSION_ROUTE path spellings are equivalent). A mirror
+   lagging its source — QUICKSTART/SDK_README still denying the
+   live bundler/native proof, PREFLIGHT_CLI still claiming the
+   CLI assumes authorization, QUOTA_ENGINE_SPEC still claiming
+   the maximal-config deadlock — fails here instead of shipping.
 
 Exit 0 = pass, 1 = fail (each failure printed). No network, no writes.
 """
@@ -285,7 +306,27 @@ STALE = [
 # state the pre-closure status as history.
 COUNT_STALE = [t for t in STALE if any(c.isdigit() for c in t) and not t.startswith("R-23")]
 
-LINK_RE = re.compile(r'!?\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
+# Every Markdown link destination, including the outer target of a
+# nested badge link [![alt](img)](target), whose "](" is not preceded
+# by a fresh "[text]" — the form that hid three broken bundle links.
+LINK_RE = re.compile(r'\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
+
+# Current-facing bundle mirrors and their sources (check 9). Dated
+# audit/ reports and the manifest's history paragraphs are excluded:
+# they are records of their era, not current claims.
+MIRROR_PAIRS = [
+    ("README.md", "submission-bundle/PROJECT_README.md"),
+    ("EVIDENCE_PACK_INDEX.md", "submission-bundle/EVIDENCE_PACK_INDEX.md"),
+    ("SUBMISSION_README.md", "submission-bundle/SUBMISSION_README.md"),
+    ("docs/QUICKSTART.md", "submission-bundle/feature-ui/QUICKSTART.md"),
+    ("docs/CI.md", "submission-bundle/feature-ui/CI.md"),
+    ("docs/LIMITATIONS.md", "submission-bundle/feature-ui/LIMITATIONS.md"),
+    ("sdk/README.md", "submission-bundle/feature-ui/SDK_README.md"),
+    ("sdk/PAYMASTER_RPC.md", "submission-bundle/feature-ui/PAYMASTER_RPC.md"),
+    ("sdk/PREFLIGHT_CLI.md", "submission-bundle/feature-ui/PREFLIGHT_CLI.md"),
+    ("contracts/QUOTA_ENGINE_SPEC.md",
+     "submission-bundle/feature-ui/QUOTA_ENGINE_SPEC.md"),
+]
 
 # "**N** <up to 60 non-paren chars> (a + b + ...)" — integers only,
 # at least two addends. Decimals/versions do not match (the dot is
@@ -381,6 +422,54 @@ def main():
                     f"**{claimed}** != {' + '.join(map(str, parts))} "
                     f"= {sum(parts)} ({m.group(0)!r})"
                 )
+
+    # Recount-chain + garble check (check 8). 884 + 27 = 911 is the
+    # dated doctor/verify step; under the current 919 headline the
+    # chain must continue "+ 8" (A-Z S1 regressions). Either context
+    # is legitimate, neither is not.
+    for rel in JUDGE_DOCS + bundle_current:
+        if not os.path.exists(os.path.join(ROOT, rel)):
+            continue
+        text = re.sub(r"\s+", " ", read(rel))
+        for m in re.finditer(r"884\s*\+\s*27\b", text):
+            before = text[max(0, m.start() - 90):m.start()]
+            after = text[m.end():m.end() + 180]
+            if "911" not in before and not re.search(r"\+\s*8\b", after):
+                failures.append(
+                    f"recount arithmetic in {rel}: '884 + 27' (= 911) "
+                    f"with neither the dated 911 step before it nor "
+                    f"the '+ 8' step after it, under the 919 headline: "
+                    f"{text[max(0, m.start() - 60):m.end() + 60]!r}"
+                )
+        for m in re.finditer(r"\b(?:zero|one|two)\.\d{3,}\b", text):
+            failures.append(
+                f"garbled number in {rel}: {m.group(0)!r} "
+                f"(word-number fused to a decimal; a stale-phrase "
+                f"rewrite ate the leading digit)"
+            )
+
+    # Mirror-sync check (check 9): link destinations may be rewritten
+    # for the bundle location; the words may not lag the source.
+    def mirror_normalized(rel):
+        text = LINK_RE.sub("](LINK)", read(rel))
+        text = text.replace(
+            "docs/archive/SUBMISSION_ROUTE_AND_READINESS.md",
+            "SUBMISSION_ROUTE_AND_READINESS.md",
+        )
+        # Code-span repo paths in a feature-ui mirror sit one level
+        # deeper than in sdk/ (`../../contracts/` vs `../contracts/`).
+        text = text.replace("`../../", "`../")
+        return text
+
+    for source, mirror in MIRROR_PAIRS:
+        if not os.path.exists(os.path.join(ROOT, mirror)):
+            failures.append(f"missing bundle mirror: {mirror}")
+        elif mirror_normalized(source) != mirror_normalized(mirror):
+            failures.append(
+                f"bundle mirror out of sync: {mirror} != {source} "
+                f"(link destinations normalised; re-sync the mirror "
+                f"text from its source)"
+            )
 
     # Shipped SDK guides are not judge docs, so the STALE sweep above
     # never saw them — that is how eight imports from the unpublished

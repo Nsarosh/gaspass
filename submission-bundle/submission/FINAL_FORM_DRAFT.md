@@ -429,11 +429,12 @@ README, SUBMISSION_README.md and docs/LIMITATIONS.md.
 ```
 https://github.com/Nsarosh/gaspass
 ```
-(Public, default branch `main`, MIT license. Submitted commit: record the
-exact HEAD at submission time in the runbook log; do not paste a stale
-hash into the form unless the form asks for a commit.)
+(Public, default branch `main`, MIT license. The form pins the
+submitted commit hash: paste the exact final HEAD at submission time
+(never a stale hash) and record the same hash in the runbook log.)
 
-## 6A. Demo video URL (filled — already public)
+## 6A. Demo video URL (already public; the form has no demo field —
+keep this URL inside the description text, do not expect a field for it)
 
 ```
 https://github.com/Nsarosh/gaspass/releases/tag/demo-v13
