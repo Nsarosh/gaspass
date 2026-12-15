@@ -1,5 +1,21 @@
 # CHANGELOG — GasPass
 
+## Unreleased — Website-improve integration (2026-12-16)
+
+- Inspector stale sub-line/failures/copy follow the loading verdict
+  rule; Transaction Explorer renders UNKNOWN as unknown (not
+  not-reached) with status-aware no-rejection copy; Reservations
+  never claims inclusion for Failed/Released; DEMO icon contrast
+  2.39:1 -> 5.91:1, Why touch target 24px/44px mobile,
+  aria-controls target fix, shortcuts dialog 100dvh; Overview
+  native note states the reserve two layers (sender quota keeps
+  full reserve, no quota refund; locked charged only actual fee).
+  App 2,083 -> **2,090/2,090** (36 suites, +7 regression checks);
+  count-sync across judge docs, form drafts, app surface, claims
+  pins, bundle mirrors and preview generators; SDK **981/981**,
+  Foundry 1,954, claims 99/99 unchanged. No contract edit, form
+  submit/email/wallet/live tx/npm publish/demo upload in this pass.
+
 ## Unreleased — Supplied-brief integration (2026-12-16)
 
 - Merged three branches onto main `5abe6e5`: S1 gate boundary

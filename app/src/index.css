@@ -416,7 +416,7 @@ p { margin: 0; }
 }
 .banner strong { font-weight: 600; }
 .banner.demo { background: var(--warning-soft); border-color: color-mix(in srgb, var(--warning) 45%, transparent); }
-.banner.demo .banner-icon { color: var(--warning); }
+.banner.demo .banner-icon { color: var(--brand); }
 .banner.info { background: var(--info-soft); }
 .banner.danger { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
 .banner-icon { flex: none; margin-top: 1px; }
@@ -1148,7 +1148,7 @@ table.data tr:hover td{background:var(--bg-subtle)}
 .judge-guide-check input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .judge-guide-complete{margin-top:14px;font-size:13.5px;color:var(--success-text)}
 .judge-guide-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;border-top:1px solid var(--border);padding-top:12px}
-.shortcuts-dialog{max-width:560px;max-height:calc(100vh - 40px);overflow-y:auto}
+.shortcuts-dialog{max-width:560px;max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow-y:auto}
 .shortcuts-table{width:100%;border-collapse:collapse;font-size:13.5px}
 .shortcuts-table th{text-align:left;padding:7px 14px 7px 0;white-space:nowrap;vertical-align:top}
 .shortcuts-table td{padding:7px 0;color:var(--text-secondary)}
@@ -2984,7 +2984,7 @@ main:has(.route-screen),main:has(.premium-proof){
   font-size:13.5px;line-height:1.6;color:var(--text-secondary)}
 :is(.route-screen,.premium-proof) .banner strong{color:var(--text)}
 :is(.route-screen,.premium-proof) .banner.demo .banner-icon{
-  color:var(--warning)}
+  color:var(--brand)}
 :is(.route-screen,.premium-proof) .banner.danger{
   background:transparent;border:0;
   border-left:2px solid var(--danger);border-radius:0;
@@ -4923,7 +4923,7 @@ table.data .badge.premium-status{white-space:normal;text-align:center;line-heigh
    the HISTORICAL proof card. No figures, labels or routes change. */
 .main .banner.banner-compact{padding:8px 12px;margin-bottom:8px;font-size:13px;line-height:1.45}
 .banner-more-inline{display:inline;margin:0}
-.banner .banner-more-inline summary{display:inline;min-height:0;cursor:pointer;font-weight:600;text-decoration:underline;text-underline-offset:2px}
+.banner .banner-more-inline summary{display:inline-flex;align-items:center;min-height:24px;cursor:pointer;font-weight:600;text-decoration:underline;text-underline-offset:2px}
 .banner-more-inline>span{display:block;margin-top:6px}
 /* Overview inspection line: one quiet row above the hero. */
 .query-bar{padding:6px 0 8px;margin-bottom:10px}
@@ -5155,3 +5155,7 @@ button.v3-btn{font:inherit;cursor:pointer;text-align:left}
    hero starts higher; wording/honesty unchanged (RPC fail still says
    UNKNOWN, full error behind Why). */
 @media(max-width:640px){.main .banner.banner-compact{padding:6px 10px;font-size:12.5px;line-height:1.35}}
+
+/* S2 responsive/a11y (2026-12-16): UNKNOWN/DEMO banner "Why" summary
+   is a touch target too — 44px on mobile like every other control. */
+@media(max-width:760px){.banner .banner-more-inline summary{min-height:44px}}

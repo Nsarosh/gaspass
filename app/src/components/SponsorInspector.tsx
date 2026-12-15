@@ -218,14 +218,20 @@ export function SponsorInspector({
               {loading ? 'Reading…' : verdict ? verdict.overall : 'UNKNOWN'}
             </div>
             <div className="stat-sub">
-              {verdict?.decline
-                ? <>Decline: <strong>{verdict.decline}</strong>. </>
-                : verdict?.overall === 'READY'
-                  ? 'Every check passed at the read block (water-level warning below still applies). '
-                  : 'A required read could not be completed — no verdict is guessed. '}
+              {/* Same stale-verdict rule as the hero value above: while
+                  re-reading, the previous decline/READY sentence must
+                  not read as the current verdict. */}
+              {loading
+                ? 'Re-reading over RPC — the previous verdict is not current. '
+                : verdict?.decline
+                  ? <>Decline: <strong>{verdict.decline}</strong>. </>
+                  : verdict?.overall === 'READY'
+                    ? 'Every check passed at the read block (water-level warning below still applies). '
+                    : 'A required read could not be completed — no verdict is guessed. '}
               {result
                 ? <>
-                    Reserve {formatProsExact(verdict?.reserveWei ?? 0n)} (
+                    {loading ? 'Previous read — reserve ' : 'Reserve '}
+                    {formatProsExact(verdict?.reserveWei ?? 0n)} (
                     {result.input.gasLimit.toString()} gas × max fee), read at{' '}
                     {result.reads.blockNumber !== undefined
                       ? `block ${result.reads.blockNumber.toString()}`
@@ -248,7 +254,7 @@ export function SponsorInspector({
             now shown. Press Inspect sponsor to read the edited call.
           </p>
         ) : null}
-        {result && result.failures.length > 0 ? (
+        {!loading && result && result.failures.length > 0 ? (
           <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
             Reads that failed and stay UNKNOWN (never filled in):{' '}
             {[...new Set(result.failures)].join(', ')}.
@@ -308,7 +314,7 @@ export function SponsorInspector({
           </div>
           {result ? (
             <div className="field" style={{ flex: '0 1 auto', alignSelf: 'flex-end' }}>
-              <button type="button" className="btn" disabled={stale}
+              <button type="button" className="btn" disabled={stale || loading}
                 onClick={() => void copySummary()}>
                 {copied === 'done' ? 'Summary copied'
                   : copied === 'failed' ? 'Copy failed — select text manually'

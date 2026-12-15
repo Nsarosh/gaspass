@@ -105,7 +105,7 @@ preserved as history, not rewritten.
 |---|---|
 | `docs/archive/UI_DESIGN_SYSTEM.md` | Design system, light + dark themes |
 | `docs/archive/ACCESSIBILITY_REPORT.md` | WCAG 2.2 AA assessment (contrast recomputation; no screen-reader session) |
-| `docs/archive/UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 2,083/2,083) |
+| `docs/archive/UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 2,090/2,090) |
 | `docs/archive/DASHBOARD_GUIDE.md`, `app/DASHBOARD_GUIDE.md` | Dashboard guide incl. live UserOps and verification figures |
 | `docs/archive/FRONTEND_ARCHITECTURE.md`, `docs/archive/COMPONENT_INVENTORY.md` | Frontend structure and component inventory |
 | `app/README.md` | App overview |
@@ -163,7 +163,7 @@ preserved as history, not rewritten.
   last re-evaluated 8.5.80: **5 PASS / 3 PARTIAL / 0 OPEN**; readiness
   then **6 PASS / 0 FAIL / 3 PARTIAL / 2 PASS-with-note** (not re-scored
   at HEAD).
-- App tests: **2,083/2,083** (36 suites; recount in  `SUBMISSION_PROOF.md` §6),
+- App tests: **2,090/2,090** (36 suites; recount in  `SUBMISSION_PROOF.md` §6),
   typecheck exit 0,
   build exit 0, WCAG 2.2 AA PASS; 23 overhaul + 6 final screenshots.
 - Contract runtime sizes at HEAD (EIP-170 limit 24,576 B, gated by

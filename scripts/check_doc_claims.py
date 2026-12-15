@@ -378,6 +378,10 @@ STALE = [
     "app count 2,078",             # current app is 2,083/2,083 (36 suites); plain 2,078 stays legitimate only as labelled recount history
     "docs now cite 2,078",         # docs cite 2,083 (supplied-brief recount)
     "app 2,078 ·",                 # bare current-headline form; labelled recount history does not use it
+    "2,083/2,083",                 # app is 2,090/2,090 (website-improve +7, 36 suites, 2026-12-16); plain 2,083 stays legitimate as labelled recount history
+    "app count 2,083",             # current app is 2,090/2,090 (36 suites); plain 2,083 stays legitimate only as labelled recount history
+    "docs now cite 2,083",         # docs cite 2,090 (website-improve recount)
+    "app 2,083 ·",                 # bare current-headline form; labelled recount history does not use it
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately

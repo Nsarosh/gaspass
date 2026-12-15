@@ -283,6 +283,35 @@ check('mobile search Escape hands focus to the toggle, not the hiding field',
   layout.includes('mobileSearchBtnRef.current?.focus()') &&
   layout.includes("aria-label={mobileSearchOpen ? 'Close global search' : 'Open global search'}"));
 
+/* ---- S2 responsive/a11y regressions (2026-12-16) ---- */
+check('demo banner icon meets 3:1 non-text contrast (brand, not sky warning)',
+  !css.includes('.banner.demo .banner-icon { color: var(--warning); }') &&
+  css.includes('.banner.demo .banner-icon { color: var(--brand); }'));
+check('banner Why summary is a real target (24px desktop, 44px mobile)',
+  css.includes('.banner .banner-more-inline summary{display:inline-flex;align-items:center;min-height:24px') &&
+  css.includes('@media(max-width:760px){.banner .banner-more-inline summary{min-height:44px}}'));
+check('search aria-controls never points at the empty-state box',
+  layout.includes("aria-controls={searchOpen && flatResults.length ? 'global-search-results' : undefined}") &&
+  (layout.match(/id="global-search-results"/g) ?? []).length === 1);
+
+/* ---- S1 app bug hunt (2026-12-16): stale/UNKNOWN lifecycle honesty ---- */
+const txExplorer = read('./screens/TransactionExplorer.tsx');
+const reservations = read('./screens/Reservations.tsx');
+check('inspector sub-line, failures and copy follow the loading verdict rule',
+  inspector.includes('Re-reading over RPC — the previous verdict is not current.')
+  && inspector.includes('Previous read — reserve ')
+  && inspector.includes('{!loading && result && result.failures.length > 0 ? (')
+  && inspector.includes('disabled={stale || loading}'));
+check('transaction lifecycle renders UNKNOWN as unknown, not not-reached',
+  txExplorer.includes("s.state === 'unknown' ? '? Unknown'"));
+check('no-rejection copy is status-aware (reverted is not success)',
+  txExplorer.includes("record.status === 'included'")
+  && txExplorer.includes('its inner call reverted; the sponsor was charged'));
+check('reservation lifecycle never claims inclusion for Failed/Released',
+  reservations.includes("state: settled ? 'done' : released ? 'unknown' : 'not-reached'")
+  && reservations.includes('validation/preflight failed first')
+  && !reservations.includes('failed after inclusion'));
+
 console.log(`uxA11yPerf: ${passed} passed, ${failed} failed`);
 for (const f of failures) console.log(f);
 // Throw (not process.exit): the app has no @types/node — suite convention.

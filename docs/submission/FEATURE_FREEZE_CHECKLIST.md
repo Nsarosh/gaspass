@@ -46,7 +46,7 @@ not paste around it.
   v14 uploaded as current). Re-verify the locked balance on-chain at
   fill time and state the fill-time amount + block exactly.
 - **Current counts (2026-12-15):** Foundry 1,954/0/0 · SDK 981/981 ·
-  app 2,083/2,083 · detector 420/420 · intelligence 59/59 ·
+  app 2,090/2,090 · detector 420/420 · intelligence 59/59 ·
   monitor 72/72 · claims 99/99 (99 checks over 20 claims) ·
   Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1; 18 UI checks —
   a different set from claims 99/99, do not add them together) ·

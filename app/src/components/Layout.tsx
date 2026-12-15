@@ -948,7 +948,7 @@ export function Layout({
               role="combobox"
               aria-label="Global search screens, actions, FAQ, and transaction hashes"
               aria-expanded={searchOpen}
-              aria-controls={searchOpen ? 'global-search-results' : undefined}
+              aria-controls={searchOpen && flatResults.length ? 'global-search-results' : undefined}
               aria-activedescendant={searchOpen && flatResults.length > 0 ? `global-search-option-${Math.min(searchActive, flatResults.length - 1)}` : undefined}
               aria-autocomplete="list"
               autoComplete="off"
@@ -996,7 +996,7 @@ export function Layout({
             />
             <kbd className="search-kbd" aria-hidden="true">⌘K</kbd>
             {searchOpen && flatResults.length === 0 ? (
-              <div className="search-results" id="global-search-results">
+              <div className="search-results">
                 <div className="search-empty" role="status">
                   No matches for “{searchQuery.trim()}”. Try a screen name, or paste a
                   66-character transaction hash.

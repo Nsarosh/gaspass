@@ -73,13 +73,12 @@ const STATUS_META: Record<ReservationStatus, { tone: 'success' | 'warning' | 'da
 /** Lifecycle stages derived from a record's status. */
 function lifecycleStages(record: ReservationRecord): {
   label: string;
-  state: 'done' | 'failed' | 'current' | 'not-reached';
+  state: 'done' | 'failed' | 'current' | 'not-reached' | 'unknown';
   note: string;
 }[] {
   const settled = record.status === 'Settled';
   const released = record.status === 'Released';
   const failed = record.status === 'Failed';
-  const terminal = settled || released || failed;
   return [
     {
       label: 'Reserved',
@@ -88,18 +87,32 @@ function lifecycleStages(record: ReservationRecord): {
     },
     {
       label: 'Validated',
-      state: record.status === 'Pending' ? 'current' : 'done',
+      // Failed means validation/preflight failed and Released may
+      // never have validated (adapter.ts status semantics) — neither
+      // may render Validated as done.
+      state: record.status === 'Pending' ? 'current' : failed ? 'failed' : released ? 'unknown' : 'done',
       note:
         record.status === 'Pending'
           ? 'Reserved but validation not yet confirmed by the reserver (markValidated).'
-          : 'Validation confirmed — the op was admitted with this reservation counted against quota.',
+          : failed
+            ? 'Validation/preflight failed — this reservation will never settle.'
+            : released
+              ? 'Whether validation confirmed is not recorded for a released reservation — unknown, not assumed.'
+              : 'Validation confirmed — the op was admitted with this reservation counted against quota.',
     },
     {
       label: 'Included',
-      state: terminal ? 'done' : 'not-reached',
-      note: terminal
-        ? 'The UserOp reached the EntryPoint (settled, released, or failed after inclusion).'
-        : 'Not yet included — still awaiting the bundler / EntryPoint.',
+      // Only Settled proves inclusion: Failed never got past
+      // validation, and a manual release / expiry sweep can free a
+      // reservation that never reached the EntryPoint.
+      state: settled ? 'done' : released ? 'unknown' : 'not-reached',
+      note: settled
+        ? 'The UserOp reached the EntryPoint and settled.'
+        : failed
+          ? 'Never included — validation/preflight failed first.'
+          : released
+            ? 'Whether the UserOp was included is not recorded — a manual release or expiry sweep can free a reservation that never reached the EntryPoint.'
+            : 'Not yet included — still awaiting the bundler / EntryPoint.',
     },
     {
       label: settled ? 'Settled' : released ? 'Released' : failed ? 'Failed' : 'Settled',
@@ -133,7 +146,7 @@ function ReservationDetail({ record, demo }: { record: ReservationRecord; demo: 
           >
             <div className="flow-label">{s.label}</div>
             <div className="flow-value">
-              {s.state === 'done' ? '✓ Done' : s.state === 'failed' ? '✗ Failed' : s.state === 'current' ? '● Current' : '— Not reached'}
+              {s.state === 'done' ? '✓ Done' : s.state === 'failed' ? '✗ Failed' : s.state === 'current' ? '● Current' : s.state === 'unknown' ? '? Unknown' : '— Not reached'}
             </div>
             <div className="secondary text-12 mt-2">
               {s.note}

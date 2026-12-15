@@ -165,7 +165,7 @@ function TransactionDetail({ record, demo }: { record: TransactionRecord; demo: 
           >
             <div className="flow-label">{s.label}</div>
             <div className="flow-value">
-              {s.state === 'done' ? '✓ Done' : s.state === 'failed' ? '✗ Failed' : '— Not reached'}
+              {s.state === 'done' ? '✓ Done' : s.state === 'failed' ? '✗ Failed' : s.state === 'unknown' ? '? Unknown' : '— Not reached'}
             </div>
             <div className="secondary text-12 mt-2">
               {s.note}
@@ -252,7 +252,11 @@ function TransactionDetail({ record, demo }: { record: TransactionRecord; demo: 
         </>
       ) : (
         <p className="secondary text-125 mt-5">
-          No rejection — this UserOp was sponsored and executed successfully.
+          {record.status === 'included'
+            ? 'No rejection — this UserOp was sponsored and executed successfully.'
+            : record.status === 'reverted'
+              ? 'No paymaster rejection code — this UserOp was included but its inner call reverted; the sponsor was charged for gas up to the revert.'
+              : 'No rejection code was recorded for this UserOp.'}
         </p>
       )}
     </Card>
