@@ -36,11 +36,11 @@ import {
 } from 'gaspass-sdk';
 
 /** The three built-in presets and what each is for. */
-export const PRESET_GUIDE: Record<PolicyTemplateName, string> = {
+export const PRESET_GUIDE: Record<PolicyTemplateName, string> = Object.freeze({
   demo: POLICY_TEMPLATES.demo.description,
   conservative: POLICY_TEMPLATES.conservative.description,
   'daily-allowance': POLICY_TEMPLATES['daily-allowance'].description,
-};
+});
 
 /**
  * Example: a conservative policy for a first live sponsorship, with

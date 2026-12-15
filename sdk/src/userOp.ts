@@ -369,6 +369,26 @@ export function packUserOperation(op: BundlerUserOperation): PackedUserOperation
     return parsed;
   };
   quantity(op.nonce, 'nonce', MAX_UINT256);
+  // Impossible-op bounds (deep hunt): zero gas/fee, priority above
+  // max fee, empty callData/signature packed into an op that can
+  // never validate, instead of failing at pack time.
+  if (typeof op.callData !== 'string' || op.callData.length < 10) {
+    throw new ConfigurationError('callData must carry at least a 4-byte selector.');
+  }
+  if (typeof op.signature !== 'string' || op.signature.length < 4) {
+    throw new ConfigurationError('signature must be non-empty hex.');
+  }
+  for (const field of ['callGasLimit', 'verificationGasLimit', 'preVerificationGas', 'maxFeePerGas'] as const) {
+    if (quantity(op[field], field, MAX_UINT128) === 0n) {
+      throw new ConfigurationError(`${field} must be greater than 0.`);
+    }
+  }
+  if (
+    quantity(op.maxPriorityFeePerGas, 'maxPriorityFeePerGas', MAX_UINT128) >
+    quantity(op.maxFeePerGas, 'maxFeePerGas', MAX_UINT128)
+  ) {
+    throw new ConfigurationError('maxPriorityFeePerGas must not exceed maxFeePerGas.');
+  }
   for (const field of [
     'callGasLimit',
     'verificationGasLimit',
@@ -809,6 +829,10 @@ export async function signUnsignedUserOp(
     );
   }
   const signerAddress: Address = walletAccount.address;
+  // Snapshot (deep hunt): signing is async; mutating op during the
+  // signer prompt returned a bundler op that no longer matched the
+  // signed hash. Everything below uses the snapshot.
+  op = { ...op };
 
   // Bind the signature to THIS op before prompting the signer
   // (bughunt 2026-12-12): the hash was previously validated only

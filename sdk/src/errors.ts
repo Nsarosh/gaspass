@@ -40,6 +40,12 @@ export function sanitizeErrorText(text: string): string {
   const bounded = text.length > 8192 ? text.slice(0, 8192) : text;
   const cleaned = bounded
     .replace(/[\u200b-\u200f\ufeff]/g, '')
+    // PEM blocks (deep hunt 2026-12-15): the base64 body is the key;
+    // label-only redaction left every body line in the log.
+    .replace(
+      /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)/g,
+      '[redacted-private-key]',
+    )
     .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ')
     .replace(
       /\b(https?|wss?|ftp):\/\/(?:[^\s/@]+@)?(\[[0-9a-fA-F:]+\](?::\d+)?|[^\s/:?#@]+(?::\d+)?)([/?#][^\s'")\]]*)?/gi,
@@ -51,12 +57,19 @@ export function sanitizeErrorText(text: string): string {
       (m: string, pre: string, host: string, rest?: string) =>
         rest || m.includes('@') ? `${pre}//${host}/[redacted]` : m,
     )
-    .replace(/\b(authorization\s*[:=]\s*)(?:basic|bearer|digest|token)?\s*\S+/gi, '$1[redacted]')
+    // Digest carries several credential fields (response=, nonce=);
+    // redacting only the first token leaked the rest, so the whole
+    // header value goes.
+    .replace(/\b(authorization\s*[:=]\s*digest\b)[^]*/gi, '$1 [redacted]')
+    .replace(/\b(authorization\s*[:=]\s*)(?:basic|bearer|token)?\s*\S+/gi, '$1[redacted]')
     // Cookie / Set-Cookie headers carry session credentials verbatim;
     // the whole value (every name=value pair) is a credential carrier.
     .replace(/\b((?:set-)?cookie\s*[:=]\s*)[^\s;]+(?:;\s*[^\s;=]+=[^\s;]*)*/gi, '$1[redacted]')
     // Colon/equals with NO following space is still a separator
     // ("bearer:<token>", A-Z S1) — requiring `\s+` after it leaked.
+    // "bearer token: <value>" first — the bare bearer rule would
+    // redact the word "token" and leave the value behind.
+    .replace(/\b(bearer\s+token\s*(?:[:=]\s*|\bis\s+))("[^"]*"|'[^']*'|\S+)/gi, '$1[redacted]')
     .replace(/\bbearer(?:\s*[:=]\s*|\s+)[A-Za-z0-9._~+/=-]{4,}/gi, 'bearer [redacted]')
     .replace(/\bbasic\s+[A-Za-z0-9+/=_-]{8,}/gi, 'basic [redacted]')
     // Bare JWTs (header.payload.signature, base64url): a session token
@@ -65,6 +78,12 @@ export function sanitizeErrorText(text: string): string {
     .replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\b/g, '[redacted-jwt]')
     // Well-known prefixed secret keys echoed without a label.
     .replace(/\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{8,}\b/g, '[redacted]')
+    .replace(/\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b/g, '[redacted]')
+    .replace(/\bgithub_pat_[A-Za-z0-9_]{20,}\b/g, '[redacted]')
+    .replace(/\bsk-(?:proj-)?[A-Za-z0-9_-]{20,}\b/g, '[redacted]')
+    .replace(/\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g, '[redacted]')
+    .replace(/\bAKIA[0-9A-Z]{16}\b/g, '[redacted]')
+    .replace(/\bAIza[0-9A-Za-z_-]{20,}\b/g, '[redacted]')
     // Labelled private key / seed phrase / mnemonic ("private key
     // 0x…", "private key:0x…"): the label makes the value a
     // credential, unlike a bare 32-byte hash (tx/userOp hash), which
@@ -75,17 +94,28 @@ export function sanitizeErrorText(text: string): string {
     // sequence, so following lowercase words are consumed too —
     // over-redacting trailing prose beats leaking phrase words.
     .replace(
-      /\b((?:seed[ _-]?phrase|mnemonic)(?:\s*[:=]\s*|\s+))(?:[A-Za-z0-9+/=_-]{3,})(?:\s+[a-z]{3,})*/gi,
+      /\b((?:seed[ _-]?phrase|mnemonic(?:[ _-]?phrase)?)(?:\s*[:=]\s*|\s+))(?:[A-Za-z0-9+/=_-]{3,})(?:\s+[a-z]{3,})*/gi,
       '$1[redacted]',
     )
     .replace(
       /\b((?:private[ _-]?key)(?:\s*[:=]\s*|\s+))(?:0x[0-9a-fA-F]{32,}|[A-Za-z0-9+/=_-]{16,})/gi,
       '$1[redacted]',
     )
+    // Space-separated compound labels (deep hunt 2026-12-15):
+    // "secret key: …", "api key: …", "bearer token: …" leaked
+    // because the generic rule only joined labels with [_-].
+    .replace(
+      /\b((?:secret|api|signing|access|private|session|auth|client|refresh|bearer)\s+(?:key|token|secret|id|phrase)\s*(?:[:=]\s*|\bis\s+))("[^"]*"|'[^']*'|\S+)/gi,
+      '$1[redacted]',
+    )
+    .replace(
+      /\b((?:password|passphrase|pass\s+phrase)\s+is\s+)("[^"]*"|'[^']*'|\S+)/gi,
+      '$1[redacted]',
+    )
     // Compound labels too (bughunt-s1): client_secret / access_token /
     // secret_key leaked because \b does not fire after '_'.
     .replace(
-      /(["']?(?:[A-Za-z0-9]+[_-])*(?:api[_-]?key|secret|password|passwd|token|private[_-]?key|access[_-]?key)(?:[_-][A-Za-z0-9]+)*["']?\s*[:=]\s*)("[^"]*"|'[^']*'|\S+)/gi,
+      /(["']?(?:[A-Za-z0-9]+[_-])*(?:api[_-]?key|secretkey|secret|password|passphrase|passwd|token|private[_-]?key|access[_-]?key|auth|credential|session)(?:[_-][A-Za-z0-9]+)*["']?\s*[:=]\s*)("[^"]*"|'[^']*'|\S+)/gi,
       '$1[redacted]',
     )
     .replace(/\s+/g, ' ')
@@ -854,11 +884,11 @@ const ERROR_MAP: Record<string, ErrorFactory> = {
   ReservationStreamNotConfigured: (_a, n) =>
     new ReservationError(
       'No stream controller is configured on the reservation contract, but the reservation names a stream.',
-      GasPassErrorCode.RESERVATION_STREAM_CANCELLED,
+      GasPassErrorCode.RESERVATION_ERROR,
       { revertName: n },
     ),
   ReservationStreamNotFound: (a, n) =>
-    new ReservationError(`Stream ${String(a[0])} does not exist.`, GasPassErrorCode.RESERVATION_STREAM_CANCELLED, {
+    new ReservationError(`Stream ${String(a[0])} does not exist.`, GasPassErrorCode.RESERVATION_ERROR, {
       details: { streamId: a[0] },
       revertName: n,
     }),
@@ -1024,10 +1054,14 @@ function tryDecodeRevertData(data: Hex): GasPassError | undefined {
 }
 
 /** Collect every plausible revert-data hex string out of an unknown error value. */
-function* extractHexData(err: unknown, depth = 0): Generator<Hex> {
+function* extractHexData(
+  err: unknown,
+  depth = 0,
+  seen: Set<object> = new Set(),
+): Generator<Hex> {
   if (depth > 6 || err === null || err === undefined) return;
   if (typeof err === 'string') {
-    const m = err.match(/0x[0-9a-fA-F]{8,}/g);
+    const m = err.slice(0, 8192).match(/0x[0-9a-fA-F]{8,}/g);
     if (m) {
       for (const h of m) {
         // Skip bare addresses (42 chars) and hashes (66 chars) found in
@@ -1042,12 +1076,28 @@ function* extractHexData(err: unknown, depth = 0): Generator<Hex> {
     return;
   }
   if (typeof err !== 'object') return;
+  // Cycle/branch guard (deep hunt): a self-referential cause graph
+  // re-walked exponentially within the depth cap.
+  if (seen.has(err)) return;
+  seen.add(err);
   const obj = err as Record<string, unknown>;
-  if (typeof obj.data === 'string' && obj.data.startsWith('0x')) yield obj.data as Hex;
-  if (obj.cause !== undefined) yield* extractHexData(obj.cause, depth + 1);
-  if (typeof obj.details === 'string') yield* extractHexData(obj.details, depth + 1);
-  if (typeof obj.message === 'string') yield* extractHexData(obj.message, depth + 1);
-  if (typeof obj.shortMessage === 'string') yield* extractHexData(obj.shortMessage, depth + 1);
+  // Getter-safe reads: a throwing accessor must not break the
+  // never-throws contract of decodeSponsorshipError.
+  const read = (key: string): unknown => {
+    try {
+      return obj[key];
+    } catch {
+      return undefined;
+    }
+  };
+  const data = read('data');
+  if (typeof data === 'string' && data.startsWith('0x')) yield data as Hex;
+  const cause = read('cause');
+  if (cause !== undefined) yield* extractHexData(cause, depth + 1, seen);
+  for (const key of ['details', 'message', 'shortMessage'] as const) {
+    const value = read(key);
+    if (typeof value === 'string') yield* extractHexData(value, depth + 1, seen);
+  }
 }
 
 /**
@@ -1057,6 +1107,19 @@ function* extractHexData(err: unknown, depth = 0): Generator<Hex> {
  * {@link GasPassError} with code `UNKNOWN_ERROR` and the original error as cause.
  */
 export function decodeSponsorshipError(err: unknown): GasPassError {
+  try {
+    return decodeSponsorshipErrorInner(err);
+  } catch {
+    // Hostile getters/proxies/toJSON (deep hunt): never-throws is
+    // the contract, so any escape becomes a plain unknown.
+    return new GasPassError(
+      GasPassErrorCode.UNKNOWN_ERROR,
+      'Unknown failure: the error value could not be inspected safely.',
+    );
+  }
+}
+
+function decodeSponsorshipErrorInner(err: unknown): GasPassError {
   if (err instanceof GasPassError) return err;
 
   // viem already decoded the revert (e.g. writeContract with the registry ABI).

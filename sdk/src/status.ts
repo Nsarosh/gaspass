@@ -67,6 +67,10 @@ export const USER_OPERATION_EVENT = parseAbiItem(
 export const SPEND_SETTLED_EVENT = parseAbiItem(
   'event SpendSettled(bytes32 indexed policyId, address indexed user, bytes32 indexed userOpHash, uint8 mode, uint256 actualGasCost, uint256 streamPortion, uint256 basePortion, uint256 postOpGasReserveCost)',
 );
+// Frozen (deep hunt): mutable exported ABI items let one consumer
+// rewrite the event shape every later decode in the process used.
+Object.freeze(USER_OPERATION_EVENT);
+Object.freeze(SPEND_SETTLED_EVENT);
 
 export interface WaitForUserOperationOptions {
   /** Bundler URL override (defaults to the inspector's configured bundlerUrl; omit for log polling). */
@@ -354,6 +358,17 @@ function withSettlement(
   }
   if (settlement.userOpHash.toLowerCase() !== base.userOpHash.toLowerCase()) {
     throw shapeError('SpendSettled.userOpHash (settlement does not match included op)');
+  }
+  // Mode/success contradiction (deep hunt): opSucceeded over a
+  // reverted op (or opReverted/postOpReverted over a successful
+  // one) is foreign evidence, not this op's settlement.
+  if (
+    base.success !== null &&
+    ((settlement.mode === 'opSucceeded') !== base.success)
+  ) {
+    throw shapeError(
+      `SpendSettled.mode (mode ${settlement.mode} contradicts UserOperationEvent success=${base.success})`,
+    );
   }
   return {
     ...base,

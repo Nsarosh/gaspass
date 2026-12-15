@@ -494,6 +494,17 @@ export class GasPassInspector {
       config.entryPointAddress === undefined
         ? ENTRYPOINT_V07_ADDRESS
         : assertNonZeroAddress(config.entryPointAddress, 'entryPointAddress');
+    const chainId = config.chainId ?? PHAROS_ATLANTIC_CHAIN_ID;
+    if (!Number.isSafeInteger(chainId) || chainId <= 0) {
+      throw new ConfigurationError(`chainId must be a positive integer, got: ${String(chainId)}.`);
+    }
+    // Wrong-chain default (deep hunt): non-Atlantic chainId with no
+    // rpcUrl read Atlantic state under another chain's identity.
+    if (chainId !== PHAROS_ATLANTIC_CHAIN_ID && config.rpcUrl === undefined && client === undefined) {
+      throw new ConfigurationError(
+        `rpcUrl is required for non-Atlantic chainId ${chainId}; the Atlantic RPC default must not serve another chain.`,
+      );
+    }
     const rpcUrl =
       config.rpcUrl === undefined
         ? PHAROS_ATLANTIC_RPC_URL
@@ -502,11 +513,9 @@ export class GasPassInspector {
       config.bundlerUrl === undefined
         ? undefined
         : assertHttpUrl(config.bundlerUrl, 'bundlerUrl');
-    const chainId = config.chainId ?? PHAROS_ATLANTIC_CHAIN_ID;
-    if (!Number.isSafeInteger(chainId) || chainId <= 0) {
-      throw new ConfigurationError(`chainId must be a positive integer, got: ${String(chainId)}.`);
-    }
-    this.config = {
+    // Frozen (deep hunt): inspector.config is public; mutating it
+    // repointed every later read at unvalidated addresses.
+    this.config = Object.freeze({
       registryAddress,
       paymasterAddress,
       streamControllerAddress,
@@ -518,7 +527,7 @@ export class GasPassInspector {
       bundlerUrl,
       pollIntervalMs: config.polling?.intervalMs ?? 5000,
       pollTimeoutMs: config.polling?.timeoutMs ?? 300000,
-    };
+    });
     // Integer validation (Phase 8.5.84, S2): NaN slipped past a
     // `<= 0` check and produced an infinite busy-poll in
     // waitForUserOperation (the same bug class fixed for the bundler
@@ -545,7 +554,12 @@ export class GasPassInspector {
         chain:
           chainId === PHAROS_ATLANTIC_CHAIN_ID
             ? pharosAtlanticChain
-            : { ...pharosAtlanticChain, id: chainId },
+            : {
+                ...pharosAtlanticChain,
+                id: chainId,
+                name: `Chain ${chainId}`,
+                rpcUrls: { default: { http: [rpcUrl] } },
+              },
         transport: http(rpcUrl),
       });
   }
@@ -967,7 +981,10 @@ export class GasPassInspector {
     let streamAccrued = 0n;
     let streamCancelled = false;
     let streamPaused = false;
-    let streamReadFailed = false;
+    // Linked stream but no controller configured (deep hunt): the
+    // stream component is UNKNOWN, not drained — surface it.
+    let streamReadFailed =
+      streamId !== null && this.config.streamControllerAddress === undefined;
     if (streamId !== null && this.config.streamControllerAddress !== undefined) {
       try {
         const inspection = await this.inspectStream(streamId);
@@ -1005,7 +1022,9 @@ export class GasPassInspector {
       combinedRemaining = UNLIMITED;
     } else {
       const total = quotaFigures.baseRemaining + streamAccrued;
-      combinedRemaining = total >= UNLIMITED ? UNLIMITED : total;
+      // Finite saturation (deep hunt): base+stream reaching the
+      // UNLIMITED sentinel is still finite quota, not unlimited.
+      combinedRemaining = total >= UNLIMITED ? UNLIMITED - 1n : total;
     }
     return {
       policyId,
@@ -1724,15 +1743,19 @@ export class GasPassInspector {
     const user = assertAddress(args.user, 'user');
     const target = assertAddress(args.target, 'target');
     const selector = assertHexSelector(args.selector, 'selector');
-    assertNonNegativeBigintLocal(args.maxGasLimit, 'maxGasLimit');
-    if (args.maxGasLimit === 0n) {
+    // Snapshot (deep hunt): args.maxGasLimit/gasPrice were re-read
+    // after awaits, so mutation changed the evaluated call.
+    const maxGasLimit = args.maxGasLimit;
+    const suppliedGasPrice = args.gasPrice;
+    assertNonNegativeBigintLocal(maxGasLimit, 'maxGasLimit');
+    if (maxGasLimit === 0n) {
       throw new ValidationError('maxGasLimit must be greater than 0.', {
         details: { maxGasLimit: '0' },
       });
     }
     // A negative gas price would price worst-case cost below zero
     // and report almost anything eligible (Phase 8.5.84, S2).
-    if (args.gasPrice !== undefined) assertNonNegativeBigintLocal(args.gasPrice, 'gasPrice');
+    if (suppliedGasPrice !== undefined) assertNonNegativeBigintLocal(suppliedGasPrice, 'gasPrice');
     const paymaster = this.requirePaymaster();
 
     const context = encodeAbiParameters([{ type: 'bytes32' }], [policyId]);
@@ -1759,7 +1782,7 @@ export class GasPassInspector {
           { details: { policyId } },
         );
         return this.evaluationResult({
-          args: { policyId, user, target, selector, maxGasLimit: args.maxGasLimit },
+          args: { policyId, user, target, selector, maxGasLimit: maxGasLimit },
           eligible: false,
           maxGasLimitAllowed: 0n,
           paymasterData,
@@ -1796,15 +1819,15 @@ export class GasPassInspector {
       this.getEntitlement(policyId, user),
       this.getQuota(policyId, user),
       this.getRemainingBudget(policyId),
-      args.gasPrice === undefined
+      suppliedGasPrice === undefined
         ? this.client.getGasPrice()
-        : Promise.resolve(args.gasPrice),
+        : Promise.resolve(suppliedGasPrice),
       this.client
         .readContract({
           address: paymaster,
           abi: gasPassPaymasterAbi,
           functionName: 'evaluateSponsorship',
-          args: [user, target, selector, args.maxGasLimit, context],
+          args: [user, target, selector, maxGasLimit, context],
         })
         .then(toSponsorshipResult),
       this.getPaymasterInfo(),
@@ -1829,12 +1852,12 @@ export class GasPassInspector {
     if (adapter.maxGasLimitAllowed > policy.maxGasPerTx) {
       throw shapeError('evaluateSponsorship maxGasLimitAllowed above policy maxGasPerTx');
     }
-    if (adapter.eligible && adapter.maxGasLimitAllowed < args.maxGasLimit) {
+    if (adapter.eligible && adapter.maxGasLimitAllowed < maxGasLimit) {
       throw shapeError(
         'evaluateSponsorship eligible verdict below the requested maxGasLimit',
       );
     }
-    const worstCaseCost = args.maxGasLimit * checkedGasPrice;
+    const worstCaseCost = maxGasLimit * checkedGasPrice;
     const expired = policy.expiry !== 0n && now > policy.expiry;
     const protectedTarget =
       sameAddress(target, paymaster) ||
@@ -1868,7 +1891,7 @@ export class GasPassInspector {
       authorized: auth.granted && !auth.expired,
       entitlementValid: entitlement.valid,
       allowlisted,
-      withinGasBound: args.maxGasLimit <= policy.maxGasPerTx,
+      withinGasBound: maxGasLimit <= policy.maxGasPerTx,
       withinSpendBound:
         policy.maxSpendPerTx === 0n || worstCaseCost <= policy.maxSpendPerTx,
       quotaSufficient: worstCaseCost <= quota.combinedRemaining,
@@ -1953,8 +1976,8 @@ export class GasPassInspector {
           );
     } else if (!checks.withinGasBound) {
       rejection = new GasBoundExceededError(
-        `Total declared gas limit ${args.maxGasLimit.toString()} exceeds the policy's maxGasPerTx ${policy.maxGasPerTx.toString()}. On Pharos the sponsor is charged by gas_limit, so the bound is enforced on declared limits.`,
-        { details: { totalGasLimit: args.maxGasLimit, maxGasPerTx: policy.maxGasPerTx } },
+        `Total declared gas limit ${maxGasLimit.toString()} exceeds the policy's maxGasPerTx ${policy.maxGasPerTx.toString()}. On Pharos the sponsor is charged by gas_limit, so the bound is enforced on declared limits.`,
+        { details: { totalGasLimit: maxGasLimit, maxGasPerTx: policy.maxGasPerTx } },
       );
     } else if (!checks.withinSpendBound) {
       rejection = new MaxSpendPerTxExceededError(
@@ -2020,7 +2043,7 @@ export class GasPassInspector {
     }
 
     return this.evaluationResult({
-      args: { policyId, user, target, selector, maxGasLimit: args.maxGasLimit },
+      args: { policyId, user, target, selector, maxGasLimit: maxGasLimit },
       eligible,
       maxGasLimitAllowed: adapter.maxGasLimitAllowed,
       paymasterData: adapter.paymasterData,

@@ -915,6 +915,41 @@ function assertGrantShape(grant: AgentScopedGrant, caller: string): void {
       { details: { digest: grant.digest, recomputed } },
     );
   }
+  // typedData/registration consistency (deep hunt): consumers sign
+  // grant.typedData directly, so a tampered typedData.message that
+  // disagrees with the digest-checked grant.message must refuse.
+  const td = grant.typedData as AgentScopedGrant['typedData'] | undefined;
+  const reg = grant.registration as AgentScopedGrant['registration'] | undefined;
+  if (
+    td === null || typeof td !== 'object' ||
+    td.primaryType !== 'ScopedSponsorship' ||
+    td.domain?.name !== grant.domain.name ||
+    td.domain?.version !== grant.domain.version ||
+    td.domain?.chainId !== grant.domain.chainId ||
+    typeof td.domain?.verifyingContract !== 'string' ||
+    !sameAddress(td.domain.verifyingContract, verifyingContract) ||
+    td.message?.sponsor === undefined || !sameAddress(td.message.sponsor, sponsor) ||
+    td.message?.user === undefined || !sameAddress(td.message.user, user) ||
+    td.message?.policyId?.toLowerCase() !== policyId.toLowerCase() ||
+    td.message?.target === undefined || !sameAddress(td.message.target, target) ||
+    td.message?.selector?.toLowerCase() !== m.selector.toLowerCase() ||
+    td.message?.maxCost !== m.maxCost ||
+    td.message?.nonce !== m.nonce ||
+    td.message?.expiry !== m.expiry ||
+    td.message?.entryPoint === undefined || !sameAddress(td.message.entryPoint, entryPoint) ||
+    td.message?.paymaster === undefined || !sameAddress(td.message.paymaster, paymaster) ||
+    reg === null || typeof reg !== 'object' ||
+    reg.functionName !== 'registerAuthorization' ||
+    typeof reg.contractAddress !== 'string' ||
+    !sameAddress(reg.contractAddress, verifyingContract) ||
+    typeof reg.requiresSignatureFrom !== 'string' ||
+    !sameAddress(reg.requiresSignatureFrom, sponsor)
+  ) {
+    throw new ValidationError(
+      'grant.typedData/registration do not match grant.domain + grant.message: ' +
+        'the signable payload was altered after it was built. Rebuild the grant with buildAgentScopedGrant.',
+    );
+  }
 }
 
 function assertOptionalBoolean(value: boolean | undefined, name: string): boolean | undefined {
@@ -1077,27 +1112,32 @@ export function buildAgentScopedGrant(args: BuildAgentScopedGrantArgs): AgentSco
     primaryType: 'ScopedSponsorship',
     message,
   });
-  return {
+  // Frozen (deep hunt): message and typedData.message shared one
+  // mutable object, so a post-build edit rewrote the signable
+  // bounds while the digest stayed stale.
+  Object.freeze(domain);
+  Object.freeze(message);
+  return Object.freeze({
     agentId: identity.agentId,
     identityDigest: identity.identityDigest,
     domain,
     message,
-    typedData: {
+    typedData: Object.freeze({
       domain,
       types: AGENT_SCOPED_GRANT_TYPES,
-      primaryType: 'ScopedSponsorship',
+      primaryType: 'ScopedSponsorship' as const,
       message,
-    },
+    }),
     digest,
-    registration: {
+    registration: Object.freeze({
       contractAddress: scopedAuthorizationAddress,
       functionName: 'registerAuthorization',
       requiresSignatureFrom: sponsorAddress,
       note:
         'Sponsor signs typedData, then anyone may relay registerAuthorization(message, signature). ' +
         'The grant authorizes nothing until that transaction lands; the (sponsor, nonce) pair is consumed at registration and can never register twice.',
-    },
-  };
+    }),
+  });
 }
 
 // ---------------------------------------------------------------------------

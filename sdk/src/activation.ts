@@ -121,6 +121,7 @@ import {
   assertNonZeroBytes32,
   assertPositiveBigint,
   assertTransactionHash,
+  assertUint256Amount,
 } from './validation.js';
 
 // ---------------------------------------------------------------------------
@@ -434,7 +435,7 @@ export function buildPolicyFromTemplate(
   const entitlementTokenId =
     bindings.entitlementTokenId === undefined
       ? 0n
-      : assertNonNegativeBigint(bindings.entitlementTokenId, 'bindings.entitlementTokenId');
+      : assertUint256Amount(bindings.entitlementTokenId, 'bindings.entitlementTokenId');
   return {
     policyId: `0x${'00'.repeat(32)}` as Hex,
     sponsor,

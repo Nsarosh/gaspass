@@ -44,7 +44,7 @@ import {
   PAYMASTER_VERIFICATION_GAS_FLOOR,
   PHAROS_ATLANTIC_CHAIN_ID,
 } from './config.js';
-import { ConfigurationError } from './errors.js';
+import { ConfigurationError, sanitizeErrorText } from './errors.js';
 import { computeValidUntil, encodePaymasterData } from './userOp.js';
 import {
   MAX_UINT128,
@@ -283,14 +283,24 @@ export function createPaymasterRpcHandler(
   const sponsorSnapshot =
     config.sponsor === undefined ? undefined : Object.freeze({ ...config.sponsor });
   const nowSeconds = config.nowSeconds ?? (() => BigInt(Math.floor(Date.now() / 1000)));
+  // Snapshot hooks (deep hunt 2026-12-15): reading config.authorize /
+  // config.resolvePolicyId per request let a post-creation mutation
+  // swap the sponsor's gate for an always-true one.
+  const authorize = config.authorize;
+  const resolvePolicyId = config.resolvePolicyId;
 
   return async (request: unknown): Promise<PaymasterRpcResponse> => {
     const req =
       request !== null && typeof request === 'object' && !Array.isArray(request)
         ? (request as Record<string, unknown>)
         : undefined;
+    // JSON-RPC id bound (deep hunt): NaN/Infinity serialize to null
+    // and a megabyte string is reflected verbatim; only a finite
+    // number or a short string is echoed, anything else is null.
     const id =
-      req !== undefined && (typeof req.id === 'string' || typeof req.id === 'number')
+      req !== undefined &&
+      ((typeof req.id === 'number' && Number.isFinite(req.id)) ||
+        (typeof req.id === 'string' && req.id.length <= 128))
         ? req.id
         : null;
     const fail = (code: number, message: string): PaymasterRpcResponse => ({
@@ -304,7 +314,7 @@ export function createPaymasterRpcHandler(
       }
       const isStub = req.method === 'pm_getPaymasterStubData';
       if (!isStub && req.method !== 'pm_getPaymasterData') {
-        return fail(-32601, `Method not found: ${req.method}. This service implements ERC-7677 pm_getPaymasterStubData and pm_getPaymasterData only.`);
+        return fail(-32601, `Method not found: ${sanitizeErrorText(req.method).slice(0, 64)}. This service implements ERC-7677 pm_getPaymasterStubData and pm_getPaymasterData only.`);
       }
       if (!Array.isArray(req.params) || req.params.length < 3 || req.params.length > 4) {
         throw invalidParams('params must be [userOperation, entryPoint, chainId, context?].');
@@ -358,13 +368,13 @@ export function createPaymasterRpcHandler(
         policyId = pinnedPolicyId;
       } else {
         policyId = assertNonZeroBytes32(
-          await config.resolvePolicyId!(context, userOperation),
+          await resolvePolicyId!(context, userOperation),
           'resolvePolicyId result',
         );
       }
 
-      if (config.authorize !== undefined) {
-        const authorized: unknown = await config.authorize(userOperation, context);
+      if (authorize !== undefined) {
+        const authorized: unknown = await authorize(userOperation, context);
         // Strict boolean (Round 18): a hook returning 'false'/1/{}
         // is a sponsor bug — truthiness would approve sponsorship
         // the gate meant to refuse. Fail closed as internal error.
@@ -426,12 +436,20 @@ export function buildPaymasterServiceCapability(
   if (context.policyId !== undefined) {
     assertNonZeroBytes32(context.policyId, 'paymasterService context.policyId');
   }
-  // Copy (bughunt-s1): returning the caller's object let a later
-  // mutation swap context.policyId after it was validated here.
+  // Deep copy (deep hunt): a shallow copy let nested mutation
+  // (context.nested.tier = 'admin') rewrite the validated context.
+  // Context rides to the wallet as JSON, so non-JSON values are a
+  // config error here, not a surprise at the wallet.
+  let contextCopy: Record<string, unknown>;
+  try {
+    contextCopy = JSON.parse(JSON.stringify(context)) as Record<string, unknown>;
+  } catch {
+    throw new ConfigurationError('paymasterService context must be JSON-serializable.');
+  }
   return {
     paymasterService: {
       url: assertSecureHttpUrl(url, 'paymasterService url'),
-      context: { ...context },
+      context: contextCopy,
     },
   };
 }

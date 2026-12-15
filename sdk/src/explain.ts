@@ -43,6 +43,7 @@ import {
   GasPassError,
   GasPassErrorCode,
   decodeSponsorshipError,
+  sanitizeErrorText,
 } from './errors.js';
 import type { SimulationCheck, SimulationResult } from './simulate.js';
 import { UNLIMITED } from './types.js';
@@ -828,6 +829,15 @@ export function explainGasPassRejection(input: ExplainGasPassRejectionInput): Qu
     ambiguous = decoded.ambiguousSubmission;
   } else {
     warnings.push('No error value was supplied — outcome unknown.');
+  }
+  // Plain records are untrusted (deep hunt 2026-12-15): their
+  // message/code/revertName were echoed verbatim into summary, raw
+  // and formatted output, credentials included. Sanitize + bound;
+  // identifiers keep only identifier shape.
+  if (reason !== null) reason = sanitizeErrorText(reason);
+  if (code !== null) code = sanitizeErrorText(code).slice(0, 80);
+  if (revertName !== null) {
+    revertName = /^[A-Za-z][A-Za-z0-9_]{0,79}$/.test(revertName) ? revertName : null;
   }
 
   const { provenance, nowSeconds } = buildProvenance(input?.provenance, 'gaspass-rejection', warnings);

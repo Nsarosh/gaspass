@@ -462,10 +462,15 @@ export class GasPass {
     if (options?.reserve !== undefined && typeof options.reserve !== 'boolean') {
       throw new ConfigurationError('execute() options.reserve must be a boolean.');
     }
+    // Snapshot before queueing (deep hunt): a queued call read the
+    // caller's objects when it finally ran, so mutation while
+    // waiting rewrote the target/value/reserve choice.
+    const callSnapshot = { ...call };
+    const optionsSnapshot = options === undefined ? undefined : { ...options };
     // Serialize per instance (see executeQueue): nonce safety.
     const run = this.executeQueue.then(
-      () => this.executeOnce(call, options),
-      () => this.executeOnce(call, options),
+      () => this.executeOnce(callSnapshot, optionsSnapshot),
+      () => this.executeOnce(callSnapshot, optionsSnapshot),
     );
     this.executeQueue = run.then(
       () => undefined,

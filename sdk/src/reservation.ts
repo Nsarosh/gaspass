@@ -95,6 +95,7 @@ import {
   ReservationInvalidStatusError,
   ReservationNotConfiguredError,
   ReservationNotFoundError,
+  sanitizeErrorText,
   decodeSponsorshipError,
   GasPassErrorCode,
 } from './errors.js';
@@ -814,6 +815,22 @@ export class GasPassReservationClient {
     });
   }
 
+  /** Foreign-reservation guard (deep hunt): this client is bound to
+   * one (policyId, account); lifecycle writes on another policy/user
+   * reservation must refuse locally instead of freeing quota the
+   * caller does not own. releaseExpired stays permissionless. */
+  private assertOwnReservation(existing: Reservation, hash: Hex): void {
+    if (
+      existing.policyId.toLowerCase() !== this.policyId.toLowerCase() ||
+      existing.user.toLowerCase() !== this.accountAddress.toLowerCase()
+    ) {
+      throw new ConfigurationError(
+        `Reservation ${hash} belongs to policy ${existing.policyId} / user ${existing.user}, not this client's policy ${this.policyId} / account ${this.accountAddress}; refusing a foreign lifecycle write.`,
+        { details: { userOpHash: hash } },
+      );
+    }
+  }
+
   /**
    * Record that the reserved UserOp passed bundler simulation
    * (Pending → Reserved). Pure bookkeeping: it does not change the
@@ -834,6 +851,7 @@ export class GasPassReservationClient {
           details: { userOpHash: hash },
         });
       }
+      this.assertOwnReservation(existing, hash);
       if (existing.status !== ReservationStatus.Pending) {
         throw new ReservationInvalidStatusError(
           `Reservation ${hash} is ${RESERVATION_STATUS_NAMES[existing.status]} — markValidated needs Pending.`,
@@ -868,6 +886,7 @@ export class GasPassReservationClient {
           details: { userOpHash: hash },
         });
       }
+      this.assertOwnReservation(existing, hash);
       if (existing.status !== ReservationStatus.Pending && existing.status !== ReservationStatus.Reserved) {
         throw new ReservationInvalidStatusError(
           `Reservation ${hash} is ${RESERVATION_STATUS_NAMES[existing.status]} — release needs Pending or Reserved.`,
@@ -928,6 +947,11 @@ export class GasPassReservationClient {
     if (typeof reason !== 'string' || reason.length === 0 || reason.length > 256) {
       throw new ConfigurationError('markFailed requires a non-empty reason string of at most 256 characters (it is stored on-chain).');
     }
+    // Stored/emitted on-chain forever (deep hunt): refuse credential
+    // shaped or control-character reasons instead of publishing them.
+    if (/[\u0000-\u001f\u007f]/.test(reason) || sanitizeErrorText(reason) !== reason) {
+      throw new ConfigurationError('markFailed reason must not contain credentials or control characters (it is stored on-chain).');
+    }
     return this.withWriteLock(async () => {
       // Chain/contract identity before the read that drives this
       // write; skipped when unconfigured so the existing
@@ -939,6 +963,7 @@ export class GasPassReservationClient {
           details: { userOpHash: hash },
         });
       }
+      this.assertOwnReservation(existing, hash);
       if (existing.status !== ReservationStatus.Pending && existing.status !== ReservationStatus.Reserved) {
         throw new ReservationInvalidStatusError(
           `Reservation ${hash} is ${RESERVATION_STATUS_NAMES[existing.status]} — markFailed needs Pending or Reserved.`,
@@ -1102,9 +1127,12 @@ export class GasPassReservationClient {
     if (!Array.isArray(userOpHashes)) {
       throw new ConfigurationError('sweepExpired expects an array of userOpHashes.');
     }
-    if (userOpHashes.length > 1000) {
+    // Snapshot (deep hunt): appending during the async sweep must
+    // not extend it past the checked bound.
+    const hashes = userOpHashes.slice();
+    if (hashes.length > 1000) {
       throw new ConfigurationError(
-        `sweepExpired accepts at most 1000 hashes per call (got ${userOpHashes.length}); each sweep is a transaction — batch deliberately.`,
+        `sweepExpired accepts at most 1000 hashes per call (got ${hashes.length}); each sweep is a transaction — batch deliberately.`,
       );
     }
     if (this.configured) {
@@ -1115,7 +1143,7 @@ export class GasPassReservationClient {
     }
     const results: SweepResult[] = [];
     const seen = new Set<string>();
-    for (const rawHash of userOpHashes) {
+    for (const rawHash of hashes) {
       // Per-hash validation INSIDE the try (Phase 8.5.84, S2): one
       // malformed hash used to abort the whole sweep, contradicting
       // the never-throws-per-hash contract above.

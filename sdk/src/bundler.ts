@@ -515,7 +515,7 @@ const sleep = async (ms: number): Promise<void> => {
 function parseHexQuantity(value: unknown, what: string): bigint {
   if (typeof value !== 'string' || !/^0x[0-9a-fA-F]+$/.test(value)) {
     throw new BundlerError(
-      `Bundler returned a malformed ${what}: expected a hex quantity (0x...), got ${typeof value === 'string' ? JSON.stringify(value) : typeof value}.`,
+      `Bundler returned a malformed ${what}: expected a hex quantity (0x...), got ${typeof value === 'string' ? sanitizeErrorText(value).slice(0, 64) : typeof value}.`,
       { details: { field: what } },
     );
   }
@@ -622,12 +622,25 @@ export class BundlerClient {
     // re-submitting. Read/estimate calls are idempotent, so their
     // transport failures are definite.
     const ambiguous = method === 'eth_sendUserOperation';
+    // Serialize BEFORE the transport try (deep hunt): a circular /
+    // bigint params value throws locally, nothing was sent, so it
+    // is a definite failure — previously it was reported as an
+    // ambiguous submission, stranding the reservation.
+    let requestBody: string;
+    try {
+      requestBody = JSON.stringify({ jsonrpc: '2.0', id, method, params });
+    } catch (cause) {
+      throw new BundlerError(
+        `Bundler request for ${method} is not JSON-serializable; nothing was sent.`,
+        { cause, ambiguousSubmission: false, details: { method } },
+      );
+    }
     let res: Response;
     try {
       res = await fetch(this.url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ jsonrpc: '2.0', id, method, params }),
+        body: requestBody,
         signal: AbortSignal.timeout(this.requestTimeoutMs),
         // Never follow a redirect (daily1214 S1): the configured URL
         // is the endpoint whose chain/EntryPoint identity the SDK
@@ -1001,7 +1014,20 @@ export class BundlerClient {
   async sendUserOperation(userOp: BundlerUserOperation, entryPoint: Address): Promise<Hex> {
     assertNonZeroAddress(entryPoint, 'entryPoint');
     const raw = await this.request<unknown>('eth_sendUserOperation', [userOp, entryPoint]);
-    return parseBundlerBytes32(raw, 'userOpHash');
+    try {
+      return parseBundlerBytes32(raw, 'userOpHash');
+    } catch (err) {
+      // Malformed success result (deep hunt): the bundler answered
+      // as if it accepted the op but named no hash — outcome is
+      // unknown, so the reservation must not be marked failed.
+      if (err instanceof BundlerError) {
+        throw new BundlerError(
+          `${err.message} The UserOp may already have been accepted — check for its receipt before re-submitting; do not treat this as a rejection.`,
+          { cause: err, ambiguousSubmission: true, details: { method: 'eth_sendUserOperation' } },
+        );
+      }
+      throw err;
+    }
   }
 
   /** `null` until the UserOp is included. */

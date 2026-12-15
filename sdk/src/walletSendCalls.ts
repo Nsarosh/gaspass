@@ -40,7 +40,7 @@
  */
 import { isHex, toHex, type Address, type Hex } from 'viem';
 import { PHAROS_ATLANTIC_CHAIN_ID } from './config.js';
-import { GasPassError, GasPassErrorCode, ValidationError } from './errors.js';
+import { GasPassError, GasPassErrorCode, ValidationError, sanitizeErrorText } from './errors.js';
 import { buildPaymasterServiceCapability } from './paymasterRpc.js';
 import {
   MAX_TIMER_TIMEOUT_MS,
@@ -365,7 +365,7 @@ export function buildSponsoredSendCallsParams(
 function providerError(method: string, err: unknown): GasPassError {
   const code =
     isRecord(err) && typeof err.code === 'number' ? err.code : undefined;
-  const message = err instanceof Error ? err.message : String(err);
+  const message = sanitizeErrorText(err instanceof Error ? err.message : String(err));
   return new GasPassError(
     GasPassErrorCode.WALLET_PROVIDER_ERROR,
     `${method} failed${code !== undefined ? ` (provider code ${code})` : ''}: ${message}`,

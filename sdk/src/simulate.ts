@@ -215,7 +215,14 @@ function assertSelector(value: unknown): Hex {
       { details: { selector: value } },
     );
   }
-  return value.toLowerCase() as Hex;
+  const selector = value.toLowerCase() as Hex;
+  // Zero selector (deep hunt): the registry can never allowlist
+  // 0x00000000, so an input/snapshot naming it is impossible
+  // evidence — it previously produced a false 'accept'.
+  if (selector === '0x00000000') {
+    throw new ValidationError('selector must not be 0x00000000; no policy can allowlist the zero selector.');
+  }
+  return selector;
 }
 
 function assertOptionalWei(value: unknown, name: string): bigint | undefined {

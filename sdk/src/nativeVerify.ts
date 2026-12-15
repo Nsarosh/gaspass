@@ -151,9 +151,11 @@ export function verifyNativeSponsoredTx(
       : `tx sponsor=${txSponsor}, expected=${expectedSponsor}`,
   );
 
-  // Value is sender-funded, so it is added back: delta 0 means the
-  // sender paid no gas. Without the value the delta is unprovable —
-  // assuming 0 could flatter a value-carrying tx into a false pass.
+  // Value is sender-funded, so on SUCCESS it is added back: delta 0
+  // means the sender paid no gas. On REVERT the value never moved,
+  // so adding it back fabricated a 0 delta for a sender who paid
+  // exactly valueWei in gas (deep hunt 2026-12-15, false-verified).
+  // Without status, a value-carrying delta is unprovable either way.
   let senderDeltaWei: bigint | null = null;
   if (before === undefined || after === undefined || valueWei === undefined) {
     add(
@@ -161,12 +163,18 @@ export function verifyNativeSponsoredTx(
       'unknown',
       'before/after sender balances and/or call value not supplied — delta cannot be proven',
     );
+  } else if (evidence.status === undefined && valueWei > 0n) {
+    add(
+      'sender-delta',
+      'unknown',
+      'receipt status not supplied for a value-carrying tx — whether the value moved is unproven, so the gas delta cannot be proven',
+    );
   } else {
-    senderDeltaWei = after - before + valueWei;
+    senderDeltaWei = after - before + (evidence.status === '0x0' ? 0n : valueWei);
     add(
       'sender-delta',
       senderDeltaWei === 0n ? 'pass' : 'fail',
-      `sender gas delta=${senderDeltaWei} wei (value-adjusted; 0 = sender paid no gas)`,
+      `sender gas delta=${senderDeltaWei} wei (${evidence.status === '0x0' ? 'reverted: value did not move, no add-back' : 'value-adjusted'}; 0 = sender paid no gas)`,
     );
   }
 
@@ -176,13 +184,18 @@ export function verifyNativeSponsoredTx(
     const want = gasLimit * maxFeePerGasWei;
     // Degenerate zero (bughunt-s1): gasLimit 0 / maxFee 0 / reserve 0
     // satisfied the identity and verified a tx that cannot exist.
+    // Above uint64 (deep hunt): checkPayment's gasLimit is uint64,
+    // so a larger limit is evidence no native tx could produce.
     const degenerate = gasLimit === 0n || maxFeePerGasWei === 0n;
+    const overUint64 = gasLimit > (1n << 64n) - 1n;
     add(
       'reserve-arithmetic',
-      !degenerate && reserveWei === want ? 'pass' : 'fail',
+      !degenerate && !overUint64 && reserveWei === want ? 'pass' : 'fail',
       degenerate
         ? `gasLimit=${gasLimit}, maxFeePerGas=${maxFeePerGasWei} wei — a sponsored tx needs both positive`
-        : `reserve=${reserveWei} wei, gasLimit x maxFeePerGas=${want} wei (exact, no buffer)`,
+        : overUint64
+          ? `gasLimit=${gasLimit} exceeds uint64 — no native checkPayment context can carry it`
+          : `reserve=${reserveWei} wei, gasLimit x maxFeePerGas=${want} wei (exact, no buffer)`,
     );
   }
 

@@ -1426,7 +1426,13 @@ function finish(checks: ReconcileCheck[], outcome: ReconcileOutcome, ambiguousUn
     summary = `Inconclusive: ${unknownChecks.length} check(s) lack evidence (${unknownChecks.map((c) => c.id).join(', ')}). Missing evidence is never treated as success.`;
   } else {
     verdict = 'reconciled';
-    summary = 'Reconciled: submission, chain receipt, logs/events, and supplied accounting agree exactly.';
+    // Scope honesty (deep hunt): skipped evidence did not "agree";
+    // name what was actually checked and what was waived.
+    const skipped = checks.filter((c) => c.status === 'skipped');
+    summary =
+      skipped.length === 0
+        ? 'Reconciled: submission, chain receipt, logs/events, and supplied accounting agree exactly.'
+        : `Reconciled within the requested scope: every required check passed; ${skipped.length} check(s) were skipped by caller options (${skipped.map((c) => c.id).join(', ')}) and are not evidence of agreement.`;
   }
   return { verdict, summary, checks, failedChecks, unknownChecks, outcome };
 }

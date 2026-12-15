@@ -110,6 +110,17 @@ export const pharosAtlanticChain: Chain = defineChain({
     default: { name: 'PharosScan', url: PHAROS_ATLANTIC_EXPLORER_URL },
   },
 });
+// Frozen (deep hunt): the shared chain object is handed to every
+// client; mutating its id/rpcUrls repointed later clients.
+Object.freeze(pharosAtlanticChain.nativeCurrency);
+Object.freeze(pharosAtlanticChain.rpcUrls.default.http);
+Object.freeze(pharosAtlanticChain.rpcUrls.default);
+Object.freeze(pharosAtlanticChain.rpcUrls);
+if (pharosAtlanticChain.blockExplorers !== undefined) {
+  Object.freeze(pharosAtlanticChain.blockExplorers.default);
+  Object.freeze(pharosAtlanticChain.blockExplorers);
+}
+Object.freeze(pharosAtlanticChain);
 
 /**
  * The sponsorship provider: everything about WHERE sponsorship happens.
@@ -348,6 +359,18 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
   const registryAddress = assertNonZeroAddress(sponsorshipProvider.registryAddress, 'sponsorshipProvider.registryAddress');
   const paymasterAddress = assertNonZeroAddress(sponsorshipProvider.paymasterAddress, 'sponsorshipProvider.paymasterAddress');
 
+  const chainId = sponsorshipProvider.chainId ?? PHAROS_ATLANTIC_CHAIN_ID;
+  if (!Number.isSafeInteger(chainId) || chainId <= 0) {
+    throw new ConfigurationError(`sponsorshipProvider.chainId must be a positive integer, got: ${String(chainId)}.`);
+  }
+  // Wrong-chain default (deep hunt 2026-12-15): chainId 1 with no
+  // rpcUrl silently resolved to the Atlantic RPC under a chain-1
+  // identity. The Atlantic default is only for Atlantic.
+  if (chainId !== PHAROS_ATLANTIC_CHAIN_ID && sponsorshipProvider.rpcUrl === undefined && config.publicClient === undefined) {
+    throw new ConfigurationError(
+      `sponsorshipProvider.rpcUrl is required for non-Atlantic chainId ${chainId}; the Atlantic RPC default must not serve another chain.`,
+    );
+  }
   const rpcUrl =
     sponsorshipProvider.rpcUrl === undefined
       ? PHAROS_ATLANTIC_RPC_URL
@@ -364,11 +387,6 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
       .map((u, i) => assertHttpUrl(u, `sponsorshipProvider.rpcFallbackUrls[${i}]`))
       .filter((u, i, all) => u !== rpcUrl && all.indexOf(u) === i),
   ]);
-  const chainId = sponsorshipProvider.chainId ?? PHAROS_ATLANTIC_CHAIN_ID;
-  if (!Number.isSafeInteger(chainId) || chainId <= 0) {
-    throw new ConfigurationError(`sponsorshipProvider.chainId must be a positive integer, got: ${String(chainId)}.`);
-  }
-
   let initCode: Hex | undefined;
   if (config.initCode !== undefined) {
     // Even length too (S2 hunt): odd hex is not a byte string and

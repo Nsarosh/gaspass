@@ -43,7 +43,7 @@ import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { createPublicClient, http } from 'viem';
 import { diagnoseNativeSponsorship, explainSimulation, fetchNativeDoctorReads, formatNativeDoctorReport, formatQuotaExplanation, PHAROS_ATLANTIC_RPC_URL, simulatePolicy, } from '../dist/index.js';
-export const PREFLIGHT_EXIT = { accept: 0, usage: 1, reject: 2, limited: 3 };
+export const PREFLIGHT_EXIT = Object.freeze({ accept: 0, usage: 1, reject: 2, limited: 3 });
 const DEFAULT_WALLET = '0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54'; // evidence wallet A
 const DEFAULT_TARGET = '0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983'; // ReferenceApp
 const DEFAULT_SELECTOR = '0xa444f5e9'; // run(uint256)
@@ -524,8 +524,17 @@ export function buildProofBundle(outcome) {
 }
 /** Recompute a bundle's hash; true only if contents are unaltered. */
 export function verifyProofBundle(bundle) {
+    if (bundle === null || typeof bundle !== 'object' || Array.isArray(bundle))
+        return false;
     const { bundleHash, ...body } = bundle;
-    return createHash('sha256').update(canonicalJson(body)).digest('hex') === bundleHash;
+    if (typeof bundleHash !== 'string' || !/^[0-9a-f]{64}$/.test(bundleHash))
+        return false;
+    try {
+        return createHash('sha256').update(canonicalJson(body)).digest('hex') === bundleHash;
+    }
+    catch {
+        return false;
+    }
 }
 export function formatPreflightHuman(outcome) {
     const { options, result, explanation } = outcome;
@@ -685,7 +694,7 @@ export function main(argv, io = {
         return PREFLIGHT_EXIT.usage;
     }
 }
-export const DOCTOR_EXIT = { ready: 0, usage: 1, blocked: 2, unknown: 3 };
+export const DOCTOR_EXIT = Object.freeze({ ready: 0, usage: 1, blocked: 2, unknown: 3 });
 const DEFAULT_SPONSOR = '0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3'; // recorded Atlantic native sponsor
 export const DOCTOR_HELP = `GasPass native doctor — READ-ONLY diagnosis, no transaction sent.
 

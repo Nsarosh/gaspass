@@ -58,7 +58,7 @@ export interface ScopedUnit {
   record: string;
 }
 
-export const SCOPED_UNITS: readonly ScopedUnit[] = [
+const SCOPED_UNIT_LIST: ScopedUnit[] = [
   {
     name: 'full-stack unit (defender + reservation, streams OFF)',
     registryAddress: '0x229470a14bb09BBc1f8830D8F1a1E5713fF47878',
@@ -76,6 +76,9 @@ export const SCOPED_UNITS: readonly ScopedUnit[] = [
     record: 'deployments/atlantic-scoped-proof-unit.json',
   },
 ];
+export const SCOPED_UNITS: readonly ScopedUnit[] = Object.freeze(
+  SCOPED_UNIT_LIST.map((unit) => Object.freeze(unit)),
+);
 
 const CASES = [
   {
