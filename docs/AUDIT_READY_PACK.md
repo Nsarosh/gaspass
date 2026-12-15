@@ -30,6 +30,10 @@ Authoritative records in `deployments/`:
 - `docs/STATIC_ANALYSIS_REPORT.md` — Slither 0.11.6 triage, dependency-audit
   status unverified (npm audit 403 in this environment).
 - `SECURITY.md` — disclosure policy as published in repo.
+- `docs/INCIDENT_FREEZE_RUNBOOK.md` — operator freeze procedure
+  (existing controls only); `docs/INVARIANT_CATALOGUE.md` —
+  property tests in plain English (`node
+  scripts/check-invariant-catalogue.mjs` keeps it in sync).
 
 ## Reproduce
 

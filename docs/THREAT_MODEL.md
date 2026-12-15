@@ -479,8 +479,10 @@ mainnet or streams-on deployment.
 - Remaining risk: in-flight validated ops settle under validation-time
   context; freeze does not claw back EntryPoint charges already incurred;
   R-23 cancel/revoke path is precisely a freeze-adjacent accounting gap.
-- Recommended mitigation: freeze runbook with expected in-flight behavior;
-  keep streams OFF until R-23 closes.
+- Recommended mitigation: freeze runbook with expected in-flight behavior
+  — now written: `docs/INCIDENT_FREEZE_RUNBOOK.md` (per-rail brake
+  scope/roles, in-flight settlement behaviour, no live fire drill
+  claimed); keep streams OFF until R-23 closes.
 - Verification test: existing pause/freeze suites; add an in-flight-op
   freeze drill test.
 
