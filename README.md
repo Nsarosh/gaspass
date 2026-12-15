@@ -307,16 +307,42 @@ Frost Blue live capture 2026-12-12) are kept as HISTORICAL records in
 
 ## Try it — no clone, no keys, no transaction (30 seconds)
 
+**Preview before you sponsor.** Sponsorship is decided before anything is
+sent, so you can ask the same question offline first: would this declared
+gas limit, at this fee, fit inside this quota? The preview reserves the
+worst case (`gasLimit x fee`) exactly as the on-chain decision does, and
+sends nothing.
+
 ```bash
 npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02
-# Decision 0 (accept), exit 0. Offline preflight guard; sends nothing.
+# Decision 0 (accept), exit 0. Worst-case reserve is
+# 150,000 x 1 gwei = 0.00015 PROS, inside the 0.02 PROS quota.
 npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0
 # Decision 9 (reject, quota shortfall), exit 2 — the guard doing its job.
 ```
 
-Exact-edge check: `--gas-limit 100000 --fee-gwei 200 --quota-pros 0.02`
-accepts at reserve == quota; one wei of fee more rejects
+Reading the answer: Decision 0 means the reserve fits; Decision 9 means
+quota is short, and the remediation names the exact `maxGasLimit` /
+`maxFeePerGasWei` that would pass (`sdk/EXPLAINABILITY.md`). Change the
+three numbers to your own policy shape — that is the trial: your gas limit,
+your fee ceiling, your quota, no wallet, no keys, no transaction.
+
+The boundary itself, not just headroom: `--gas-limit 100000 --fee-gwei 200
+--quota-pros 0.02` accepts at reserve == quota; one wei of fee more rejects
 (`sdk/PREFLIGHT_CLI.md`).
+
+What preview does not do: it is offline arithmetic on the numbers you give
+it. It does not read live quota or budget state, freeze state, or
+allowlist/selector scope, and it is not a promise that a transaction will
+be sponsored. There is no public ERC-4337 bundler on Atlantic yet;
+`execute()` needs a self-hosted bundler (`docs/BUNDLER.md`).
+
+Next rungs, in order: (1) your own numbers above; (2) clone and run
+`npm --prefix sdk run example:quickstart` for the exact-edge accept,
++1-wei reject with remediation, and wei-exact receipt reconciliation;
+(3) `sdk/INTEGRATION_GUIDE.md` to sponsor a real call. Policy-level
+preview in code: `simulatePolicy` + `explainSimulation`
+(`sdk/EXPLAINABILITY.md`).
 
 **What GasPass proved on Atlantic (evidence, not adjectives):**
 (1) ChallengeSponsor boundaries predicted before broadcast — exact-edge
@@ -487,7 +513,7 @@ GasPass is that layer, as contracts + SDK + read-only dashboard:
   templates and an example DApp, policy simulation
   (`simulatePolicy`), quota explainability
   (`explainChallengeSponsorDecision`, `explainGasPassRejection`,
-  `explainSimulation`; `sdk/EXPLAINABILITY.md`), and receipt
+  `explainSimulation` (start from the preview path above); `sdk/EXPLAINABILITY.md`), and receipt
   reconciliation (`reconcileReceipt`). Never takes a raw private key.
 - **Dashboard** (`app/`): read-only Sponsor Intelligence, policy
   engine + simulator, proof/evidence screens, with a trust model in
