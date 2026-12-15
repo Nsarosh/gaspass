@@ -39,36 +39,47 @@ import {
   TEST_EVIDENCE,
   VERIFY_DEPLOYMENT,
 } from './data/proofEvidence.ts';
+import {
+  NATIVE_LOCK,
+  NATIVE_PROOF_TXS,
+  formatPros,
+  nativeRemainingWei,
+  nativeTotalFeesWei,
+} from './data/nativeProof.ts';
 
-/** Track 1 native-sponsor proof, cumulative (2026-12-13 + 2026-12-15),
- *  structured form of the values stated in proofEvidence.ts
- *  (GasPassNativeSponsor row), judgeGuide.ts and the Overview native
- *  card: organizer locked 205 PROS (lock tx 0xf0743e58…e850a8, block
- *  34,574,573). Dec-13 boundary run(0) status 0 + control run(1)
- *  status 1 cost 0.000227419 PROS (historical; 204.999772581 PROS
- *  locked then); the Dec-15 M sequence added 6 sponsored txs costing
- *  0.000606092 PROS — 8 sponsored cumulative, sender delta 0 wei on
- *  all 8, cumulative fees 0.000833511 PROS leaving 204.999166489
- *  PROS, budgets 0/0 fail-closed. Wei-exact bigints; the present-day
- *  locked balance is UNKNOWN (no live registry read). Evidence:
- *  evidence/native-funding-live/ + evidence/native-proof-extended/. */
+/** Track 1 native-sponsor proof, cumulative over all 8 sponsored
+ *  transactions (2026-12-13 boundary/control + 2026-12-15 M
+ *  sequence), derived from data/nativeProof.ts — the same record
+ *  the Native Proof Timeline renders, so the two can never disagree.
+ *  Organizer locked 205 PROS (lock tx 0xf0743e58…e850a8, block
+ *  34,574,573); Dec-13 fees 0.000227419 PROS (historical;
+ *  204.999772581 PROS locked then), Dec-15 fees 0.000606092 PROS —
+ *  cumulative 0.000833511 PROS leaving 204.999166489 PROS, sender
+ *  delta 0 wei on all 8, budgets 0/0 fail-closed (end state from
+ *  evidence/native-proof-extended/). Wei-exact bigints; present-day
+ *  locked balance is UNKNOWN (no live registry read). */
+const historicalTxs = NATIVE_PROOF_TXS.filter((tx) => tx.date === '2026-12-13');
+const extendedTxs = NATIVE_PROOF_TXS.filter((tx) => tx.date !== '2026-12-13');
 export const NATIVE_SPONSOR_PROOF = {
-  lockedWei: 205_000_000_000_000_000_000n,
-  feesWei: 833_511_000_000_000n,
-  historicalFeesWei: 227_419_000_000_000n,
-  extendedFeesWei: 606_092_000_000_000n,
-  remainingWei: 204_999_166_489_000_000_000n,
-  sponsoredCount: 8,
-  historicalCount: 2,
-  extendedCount: 6,
-  boundarySenderDeltaWei: 0n,
-  controlSenderDeltaWei: 0n,
-  extendedSenderDeltaWei: 0n,
-  boundaryStatus: 0,
-  controlStatus: 1,
+  lockedWei: NATIVE_LOCK.lockedWei,
+  feesWei: nativeTotalFeesWei(),
+  historicalFeesWei: historicalTxs.reduce((sum, tx) => sum + tx.feeWei, 0n),
+  extendedFeesWei: extendedTxs.reduce((sum, tx) => sum + tx.feeWei, 0n),
+  remainingWei: nativeRemainingWei(),
+  txCount: NATIVE_PROOF_TXS.length,
+  sponsoredCount: NATIVE_PROOF_TXS.length,
+  historicalCount: historicalTxs.length,
+  extendedCount: extendedTxs.length,
+  allSenderDeltaZero: NATIVE_PROOF_TXS.every((tx) => tx.senderDeltaWei === 0n),
+  allStatusesExpected: NATIVE_PROOF_TXS.every((tx) => tx.status === tx.expectedStatus),
+  boundarySenderDeltaWei: NATIVE_PROOF_TXS[0].senderDeltaWei,
+  controlSenderDeltaWei: NATIVE_PROOF_TXS[1].senderDeltaWei,
+  extendedSenderDeltaWei: extendedTxs.reduce((sum, tx) => sum + tx.senderDeltaWei, 0n),
+  boundaryStatus: NATIVE_PROOF_TXS[0].status,
+  controlStatus: NATIVE_PROOF_TXS[1].status,
   budgetAWei: 0n,
   budgetBWei: 0n,
-  registryCapGwei: 10,
+  registryCapGwei: NATIVE_LOCK.registryCapGwei,
 } as const;
 
 export type VerifyStatus = 'pass' | 'fail' | 'na';
@@ -209,21 +220,22 @@ export function runVerifyAll(options: { tamper?: boolean } = {}): VerifyAllResul
       && eq(native.historicalFeesWei + native.extendedFeesWei, native.feesWei)
       && native.historicalCount + native.extendedCount === native.sponsoredCount
       && native.budgetAWei === 0n && native.budgetBWei === 0n,
-    '205 PROS − 0.000833511 PROS = 204.999166489 PROS',
+    `${formatPros(native.lockedWei)} PROS − ${formatPros(native.feesWei)} PROS = ${formatPros(native.remainingWei)} PROS`,
     '204.999166489 PROS locked after 8 sponsored (2 Dec-13 + 6 Dec-15); budgets 0/0 fail-closed',
     'Dec-15 sequence fees 0.000606092 PROS on top of the historical Dec-13 0.000227419 PROS. Dated record only — present-day locked balance is UNKNOWN here.',
   ));
   checks.push(check(
     'native-sender-delta',
-    'Track 1 native — sender delta 0 wei on all 8 sponsored',
-    native.boundarySenderDeltaWei === 0n
+    `Track 1 native — sender delta 0 wei on all ${native.txCount} sponsored txs`,
+    native.allSenderDeltaZero && native.allStatusesExpected
+      && native.boundarySenderDeltaWei === 0n
       && native.controlSenderDeltaWei === 0n
       && native.extendedSenderDeltaWei === 0n
       && native.boundaryStatus === 0
       && native.controlStatus === 1,
-    'boundary run(0) status 0, Δ 0 wei · control run(1) status 1, Δ 0 wei · 6 Dec-15 sponsored, Δ 0 wei each',
-    'sender delta 0 wei on all 8 sponsored transactions',
-    'The reverting calls were sponsored too — the sender paid nothing either way.',
+    `${native.txCount}/${native.txCount} sender delta 0 wei · boundary run(0) status 0 · control run(1) status 1 · every status as expected (incl. 2 approved-then-revert)`,
+    'sender delta 0 wei and expected status on all 8 sponsored transactions',
+    'The reverting boundary calls were sponsored too — the sender paid nothing either way.',
   ));
   checks.push(check(
     'dec13-outside-ledger',

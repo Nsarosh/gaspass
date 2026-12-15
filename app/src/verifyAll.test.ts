@@ -17,6 +17,15 @@ import {
   runVerifyAll,
   verifyAllSummary,
 } from './verifyAll.ts';
+import {
+  NATIVE_LOCK,
+  NATIVE_PROOF_TXS,
+  formatPros,
+  nativeLockedAfterWei,
+  nativeRemainingWei,
+  nativeTotalFeesWei,
+} from './data/nativeProof.ts';
+import { buildClaimIndex, filterClaimIndex } from './data/claimIndex.ts';
 
 let passed = 0;
 let failed = 0;
@@ -51,22 +60,41 @@ check('I1 totals exact values',
   && (byId.get('i1-totals')?.expected ?? '').includes('3,655,379 gwei'));
 check('settlement/reserve splits pass', byId.get('settlement-splits')?.status === 'pass');
 check('deposit deltas pass', byId.get('deposit-deltas')?.status === 'pass');
-check('native locked arithmetic wei-exact cumulative (8 sponsored)',
+check('native locked arithmetic wei-exact cumulative over all 8 timeline rows',
   NATIVE_SPONSOR_PROOF.lockedWei - NATIVE_SPONSOR_PROOF.feesWei === NATIVE_SPONSOR_PROOF.remainingWei
   && NATIVE_SPONSOR_PROOF.feesWei === 833_511_000_000_000n
   && NATIVE_SPONSOR_PROOF.historicalFeesWei + NATIVE_SPONSOR_PROOF.extendedFeesWei === NATIVE_SPONSOR_PROOF.feesWei
   && NATIVE_SPONSOR_PROOF.remainingWei === 204_999_166_489_000_000_000n
   && byId.get('native-locked')?.status === 'pass'
-  && (byId.get('native-locked')?.computed ?? '').includes('0.000833511 PROS = 204.999166489 PROS'));
-check('native sender delta 0 on all 8, statuses 0/1, budgets 0/0',
+  && (byId.get('native-locked')?.computed ?? '').includes('0.000833511 PROS = 204.999166489 PROS')
+  && NATIVE_PROOF_TXS.length === 8
+  && new Set(NATIVE_PROOF_TXS.map((tx) => tx.hash)).size === 8
+  && NATIVE_PROOF_TXS.every((tx) => /^0x[0-9a-f]{64}$/.test(tx.hash))
+  && nativeTotalFeesWei() === 833_511_000_000_000n
+  && formatPros(nativeTotalFeesWei()) === '0.000833511'
+  && nativeRemainingWei() === 204_999_166_489_000_000_000n
+  && formatPros(nativeRemainingWei()) === '204.999166489'
+  && nativeLockedAfterWei().every((v, i, arr) => v > 0n && (i === 0 || v < arr[i - 1]))
+  && nativeLockedAfterWei()[7] === nativeRemainingWei());
+check('native sender delta 0 on all 8, statuses 0/1 + as expected (6 success / 2 revert), budgets 0/0',
   byId.get('native-sender-delta')?.status === 'pass'
   && NATIVE_SPONSOR_PROOF.sponsoredCount === 8
   && NATIVE_SPONSOR_PROOF.historicalCount === 2
   && NATIVE_SPONSOR_PROOF.extendedCount === 6
-  && NATIVE_SPONSOR_PROOF.budgetAWei === 0n && NATIVE_SPONSOR_PROOF.budgetBWei === 0n);
-check('native values agree with proofEvidence sponsor row',
+  && NATIVE_SPONSOR_PROOF.budgetAWei === 0n && NATIVE_SPONSOR_PROOF.budgetBWei === 0n
+  && NATIVE_PROOF_TXS.every((tx) => tx.senderDeltaWei === 0n && tx.status === tx.expectedStatus)
+  && NATIVE_PROOF_TXS.filter((tx) => tx.status === 1).length === 6
+  && NATIVE_PROOF_TXS.filter((tx) => tx.status === 0).length === 2
+  && NATIVE_LOCK.registryCapGwei === 10);
+check('native values agree with proofEvidence sponsor row; claim index traces headline numbers',
   (DEPLOYMENT_CONTRACTS.find((r) => r.contract.includes('GasPassNativeSponsor'))?.note ?? '')
-    .includes('204.999166489 PROS'));
+    .includes('204.999166489 PROS')
+  && formatPros(NATIVE_LOCK.lockedWei - NATIVE_PROOF_TXS[0].feeWei - NATIVE_PROOF_TXS[1].feeWei) === '204.999772581'
+  && buildClaimIndex().length >= 12
+  && buildClaimIndex().find((r) => r.id === 'locked-remaining')?.value === '204.999166489 PROS'
+  && buildClaimIndex().find((r) => r.id === 'present-locked')?.value === 'UNKNOWN'
+  && filterClaimIndex(buildClaimIndex(), '205').some((r) => r.id === 'locked-205')
+  && filterClaimIndex(buildClaimIndex(), 'no-such-claim-xyz').length === 0);
 check('Dec-13/15 proofs outside ledger', byId.get('dec13-outside-ledger')?.status === 'pass');
 check('VerifyDeployment 24/0/0', byId.get('verify-deployment')?.status === 'pass');
 check('B2 9/9', byId.get('b2-provenance')?.status === 'pass');
@@ -116,7 +144,12 @@ check('TEST_EVIDENCE app sub-counts current',
  * aria-live summary, tamper toggle — and no colour literals. */
 const panel = readFileSync(new URL('./components/VerifyAllPanel.tsx', import.meta.url), 'utf8');
 const proofScreen = readFileSync(new URL('./screens/ProofVerification.tsx', import.meta.url), 'utf8');
-check('panel mounted on Proof screen', proofScreen.includes('<VerifyAllPanel />'));
+check('panel + timeline + claim index mounted on Proof screen (lazy chunk only)',
+  proofScreen.includes('<VerifyAllPanel />')
+  && proofScreen.includes('<NativeProofTimeline />')
+  && proofScreen.includes('<ClaimEvidenceIndex />')
+  && proofScreen.includes('focus=native-timeline')
+  && proofScreen.includes('focus=claim-index'));
 check('panel run/tamper/filter chips; aria-live wraps only the summary, not the table',
   panel.includes('Run verify-all') && panel.includes('Tamper test')
   && panel.includes('aria-live="polite" aria-atomic="true"')

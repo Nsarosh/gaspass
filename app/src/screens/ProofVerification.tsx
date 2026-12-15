@@ -60,6 +60,7 @@ import {
 import { PostureBlock } from '../components/TrustStatus';
 import { Dec13LiveProofs } from '../components/Dec13LiveProofs';
 import { VerifyAllPanel } from '../components/VerifyAllPanel';
+import { ClaimEvidenceIndex, NativeProofTimeline } from '../components/ProofExtras';
 import { snapshotPosture, type Provenance } from '../trust';
 import { CompositionLegend, CompositionStrip, LimitMeter, OutcomeTicks, ShareBar } from '../components/dataviz';
 import {
@@ -84,7 +85,7 @@ const TABS: { id: TabId; label: string }[] = [
  * reader never has to infer provenance from a badge. */
 const TAB_INTRO: Record<TabId, string> = {
   deployment: 'What is actually deployed on Atlantic — and, just as explicitly, what is implemented but NOT deployed. Every 20-byte address links to the explorer; ids that are not addresses say so and carry no explorer link.',
-  userops: 'The op1–op5 I1 ledger and its reserve transactions, with the I1 identity computed from the values — plus the Dec-13 live proofs (op6 bundler, quota unit) outside that ledger. The monitor snapshot at the end is historical (pinned block), not a live feed.',
+  userops: 'The op1–op5 I1 ledger and its reserve transactions, with the I1 identity computed from the values — plus the Dec-13 live proofs (op6 bundler, quota unit) and the 8-transaction native proof timeline outside that ledger. The monitor snapshot at the end is historical (pinned block), not a live feed.',
   verification: 'Independent checks of the deployment record: deployment verification, provenance re-derivation, and the D-1–D-10 decision ledger — including REFUTED and NOT PROVEN rows, shown unsoftened.',
   tests: 'Measured results: contract/SDK/app test counts, gas benchmarks, and contract sizes. Local-build figures are labelled as such and are not deployment claims.',
   limitations: 'What is limited, accepted as a bound, unavailable, or simply not proven. Read this tab before scoring any other claim on this page.',
@@ -128,9 +129,21 @@ export function ProofVerification() {
   // arrive at the same place sighted users do.
   useEffect(() => {
     const jump = () => {
-      if (!window.location.hash.includes('focus=verify-all')) return;
-      const el = document.getElementById('judge-verify-all');
-      if (!el) return;
+      const focus = window.location.hash.includes('focus=native-timeline')
+        ? { tab: 'userops' as TabId, id: 'native-proof-timeline' }
+        : window.location.hash.includes('focus=claim-index')
+          ? { tab: 'verification' as TabId, id: 'claim-index' }
+          : window.location.hash.includes('focus=verify-all')
+            ? { tab: null, id: 'judge-verify-all' }
+            : null;
+      if (!focus) return;
+      if (focus.tab) setTab(focus.tab);
+      const el = document.getElementById(focus.id);
+      if (!el) {
+        // Tab switch has not rendered yet — retry once after it does.
+        window.setTimeout(jump, 160);
+        return;
+      }
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
       el.focus({ preventScroll: true });
@@ -441,6 +454,7 @@ export function ProofVerification() {
         <div role="tabpanel" id="proof-panel-userops" aria-labelledby="proof-tab-userops" tabIndex={0}>
         <>
           <Dec13LiveProofs />
+          <NativeProofTimeline />
           <Card className="section-gap">
             <CardHead
               index="01"
@@ -502,8 +516,8 @@ export function ProofVerification() {
               (cap 10 gwei): 8 sponsored cumulative — Dec-13 boundary run(0) status 0 +
               control run(1) status 1, then 6 more Dec-15 — sender delta 0 wei on all 8,
               cumulative fees 0.000833511 PROS, 204.999166489 PROS locked after, budgets
-              0/0 fail-closed. Full detail: evidence/native-funding-live/ +
-              evidence/native-proof-extended/.
+              0/0 fail-closed (see the native proof timeline above). Full detail:
+              evidence/native-funding-live/ + evidence/native-proof-extended/.
             </p>
           </Card>
 
@@ -614,7 +628,8 @@ export function ProofVerification() {
       {tab === 'verification' ? (
         <div role="tabpanel" id="proof-panel-verification" aria-labelledby="proof-tab-verification" tabIndex={0}>
         <>
-          <div className="grid cols-2">
+          <ClaimEvidenceIndex />
+          <div className="grid cols-2 section-gap">
             <Card>
               <CardHead index="01" eyebrow="Verification" title="Deployment verification" sub="scripts/VerifyDeployment.s.sol" right={<Badge tone="success">{VERIFY_DEPLOYMENT.result}</Badge>} />
               <dl className="kv">
