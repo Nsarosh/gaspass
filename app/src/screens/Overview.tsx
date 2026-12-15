@@ -384,7 +384,7 @@ export function Overview({ adapter, query, refreshTick, connectionTick }: Screen
       <nav className="tq-chips" aria-label="Shortcuts">
         <button type="button" className="tq-chip tq-chip-ghost" onClick={() => { if (checklistRef.current) checklistRef.current.open = true; jumpTo('judge-checklist'); }}>Judge checklist · ~2 min</button>
         <span className="spacer" />
-        <a className="tq-chip tq-chip-ext" href="https://github.com/Nsarosh/gaspass/releases/tag/demo-v13" target="_blank" rel="noreferrer" aria-label="Demo video — current recording (v13) · 2:51 (opens in a new tab)">Demo video · current recording (v13) · 2:51 <span aria-hidden="true">↗</span></a>
+        <a className="tq-chip tq-chip-ext" href="https://github.com/Nsarosh/gaspass/releases/tag/demo-v13" target="_blank" rel="noreferrer" aria-label="Demo video — v13 recording, recorded before the Dec-15/16 extensions, recording-time counts · 2:51 (opens in a new tab)">Demo video · v13 recording (pre-Dec-15/16 counts) · 2:51 <span aria-hidden="true">↗</span></a>
       </nav>
       {/* Lookup hero (compact, search-first): one field, three
           shortcuts. Replaces the poster hero + journey block; the
@@ -578,7 +578,7 @@ export function Overview({ adapter, query, refreshTick, connectionTick }: Screen
       <section className="tq-native" aria-label="Native sponsor status">
         <div className="tq-native-head">
           <h2>Native sponsor · Track 1</h2>
-          <span className="tq-src">VERIFIED RECORD · 2026-12-13/15</span>
+          <span className="tq-src">VERIFIED RECORD · 2026-12-13/15/16</span>
           <span className="dv-status ok">Funded · 21 sponsored proven</span>
         </div>
         <dl className="tq-native-grid num">
@@ -586,7 +586,7 @@ export function Overview({ adapter, query, refreshTick, connectionTick }: Screen
           <div><dt>Registry cap</dt><dd>10 gwei</dd></div>
           <div><dt>Locked by organizer</dt><dd>205 PROS</dd></div>
           <div><dt>Locked after proof</dt><dd>204.997850804 PROS</dd></div>
-          <div><dt>Sponsored</dt><dd>13 (2 Dec-13 + 11 Dec-15) · fees 0.002149196 PROS</dd></div>
+          <div><dt>Sponsored</dt><dd>21 (2+11+8, Dec-13/15/16) · fees 0.002149196 PROS</dd></div>
           <div><dt>Boundary run(0) · status 0</dt><dd><a className="mono" href="https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992" target="_blank" rel="noreferrer" aria-label="0x0450…8992 — boundary transaction 0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992 on Pharosscan (opens in a new tab)">0x0450…8992 <span aria-hidden="true">↗</span></a></dd></div>
           <div><dt>Control run(1) · status 1</dt><dd><a className="mono" href="https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af" target="_blank" rel="noreferrer" aria-label="0xcd92…8af — control transaction 0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af on Pharosscan (opens in a new tab)">0xcd92…8af <span aria-hidden="true">↗</span></a></dd></div>
           <div><dt>Sender delta (all 21)</dt><dd>0 wei</dd></div>
@@ -1185,7 +1185,7 @@ export function Overview({ adapter, query, refreshTick, connectionTick }: Screen
                         ? `~${computeRunway(paymaster.data.deposit, recordedBurnSamplesWei()).opsRemaining?.toLocaleString('en-US')} ops`
                         : 'UNKNOWN'}</td></tr>
                   </tbody></table></div>
-                <p className="secondary text-125 mt-5">{computeRunway(1n, recordedBurnSamplesWei()).basis} Native registry is not read live here — the 205 PROS lock above is a dated 2026-12-13/15 record; present-day value UNKNOWN.</p>
+                <p className="secondary text-125 mt-5">{computeRunway(1n, recordedBurnSamplesWei()).basis} Native registry is not read live here — the 205 PROS lock above is a dated 2026-12-13/15/16 record; present-day value UNKNOWN.</p>
               </Card>
             ) : null}
           </div>

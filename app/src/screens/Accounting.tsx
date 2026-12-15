@@ -11,7 +11,7 @@
  *   (verifyLiveEvidence() + opAccounting()), never a hardcoded PASS.
  * - The dated verified record (2026-12-11/12) is op1/op2/op3/op4/op5.
  *   With no indexer no fuller history is stated here — the screen
- *   says so instead of inventing rows; the Sponsor/AI detector feed
+ *   says so instead of inventing rows; the Sponsor Intelligence detector feed
  *   does not refresh this ledger.
  * - Maximal QuotaEngine is live on the quota unit only (2026-12-13);
  *   on the legacy units this screen reads it remains advisory-only.

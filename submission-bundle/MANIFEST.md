@@ -230,7 +230,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 24,852 | `9b38fcf4b797cb7a` |
+| `EVIDENCE_PACK_INDEX.md` | 24,852 | `0862960fd34d659b` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 18,443 | `90c6468d40a8cc5f` |
 | `PROJECT_README.md` | 89,042 | `282b3d221b3642c1` |
 | `README.md` | 8,641 | `b62441d0c5a64f87` |
@@ -256,7 +256,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `deployment/atlantic-r23-unit.json` | 6,081 | `ad725d9e798a277b` |
 | `deployment/atlantic-scoped-proof-unit.json` | 2,378 | `586a8d36ed04d88f` |
 | `deployment/atlantic-testnet.json` | 2,029 | `d9cced58cd6094d8` |
-| `deployment/native-sponsor.json` | 16,203 | `8bfca1d701fef624` |
+| `deployment/native-sponsor.json` | 16,203 | `25f23217f612b6bb` |
 | `evidence/bundler-live/RESULT.md` | 4,460 | `a68a9c37e68f942a` |
 | `evidence/challenge-sponsor/KATA_EVIDENCE.md` | 15,414 | `c01e22934641276e` |
 | `evidence/challenge-sponsor/README.md` | 3,958 | `6b6211bfcc8d5968` |
@@ -271,7 +271,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `evidence/challenge-sponsor/scripts/verify-receipts.mjs` | 3,764 | `a5114205616740f4` |
 | `evidence/challenge-sponsor/step0-results.json` | 17,428 | `c4da7c15a16e0155` |
 | `evidence/challenge-sponsor/verification.json` | 3,796 | `4e69993f9122c68f` |
-| `evidence/claims.json` | 32,309 | `dcb636d086f9deb7` |
+| `evidence/claims.json` | 32,325 | `473937b450393c86` |
 | `evidence/full-stack-redeploy/GRANT_STEP19_S1.md` | 7,287 | `b2146f0610a2de79` |
 | `evidence/full-stack-redeploy/HANDLEOPS_S2.md` | 4,885 | `9866ac1f54a6a2fc` |
 | `evidence/full-stack-redeploy/PREFLIGHT.md` | 10,186 | `c6febb38d7333716` |
@@ -364,8 +364,8 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 8,697 | `8223018395aa2588` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 8,334 | `cb6b7acb7e5fcd7c` |
 | `submission/EMAIL_FINAL_DRAFT_DEC15.md` | 6,671 | `725e3fbf1ee9ad8e` |
-| `submission/FINAL_FORM_DRAFT.md` | 54,730 | `c4b55cc1f006984d` |
-| `submission/FORM_TRACK1_FROZEN.md` | 15,460 | `8ae4f92a93864d5e` |
+| `submission/FINAL_FORM_DRAFT.md` | 54,730 | `b300d05f2b051efb` |
+| `submission/FORM_TRACK1_FROZEN.md` | 15,509 | `0247877c5828b28f` |
 | `submission/FULL_STACK_REDEPLOY_PLAN.md` | 19,997 | `54401a0c7188899a` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,438 | `027caafed6ab9c52` |
 | `submission/README.md` | 2,971 | `27e8c406663649d5` |

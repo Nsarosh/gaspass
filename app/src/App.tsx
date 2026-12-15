@@ -752,8 +752,8 @@ function Shell() {
         configured Atlantic contracts over read-only RPC — LIVE labels
         appear only where a value was actually read, and an unreachable
         RPC shows NOT CONNECTED / UNKNOWN, never fake live data. Streams are OFF on the
-        live deployment; the detector feed scans live (bounded, read-only) on the Sponsor/AI
-        Intelligence screens and reports UNKNOWN when unavailable, while detector-inferred D2
+        live deployment; the detector feed scans live (bounded, read-only) on the Sponsor Intelligence
+        screen and reports UNKNOWN when unavailable, while detector-inferred D2
         episodes remain unavailable; R-23 is CLOSED on the closure unit only and OPEN-but-unarmed on legacy/dashboard-read units (streams OFF there), disclosed not hidden; MED-1 is an accepted bound
         (B-1:1) by owner decision; the QuotaEngine maximal live on quota unit only (2026-12-13); advisory-only on legacy/dashboard-read units (quota unit 0x73570EC757E9d7a717E1f5B485874C8146299D2A, streams OFF; this dashboard reads legacy units) and the
         fully-configured engine is not validated live. ABIs are generated from{' '}

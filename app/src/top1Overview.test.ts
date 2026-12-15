@@ -70,7 +70,7 @@ check('no duplicate shortcut nav; checklist + current demo only',
   !overview.includes('href="#/policies">Policies</a>')
   && !overview.includes('href="#/transactions">Transactions</a>')
   && overview.includes('Judge checklist · ~2 min')
-  && overview.includes('current recording (v13) · 2:51')
+  && overview.includes('v13 recording (pre-Dec-15/16 counts) · 2:51')
   && !overview.includes('historical recording (v9)'));
 
 /* Verdict strip: posture + streams + freshness, one strip. */
@@ -159,7 +159,7 @@ check('tq css no gradients', !/gradient\(/.test(tqCss));
 check('external demo/github/npm links labelled, demo current v13, homepage quickstart + split CTAs',
   overview.includes('https://github.com/Nsarosh/gaspass/releases/tag/demo-v13')
   && !overview.includes('releases/tag/demo-v9')
-  && overview.includes('current recording (v13) · 2:51')
+  && overview.includes('v13 recording (pre-Dec-15/16 counts) · 2:51')
   && heroV3.includes('href="https://github.com/Nsarosh/gaspass"')
   && heroV3.includes('npm install gaspass-sdk@0.1.32')
   && heroV3.includes('Judge: Run verify-all')
@@ -174,7 +174,7 @@ check('native sponsor card funded: 205 locked, 204.997850804 after 21 sponsored,
   && overview.includes('10 gwei')
   && overview.includes('<dt>Locked by organizer</dt><dd>205 PROS</dd>')
   && overview.includes('<dt>Locked after proof</dt><dd>204.997850804 PROS</dd>')
-  && overview.includes('13 (2 Dec-13 + 11 Dec-15)')
+  && overview.includes('21 (2+11+8, Dec-13/15/16)')
   && overview.includes('fees 0.002149196 PROS')
   && overview.includes('Funded · 21 sponsored proven'));
 check('native sponsor card pins boundary/control/lock txs and sender delta 0',

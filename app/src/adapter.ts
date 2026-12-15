@@ -495,7 +495,7 @@ export interface TrustOverview {
  * (see `sponsorIntelligence.ts`): `fallbackEvents` (D2 fallback
  * episodes are inferred by the detector from SpendSettled
  * settlements — no dedicated on-chain event exists) and
- * `detectorAlerts` (the adapter does not scan logs; Sponsor/AI
+ * `detectorAlerts` (the adapter does not scan logs; Sponsor Intelligence
  * Intelligence call the browser-local detector feed directly).
  * The demo adapter returns labelled DEMO rows for both.
  */

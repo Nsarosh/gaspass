@@ -224,7 +224,7 @@ export function mapReservationRecord(input: {
  *  event in the contracts — the detector infers fallback episodes
  *  from SpendSettled settlements — and the adapter does not scan logs.
  *  Both adapter sections are therefore unavailable in live mode; the
- *  bounded browser-local feed is wired at screen level on Sponsor/AI
+ *  bounded browser-local feed is wired at screen level on Sponsor Intelligence
  *  Intelligence (src/detectorFeed.ts). */
 const NO_DETECTOR_FEED =
   'Unavailable in this adapter section: the aggregated intelligence read does not scan logs. Sponsor Intelligence wire the live detector feed directly (src/detectorFeed.ts — bounded browser-local read-only eth_getLogs scan, singleton plus unit/proof paymasters when configured, labelled window, UNKNOWN when unavailable); detector-inferred D2 episodes remain unavailable rather than invented rows.';
