@@ -116,7 +116,7 @@ export function HeroV3() {
               can&rsquo;t drain the budget past its limit.
             </p>
             <p className="v3-sub">
-              Users pay no gas — the sponsor does. On 2026-12-13:{' '}
+              Empty wallet? The sponsor pays gas. On 2026-12-13:{' '}
               <strong>205 PROS locked</strong>; <strong>sender delta 0</strong> in
               boundary and control.
             </p>
