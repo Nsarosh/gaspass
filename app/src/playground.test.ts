@@ -304,7 +304,9 @@ check('S2 trust stage moves off other list', (() => {
 // Clipboard guard: undefined clipboard resolves false, never throws.
 check('S2 copyText no clipboard -> false', await copyText('x', {}) === false);
 check('S2 copyText rejecting clipboard -> false', await copyText('x', { clipboard: { writeText: () => Promise.reject(new Error('denied')) } }) === false);
-check('S2 copyText working clipboard -> true', await copyText('x', { clipboard: { writeText: () => Promise.resolve() } }) === true);
+check('S2 copyText working clipboard -> true; empty text is not a copy',
+  await copyText('x', { clipboard: { writeText: () => Promise.resolve() } }) === true
+  && await copyText('', { clipboard: { writeText: () => Promise.resolve() } }) === false);
 // Source pins for the stale-state fixes (keyed by policy+environment).
 const srcOf = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
 check('S2 Policies draft keyed to policy', srcOf('./screens/Policies.tsx').includes('draftState?.key === draftKey'));

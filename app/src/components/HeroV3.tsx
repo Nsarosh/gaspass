@@ -268,10 +268,13 @@ export function HeroV3() {
                   resetCopy(() => setCopyState('idle'));
                 }}
               >
-                {copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Failed' : 'Copy'}
+                {copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Copy failed — select the text' : 'Copy'}
               </button>
             </div>
-            <pre tabIndex={0} role="region" aria-label="Quickstart commands"><code>{QUICKSTART}</code></pre>
+            {/* Wrap, never clip: on a 390px phone the npx lines ran
+                off the right edge with no visible scroll affordance.
+                Copy still copies the exact unwrapped commands. */}
+            <pre tabIndex={0} role="region" aria-label="Quickstart commands" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}><code>{QUICKSTART}</code></pre>
           </div>
         </section>
       </div>

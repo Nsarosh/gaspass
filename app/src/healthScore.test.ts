@@ -169,7 +169,11 @@ check('gauge: no-overshoot easing, needle never passes the score/cap', !panel.in
 check('gauge: unjudged points stated beside the number', panel.includes('unjudged point') && panel.includes('count as 0'));
 check('gauge: coverage bar labelled not-the-score', panel.includes('judged inputs, not the score'));
 check('gauge: no count-up of the printed number', panel.includes('never counts'));
-check('gauge: styling stays in lazy component (no index.css import)', !panel.includes('index.css'));
+check('gauge: styling stays in lazy component (no index.css import); component table wraps (bughunt S2)',
+  !panel.includes('index.css')
+  && panel.includes("minWidth: 640, tableLayout: 'fixed'")
+  && panel.includes('<caption className="sr-only">Sponsor Safety Score components')
+  && panel.includes("minWidth: 'min(240px, 100%)'"));
 
 console.log(`healthScore: ${passed} passed, ${failed} failed`);
 if (failed) throw new Error(failed + ' healthScore test(s) failed');

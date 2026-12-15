@@ -9,6 +9,7 @@ import {
   useId,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
 } from 'react';
 import type { AdapterError } from '../adapter';
@@ -160,8 +161,8 @@ export function EditorialSectionHead({ title, sub, right }: {
 }
 
 export type BadgeTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'brand' | 'demo';
-export function Badge({ tone, children, className = '' }: { tone: BadgeTone; children: ReactNode; className?: string }) {
-  return <span className={`badge premium-status ${tone} ${className}`.trim()}>{children}</span>;
+export function Badge({ tone, children, className = '', style }: { tone: BadgeTone; children: ReactNode; className?: string; style?: CSSProperties }) {
+  return <span className={`badge premium-status ${tone} ${className}`.trim()} style={style}>{children}</span>;
 }
 
 export function Stat({
@@ -285,7 +286,8 @@ export function CopyButton({ value, label = 'Copy' }: { value: string; label?: s
     <button
       type="button"
       className="btn sm ghost"
-      title={`${label}: ${value}`}
+      disabled={!value}
+      title={value ? `${label}: ${value}` : 'Nothing to copy yet'}
       onClick={async () => {
         const ok = await copyText(value);
         if (ok) {

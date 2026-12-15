@@ -129,7 +129,7 @@ export function ProofVerification() {
   // Focus moves with the scroll so keyboard / screen-reader users
   // arrive at the same place sighted users do.
   useEffect(() => {
-    const jump = () => {
+    const jump = (attempt = 0) => {
       const focus = window.location.hash.includes('focus=native-timeline')
         ? { tab: 'userops' as TabId, id: 'native-proof-timeline' }
         : window.location.hash.includes('focus=claim-index')
@@ -141,8 +141,9 @@ export function ProofVerification() {
       if (focus.tab) setTab(focus.tab);
       const el = document.getElementById(focus.id);
       if (!el) {
-        // Tab switch has not rendered yet — retry once after it does.
-        window.setTimeout(jump, 160);
+        // Tab switch has not rendered yet — retry after it does,
+        // bounded: a missing target must not spin a timer forever.
+        if (attempt < 10) window.setTimeout(() => jump(attempt + 1), 160);
         return;
       }
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -150,9 +151,10 @@ export function ProofVerification() {
       el.focus({ preventScroll: true });
     };
     // After the shell's route-change scroll-to-top, not before it.
-    const t = window.setTimeout(jump, 80);
-    window.addEventListener('hashchange', jump);
-    return () => { window.clearTimeout(t); window.removeEventListener('hashchange', jump); };
+    const t = window.setTimeout(() => jump(), 80);
+    const onHash = () => jump();
+    window.addEventListener('hashchange', onHash);
+    return () => { window.clearTimeout(t); window.removeEventListener('hashchange', onHash); };
   }, []);
   const selectTab = (next: TabId) => {
     setTab(next);
@@ -175,8 +177,13 @@ export function ProofVerification() {
     const a = document.createElement('a');
     a.href = url;
     a.download = proofReportFilename(generatedAt, format);
+    // Anchor must be in the document and the blob URL must outlive
+    // the click: revoking synchronously can cancel the download
+    // (Firefox/Safari), leaving a success toast and no file.
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     push(
       'success',
       `Proof report exported (${format === 'json' ? 'JSON' : 'Markdown'}). It is the verified evidence record with computed I1, Verify-All, the 13 native sponsored records and open limitations — not a live read; present-day locked balance is UNKNOWN; verify hashes on the explorer.`,
@@ -357,7 +364,9 @@ export function ProofVerification() {
         <div className="proof-finder-grid">
           {EVIDENCE_STATES.map((e) => (
             <button key={e.state} type="button" className="proof-state" onClick={() => selectTab(e.tab)}>
-              <Badge tone={e.tone}>{e.state}</Badge>
+              {/* Wrap long state labels: nowrap badges clipped at
+                  the card edge on desktop (bughunt S2). */}
+              <Badge tone={e.tone} style={{ whiteSpace: 'normal', textAlign: 'left', maxWidth: '100%' }}>{e.state}</Badge>
               <span className="proof-state-meaning">{e.meaning}</span>
               <span className="proof-state-where">Find it: {e.where} →</span>
             </button>
@@ -406,7 +415,16 @@ export function ProofVerification() {
           <Card className="section-gap">
             <CardHead index="03" eyebrow="Addresses" title="Contract addresses" sub="From the filled deployment record — every address links to the explorer" />
             <div className="table-wrap">
-              <table className="data proof-ops premium-table">
+              {/* Fixed layout + wrapped note (bughunt S2): nowrap made
+                  this 3,571px wide; the note is prose, not a figure. */}
+              <table className="data premium-table" style={{ minWidth: 980, tableLayout: 'fixed' }}>
+                <caption className="sr-only">Contract addresses with deployment notes and explorer links</caption>
+                <colgroup>
+                  <col style={{ width: 210 }} />
+                  <col style={{ width: 300 }} />
+                  <col style={{ width: 330 }} />
+                  <col style={{ width: 140 }} />
+                </colgroup>
                 <thead><tr><th scope="col">Contract</th><th scope="col">Address</th><th scope="col">Note</th><th scope="col"><span className="sr-only">Explorer link</span></th></tr></thead>
                 <tbody>
                   {DEPLOYMENT_CONTRACTS.map((row) => {
@@ -417,13 +435,13 @@ export function ProofVerification() {
                     const isAddress = row.address !== null && /^0x[0-9a-fA-F]{40}$/.test(row.address);
                     return (
                     <tr key={row.contract} className={row.address ? undefined : 'is-absent'}>
-                      <td>
+                      <td style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}>
                         <strong>{row.contract}</strong>
                         <div className={`dv-status ${isAddress ? 'ok' : 'na'}`}>{isAddress ? 'Deployed' : row.address ? 'Policy ID (bytes32) — not an address' : 'Not deployed'}</div>
                       </td>
-                      <td className="mono hash-cell">{row.address ?? '— (not deployed)'}</td>
-                      <td>{row.note}</td>
-                      <td>
+                      <td className="mono hash-cell" style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}>{row.address ?? '— (not deployed)'}</td>
+                      <td style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}>{row.note}</td>
+                      <td style={{ verticalAlign: 'top' }}>
                         {isAddress && row.address ? (
                           <span className="hash-actions">
                             <a href={explorerAddress(row.address)} target="_blank" rel="noreferrer" aria-label={`View ${row.contract} ${row.address} on the Pharos Atlantic explorer (opens in a new tab)`}>Explorer ↗</a>
@@ -733,28 +751,38 @@ export function ProofVerification() {
           <Card>
             <CardHead index="01" eyebrow="Tests" title="Test reports" sub="Current counts" />
             <div className="table-wrap">
-              <table className="data premium-table">
+              {/* Fixed layout + wrapped notes (bughunt S2): the note
+                  column is prose; nowrap stretched it off-screen.
+                  App result states the full battery — the old cell
+                  listed a 447-check subset under "App (current)". */}
+              <table className="data premium-table" style={{ minWidth: 760, tableLayout: 'fixed' }}>
+                <caption className="sr-only">Test suite results with notes</caption>
+                <colgroup>
+                  <col style={{ width: 190 }} />
+                  <col style={{ width: 220 }} />
+                  <col style={{ width: 350 }} />
+                </colgroup>
                 <thead><tr><th scope="col">Suite</th><th scope="col">Result</th><th scope="col">Note</th></tr></thead>
                 <tbody>
                   <tr>
-                    <td><strong>Foundry (full contract suite)</strong></td>
-                    <td className="num">{TEST_EVIDENCE.foundry.passed.toLocaleString('en-US')} passed / {TEST_EVIDENCE.foundry.failed} failed / {TEST_EVIDENCE.foundry.skipped} skipped ({TEST_EVIDENCE.foundry.total.toLocaleString('en-US')} total)</td>
-                    <td>{TEST_EVIDENCE.foundry.note}</td>
+                    <td style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}><strong>Foundry (full contract suite)</strong></td>
+                    <td className="num" style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}>{TEST_EVIDENCE.foundry.passed.toLocaleString('en-US')} passed / {TEST_EVIDENCE.foundry.failed} failed / {TEST_EVIDENCE.foundry.skipped} skipped ({TEST_EVIDENCE.foundry.total.toLocaleString('en-US')} total)</td>
+                    <td style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}>{TEST_EVIDENCE.foundry.note}</td>
                   </tr>
                   <tr>
-                    <td><strong>Quota proof (S3)</strong></td>
-                    <td className="num">{TEST_EVIDENCE.quotaProof.tests} · scenarios {TEST_EVIDENCE.quotaProof.scenarios}</td>
-                    <td>{TEST_EVIDENCE.quotaProof.note}</td>
+                    <td style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}><strong>Quota proof (S3)</strong></td>
+                    <td className="num" style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}>{TEST_EVIDENCE.quotaProof.tests} · scenarios {TEST_EVIDENCE.quotaProof.scenarios}</td>
+                    <td style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}>{TEST_EVIDENCE.quotaProof.note}</td>
                   </tr>
                   <tr>
-                    <td><strong>SDK (vitest)</strong></td>
-                    <td className="num">{TEST_EVIDENCE.sdk.vitest}</td>
-                    <td>{TEST_EVIDENCE.sdk.note}</td>
+                    <td style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}><strong>SDK (vitest)</strong></td>
+                    <td className="num" style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}>{TEST_EVIDENCE.sdk.vitest}</td>
+                    <td style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}>{TEST_EVIDENCE.sdk.note}</td>
                   </tr>
                   <tr>
-                    <td><strong>App (current)</strong></td>
-                    <td className="num">typecheck {TEST_EVIDENCE.app.typecheck} · build {TEST_EVIDENCE.app.build} · optimizer {TEST_EVIDENCE.app.optimizer} · rejections {TEST_EVIDENCE.app.rejections} · intelligence {TEST_EVIDENCE.app.intelligence} · evidence {TEST_EVIDENCE.app.evidence} · proof {TEST_EVIDENCE.app.proof} · hardening {TEST_EVIDENCE.app.hardening} · simulation {TEST_EVIDENCE.app.simulation} (447 checks across these listed suites)</td>
-                    <td>{TEST_EVIDENCE.app.note}</td>
+                    <td style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}><strong>App (current)</strong></td>
+                    <td className="num" style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}>2,050/2,050 checks (35 suites) · typecheck {TEST_EVIDENCE.app.typecheck} · build {TEST_EVIDENCE.app.build}</td>
+                    <td style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}>{TEST_EVIDENCE.app.note}</td>
                   </tr>
                 </tbody>
               </table>
@@ -886,7 +914,7 @@ export function ProofVerification() {
       <p><strong>{report.label}</strong></p>
       <p>
         Network: {report.network.name} (chain {report.network.chainId}, testnet) · Deployed
-        commit: {report.deployedCommit} · Exported: {report.generatedAt} · Schema:{' '}
+        commit: {report.deployedCommit} · Report generated: {report.generatedAt} · Schema:{' '}
         {report.schema}
       </p>
       <h2>Verification</h2>

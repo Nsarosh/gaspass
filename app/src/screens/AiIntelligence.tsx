@@ -147,7 +147,8 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
+    // Delayed revoke: synchronous revoke can cancel the download.
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setExportNote(
       'Incident report downloaded (Markdown). It contains only the loaded evidence, facts separated from hypotheses, and unavailable sources — verify hashes before acting.',
     );
