@@ -370,6 +370,22 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           presentation + dated verified record only; the operational
           lookup/verdict/KPI dashboard follows unchanged below. */}
       <HeroV3 />
+      {/* Shortcut chips sit right after the hero (moved 2026-12-15 so
+          the demo is one scroll from the top, not below the lookup
+          form). Cleanup (2026-12-14): the chip nav duplicated the
+          shell menu and the hero CTAs (Proof / Policies /
+          Transactions / Limitations / GitHub / npm all live there),
+          so only the two non-duplicated actions remain: opening the
+          judge checklist, and the single demo link — the current
+          v13 recording (royal blue + white UI, 205 PROS locked,
+          Judge Verify-All; recorded before the Dec-15 native
+          extension, so its boundary/control figures are
+          recording-time history; v9 and earlier stay as history). */}
+      <nav className="tq-chips" aria-label="Shortcuts">
+        <button type="button" className="tq-chip tq-chip-ghost" onClick={() => { if (checklistRef.current) checklistRef.current.open = true; jumpTo('judge-checklist'); }}>Judge checklist · ~2 min</button>
+        <span className="spacer" />
+        <a className="tq-chip tq-chip-ext" href="https://github.com/Nsarosh/gaspass/releases/tag/demo-v13" target="_blank" rel="noreferrer" aria-label="Demo video — current recording (v13) · 2:51 (opens in a new tab)">Demo video · current recording (v13) · 2:51 <span aria-hidden="true">↗</span></a>
+      </nav>
       {/* Lookup hero (compact, search-first): one field, three
           shortcuts. Replaces the poster hero + journey block; the
           journey lives in the judge checklist below the fold. */}
@@ -431,20 +447,6 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
         ) : (
           <span className="sr-only" id="tq-lookup-hint">Hash lookup opens the Transaction Explorer prefilled. Policy/user inspection stays in the query bar above; screen search lives in the topbar global search.</span>
         )}
-        {/* Cleanup (2026-12-14): the shortcut chip nav duplicated the
-            shell menu and the hero CTAs (Proof / Policies /
-            Transactions / Limitations / GitHub / npm all live there),
-            so only the two non-duplicated actions remain: opening the
-            judge checklist, and the single demo link — the current
-            v13 recording (royal blue + white UI, 205 PROS locked,
-            Judge Verify-All; recorded before the Dec-15 native
-            extension, so its boundary/control figures are
-            recording-time history; v9 and earlier stay as history). */}
-        <nav className="tq-chips" aria-label="Shortcuts">
-          <button type="button" className="tq-chip tq-chip-ghost" onClick={() => { if (checklistRef.current) checklistRef.current.open = true; jumpTo('judge-checklist'); }}>Judge checklist · ~2 min</button>
-          <span className="spacer" />
-          <a className="tq-chip tq-chip-ext" href="https://github.com/Nsarosh/gaspass/releases/tag/demo-v13" target="_blank" rel="noreferrer" aria-label="Demo video — current recording (v13) · 2:51 (opens in a new tab)">Demo video · current recording (v13) · 2:51 <span aria-hidden="true">↗</span></a>
-        </nav>
       </section>
 
       {/* How-it-works diagrams (webimp S2): flow + two rails, right
