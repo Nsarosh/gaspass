@@ -52,15 +52,9 @@ Full list: [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) · [`docs/THREAT_MODEL.m
 
 ## Full submission record
 
-The complete record below is unchanged.
-
-# GasPass — Gas Sponsorship Infrastructure for Pharos Atlantic
-
-**Your users transact. Sponsors cover the gas.** A sponsor locks a
-budget once; GasPass decides per policy/quota/cap which transactions
-to pay for, reserves the worst case, settles only actual gas, and
-records each decision for wei-exact re-verification. No native
-tokens needed.
+Detailed record below — hashes, accounting, security mechanism and
+limits in fuller form than the headline summary above. Current
+numbers match the summary; older figures are labelled historical.
 
 **Dual-rail, native first** reusable infrastructure (Pharos
 Atlantic testnet, chain **688689**): **(1) Native (Track 1,
@@ -258,7 +252,7 @@ cases, not live production users; proof below.)
 >   `gasUsed × fee` (`docs/BOUNDARY_PROOF.md` §1/§3).
 > - **About the 205 PROS lock.** 205 was the organizer's lock
 >   amount, not a GasPass requirement and not an amount spent: the
->   proofs spent 0.001333252 PROS in total (0.00041% of the
+>   proofs spent 0.001333252 PROS in total (0.00065% of the
 >   lock). The larger lock buys a
 >   higher per-transaction fee ceiling and absolute fee budget; it
 >   is not claimed to be more capital-efficient per transaction

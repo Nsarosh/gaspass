@@ -329,7 +329,7 @@ proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
 SDK **939/939**, dashboard app **2,050/2,050**, detector **420/420**,intelligence **59/59**, monitor **72/72** (provenance and commands: `README.md` "Test
-evidence", `docs/QUICKSTART.md` §3). The submission bundle is 142
+evidence", `docs/QUICKSTART.md` §3). The submission bundle is 143
 files (`submission-bundle/MANIFEST.md`).
 
 ## Judge first 2 minutes — what should I look at?

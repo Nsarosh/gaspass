@@ -22,7 +22,7 @@ The submission form has not been submitted; organizer reply received 2026-12-12 
 (https://github.com/Nsarosh/gaspass, `main`, MIT), hosted read-only
 demo (https://nsarosh.github.io/gaspass/), demo v13 (2:51/171 s, English voiceover + captions)
 and npm `gaspass-sdk` v0.1.31 are live (owner-approved). Current
-counts: Foundry 1,954/0/0, SDK 939/939 in repo (50 files, 357 exports; published npm `gaspass-sdk@0.1.31` suite: 866, +73 repo-only), app 2,050/2,050, detector 420/420, intelligence 59/59, monitor 72/72, claims 99/99 (20 claims).
+counts: Foundry 1,954/0/0, SDK 939/939 in repo (51 files, 357 exports; published npm `gaspass-sdk@0.1.31` suite: 866, +73 repo-only), app 2,050/2,050, detector 420/420, intelligence 59/59, monitor 72/72, claims 99/99 (20 claims).
 
 ## Start here
 
@@ -72,8 +72,8 @@ counts: Foundry 1,954/0/0, SDK 939/939 in repo (50 files, 357 exports; published
   dashboard guides, UI/UX trust overhaul report, UI design system,
   accessibility report (WCAG 2.2 AA), UI test report, frontend
   architecture, component inventory, Phase 1 completion report.
-- `submission/` — 11 submission-preparation files (copies of
-  `docs/submission/`): form draft, deadline/registration checklist,
+- `submission/` — 12 submission-preparation files (copies of
+  `docs/submission/`): form paste source (`FORM_TRACK1_FROZEN.md`), form draft, deadline/registration checklist,
   Dec 15 email decision brief + final email draft (both unsent),
   registration/track owner pack, full-stack redeploy plan, live-proof
   plan, submission-day runbook, local rehearsal preview PNG + its
@@ -107,7 +107,7 @@ counts: Foundry 1,954/0/0, SDK 939/939 in repo (50 files, 357 exports; published
 ## Current verified numbers
 
 Foundry 1,954 passed / 0 failed / 0 skipped (124 suites);
-SDK 939/939 in repo (50 files, 357 exports; published npm
+SDK 939/939 in repo (51 files, 357 exports; published npm
 `gaspass-sdk@0.1.31` suite: 866, +73 repo-only; bundler transport
 live-proven via self-hosted shim (op6), no public bundler);
 app 2,050/2,050; detector 420/420; intelligence 59/59; monitor 72/72;
@@ -127,7 +127,7 @@ sender delta 0 wei on all 13, locked 204.998666748 PROS,
 budgets 0/0 fail-closed, declines preview-only. R-23 CLOSED on the R-23 closure
 unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed
 on old units (streams OFF), residual on legacy/unlatched units.
-Bundle: 142 files (see MANIFEST.md). Demo v13 (2:51, 171 s) is the
+Bundle: 143 files (see MANIFEST.md). Demo v13 (2:51, 171 s) is the
 current demo: https://github.com/Nsarosh/gaspass/releases/tag/demo-v13
 (direct asset
 https://github.com/Nsarosh/gaspass/releases/download/demo-v13/gaspass-demo-v13.mp4);
