@@ -340,7 +340,7 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **981/981**, dashboard app **1,875/1,875**, detector **395/395**,intelligence **59/59**, monitor **72/72** (provenance and commands: `README.md` "Test
+SDK **981/981**, dashboard app **1,880/1,880**, detector **395/395**,intelligence **59/59**, monitor **72/72** (provenance and commands: `README.md` "Test
 evidence", `docs/QUICKSTART.md` §3). The submission bundle is 143
 files (`submission-bundle/MANIFEST.md`).
 
@@ -432,7 +432,7 @@ Verify-All panel (18 UI checks at
 https://nsarosh.github.io/gaspass/#/proof, the 1 N/A being the
 historical failed Op1). Same subject, different checks, different
 counts; neither total contains the other. Headline counts elsewhere
-(Foundry 1,954 · SDK 981 · app 1,875 · npm `gaspass-sdk` v0.1.32 ·
+(Foundry 1,954 · SDK 981 · app 1,880 · npm `gaspass-sdk` v0.1.32 ·
 demo v13) are the current set; v9 recording-time counts are
 labelled historical wherever they appear.
 

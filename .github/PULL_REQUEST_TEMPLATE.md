@@ -19,7 +19,7 @@ git-ignored; check `git status` before pushing.
 
 <!-- Exact commands and exact results, pass/fail counts included.
      Baselines as last measured (2026-12-15): SDK 981/981,
-     app 1,875/1,875, detector 395/395, monitor 72/72,
+     app 1,880/1,880, detector 395/395, monitor 72/72,
      Foundry 1,954 passed / 0 failed / 0 skipped. If your change moves
      any count, state the new count and why. A new Foundry
      failing test name must be called out explicitly. -->

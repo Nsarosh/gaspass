@@ -101,6 +101,7 @@ import {
 import {
   BackgroundRetryProbe,
   RPC_FIRST_CHECK_TIMEOUT_MS,
+  RPC_PROBE_TRANSPORT_TIMEOUT_MS,
   RPC_READ_TIMEOUT_MS,
 } from '../rpcProbe.ts';
 
@@ -385,6 +386,8 @@ export class LiveAdapter implements GasPassAdapter {
   private readonly probeClient: PublicClient;
   private readonly inflight = new InflightDeduper();
   private readonly connectionProbe: BackgroundRetryProbe<ConnectionState>;
+  private readonly connectionListeners = new Set<(c: ConnectionState) => void>();
+  private probeStartedAt = new Date();
 
   constructor(cfg: DashboardConfig = defaultConfig, client?: PublicClient) {
     this.cfg = cfg;
@@ -397,8 +400,10 @@ export class LiveAdapter implements GasPassAdapter {
         default: { name: 'PharosScan', url: PHAROS_ATLANTIC_EXPLORER_URL },
       },
     });
-    // Bounded transport: single attempt, 12s ceiling for reads and a
-    // 6s ceiling for the connection probe. The previous 20s x (1 retry)
+    // Bounded transport: single attempt, 12s ceiling for reads and
+    // for the connection probe transport (the UI first-check race
+    // still resolves within 6s; see rpcProbe.ts for why the probe
+    // transport must outlive that deadline). The previous 20s x (1 retry)
     // transport kept the UI in UNKNOWN for up to ~40s on a hung
     // endpoint; now the first check resolves within ~6s and a single
     // background retry (BackgroundRetryProbe) carries recovery.
@@ -412,10 +417,13 @@ export class LiveAdapter implements GasPassAdapter {
       client ??
       createPublicClient({
         chain,
-        transport: http(cfg.rpcUrl, { timeout: RPC_FIRST_CHECK_TIMEOUT_MS, retryCount: 0 }),
+        transport: http(cfg.rpcUrl, { timeout: RPC_PROBE_TRANSPORT_TIMEOUT_MS, retryCount: 0 }),
       });
     this.connectionProbe = new BackgroundRetryProbe<ConnectionState>({
       probe: () => this.getConnectionImpl(),
+      onSettled: (c) => {
+        for (const listener of this.connectionListeners) listener(c);
+      },
       isHealthy: (c) => c.status === 'connected',
       pendingValue: () => ({
         status: 'disconnected',
@@ -424,7 +432,9 @@ export class LiveAdapter implements GasPassAdapter {
           `RPC first check did not answer within ${RPC_FIRST_CHECK_TIMEOUT_MS / 1000}s ` +
           `(${redactRpcUrl(this.cfg.rpcUrl)}) — background retry in progress; ` +
           'nothing is labelled live until a check actually succeeds.',
-        checkedAt: new Date(),
+        // Honest age: the pending value is stamped with when the
+        // probe actually started, not a fresh "checked 0s ago".
+        checkedAt: this.probeStartedAt,
       }),
     });
   }
@@ -547,7 +557,18 @@ export class LiveAdapter implements GasPassAdapter {
     return this.inflight.run('getConnection', () => this.connectionProbe.check());
   }
 
+  /**
+   * Subscribe to background connection-check results so the shell
+   * can drop the UNKNOWN banner the moment a retry succeeds,
+   * instead of waiting for the next poll tick. Returns unsubscribe.
+   */
+  onConnectionSettled(listener: (c: ConnectionState) => void): () => void {
+    this.connectionListeners.add(listener);
+    return () => this.connectionListeners.delete(listener);
+  }
+
   private async getConnectionImpl(): Promise<ConnectionState> {
+    this.probeStartedAt = new Date();
     try {
       const [chainId, blockNumber] = await Promise.all([
         this.probeClient.getChainId(),

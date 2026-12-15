@@ -206,7 +206,7 @@ function StreamsOffPanel() {
   );
 }
 
-export function Streams({ adapter, query, refreshTick }: ScreenProps) {
+export function Streams({ adapter, query, refreshTick, connectionTick }: ScreenProps) {
   const quota = useLoad(
     () =>
       query.policyId && query.user
@@ -214,7 +214,7 @@ export function Streams({ adapter, query, refreshTick }: ScreenProps) {
         : Promise.reject(new NoQueryError('Enter a valid policy ID and user address above.')),
     [adapter, query.policyId, query.user, refreshTick],
   );
-  const connection = useLoad(() => adapter.getConnection(), [adapter, refreshTick]);
+  const connection = useLoad(() => adapter.getConnection(), [adapter, refreshTick, connectionTick]);
   const paymaster = useLoad(() => adapter.getPaymasterInfo(), [adapter, refreshTick]);
   const events = useLoad(
     () => (query.policyId ? adapter.listSecurityEvents(query.policyId) : Promise.reject(new NoQueryError('Enter a valid policy ID above.'))),

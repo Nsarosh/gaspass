@@ -95,7 +95,7 @@ function jumpTo(id: string) {
 
 type Range = '7' | '14';
 
-export function Overview({ adapter, query, refreshTick }: ScreenProps) {
+export function Overview({ adapter, query, refreshTick, connectionTick }: ScreenProps) {
   const demo = adapter.source === 'demo';
   const [range, setRange] = useState<Range>('14');
   const [activityRange, setActivityRange] = useState<Range>('14');
@@ -151,7 +151,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
     [adapter, query.policyId, query.user, refreshTick],
   );
   const verification = useLoad(() => adapter.getVerification(), [adapter, refreshTick]);
-  const connection = useLoad(() => adapter.getConnection(), [adapter, refreshTick]);
+  const connection = useLoad(() => adapter.getConnection(), [adapter, refreshTick, connectionTick]);
   const defender = useLoad(() => adapter.getDefenderStatus(), [adapter, refreshTick]);
 
   /* ---- operations: adapter list when available, else the verified live record ---- */

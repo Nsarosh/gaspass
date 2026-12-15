@@ -7,4 +7,6 @@ export interface ScreenProps {
   adapter: GasPassAdapter;
   query: ParsedQuery;
   refreshTick: number;
+  /** Bumps when the shell connection axis rechecks/recovers. */
+  connectionTick?: number;
 }

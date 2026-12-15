@@ -5,6 +5,7 @@
 import {
   BackgroundRetryProbe,
   RPC_FIRST_CHECK_TIMEOUT_MS,
+  RPC_PROBE_TRANSPORT_TIMEOUT_MS,
   RPC_READ_TIMEOUT_MS,
   raceFirstCheck,
 } from './rpcProbe.ts';
@@ -22,15 +23,21 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 check('first check deadline is 6s (5-6s band)', RPC_FIRST_CHECK_TIMEOUT_MS === 6_000);
 check('read ceiling cannot reach the old 40s UNKNOWN', RPC_READ_TIMEOUT_MS <= 12_000);
+check(
+  'probe transport outlives the UI deadline so a slow-but-alive RPC can recover',
+  RPC_PROBE_TRANSPORT_TIMEOUT_MS > RPC_FIRST_CHECK_TIMEOUT_MS,
+);
 
 const fast = await raceFirstCheck(Promise.resolve('ok'), 50);
 check('fast probe settles', fast.status === 'settled' && fast.value === 'ok');
 const slow = await raceFirstCheck(sleep(200).then(() => 'late'), 20);
 check('slow probe reports pending, never a guessed value', slow.status === 'pending');
 
-// Hung first check -> pending value fast; background settles -> next
-// check returns the real result exactly once, then re-probes.
+// Hung first check -> pending value fast; background settles ->
+// onSettled pushes it at once and every caller shares the cached
+// result briefly, then later checks re-probe.
 let calls = 0;
+const pushed: string[] = [];
 const probe = new BackgroundRetryProbe<string>({
   probe: async () => {
     calls += 1;
@@ -41,6 +48,8 @@ const probe = new BackgroundRetryProbe<string>({
   pendingValue: () => 'retrying',
   firstCheckTimeoutMs: 20,
   retryDelayMs: 10,
+  settledCacheMs: 300,
+  onSettled: (v) => pushed.push(v),
 });
 const t0 = Date.now();
 check('hung first check returns pending value', (await probe.check()) === 'retrying');
@@ -48,8 +57,11 @@ check('hung first check returns within deadline band', Date.now() - t0 < 100);
 check('retry in flight while background runs', probe.retryInFlight);
 check('check during retry answers immediately', (await probe.check()) === 'retrying');
 await sleep(160);
+check('onSettled pushed the recovery without a poll', pushed.join() === 'connected');
 check('settled background result handed out', (await probe.check()) === 'connected');
-check('background result consumed once, next check re-probes', (await probe.check()) === 'connected' && calls === 2);
+check('settled result shared, not consumed by first caller', (await probe.check()) === 'connected' && calls === 1);
+await sleep(360);
+check('after cache window the next check re-probes', (await probe.check()) === 'connected' && calls === 2);
 
 // Unhealthy first check schedules exactly one background retry.
 let calls2 = 0;
@@ -67,6 +79,25 @@ check('unhealthy first check returned as-is', (await probe2.check()) === 'discon
 await sleep(40);
 check('background retry result returned next', (await probe2.check()) === 'connected');
 check('exactly one retry ran', calls2 === 2);
+
+// A background attempt that never settles is dropped by the
+// watchdog so recovery is not blocked forever.
+let calls3 = 0;
+const probe3 = new BackgroundRetryProbe<string>({
+  probe: async () => {
+    calls3 += 1;
+    if (calls3 === 1) await sleep(500);
+    return 'connected';
+  },
+  isHealthy: (v) => v === 'connected',
+  pendingValue: () => 'retrying',
+  firstCheckTimeoutMs: 20,
+  retryDelayMs: 10,
+  watchdogMs: 60,
+});
+check('hung probe returns pending', (await probe3.check()) === 'retrying');
+await sleep(360);
+check('watchdog drops the hung attempt and re-probes', (await probe3.check()) === 'connected' && calls3 === 2);
 
 console.log(`rpcProbe: ${passed} passed, ${failed} failed`);
 if (failed > 0) throw new Error(`${failed} rpcProbe test(s) failed`);

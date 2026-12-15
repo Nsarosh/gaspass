@@ -97,7 +97,7 @@ const SEVERITY_TONE: Record<ActivityRow['severity'], 'success' | 'warning' | 'da
   critical: 'danger',
 };
 
-export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
+export function SecurityCenter({ adapter, query, refreshTick, connectionTick }: ScreenProps) {
   // Shareable deep link: #/security?tab=replay opens Attack Replay
   // directly (it was click-only before — an orphan tab). Same
   // pattern as Proof Verification.
@@ -129,7 +129,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
   const setSelected = (r: ActivityRow | null) =>
     setSelectedState(r === null ? null : { key: ctxKey, record: r });
 
-  const connection = useLoad(() => adapter.getConnection(), [adapter, refreshTick]);
+  const connection = useLoad(() => adapter.getConnection(), [adapter, refreshTick, connectionTick]);
   const paymaster = useLoad(() => adapter.getPaymasterInfo(), [adapter, refreshTick]);
   const verification = useLoad(() => adapter.getVerification(), [adapter, refreshTick]);
   const defender = useLoad(() => adapter.getDefenderStatus(), [adapter, refreshTick]);

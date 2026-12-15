@@ -7,19 +7,34 @@
  * - the FIRST connection check is raced against a 6 s deadline and
  *   resolves (connected / disconnected / still-checking) within it;
  * - if that first check times out or reports disconnected, ONE
- *   background retry is scheduled; the next `getConnection()` joins
- *   that retry instead of starting another long wait, and returns
- *   its result as soon as it has settled.
+ *   background retry is scheduled. When it settles, `onSettled`
+ *   pushes the result to the shell immediately (no waiting for the
+ *   next poll tick), and the settled value is cached briefly so
+ *   every caller sees the same truth instead of the first caller
+ *   consuming it.
  * No result is ever invented: a pending retry reports disconnected
  * with an explicit "retry in progress" reason, never a guessed
- * connected state, and a settled retry is returned at most once
- * (then cleared, so later refreshes re-probe the chain).
+ * connected state.
  */
 
 /** First-check deadline: the UI must leave UNKNOWN within ~6 s. */
 export const RPC_FIRST_CHECK_TIMEOUT_MS = 6_000;
 /** Main read transport ceiling (single attempt, no retry multiply). */
 export const RPC_READ_TIMEOUT_MS = 12_000;
+/**
+ * Probe transport ceiling. Deliberately LONGER than the 6 s UI
+ * first-check deadline: Atlantic answers in ~1-2 s normally, but a
+ * congested endpoint can take 6-12 s. When both budgets were 6 s
+ * the background retry could never succeed in that latency band,
+ * so the banner stayed NOT CONNECTED while panel reads (12 s)
+ * worked. The UI still leaves UNKNOWN within 6 s; only the
+ * background attempt gets the full read budget.
+ */
+export const RPC_PROBE_TRANSPORT_TIMEOUT_MS = 12_000;
+/** A background attempt older than this is presumed hung and dropped. */
+export const RPC_BACKGROUND_WATCHDOG_MS = 15_000;
+/** How long a settled background result is shared with all callers. */
+export const RPC_SETTLED_CACHE_MS = 4_000;
 /** Delay before the single background retry after a failed first check. */
 export const RPC_BACKGROUND_RETRY_DELAY_MS = 3_000;
 
@@ -56,11 +71,16 @@ export function raceFirstCheck<T>(
 export class BackgroundRetryProbe<T> {
   private background: Promise<T> | null = null;
   private backgroundSettled: T | null = null;
+  private backgroundSettledAt = 0;
+  private backgroundStartedAt = 0;
   private readonly probe: () => Promise<T>;
   private readonly isHealthy: (value: T) => boolean;
   private readonly pendingValue: () => T;
   private readonly firstCheckTimeoutMs: number;
   private readonly retryDelayMs: number;
+  private readonly watchdogMs: number;
+  private readonly settledCacheMs: number;
+  private readonly onSettled?: (value: T) => void;
 
   constructor(opts: {
     probe: () => Promise<T>;
@@ -68,12 +88,18 @@ export class BackgroundRetryProbe<T> {
     pendingValue: () => T;
     firstCheckTimeoutMs?: number;
     retryDelayMs?: number;
+    watchdogMs?: number;
+    settledCacheMs?: number;
+    onSettled?: (value: T) => void;
   }) {
     this.probe = opts.probe;
     this.isHealthy = opts.isHealthy;
     this.pendingValue = opts.pendingValue;
     this.firstCheckTimeoutMs = opts.firstCheckTimeoutMs ?? RPC_FIRST_CHECK_TIMEOUT_MS;
     this.retryDelayMs = opts.retryDelayMs ?? RPC_BACKGROUND_RETRY_DELAY_MS;
+    this.watchdogMs = opts.watchdogMs ?? RPC_BACKGROUND_WATCHDOG_MS;
+    this.settledCacheMs = opts.settledCacheMs ?? RPC_SETTLED_CACHE_MS;
+    this.onSettled = opts.onSettled;
   }
 
   /** True while a background retry is scheduled or running. */
@@ -88,9 +114,14 @@ export class BackgroundRetryProbe<T> {
       return this.probe();
     })();
     this.background = retry;
+    this.backgroundStartedAt = Date.now();
     retry.then(
       (value) => {
-        if (this.background === retry) this.backgroundSettled = value;
+        if (this.background === retry) {
+          this.backgroundSettled = value;
+          this.backgroundSettledAt = Date.now();
+          this.onSettled?.(value);
+        }
       },
       () => {
         // A rejected retry is dropped; the next check probes afresh.
@@ -103,29 +134,54 @@ export class BackgroundRetryProbe<T> {
   }
 
   async check(): Promise<T> {
-    // A settled background retry is the freshest known state: hand it
-    // out once, then clear so the next refresh re-probes.
+    // Watchdog: a background attempt that never settles must not
+    // block recovery forever.
+    if (
+      this.background !== null &&
+      this.backgroundSettled === null &&
+      Date.now() - this.backgroundStartedAt > this.watchdogMs
+    ) {
+      this.background = null;
+    }
+    // A settled background result is the freshest known state and is
+    // shared with every caller for a short cache window (previously
+    // the first caller consumed it, so the shell could miss the
+    // recovery a screen had already picked up). After the window,
+    // clear it so the next check re-probes the chain.
     if (this.backgroundSettled !== null) {
       const value = this.backgroundSettled;
+      if (Date.now() - this.backgroundSettledAt <= this.settledCacheMs) {
+        return value;
+      }
       this.background = null;
       this.backgroundSettled = null;
-      if (!this.isHealthy(value)) this.scheduleRetry();
-      return value;
+      if (!this.isHealthy(value)) {
+        this.scheduleRetry();
+        return value;
+      }
+      // Healthy but stale: fall through and re-probe.
     }
     // Retry still running: answer immediately with the explicit
     // pending value instead of blocking another deadline.
     if (this.background !== null) return this.pendingValue();
 
     const first = this.probe();
+    const startedAt = Date.now();
     const raced = await raceFirstCheck(first, this.firstCheckTimeoutMs);
     if (raced.status === 'pending') {
       // Keep the original probe as the background attempt: when it
-      // settles, the next check returns it; if it settles unhealthy,
-      // that next check schedules the retry.
+      // settles, onSettled pushes it to the shell at once and the
+      // settled cache serves every caller; if it settles unhealthy,
+      // the next check after the cache window schedules the retry.
       this.background = first;
+      this.backgroundStartedAt = startedAt;
       first.then(
         (value) => {
-          if (this.background === first) this.backgroundSettled = value;
+          if (this.background === first) {
+            this.backgroundSettled = value;
+            this.backgroundSettledAt = Date.now();
+            this.onSettled?.(value);
+          }
         },
         () => {
           if (this.background === first) {

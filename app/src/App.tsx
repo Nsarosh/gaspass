@@ -201,6 +201,16 @@ function Shell() {
   // The age label's clock lives in Layout (refresh caption) and in
   // StatusDetail (popover), each ticking locally — Shell no longer
   // re-renders the whole screen every 5 s just to age a label.
+  // Push recovery: when a background RPC retry settles, re-read the
+  // connection axis immediately instead of waiting for the 5 s poll.
+  useEffect(() => {
+    const maybe = adapter as unknown as {
+      onConnectionSettled?: (fn: () => void) => () => void;
+    } | null;
+    if (!maybe?.onConnectionSettled) return;
+    return maybe.onConnectionSettled(() => setConnectionTick((tick) => tick + 1));
+  }, [adapter]);
+
   const connectionRef = useRef(connection);
   connectionRef.current = connection;
   useEffect(() => {
@@ -421,7 +431,7 @@ function Shell() {
     [setRpcOverride],
   );
 
-  const readyProps = adapter ? { adapter, query: debouncedParsed, refreshTick } : null;
+  const readyProps = adapter ? { adapter, query: debouncedParsed, refreshTick, connectionTick } : null;
   // Loading state carries the route's h1 (sr-only): a cold first
   // paint otherwise has no heading at all until the lazy screen
   // lands (top1-s3 QA: desktop Overview h1=null at audit time).
