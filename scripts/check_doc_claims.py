@@ -221,13 +221,13 @@ STALE = [
     "6 jobs:",                     # ditto, list form
     "6 jobs incl",                 # ditto, clone-smoke form
     "866/866",                     # SDK is 911/911 (doctor/verify recount, 2026-12-15)
-    "1,900/1,900",                 # app is 2,002/2,002 (merge recount, 2026-12-14)
+    "1,900/1,900",                 # app is 2,050/2,050 (merge recount, 2026-12-14)
     "SDK 866 / app 1,900 are",     # current headline is SDK 911 / app 2,002 (doctor/verify recount)
     "docs now cite 1,900",         # docs cite 2,002 (merge recount)
-    "1,905/1,905",                 # app is 2,002/2,002 (merge recount, 2026-12-14); plain 1,905 stays legitimate as labelled history
+    "1,905/1,905",                 # app is 2,050/2,050 (merge recount, 2026-12-14); plain 1,905 stays legitimate as labelled history
     "SDK 884 / app 1,905 are",     # current headline is SDK 911 / app 2,002 (doctor/verify recount)
     "docs now cite 1,905",         # docs cite 2,002 (merge recount)
-    "1,958/1,958",                 # app is 2,002/2,002 (reservation +33, topology/analytics +5, 2026-12-14); plain 1,958 stays legitimate as labelled recount history
+    "1,958/1,958",                 # app is 2,050/2,050 (reservation +33, topology/analytics +5, 2026-12-14); plain 1,958 stays legitimate as labelled recount history
     "SDK 884 / app 1,958 are",     # current headline is SDK 911 / app 2,002 (doctor/verify recount)
     "docs now cite 1,958",         # docs cite 2,002 (merge recount)
     "884/884** (2026-12-13 manual-review",  # SDK 884 is 2026-12-14 azfix (866+18); manual-review was 866
@@ -236,11 +236,11 @@ STALE = [
     "current demo is release demo-v8",  # ditto, docs/README form slipped v8 tokens
     "hero is now the Carbon Mint", # hero is royal blue + white capture (2026-12-14)
     "6-job",                       # CI is 7 jobs: 6 gating + 1 report-only
-    "app count 1,958",             # current app is 2,002/2,002 (34 suites); plain 1,958 stays legitimate only as labelled recount history
-    "1,996/1,996",                 # app is 2,002/2,002 (integration merge, liveFreshness +6, 2026-12-14); plain 1,996 stays legitimate as labelled recount history
+    "app count 1,958",             # current app is 2,050/2,050 (35 suites); plain 1,958 stays legitimate only as labelled recount history
+    "1,996/1,996",                 # app is 2,050/2,050 (integration merge, liveFreshness +6, 2026-12-14); plain 1,996 stays legitimate as labelled recount history
     "SDK 884 / app 1,996 are",     # current headline is SDK 911 / app 2,002 (doctor/verify recount)
     "docs now cite 1,996",         # docs cite 2,002 (integration merge recount)
-    "app count 1,996",             # current app is 2,002/2,002 (34 suites); plain 1,996 stays legitimate only as labelled recount history
+    "app count 1,996",             # current app is 2,050/2,050 (35 suites); plain 1,996 stays legitimate only as labelled recount history
     "match the Frost Blue UI",     # current UI is royal blue + white; Frost Blue captures are historical (docs/SCREENSHOTS.md)
     "match the current Frost Blue UI",  # ditto, SUBMISSION_README currency form
     "QuotaEngine QuotaEngine",     # duplicated word in EVALUATOR_CHECKLIST limits paragraph (2026-12-14)
@@ -269,6 +269,10 @@ STALE = [
     "Registration/track unconfirmed",  # ditto, sentence-case form
     "current at **2026-12-14",     # evidence index current at 2026-12-15 (M + F extension)
     "Headline numbers (current 2026-12-14",  # headline numbers current 2026-12-15
+    "2,002/2,002",                 # app is 2,050/2,050 (health-gauge +48, 2026-12-15); plain 2,002 stays legitimate as labelled recount history
+    "SDK 919 / app 2,002 are",     # current headline is SDK 919 / app 2,050 (health-gauge recount)
+    "docs now cite 2,002",         # docs cite 2,050 (health-gauge recount)
+    "app count 2,002",             # current app is 2,050/2,050 (35 suites); plain 2,002 stays legitimate only as labelled recount history
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately

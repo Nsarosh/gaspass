@@ -62,7 +62,12 @@ import {
   opAccounting,
 } from '../data/liveEvidence';
 import { SponsorRiskPanel } from '../components/SponsorRiskPanel';
-import type { SponsorRiskReads } from '../sponsorRisk';
+import { sponsorRiskFromReads, type SponsorRiskReads } from '../sponsorRisk';
+/* Health score is a heuristic layer under the authoritative
+ * indicators; imported only here (lazy route) so the eager index
+ * chunk pays nothing for it. */
+import { HealthScorePanel } from '../components/HealthScorePanel';
+import type { HealthScoreInput } from '../healthScore';
 /* Attack Replay is tab-only (animated simulations): lazy chunk so the
  * Security Center overview does not download it (Round 7 S3 perf). */
 const AttackReplay = lazy(() =>
@@ -147,6 +152,12 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
 
   const reservations = useLoad(
     () => (query.policyId ? adapter.listReservations(query.policyId) : Promise.reject(new NoQueryError('Enter a valid policy ID above to read reservations.'))),
+    [adapter, query.policyId, refreshTick],
+  );
+
+  /* Policy caps for the health-score heuristic (existing adapter read). */
+  const policy = useLoad(
+    () => (query.policyId ? adapter.getPolicy(query.policyId) : Promise.reject(new NoQueryError('Enter a valid policy ID above to read policy caps.'))),
     [adapter, query.policyId, refreshTick],
   );
 
@@ -336,6 +347,70 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
     [adapter.source, paymaster.data, intelligence.data, defender.loading, defender.error, defender.data, spendRate.data, connection.data, reservations.data, failureRate.data],
   );
 
+  /** Health-score heuristic input: same reads, plus policy caps and
+   *  the authoritative sponsor-risk verdict (critical caps at 39). */
+  const healthInput: HealthScoreInput = useMemo(() => {
+    const nowSeconds = BigInt(Math.floor(Date.now() / 1000));
+    const observed = sponsorRiskReads.observedAtSeconds;
+    const risk = sponsorRiskFromReads({
+      ...sponsorRiskReads,
+      nowSeconds: observed !== null && observed > nowSeconds ? observed : nowSeconds,
+    });
+    const p = policy.data?.policy;
+    return {
+      source: adapter.source,
+      connectionStatus: connection.data?.status ?? null,
+      verified: verification.data?.verified ?? null,
+      riskOverallLevel: risk.overallLevel,
+      riskDrivers: risk.drivers,
+      budget: intelligence.data
+        ? {
+            total: intelligence.data.budget.total,
+            available: intelligence.data.budget.available,
+            unlimited: intelligence.data.budget.unlimited,
+          }
+        : null,
+      policy: p
+        ? {
+            active: policy.data!.active,
+            maxSpendPerTx: p.maxSpendPerTx,
+            perUserCap: p.perUserCap,
+            dailySpendLimit: p.dailySpendLimit,
+            dailyTxLimit: p.dailyTxLimit,
+            txCountCap: p.txCountCap,
+            expiry: p.expiry,
+            allowedTargetsCount: p.allowedTargets.length,
+            allowedSelectorsCount: p.allowedSelectors.length,
+          }
+        : null,
+      paymaster: paymaster.data
+        ? { isLive: paymaster.data.isLive, paused: paymaster.data.paused, deposit: paymaster.data.deposit }
+        : null,
+      defender:
+        defender.loading || defender.error
+          ? { state: 'unread' as const }
+          : defender.data === null
+            ? { state: 'absent' as const }
+            : {
+                state: 'present' as const,
+                halted: defender.data.halted,
+                circuitBreakerTripped: defender.data.circuitBreakerTripped,
+                globalSpendCap: defender.data.globalSpendCap,
+                spendRateThreshold: defender.data.spendRateThreshold,
+                maxAttemptsPerWindow: defender.data.maxAttemptsPerWindow,
+              },
+      reservations:
+        reservations.data && !reservations.data.unavailableReason
+          ? reservations.data.items
+          : null,
+      history:
+        intelligence.data && !intelligence.data.history.unavailableReason
+          ? intelligence.data.history.items
+          : null,
+      nowSeconds,
+    };
+  }, [adapter.source, connection.data, verification.data, sponsorRiskReads, policy.data, intelligence.data, paymaster.data, defender.loading, defender.error, defender.data, reservations.data]);
+
   return (
     <div className="route-screen">
       <EditorialHead
@@ -395,6 +470,8 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
           </p>
 
           <SponsorRiskPanel reads={sponsorRiskReads} demo={adapter.source === 'demo'} />
+
+          <HealthScorePanel input={healthInput} />
 
           <div className="kv-grid section-gap cinematic-panel inverse-panel" role="group" aria-label="Monitor snapshot figures">
             <div className="kv-cell">

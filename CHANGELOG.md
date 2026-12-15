@@ -1,5 +1,23 @@
 # CHANGELOG — GasPass
 
+## Unreleased — Sponsor Safety Score gauge (2026-12-15)
+
+- Security Center (lazy route only) gains the Sponsor Safety Score:
+  a heuristic 0-100 summary under the authoritative sponsor-risk
+  indicators (which keep NO numeric score by policy). ONE
+  conservative number — no range: unjudged inputs count as 0, with
+  coverage % and the full breakdown beside it; any critical
+  indicator caps it at 39; live RPC/verification failure shows
+  UNKNOWN with no number and no needle; DEMO reads are watermarked.
+  Animated semicircular gauge, no-overshoot easing (needle never
+  passes the score/cap), printed number always final,
+  prefers-reduced-motion respected, idle still.
+- App count 2,002 -> **2,050/2,050** (35 suites; +48 healthScore
+  checks, new suite; recount in `SUBMISSION_PROOF.md` section 6),
+  synced across current-count places and bundle mirrors; historical
+  counts unchanged. Native proof unchanged: 13 sponsored, sender
+  delta 0 wei, locked 204.998666748 PROS, budgets 0/0.
+
 ## Integration merge (2026-12-14, base `79b26b4`)
 
 - Merged the five branches based on `79b26b4`, each one commit

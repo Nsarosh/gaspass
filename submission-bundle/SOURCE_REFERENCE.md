@@ -90,7 +90,7 @@ Detail and sourcing are in `SUBMISSION_README.md` and
   the live native rail).
 - Foundry 1,954 passed / 0 failed / 0 skipped (124 suites); SDK
   919/919 in repo (50 files, 357 exports; published npm
-  `gaspass-sdk@0.1.31` suite: 866, +53 repo-only); app 2,002/2,002 (34 suites); detector 420/420,  intelligence 59/59, monitor 72/72; WCAG 2.2 AA (contrast
+  `gaspass-sdk@0.1.31` suite: 866, +53 repo-only); app 2,050/2,050 (35 suites); detector 420/420,  intelligence 59/59, monitor 72/72; WCAG 2.2 AA (contrast
   recomputation; no screen-reader session). Bundle: 142 files. npm `gaspass-sdk` v0.1.31 latest (registry-verified, clean-install smoke; preflight CLI `npx gaspass-sdk`); demo v13 public (2:51/171 s, English voiceover + captions; royal blue + white UI, 205 PROS locked, sender 0 wei, Verify-All 17 PASS / 0 FAIL / 1 N/A; superseded demo v9 states recording-time counts claims 77/77, SDK 856/856, app 1,744/1,744, history only).
 - Realistic QuotaEngine `check()`: 57,109 gas (2,891 margin under the
   60,000 stipend). Paymaster size at HEAD 24,281 B (295 B under EIP-170; 23,520 B is the pre-scope-fix build, history).
