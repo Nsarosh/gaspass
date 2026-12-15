@@ -124,7 +124,7 @@ postOp accounting (wei-exact, offline).
   npm v0.1.31 **866** (+45 repo-only) · app **2,002/2,002
   (34 suites)**.
 - **Limits:** native proof **13 sponsored transactions**
-  (boundary + control on 2026-12-13, 6 more on 2026-12-15;
+  (2 on 2026-12-13 + 6 M-sequence + 5 F-sequence on 2026-12-15;
   decline cases were read-only previews, not broadcast);
   **no public ERC-4337 bundler on Atlantic yet**
   (self-hosted needed, `docs/BUNDLER.md`); native rail uses
@@ -160,7 +160,7 @@ paid for. Same shape: a team paying members, a game admitting first
 players, an agent with no gas balance. (Illustrative testnet use
 cases, not live production users; proof below.)
 
-> **Submission status (2026-12-14): NOT submitted yet** — final
+> **Submission status (2026-12-15): NOT submitted yet** — final
 > proof-pack form due before 19 Dec 2026, 21:59 Asia/Dhaka
 > (23:59 UTC+8); owner go + live-form screenshot first.
 > **More current counts:** detector 420/420 · intelligence 59/59 ·
@@ -177,7 +177,7 @@ cases, not live production users; proof below.)
 > |---|---|---|
 > | 0:00–0:20 | Open the [live dashboard](https://nsarosh.github.io/gaspass/) | Live Pharos Atlantic reads: **205 PROS** organizer-locked for the native sponsor; unavailable data shows UNKNOWN, never fabricated |
 > | 0:20–0:40 | Open **Verify-All** (`#/proof`) | **17 PASS / 0 FAIL / 1 N/A**; the +1 gwei tamper test flips exactly **3** checks to FAIL — the proof re-derives live, it is not hard-coded |
-> | 0:40–1:00 | Read the native proof below | **8** sponsored transactions (2 + 6 + 5), **sender delta 0 wei on all 13**; spent **0.001333252 PROS** cumulative, **204.998666748 PROS** still locked |
+> | 0:40–1:00 | Read the native proof below | **13** sponsored transactions (2 + 6 + 5), **sender delta 0 wei on all 13**; spent **0.001333252 PROS** cumulative, **204.998666748 PROS** still locked |
 >
 > Then, at your own pace (outside the timed minute): `./judge-repro.sh` from a fresh clone
 > re-derives the claims (**7/7 PASS**, no wallet or keys;
@@ -198,10 +198,14 @@ cases, not live production users; proof below.)
 >   block 34,574,573). Through that sponsor, boundary `run(0)`
 >   (status 0, gasUsed 113,693) and control `run(1)` (status 1,
 >   gasUsed 113,726) both left the **sender balance delta at 0 wei**.
->   On 2026-12-15 a further **6 sponsored transactions** ran live
->   (partial-budget consumption, approved-then-revert at a 2 gwei
->   maxFee, exact 300,000 gas bound, allowlist-on success, freeze
->   recovery, budget-exhausting final), again sender delta 0 wei
+>   On 2026-12-15 a further **11 sponsored transactions** ran live
+>   (M sequence, 6 sponsored, 18/18 landed: partial-budget
+>   consumption, approved-then-revert at a 2 gwei maxFee, exact
+>   300,000 gas bound, allowlist-on success, freeze recovery,
+>   budget-exhausting final; then F sequence, 5 sponsored, 18
+>   landed of 20 attempts — two FC10 pre-landing TX_OVER_SIZE
+>   rejects and an FC3 post-verify runner crash, disclosed in
+>   `docs/BOUNDARY_PROOF.md` §3), again sender delta 0 wei
 >   on each — **13 sponsored txs in total**. Decline cases
 >   (allowlist/freeze/revoked-budget/gas-bound) were read-only
 >   `checkPayment` previews, **not broadcast**. Cumulative fees

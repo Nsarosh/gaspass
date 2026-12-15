@@ -1,7 +1,7 @@
 # GasPass — Evidence Pack Index
 
 Index of the evidence behind `SUBMISSION_README.md`, current at
-**2026-12-14 (counts/demo synced 2026-12-14; op6 live self-hosted bundler transport and the QuotaEngine maximal quota unit landed 2026-12-13; full-stack redeploy steps 1–19 incl. grant + op5, R-23 closure unit, Option A+B live proof + scoped proof unit included)**; final submitted commit recorded at
+**2026-12-15 (native proof extended M + F to 13 sponsored transactions, sender delta 0 wei on all 13, locked 204.998666748 PROS; counts synced 2026-12-15 — SDK 911/911 in repo vs published npm v0.1.31 suite 866; demo v13 predates the Dec-15 extension; op6 live self-hosted bundler transport and the QuotaEngine maximal quota unit landed 2026-12-13; full-stack redeploy steps 1–19 incl. grant + op5, R-23 closure unit, Option A+B live proof + scoped proof unit included)**; final submitted commit recorded at
 submission. Paths are relative to the repository root
 (https://github.com/Nsarosh/gaspass, `main`) unless marked
 **external**. Deployment /
@@ -35,6 +35,7 @@ One-page claim → evidence → re-check map: `docs/EVIDENCE_MAP.md`.
 | `docs/INCIDENT_FREEZE_RUNBOOK.md` + `docs/INVARIANT_CATALOGUE.md` + `scripts/check-invariant-catalogue.mjs` | Operator incident/freeze procedure (per-rail brake scope and roles from contract source, in-flight behaviour, guardian = none / no live fire drill stated) and plain-English catalogue of every `invariant_*` property test, drift-gated offline against `tests/invariants/` |
 | `evidence/claims.json` + `scripts/verify-claims.mjs` | Prediction→receipt→wei reframing of existing kata/op evidence (20 claims, offline verifier, honest native boundary) |
 | `evidence/native-proof-extended/` | Extended native proof 2026-12-15 M sequence: 18/18 landed (12 owner config + 6 sponsored); the later F sequence added 5 sponsored (20 attempts, 18 landed, FC10 pre-landing rejects + FC3 post-verify crash disclosed in `docs/submission/FORM_TRACK1_FROZEN.md` amendment) — 13 sponsored cumulative, sender delta 0 wei on all 13, cumulative fees 0.001333252 PROS, locked 204.998666748 PROS, budgets 0/0 fail-closed; RESULT.md + results.json + verification.json + keyless verify-receipts.mjs |
+| `evidence/native-proof-extended-f/` | Extended native proof 2026-12-15 F sequence: 20 attempts, 18 landed (13 owner config + 5 sponsored); two FC10 attempts rejected pre-landing (TX_OVER_SIZE, not on-chain, no nonce consumed) and a runner crash in post-verify after FC3 had landed (verdict recovered read-only, step not retried) — 13 sponsored cumulative with the Dec-13 pair + M sequence, sender delta 0 wei on all 13, cumulative fees 0.001333252 PROS, locked 204.998666748 PROS, budgets 0/0 fail-closed, declines preview-only; RESULT.md + results.json |
 | `evidence/bundler-live/RESULT.md` | Live self-hosted bundler proof 2026-12-13: bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool |
 | `evidence/quota-redeploy/RESULT.md` | QuotaEngine maximal redeploy 2026-12-13: QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13; legacy/dashboard-read units unchanged, maximal config advisory-only there; full record: `evidence/quota-redeploy/RESULT.md`) |
 | `deployments/atlantic-quota-unit.json` | Quota unit deployment record (paymaster `0x73570EC757E9d7a717E1f5B485874C8146299D2A`, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, streams OFF) |
@@ -133,8 +134,8 @@ preserved as history, not rewritten.
 | `~/workspace/8544-dev/GasPass_Progress_Checklist.md` | Master progress checklist (phase history, NEXT chain) |
 | `PHASE_8_5_*.md` (worktree root) | Per-phase reports (145 files matching in this tree, incl. `docs/archive/PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md`; 8.5.80/8.5.81 records are `docs/archive/SUBMISSION_READINESS.md` §6–§8 + `CHANGELOG.md`) |
 
-## Consistency state at HEAD (2026-12-14; op6 + quota unit 2026-12-13; supersedes the
-Phase 8.5.97 / 8.5.96 / 8.5.89 states)
+## Consistency state at HEAD (2026-12-15; native M + F extension to 13 sponsored; op6 + quota unit 2026-12-13; supersedes the
+2026-12-14 / Phase 8.5.97 / 8.5.96 / 8.5.89 states)
 
 - Foundry `forge test`: **1,954 passed / 0 failed / 0 skipped (1,954)**,
   124 suites, exit 0 — fully green (1,680 before the 2026-12-12 gap

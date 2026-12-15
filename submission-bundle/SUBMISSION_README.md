@@ -22,8 +22,9 @@ it are recording-time counts. Reserve vs settlement: quota is
 *reserved* at `gasLimit × maxFeePerGas`, the sponsor is *settled*
 on actual `gasUsed × fee` only (detail:
 `docs/BOUNDARY_PROOF.md` §3). Current counts: Foundry 1,954 ·
-SDK 911/911 · app 2,002/2,002 · claims 99/99 · npm `gaspass-sdk`
-v0.1.31 · demo v13; any different count below is labelled
+SDK 911/911 in repo (50 files; published npm `gaspass-sdk`
+v0.1.31 suite: 866, +45 repo-only) · app 2,002/2,002 · claims
+99/99 · demo v13; any different count below is labelled
 historical (recording/deployment time), not current. Deployment
 and live-proof figures below are **historical evidence** (Atlantic,
 chain 688689); they do not claim current RPC health, balances, or
@@ -51,10 +52,17 @@ later measurement), it is labelled as such.
 
 ## What GasPass is
 
-GasPass is reusable gas-sponsorship infrastructure for the Pharos Atlantic
-testnet (chain ID **688689**), built on the canonical ERC-4337 EntryPoint
-v0.7.0 at `0x0000000071727De22E5E9d8BAf0edAc6f37da032`. A sponsor funds a
-paymaster policy; user operations are sponsored under per-policy caps,
+GasPass is native-first gas-sponsorship infrastructure for the Pharos
+Atlantic testnet (chain ID **688689**). **Track 1 `Custom willPay
+Policy Contract` is the primary, live-proven rail:**
+`GasPassNativeSponsor`, organizer-funded with 205 PROS locked, has run
+**13 sponsored native type-`0x53` transactions** (2 on 2026-12-13 +
+6 M-sequence + 5 F-sequence on 2026-12-15), sender delta 0 wei on
+all 13, locked 204.998666748 PROS, budgets 0/0 fail-closed. The same
+policy/quota/accounting also runs as a supporting, portable ERC-4337
+paymaster system on the canonical EntryPoint v0.7.0 at
+`0x0000000071727De22E5E9d8BAf0edAc6f37da032`, where a sponsor funds a
+paymaster policy and user operations are sponsored under per-policy caps,
 reservations, and a self-defending controller, with exact postOp
 accounting (the I1 identity below). Six topologies are deployed on Atlantic testnet: singleton,
 per-policy unit, scoped-enforcement proof, full-stack, R-23
@@ -245,7 +253,7 @@ The paymaster contract changed **0 bytes** during the expansion
   `docs/SCREENSHOTS.md`. Current demo is v13 (2:51, English voiceover +
   captions, royal blue + white UI, 205 PROS locked, Verify-All
   17 PASS / 0 FAIL / 1 N/A); superseded v9 states its recording-time counts (claims 77/77, SDK
-  856/856, app 1,744/1,744; current SDK 911/911, app 2,002/2,002,
+  856/856, app 1,744/1,744; current SDK 911/911 in repo (published npm v0.1.31 suite: 866), app 2,002/2,002,
   claims 99/99) and predates the 2026-12-13 native funding
   (historical recording); the superseded v8 recording counts
   (1,942/808/1,696 at `23c0949`) are likewise recording-time, not

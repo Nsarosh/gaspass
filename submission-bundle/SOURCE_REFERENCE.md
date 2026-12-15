@@ -11,19 +11,23 @@ owner-confirmed binding final Sat 19 Dec 2026 23:59 UTC+8 (21:59
 Asia/Dhaka), submission https://forms.gle/MZh3wVj4VYKg8qb36,
 registration https://forms.gle/7hU3vY5B9r3NMEKi7, email by 16 Dec
 21:59 Asia/Dhaka to `code@pharos.xyz`; plan ready 15 Dec, submit
-18 Dec with 19 Dec buffer; registration/track unconfirmed (see
+18 Dec with 19 Dec buffer; Track 1 `Custom willPay Policy
+Contract` is the settled primary track (organizer-funded,
+live-proven); registration details (Discord/Telegram) remain
+owner-supplied (see
 `SUBMISSION_ROUTE_AND_READINESS.md`).
 
 ## Source tree this bundle was copied from
 
-- Worktree: `~/workspace/8577-nemotron-audit/worktree`
-- Branch: `phase-8577-nemotron-audit`
-- HEAD at Session 10 start: `9d513e1` (= remote `main`; Phase 8.5.93
-  Session 8 URL integration), superseded by the Phase 8.5.95 Session 10
-  commit (CI + evaluator polish + submission docs + this bundle
-  re-sync); final submitted commit recorded at submission. Foundry
-  counts measured at `f56148a`, re-verified Session 10 by Sergeant 1
-  (full forge test 1,469/56/2, exit 1 expected).
+- Public repo: https://github.com/Nsarosh/gaspass (`main`); bundle
+  copies last re-synced 2026-12-15 against `main` (13 sponsored
+  native transactions); the final submitted commit is recorded at
+  submission, not pre-claimed here.
+- Historical origin (labelled history, not the current source):
+  worktree `~/workspace/8577-nemotron-audit/worktree`, branch
+  `phase-8577-nemotron-audit`, Session 10 start HEAD `9d513e1`;
+  Foundry counts then measured at `f56148a` (1,469/56/2) — superseded
+  by the current counts below.
 - Bundle documents are copies of files in that tree (see
   `MANIFEST.md`), byte-identical except bundle-only
   README/SOURCE_REFERENCE/MANIFEST/ROUTE and link-adjusted mirrors
@@ -70,15 +74,23 @@ Detail and sourcing are in `SUBMISSION_README.md` and
   `0x810E992D7ED36b8F39C9e1896259A7fBe792454b`, latch on).
 - Historical deployment verification at commit `91998ce`:
   VerifyDeployment 24 passed / 0 failed / 0 warnings.
-- Live proof: five UserOps op1-op5 (op5 full-stack unit, direct
-  `handleOps`, I1 wei-exact); op2/op3 succeeded empty-batch and op4 proved a real
-  target call (ReferenceApp `run(1)`, unit paymaster, direct
-  `handleOps`, tx `0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168`)
-  with the I1 identity exact to the wei (op1 AA95 disclosed);
+- Live proof, native first (Track 1 primary): `GasPassNativeSponsor`
+  organizer-funded 205 PROS locked 2026-12-13 (cap 10 gwei); **13
+  sponsored native type-`0x53` transactions** (2 on 2026-12-13 +
+  6 M-sequence + 5 F-sequence on 2026-12-15; F: 18 landed of 20
+  attempts, FC10 pre-landing rejects + FC3 post-verify runner crash
+  disclosed), sender delta 0 wei on all 13, cumulative fees
+  0.001333252 PROS, locked 204.998666748 PROS, budgets 0/0
+  fail-closed, declines preview-only. Supporting ERC-4337 rail: six
+  UserOps op1-op6 (op5 full-stack unit, direct `handleOps`, I1
+  wei-exact; op6 via self-hosted loopback bundler, sender spent 0;
+  op2/op3 empty-batch, op4 real target call, op1 AA95 disclosed);
   `GasPassWillPayPolicy` deployed `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA`
-  as a parity-only policy ledger, no live-native sponsorship claimed.
+  as a parity-only policy ledger (the funded native sponsor above is
+  the live native rail).
 - Foundry 1,954 passed / 0 failed / 0 skipped (124 suites); SDK
-  911/911; app 2,002/2,002 (34 suites); detector 420/420,  intelligence 59/59, monitor 72/72; WCAG 2.2 AA (contrast
+  911/911 in repo (50 files, 357 exports; published npm
+  `gaspass-sdk@0.1.31` suite: 866, +45 repo-only); app 2,002/2,002 (34 suites); detector 420/420,  intelligence 59/59, monitor 72/72; WCAG 2.2 AA (contrast
   recomputation; no screen-reader session). Bundle: 142 files. npm `gaspass-sdk` v0.1.31 latest (registry-verified, clean-install smoke; preflight CLI `npx gaspass-sdk`); demo v13 public (2:51/171 s, English voiceover + captions; royal blue + white UI, 205 PROS locked, sender 0 wei, Verify-All 17 PASS / 0 FAIL / 1 N/A; superseded demo v9 states recording-time counts claims 77/77, SDK 856/856, app 1,744/1,744, history only).
 - Realistic QuotaEngine `check()`: 57,109 gas (2,891 margin under the
   60,000 stipend). Paymaster size at HEAD 24,281 B (295 B under EIP-170; 23,520 B is the pre-scope-fix build, history).

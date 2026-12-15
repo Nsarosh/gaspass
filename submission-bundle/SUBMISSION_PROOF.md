@@ -23,7 +23,7 @@ smoothed over. Full limitation list: `docs/LIMITATIONS.md`. Claim
 index with an offline verifier: `evidence/claims.json` +
 `node scripts/verify-claims.mjs`.
 
-Counts on this page: SDK **911/911** (50 files, `npm --prefix sdk test`,
+Counts on this page: SDK **911/911 in repo** (50 files, 357 exports; published npm `gaspass-sdk@0.1.31` suite is 866, +45 repo-only; `npm --prefix sdk test`,
 exit 0), dashboard app **2,002/2,002** (sum of the 34 suites in
 `npm --prefix app test`, exit 0 — see the recount note in §6), Foundry
 **1,954/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
