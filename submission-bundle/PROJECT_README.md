@@ -52,6 +52,18 @@ Starter-kit interface crosscheck: [`docs/NATIVE_WILLPAY_ADAPTER.md`](https://git
 
 Audit your sponsor in 60 seconds: [`docs/AUDIT_YOUR_SPONSOR_60_SECONDS.md`](https://github.com/Nsarosh/gaspass/blob/main/docs/AUDIT_YOUR_SPONSOR_60_SECONDS.md) — offline preflight, read-only doctor, verify-after; no wallet, no transaction. Sponsor-level audit CLI (step 0) and the dashboard Sponsor Inspector tab (`#/inspector`) are covered in the guide.
 
+### Three ways to check GasPass — pick one
+
+| If you have… | Start here | What it shows |
+|---|---|---|
+| **60 seconds, no clone** | [Live dashboard](https://nsarosh.github.io/gaspass/), Sponsor Inspector tab (`#/inspector`) | A read-only view of a sponsor; unavailable data is shown as UNKNOWN, not guessed. |
+| **60 seconds, in a clone** | [`docs/AUDIT_YOUR_SPONSOR_60_SECONDS.md`](https://github.com/Nsarosh/gaspass/blob/main/docs/AUDIT_YOUR_SPONSOR_60_SECONDS.md), then `gaspass-sdk audit --sponsor <addr>` (repo-only; not in npm v0.1.31) | Offline preflight, read-only doctor checks, and verify-after steps — no wallet and no transaction. |
+| **A few minutes** | `./judge-repro.sh` (7/7) and `node scripts/verify-claims.mjs` (99/99) | The documented claims re-checked from the repository itself. |
+
+The live native proof behind these paths is 13 sponsored transactions with sender delta 0 wei on each, and 204.998666748 PROS still locked. The limits are part of the same picture: a single operator key (no multisig or timelock), no external audit yet, no public ERC-4337 bundler, and decline cases shown as read-only previews rather than broadcast transactions.
+
+Disclosure, up front: the extended native sequences took 20 attempts for 18 landed broadcasts (two FC10 attempts rejected before landing, one FC3 runner crash after broadcast, reconciled read-only and not retried) — full detail in the evidence record below. The SDK surface is 357 exports.
+
 ---
 
 ## Full submission record
