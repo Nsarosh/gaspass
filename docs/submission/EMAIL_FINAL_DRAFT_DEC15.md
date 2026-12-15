@@ -1,6 +1,6 @@
 # GasPass — Dec 15 Clarification Email, Final Draft (UNSENT)
 
-> **SUPERSEDED 2026-12-13 evening:** funding landed 2026-12-13; draft superseded, do not send as-is (205 PROS locked, live native proof executed, locked 204.999772581 PROS). Body kept as historical record.
+> **SUPERSEDED — Track 1 primary, do not send:** funding landed 2026-12-13 (205 PROS locked, locked then 204.999772581 PROS after the first 2 sponsored transactions); the settled track is Track 1 `Custom willPay Policy Contract`, extended 2026-12-15 to 8 sponsored cumulative (locked now 204.999166489 PROS wei-exact). Any "Track 2 recommended" wording below is superseded historical text, not the plan. Body kept as historical record.
 
 
 > ## ⛔ DEACTIVATED 2026-12-13 — DO NOT SEND
@@ -117,5 +117,7 @@ Best regards,
 - [ ] Reply (if any) recorded in the submission log; plan/track changed
       only on written confirmation
 - [ ] If no reply by 16 Dec evening: proceed on the existing plan
-      (Track 2 recommended, submit 18 Dec, deadline 19 Dec 21:59
+      (Track 1 `Custom willPay Policy Contract` primary — the
+      earlier Track 2 recommendation is superseded; submit 18 Dec,
+      deadline 19 Dec 21:59
       Asia/Dhaka) — do not wait past the plan for a reply

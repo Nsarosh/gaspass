@@ -34,9 +34,12 @@ not paste around it.
   lock tx
   `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`,
   block 34,574,573); boundary `run(0)` status 0 and control `run(1)`
-  status 1, sender delta 0 wei on both; locked
-  204.999772581 PROS after proof fees (wei-exact), sender budgets
-  back to 0 (fail-closed). Re-verify the locked balance on-chain at
+  status 1, sender delta 0 wei on both (locked then
+  204.999772581 PROS on 2026-12-13); extended 2026-12-15 to
+  8 sponsored cumulative, sender delta 0 wei on all 8, cumulative
+  fees 0.000833511 PROS, locked now 204.999166489 PROS wei-exact
+  (≈99.99959% returnable), sender budgets 0/0 (fail-closed),
+  declines preview-only. Demo v13 predates the extension. Re-verify the locked balance on-chain at
   fill time and state the fill-time amount + block exactly.
 - **Current counts (2026-12-14):** Foundry 1,954/0/0 · SDK 884/884 ·
   app 2,002/2,002 · detector 420/420 · intelligence 59/59 ·

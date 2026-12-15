@@ -10,27 +10,32 @@ phase/audit reports were archived under `archive/` in the
    first impression, 5/15/60-minute judge path, proof-clarity labels
    (LIVE/OFFLINE/LOCAL/HISTORICAL/UNKNOWN), plain-English limitations,
    common misreadings, review worksheet.
-2. [`../README.md`](../README.md) — problem, solution, boundary
+2. [`EVIDENCE_MAP.md`](EVIDENCE_MAP.md) — one-page claim →
+   evidence → re-check table (native proof: 8 sponsored
+   transactions, sender delta 0 wei on all 8, locked
+   204.999166489 PROS wei-exact; declines preview-only).
+3. [`../README.md`](../README.md) — problem, solution, boundary
    evidence, deployment/live proof, test counts, limitations.
    Includes 5/15/60-minute evaluator paths.
-3. [`EVALUATOR_CHECKLIST.md`](EVALUATOR_CHECKLIST.md) — criterion →
+4. [`EVALUATOR_CHECKLIST.md`](EVALUATOR_CHECKLIST.md) — criterion →
    evidence map, 5/15/60-minute paths.
    [`VERIFY_EVERY_CLAIM.md`](VERIFY_EVERY_CLAIM.md) — every judge-facing
    tx hash/address on one page, explorer links, one-command check.
-4. [`QUICKSTART.md`](QUICKSTART.md) — `./judge-repro.sh`, offline
+5. [`QUICKSTART.md`](QUICKSTART.md) — `./judge-repro.sh`, offline
    quickstart, full-suite commands (§3).
-5. [`BOUNDARY_PROOF.md`](BOUNDARY_PROOF.md) — boundary A/B + I1
+6. [`BOUNDARY_PROOF.md`](BOUNDARY_PROOF.md) — boundary A/B + I1
    totals + native-sponsor status, explorer links, falsification list.
-6. [`LIMITATIONS.md`](LIMITATIONS.md) — one-page honest limits
+7. [`LIMITATIONS.md`](LIMITATIONS.md) — full honest limits
+   (summary at top; not one page)
    (R-23 closed-scoped — closure unit only, legacy OPEN-unarmed; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13; legacy/dashboard-read units unchanged, maximal config advisory-only there; full record: `../evidence/quota-redeploy/RESULT.md`), proof-unit
    scope, S1-02/03/04 not live).
-7. [`FAQ.md`](FAQ.md) · [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md)
+8. [`FAQ.md`](FAQ.md) · [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md)
    (demo v13 status, 2:51) ·
    [`DEMO_V6_STORYBOARD.md`](DEMO_V6_STORYBOARD.md) (v6 storyboard/
    script, historical; current demo is release demo-v13) ·
    [`SCREENSHOTS.md`](SCREENSHOTS.md) (royal blue + white hero vs
    historical Carbon Mint / Frost Blue captures).
-8. SDK from npm: [`../sdk/README.md`](../sdk/README.md)
+9. SDK from npm: [`../sdk/README.md`](../sdk/README.md)
    (`npm install gaspass-sdk`, `npx gaspass-sdk`) ·
    [`../sdk/PREFLIGHT_CLI.md`](../sdk/PREFLIGHT_CLI.md) ·
    [`../sdk/RECONCILE.md`](../sdk/RECONCILE.md) ·
@@ -74,8 +79,13 @@ phase/audit reports were archived under `archive/` in the
 
 ## Submit (owner-gated; nothing here submits anything)
 
+- [`submission/FORM_TRACK1_FROZEN.md`](submission/FORM_TRACK1_FROZEN.md) —
+  primary paste source (Track 1 `Custom willPay Policy Contract`),
+  NOT submitted; form submit only after owner screenshot + explicit go.
 - [`submission/FINAL_FORM_DRAFT.md`](submission/FINAL_FORM_DRAFT.md) —
-  paste-ready draft, NOT submitted.
+  supporting draft, NOT submitted.
+- [`submission/SUBMISSION_DAY_RUNBOOK.md`](submission/SUBMISSION_DAY_RUNBOOK.md) —
+  submission-day steps and owner gates.
 - [`../SUBMISSION_README.md`](../SUBMISSION_README.md) ·
   [`../EVIDENCE_PACK_INDEX.md`](../EVIDENCE_PACK_INDEX.md) ·
   [`SOCIAL_PREVIEW.md`](SOCIAL_PREVIEW.md) (owner upload steps).

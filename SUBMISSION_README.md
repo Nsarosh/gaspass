@@ -1,6 +1,6 @@
 # GasPass — Submission Summary
 
-**Current state (2026-12-14): Track 1 `Custom willPay Policy
+**Current state (2026-12-15): Track 1 `Custom willPay Policy
 Contract` is the settled primary track — organizer-funded and
 live-proven.** Organizer reply received 2026-12-12 (cohort_50
 active); `GasPassNativeSponsor`
@@ -11,10 +11,13 @@ and **205 PROS were locked** in the SponsorRegistry on 2026-12-13
 `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`,
 block 34,574,573). The live native type-`0x53` boundary `run(0)`
 (status 0, gasUsed 113,693) + control `run(1)` (status 1, gasUsed
-113,726) proof left the sender delta at 0 wei on both and
-**204.999772581 PROS locked** (= 205 − 0.000227419 proof fees,
-wei-exact; locked is not spent — the remainder returns to the
-Event Treasury after judging). Reserve vs settlement: quota is
+113,726) proof left the sender delta at 0 wei on both
+(locked then 204.999772581 PROS on 2026-12-13), and the proof was
+extended 2026-12-15 by 6 more sponsored transactions (M sequence, 18/18 steps PASS, decline cases preview-only, not broadcast) — **8 sponsored cumulative, sender delta 0 wei on all 8, cumulative fees 0.000833511 PROS, locked now 204.999166489 PROS wei-exact (≈99.99959% returnable), budgets 0/0 fail-closed** (hashes: `docs/BOUNDARY_PROOF.md` §3). Locked is not spent — the remainder
+(≈99.99959% of the lock) returns to the Event Treasury after
+judging. Demo v13 was recorded before the 2026-12-15 extension
+and shows the first 2 sponsored transactions; counts spoken in
+it are recording-time counts. Reserve vs settlement: quota is
 *reserved* at `gasLimit × maxFeePerGas`, the sponsor is *settled*
 on actual `gasUsed × fee` only (detail:
 `docs/BOUNDARY_PROOF.md` §3). Current counts: Foundry 1,954 ·
@@ -61,14 +64,18 @@ own policy's deposit. A minimal ScopedAuthorization proof unit (paymaster
 reservation absent, no sponsored UserOp claimed; singleton/unit
 scope-blind — Limitations #13).
 
-## Verification density — the 2-transaction native proof, honestly
+## Verification density — the 8-transaction native proof, honestly
 
 **Verification density, honestly:** the live native proof is
-exactly **2 transactions** — boundary `run(0)` (status 0) and
-control `run(1)` (status 1), sender delta 0 wei on both — and it is
-not presented as a long live sequence. A longer multi-step live run
-exercises more distinct live transitions than 2 transactions do;
-that gap is conceded, not relabelled. Around those 2 transactions
+**8 sponsored transactions** — boundary `run(0)` (status 0) and
+control `run(1)` (status 1) on 2026-12-13, then 6 more on
+2026-12-15 (M sequence, 18/18 steps PASS) — sender delta 0 wei on
+all 8, and it is still not presented as a long live sequence:
+decline cases in the extension were preview-only, not broadcast,
+and a competitor's claimed 15-step (later claimed 46-step) run may
+exercise more distinct live transitions (competitor claims not
+rerun by us, UNKNOWN until re-checked); that gap is conceded, not
+relabelled. Around those 8 transactions
 sits verification a judge can re-run without trusting this page:
 the 4 zero-spend edges (exact-edge approve, +1-wei reject, gas-cap
 reject, zero-quota reject), the 6-case kata pack (2 broadcast +
@@ -175,7 +182,7 @@ the residue drifts is an open question (disclosed below).
   policy ledger — holds no funds, pays no gas, Decision 0/8/9 parity
   only, NOT live native 0x53 sponsorship for the ledger, ABI mismatch
   disclosed (live native runs through the funded `GasPassNativeSponsor`:
-  organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof, sender delta 0 both; locked 204.999772581 PROS after proof fees, wei-exact)); 6/6 boundary checks, consume
+  organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof 2026-12-13, sender delta 0 both, locked then 204.999772581 PROS; extended 2026-12-15 to 8 sponsored cumulative, sender delta 0 wei on all 8, cumulative fees 0.000833511 PROS, locked now 204.999166489 PROS wei-exact, budgets 0/0 fail-closed, declines preview-only)); 6/6 boundary checks, consume
   0.02 -> 0.01985, settle(false) no refund; deviation (stop after
   deploy, one resume, no tx failed/resent) in
   `evidence/native-willpay-adapter/`. Combined A+B spend 0.002769227
