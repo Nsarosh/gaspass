@@ -2,8 +2,8 @@
  *
  * Presentation only: every figure is the dated verified record
  * already stated on this screen (205 PROS locked 2026-12-13,
- * boundary/control sender delta 0, claims 99/99, SDK 884,
- * Foundry 1,954). The transaction card is labelled HISTORICAL;
+ * boundary/control sender delta 0 wei, claims 99/99, Verify-All
+ * 17 PASS / 1 N/A). The transaction card is labelled HISTORICAL;
  * nothing here is a live read and no present-day balance is
  * claimed. The operational dashboard (lookup, verdict, KPIs)
  * follows immediately below, unchanged.
@@ -92,11 +92,17 @@ export function HeroV3() {
               <span className="v3-thin">Sponsors cover</span>
               the gas.
             </h1>
+            {/* Problem -> solution, one sentence: the fear every sponsor
+                has, answered by the cap/policy model. Proof follows in
+                the sub-line and the stat strip below. */}
+            <p className="v3-problem">
+              Sponsors fear one bug or bot draining the gas budget — GasPass caps
+              every policy and user in advance, so the worst case is fixed before
+              anyone transacts.
+            </p>
             <p className="v3-sub">
-              An app pays its users&rsquo; Pharos gas from a capped sponsor budget with
-              per-user quotas — users need no gas money; the sponsor&rsquo;s worst
-              case is fixed in advance. Dated proof:{' '}
-              <strong>205 PROS locked</strong> (2026-12-13),{' '}
+              Users need no gas money; the app&rsquo;s sponsor budget pays instead.
+              Dated proof: <strong>205 PROS locked</strong> (2026-12-13),{' '}
               <strong>sender delta 0</strong> in boundary and control.
             </p>
             <div className="v3-cta-col">
@@ -118,6 +124,9 @@ export function HeroV3() {
             </p>
             <p className="v3-install">
               <code>npm install gaspass-sdk@0.1.31</code> · Pharos Atlantic testnet
+            </p>
+            <p className="v3-live-note">
+              Live reads load below; anything unread stays UNKNOWN — never stale or invented.
             </p>
           </div>
 
@@ -216,23 +225,29 @@ export function HeroV3() {
           </div>
         </div>
 
+        {/* Stat strip (benchmark S1): the four headline proof figures,
+            large, directly under the hero story. Same dated record as
+            before — 205 PROS locked 2026-12-13, HISTORICAL sender
+            delta 0, claims 99/99, Verify-All 17 PASS with 1 N/A kept
+            visible. SDK/Foundry test counts remain stated in the
+            proof record below; no figure changes here. */}
         <div className="v3-proof">
           <ul>
             <li>
+              <p className="v3-v"><CountUp value={205} suffix=" PROS" /></p>
+              <p className="v3-l">locked · 2026-12-13</p>
+            </li>
+            <li>
+              <p className="v3-v">0<span> wei</span></p>
+              <p className="v3-l">sender delta · boundary + control (HISTORICAL)</p>
+            </li>
+            <li>
               <p className="v3-v"><CountUp value={99} suffix="/99" /></p>
-              <p className="v3-l">machine-checked claims</p>
+              <p className="v3-l">claims machine-checked</p>
             </li>
             <li>
-              <p className="v3-v"><CountUp value={18} /></p>
-              <p className="v3-l">Verify-All checks in-browser (17 pass, 1 N/A)</p>
-            </li>
-            <li>
-              <p className="v3-v"><CountUp value={884} /></p>
-              <p className="v3-l">SDK tests passing</p>
-            </li>
-            <li>
-              <p className="v3-v"><CountUp value={1954} /></p>
-              <p className="v3-l">Foundry contract tests passing</p>
+              <p className="v3-v"><CountUp value={17} suffix=" PASS" /></p>
+              <p className="v3-l">Judge Verify-All · 1 N/A</p>
             </li>
           </ul>
         </div>
