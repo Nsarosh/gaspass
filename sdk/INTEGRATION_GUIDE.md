@@ -47,7 +47,7 @@ activation fees ≈ 0.00133 ETH, deposit 2 ETH, three sponsored
 ## 3. Sponsor: one-time activation
 
 ```ts
-import { activateSponsorshipOnce } from '@pharos-gaspass/sdk';
+import { activateSponsorshipOnce } from 'gaspass-sdk';
 
 const report = await activateSponsorshipOnce({
   publicClient, walletClient, chain,
@@ -115,7 +115,7 @@ with no `feeCeiling` given, activation refuses to guess one.
 ## 4. Reusable policy configuration
 
 ```ts
-import { POLICY_TEMPLATES, buildPolicyFromTemplate } from '@pharos-gaspass/sdk';
+import { POLICY_TEMPLATES, buildPolicyFromTemplate } from 'gaspass-sdk';
 
 const input = buildPolicyFromTemplate('conservative', {
   sponsor, paymaster,
@@ -146,7 +146,7 @@ its conservatism is in the **spend** caps.
 ## 5. Developer: integrate once
 
 ```ts
-import { GasPass, GasPassInspector, registerApplication } from '@pharos-gaspass/sdk';
+import { GasPass, GasPassInspector, registerApplication } from 'gaspass-sdk';
 
 // Once, at startup:
 const gasPass = await GasPass.init({
@@ -178,7 +178,7 @@ module never claims otherwise.
 ## 6. Sponsorship eligibility discovery
 
 ```ts
-import { discoverEligiblePolicies, listPolicyIds } from '@pharos-gaspass/sdk';
+import { discoverEligiblePolicies, listPolicyIds } from 'gaspass-sdk';
 
 // Which policies in the registry can sponsor THIS user for THIS call?
 const eligible = await discoverEligiblePolicies(inspector, {
@@ -205,7 +205,7 @@ reject at inclusion time.
 ## 7. Quota-aware sponsorship requests (per call)
 
 ```ts
-import { requestSponsorship } from '@pharos-gaspass/sdk';
+import { requestSponsorship } from 'gaspass-sdk';
 
 const { evaluation, result } = await requestSponsorship({
   inspector, gasPass,

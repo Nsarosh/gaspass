@@ -1,5 +1,5 @@
 /**
- * @pharos-gaspass/sdk — GasPass gas sponsorship on Pharos Atlantic
+ * gaspass-sdk — GasPass gas sponsorship on Pharos Atlantic
  * Testnet (chain ID 688689).
  *
  * Public surface:

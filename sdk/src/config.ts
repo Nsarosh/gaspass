@@ -492,11 +492,23 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
   const userOpReceiptTimeoutMs = config.userOpReceiptTimeoutMs ?? 120_000;
   const userOpReceiptPollMs = config.userOpReceiptPollMs ?? 2_000;
   const bundlerRequestTimeoutMs = config.bundlerRequestTimeoutMs ?? 30_000;
-  if (!Number.isSafeInteger(userOpReceiptTimeoutMs) || userOpReceiptTimeoutMs <= 0) {
-    throw new ConfigurationError(`userOpReceiptTimeoutMs must be a positive integer (ms), got: ${String(userOpReceiptTimeoutMs)}.`);
+  // Upper bound mirrors bundlerRequestTimeoutMs below and
+  // waitForSponsoredCalls (daily1214 S1): an uncapped receipt timeout
+  // makes the poll deadline effectively infinite, so the
+  // outcome-UNKNOWN UserOpTimeoutError would never surface.
+  if (
+    !Number.isSafeInteger(userOpReceiptTimeoutMs) ||
+    userOpReceiptTimeoutMs <= 0 ||
+    userOpReceiptTimeoutMs > MAX_TIMER_TIMEOUT_MS
+  ) {
+    throw new ConfigurationError(`userOpReceiptTimeoutMs must be a positive integer (ms) no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${String(userOpReceiptTimeoutMs)}.`);
   }
-  if (!Number.isSafeInteger(userOpReceiptPollMs) || userOpReceiptPollMs <= 0) {
-    throw new ConfigurationError(`userOpReceiptPollMs must be a positive integer (ms), got: ${String(userOpReceiptPollMs)}.`);
+  if (
+    !Number.isSafeInteger(userOpReceiptPollMs) ||
+    userOpReceiptPollMs <= 0 ||
+    userOpReceiptPollMs > MAX_TIMER_TIMEOUT_MS
+  ) {
+    throw new ConfigurationError(`userOpReceiptPollMs must be a positive integer (ms) no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${String(userOpReceiptPollMs)}.`);
   }
   if (
     !Number.isSafeInteger(bundlerRequestTimeoutMs) ||

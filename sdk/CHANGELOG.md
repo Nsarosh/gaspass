@@ -2,6 +2,21 @@
 
 ## Unreleased (repo only, not published)
 
+- Shipped-guide package name + receipt-timeout cap (A-Z S1): eight
+  copy-paste imports in the shipped guides (`EXPLAINABILITY.md`,
+  `INTEGRATION_GUIDE.md`, `RECONCILE.md`, `SIMULATION.md`) named an
+  unpublished scoped package name; they now import from
+  `gaspass-sdk`, as do the architecture overview and the entry-point
+  header, and the doc-claims gate guards the name. The published
+  v0.1.31 tarball still carries the old guide text — the fix reaches
+  npm only at the next publish. Receipt waiting is now capped like
+  every other timer option: config `userOpReceiptTimeoutMs` /
+  `userOpReceiptPollMs` and `waitForUserOperationReceipt`
+  `timeoutMs` / `pollMs` above 2,147,483,647 ms throw
+  `ConfigurationError` instead of polling toward an effectively
+  infinite deadline (breaking only for values over ~24.8 days).
+  Assertions added to existing cases; SDK count stays 884.
+
 - Preflight CLI: real target/selector allowlist (`--allow-target` /
   `--allow-selector`, recorded-evidence default labelled, never an
   assumed pass), `--tx-data` calldata selector extraction, and a

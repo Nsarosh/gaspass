@@ -1095,10 +1095,13 @@ export class BundlerClient {
   /**
    * Poll until the receipt appears or the timeout elapses.
    * Defaults match the SDK config defaults (`userOpReceiptTimeoutMs`
-   * 120_000, `userOpReceiptPollMs` 2_000 in config.ts). Non-positive or
-   * non-integer values are rejected up front: previously an omitted
-   * timeout (possible from plain JS) produced a NaN deadline and the
-   * poll loop could spin forever if no receipt ever appeared.
+   * 120_000, `userOpReceiptPollMs` 2_000 in config.ts). Non-positive,
+   * non-integer, or over-cap values are rejected up front: previously
+   * an omitted timeout (possible from plain JS) produced a NaN
+   * deadline and the poll loop could spin forever if no receipt ever
+   * appeared, and an uncapped timeout made the deadline effectively
+   * infinite so the outcome-UNKNOWN error never surfaced. The cap
+   * mirrors `requestTimeoutMs` and `waitForSponsoredCalls`.
    */
   async waitForUserOperationReceipt(
     userOpHash: Hex,
@@ -1106,14 +1109,14 @@ export class BundlerClient {
     pollMs: number = 2_000,
     options?: ReceiptPollOptions,
   ): Promise<UserOperationReceipt> {
-    if (!Number.isInteger(timeoutMs) || timeoutMs <= 0) {
+    if (!Number.isInteger(timeoutMs) || timeoutMs <= 0 || timeoutMs > MAX_TIMER_TIMEOUT_MS) {
       throw new ConfigurationError(
-        `timeoutMs must be a positive integer (ms), got: ${String(timeoutMs)}.`,
+        `timeoutMs must be a positive integer (ms) no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${String(timeoutMs)}.`,
       );
     }
-    if (!Number.isInteger(pollMs) || pollMs <= 0) {
+    if (!Number.isInteger(pollMs) || pollMs <= 0 || pollMs > MAX_TIMER_TIMEOUT_MS) {
       throw new ConfigurationError(
-        `pollMs must be a positive integer (ms), got: ${String(pollMs)}.`,
+        `pollMs must be a positive integer (ms) no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${String(pollMs)}.`,
       );
     }
     if (options !== undefined) {

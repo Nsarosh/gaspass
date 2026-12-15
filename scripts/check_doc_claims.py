@@ -9,6 +9,11 @@ Checks, offline, from the repo root:
    judge-facing set.
 3. The verify-claims count in README.md matches evidence/claims.json.
 4. QUICKSTART's monitor count matches the claimed 72/72 suite.
+5. Shipped SDK guides (sdk/package.json "files"), their
+   submission-bundle/feature-ui mirrors, and the architecture
+   overview pair name the published package `gaspass-sdk`, never
+   the unpublished `@pharos-gaspass/sdk` (copy-paste imports from
+   that name fail with "Cannot find module").
 
 Exit 0 = pass, 1 = fail (each failure printed). No network, no writes.
 """
@@ -243,6 +248,7 @@ STALE = [
     "charges by declared gas_limit",       # ditto, judge-guide form
     "fee is charged by declared gas_limit", # ditto, form-draft form
     "four topologies",             # six topologies incl. R-23 closure + quota units (integration merge, 2026-12-14)
+    "@pharos-gaspass/sdk",         # published package name is gaspass-sdk (A-Z S1)
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately
@@ -309,6 +315,40 @@ def main():
         for token in COUNT_STALE:
             if token in text:
                 failures.append(f"stale claim in {rel}: {token!r}")
+
+    # Shipped SDK guides are not judge docs, so the STALE sweep above
+    # never saw them — that is how eight imports from the unpublished
+    # `@pharos-gaspass/sdk` shipped in the npm tarball (A-Z S1). Check
+    # every Markdown file the tarball ships, its feature-ui mirror
+    # where one exists, the architecture overview pair, and the SDK
+    # entry-point header. Historical phase/audit records that name
+    # the wrong package as history stay untouched and unchecked.
+    sdk_pkg = json.loads(read("sdk/package.json"))
+    shipped_guides = [
+        f"sdk/{name}" for name in sdk_pkg.get("files", []) if name.endswith(".md")
+    ]
+    package_name_docs = shipped_guides + [
+        f"submission-bundle/feature-ui/{os.path.basename(rel)}"
+        for rel in shipped_guides
+        if os.path.exists(
+            os.path.join(
+                ROOT, "submission-bundle/feature-ui", os.path.basename(rel)
+            )
+        )
+    ] + [
+        "docs/ARCHITECTURE_OVERVIEW.md",
+        "submission-bundle/feature-ui/ARCHITECTURE_OVERVIEW.md",
+        # sdk/README.md's bundle mirror carries a different basename.
+        "submission-bundle/feature-ui/SDK_README.md",
+        "sdk/src/index.ts",
+    ]
+    for rel in package_name_docs:
+        if "@pharos-gaspass/sdk" in read(rel):
+            failures.append(
+                f"unpublished package name in {rel}: "
+                f"'@pharos-gaspass/sdk' (published name is "
+                f"'{sdk_pkg.get('name')}')"
+            )
 
     claims = json.loads(read("evidence/claims.json"))
     n_claims = len(claims.get("claims", claims))

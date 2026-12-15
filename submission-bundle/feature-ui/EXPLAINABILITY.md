@@ -14,7 +14,7 @@ import {
   explainGasPassRejection,         // GasPass typed error / record / unknown failure
   explainSimulation,               // unify a simulatePolicy result
   formatQuotaExplanation,          // plain-text rendering, exact integers
-} from '@pharos-gaspass/sdk';
+} from 'gaspass-sdk';
 ```
 
 ### `explainChallengeSponsorDecision({ decisionCode, ...context })`
