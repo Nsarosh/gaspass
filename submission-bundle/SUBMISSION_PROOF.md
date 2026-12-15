@@ -23,8 +23,8 @@ smoothed over. Full limitation list: `docs/LIMITATIONS.md`. Claim
 index with an offline verifier: `evidence/claims.json` +
 `node scripts/verify-claims.mjs`.
 
-Counts on this page: SDK **976/976 in repo** (52 files, 357 exports; published npm `gaspass-sdk@0.1.31` suite is 866, +110 repo-only; `npm --prefix sdk test`,
-exit 0), dashboard app **2,071/2,071** (sum of the 36 suites in
+Counts on this page: SDK **981/981 in repo** (53 files, 357 exports; published npm `gaspass-sdk@0.1.31` suite is 866, +115 repo-only; `npm --prefix sdk test`,
+exit 0), dashboard app **2,078/2,078** (sum of the 36 suites in
 `npm --prefix app test`, exit 0 — see the recount note in §6), Foundry
 **1,954/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
 (re-run: `forge test`, see §5).
@@ -222,9 +222,9 @@ export PATH="$HOME/.foundry/bin:$PATH"
 git submodule update --init --recursive
 forge build
 forge test                       # Foundry 1,954 passed / 0 failed / 0 skipped
-npm --prefix sdk test            # SDK 976/976 (52 files)
+npm --prefix sdk test            # SDK 981/981 (53 files)
 npm --prefix sdk run typecheck && npm --prefix sdk run typecheck:examples
-npm --prefix app test            # app 2,071/2,071 (36 suites)
+npm --prefix app test            # app 2,078/2,078 (36 suites)
 python3 -m unittest discover -s detector/tests            # 420
 python3 -m unittest discover -s detector/intelligence/tests  # 59
 python3 -m unittest discover -s detector/monitor/tests       # 72
@@ -236,7 +236,20 @@ from an RPC you trust — reconciliation proves the supplied evidence
 is mutually consistent, not that a supplied receipt is genuine
 (`sdk/RECONCILE.md`).
 
-## 6. Count recount note (app 2,071, SDK 976, intelligence 59, monitor 72)
+## 6. Count recount note (app 2,078, SDK 981, intelligence 59, monitor 72)
+
+Audit-fix S3 recount (2026-12-15): SDK **981**
+(53 files) = 976 + 5 audit-fix S3 gate/script regression tests in
+1 new file (`sdk/test/auditfix-s3-scripts-20261215.test.ts`:
+encodePaymasterData zero anchor, willpay live-matrix exit code,
+CSP script-src allowlist); app **2,078** (36 suites) = 2,071 + 7
+audit-fix S3 RPC-persistence hardening checks
+(`app/src/hardening.test.ts`: key-bearing RPC URLs session-only,
+never localStorage). Full SDK chain:
+884 + 27 + 8 + 20 + 22 + 7 + 5 + 3 + 5 = 981. Published npm
+v0.1.31 suite was 866, so the +115 are repo-only until the next
+publish. SDK 981 / app 2,078 are the current headline counts. The
+dated recount steps below are history and are not rewritten.
 
 Top-1 improvement recount (2026-12-15): SDK **976**
 (52 files) = 968 + 5 sponsor-audit CLI tests + 3 doctor preview-parity tests
@@ -246,9 +259,8 @@ healthy, named blocked declines, unknown on missing reads); app
 **2,071** (36 suites) = 2,050 + 21 sponsorInspector checks (new
 36th suite, `app/src/sponsorInspector.test.ts`). Full SDK chain:
 884 + 27 + 8 + 20 + 22 + 7 + 5 + 3 = 976. Published npm v0.1.31 suite
-was 866, so the +110 are repo-only until the next publish. SDK 976
-/ app 2,071 are the current headline counts. The dated recount
-steps below are history and are not rewritten.
+was 866, so the +110 were repo-only until the next publish. SDK 976
+/ app 2,071 were the then-current headline counts.
 
 Three-branch union recount (2026-12-15): SDK **968** (52 files)
 = 961 + 7 native-doctor water-level tests (3 warn-status +

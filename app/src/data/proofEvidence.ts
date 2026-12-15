@@ -152,8 +152,8 @@ export const TEST_EVIDENCE = {
     note: '26 scenarios + 13 adversarial + 13 gas + 1 fully-configured deadlock pin. Anvil real-tx evidence for scenarios 1, 2, 4, 5, 6, 11, 14, 16 (scripts/QuotaProofSim.s.sol).',
   },
   sdk: {
-    vitest: '976/976',
-    note: 'Current SDK suite: 976/976 (52 files, repo suite; published npm v0.1.31 suite was 866 — the +110 tests since (preflight allowlist/example + native doctor/verify + A-Z S1 SDK/security regressions + bug-hunt S1 regressions + deep bug-hunt regressions + native-doctor water-level warning + sponsor-audit CLI + doctor preview-parity) are repo-only until the next publish; previous v0.1.30 suite was 814) (wallet-send-calls + paymaster-rpc-server + property-invariants + sponsor-risk + quota-cap-guard + ERC-7677 paymaster RPC + ERC-7769 bundler identity; bundler transport live-proven via self-hosted loopback shim 2026-12-13, bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c, no public bundler); build, typecheck and typecheck:examples all exit 0.',
+    vitest: '981/981',
+    note: 'Current SDK suite: 981/981 (53 files, repo suite; published npm v0.1.31 suite was 866 — the +115 tests since (doctor/verify + A-Z/bug-hunt regressions + water-level warning + sponsor-audit CLI + preview-parity + audit-fix S3 gate/script regressions) are repo-only until the next publish; previous v0.1.30 suite was 814) (ERC-7677 paymaster RPC + ERC-7769 bundler identity; bundler transport live-proven via self-hosted loopback shim 2026-12-13, bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c, no public bundler); build/typecheck exit 0.',
   },
   app: {
     typecheck: 'exit 0',
@@ -163,11 +163,11 @@ export const TEST_EVIDENCE = {
     intelligence: '49/49',
     evidence: '151/151',
     proof: '79/79',
-    hardening: '120/120',
+    hardening: '127/127',
     simulation: '20/20',
-    note: 'Current app battery: 2,071/2,071 checks (36 suites, 2026-12-15 sponsor-inspector recount: 2,050 + 21 sponsorInspector checks, new 36th suite (health-gauge 35th suite before it); Judge Verify-All 35/35, hex 50/50, designSystem 218/218), typecheck exit 0, build exit 0.',
+    note: 'Current app battery: 2,078/2,078 checks (36 suites, 2026-12-15 recount: 2,050 + 21 sponsorInspector (new 36th suite) + 7 audit-fix S3 hardening checks; Verify-All 35/35, hex 50/50, designSystem 218/218), typecheck/build exit 0.',
   },
-  source: 'Current gate counts (2026-12-15 audit/inspector recount; SDK 976 / app 2,071)',
+  source: 'Current gate counts (2026-12-15 audit-fix S3 recount; SDK 981 / app 2,078)',
 } as const;
 
 /* ------------------------------------------------------------------ */

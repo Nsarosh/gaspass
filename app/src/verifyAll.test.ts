@@ -141,7 +141,7 @@ check('summary states provenance + UNKNOWN',
 check('TEST_EVIDENCE app sub-counts current',
   TEST_EVIDENCE.app.evidence === '151/151'
   && TEST_EVIDENCE.app.proof === '79/79'
-  && TEST_EVIDENCE.app.hardening === '120/120'
+  && TEST_EVIDENCE.app.hardening === '127/127'
   && TEST_EVIDENCE.app.simulation === '20/20');
 
 /* Panel wiring: rendered on the Proof screen, royal primary CTA,
@@ -162,7 +162,7 @@ check('panel + timeline + claim index mounted on Proof screen (lazy chunk only);
   && proofScreen.includes('document.body.appendChild(a)')
   && proofScreen.includes('setTimeout(() => URL.revokeObjectURL(url), 1000)')
   && !proofScreen.includes('447 checks across these listed suites')
-  && proofScreen.includes('2,071/2,071 checks (36 suites)')
+  && proofScreen.includes('2,078/2,078 checks (36 suites)')
   // Timeline filter: pressed chip is visibly primary, not just aria.
   && proofExtras.includes("filter === chip.id ? ' primary' : ''"));
 check('panel run/tamper/filter chips; aria-live wraps only the summary, not the table',

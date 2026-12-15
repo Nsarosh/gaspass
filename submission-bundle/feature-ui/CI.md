@@ -97,14 +97,14 @@ arithmetic is 1,623 + 349 − 18 = 1,954, matching the
 **1,954 passed / 0 failed / 0 skipped** summary over 124 suites
 above.
 
-**SDK.** Searching the TypeScript test tree finds 804 declarations
-across 52 files: 781 plain `it(…)` plus 23 parameterised
+**SDK.** Searching the TypeScript test tree finds 809 declarations
+across 53 files: 786 plain `it(…)` plus 23 parameterised
 `it.each(…)` (`grep -rE '\bit\(' sdk/test --include='*.ts' | wc -l`
 and the same search for `it.each`). Vitest executes one case per
 parameter row, so the 23 `it.each` declarations expand to 176 cases,
 and one further declaration generated inside a loop expands to 20
-cases. The arithmetic is 781 − 1 + 20 + 176 = 976, matching the
-SDK suite's **976/976**.
+cases. The arithmetic is 786 − 1 + 20 + 176 = 981, matching the
+SDK suite's **981/981**.
 
 So the declaration count is a floor set by the source text, and the
 runner total is the executed-case count the gates above enforce;

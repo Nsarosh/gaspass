@@ -232,8 +232,8 @@ check('demo v13 uploaded (171s, voiceover+captions, release/asset/bytes/sha256),
   demoClaim.demo.captionsBytes === 2589 &&
   demoClaim.demo.captionsSha256 === '7b735bd788511ce65d3422b0842fcd33c3a3b993458f9ee42e629bd01366d93d' &&
   demoClaim.demo.currentFoundry === '1954/0/0' &&
-  demoClaim.demo.currentSdk === '976/976' &&
-  demoClaim.demo.currentApp === '2071/2071' &&
+  demoClaim.demo.currentSdk === '981/981' &&
+  demoClaim.demo.currentApp === '2078/2078' &&
   demoClaim.demo.historical.release === 'https://github.com/Nsarosh/gaspass/releases/tag/demo-v9' &&
   demoClaim.demo.historical.asset === 'gaspass-demo-v9.mp4' &&
   demoClaim.demo.historical.durationSeconds === 177 &&
@@ -292,7 +292,7 @@ corpusFiles.push('docs/archive/SECURITY_REPORT.md', 'TEST_EVIDENCE.md');
 const corpus = corpusFiles.map((f) => read(f).toLowerCase()).join('\n');
 // Boundary-aware containment (audit-fix S3): plain substring search
 // let a hash/address "appear" inside a longer hex string and a
-// headline count inside a bigger number (976/976 inside 1976/9760),
+// headline count inside a bigger number (981/981 inside 1981/9810),
 // so the corpus/count checks could pass on text that records
 // neither. Require non-token characters on both sides.
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -323,7 +323,7 @@ check('VERIFY_EVERY_CLAIM.md lists every judge-facing address',
   addresses.every((a) => containsHexToken(verifyPage, a)));
 const COUNT_DOCS = ['README.md', 'docs/submission/FINAL_FORM_DRAFT.md',
   'docs/EVIDENCE_MAP.md'];
-const COUNTS = ['1,954', '976/976', '2,071', '420/420', '59/59', '72/72'];
+const COUNTS = ['1,954', '981/981', '2,078', '420/420', '59/59', '72/72'];
 check(`headline counts (${COUNTS.join(' · ')}) agree in README/form/evidence-map`,
   COUNT_DOCS.every((f) => COUNTS.every((n) => containsCount(read(f), n))));
 // Structural bound, not a fixed line count: everything from the top

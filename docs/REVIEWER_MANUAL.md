@@ -142,8 +142,8 @@ screenshots are dated captures, labelled HISTORICAL where they no
 longer match the current UI (`SCREENSHOTS.md` is the inventory);
 current demo v13 (2:51, royal blue + white UI, 205 PROS locked,
 Verify-All 17 PASS / 0 FAIL / 1 N/A) supersedes v9; v9 states its recording-time counts (claims 77/77, SDK
-856/856, app 1,744/1,744; current claims 99/99, SDK 976/976, app
-2,071/2,071) and predates the 2026-12-13 native funding
+856/856, app 1,744/1,744; current claims 99/99, SDK 981/981, app
+2,078/2,078) and predates the 2026-12-13 native funding
 (historical recording); the superseded v8's counts are likewise
 recording-time (HEAD `23c0949`: Foundry 1,942/0/0, SDK 808/808,
 app 1,696/1,696), never current.
@@ -151,7 +151,7 @@ app 1,696/1,696), never current.
 ### 60 minutes
 
 The 15-minute path, plus the full suites (`docs/QUICKSTART.md` §3 —
-Foundry 1,954/0/0, SDK 976/976, app 2,071/2,071, detector 420/420,
+Foundry 1,954/0/0, SDK 981/981, app 2,078/2,078, detector 420/420,
 intelligence 59/59, monitor 72/72 at the 2026-12-14 countsync
 recount), the
 `evidence/` packs, and `docs/THREAT_MODEL.md`. Claim-to-source mapping:
