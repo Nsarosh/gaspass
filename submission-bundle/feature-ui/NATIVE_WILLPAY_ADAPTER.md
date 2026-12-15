@@ -328,6 +328,82 @@ forge test   # full suite
 - Local Decision codes 1/2/3/4/6/7 are GasPass extensions (7 = nonce
   already consumed); only 0/8/9 are parity. Code 5 remains reserved.
 
+### Known limitations of the deployed native sponsor
+
+These are properties of `GasPassNativeSponsor` as deployed at
+`0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, stated so integrators do
+not have to rediscover them from the source:
+
+- **ERC-165 interface ID differs from the starter-kit `ISponsor` ID.**
+  `supportsInterface` (`contracts/native/GasPassNativeSponsor.sol:314-316`)
+  returns `true` only for `0x01ffc9a7` (ERC-165 itself) and
+  `type(ISponsor).interfaceId`. The local `ISponsor` declares both
+  `willPay(PaymentContext)` (`contracts/native/ISponsor.sol:80`, selector
+  `0x1e0cf379`) and `checkPayment(PaymentContext)`
+  (`contracts/native/ISponsor.sol:88-91`, selector `0xba6e0dc6`), so its
+  interface ID is the XOR of the two selectors, `0xa462febf`. The
+  organizer starter-kit `ISponsor` declares only `willPay`
+  (`checkPayment` is a preview shape, not part of that interface —
+  `contracts/native/ISponsor.sol:32-38`), so its interface ID is
+  `0x1e0cf379` itself, and an ERC-165 probe
+  `supportsInterface(0x1e0cf379)` against the deployed sponsor returns
+  `false`. Do not use that probe to detect this sponsor; the `willPay`
+  selector itself is unchanged.
+- **A sender can pre-consume its own nonce.** `senderCallerAllowed`
+  defaults to `true` (`contracts/native/GasPassNativeSponsor.sol:147`)
+  for the node-calls-as-sender model, and `willPay` authorizes
+  `msg.sender == ctx.sender`
+  (`contracts/native/GasPassNativeSponsor.sol:720-723`). A sender with a
+  granted budget can therefore call `willPay` directly with an
+  otherwise-approved context and a small reserve, recording that
+  `(sender, nonce)` as consumed
+  (`contracts/native/GasPassNativeSponsor.sol:733-738`); a later
+  otherwise-valid sponsored transaction reusing that nonce then previews
+  Decision 7 (nonce already consumed,
+  `contracts/native/GasPassNativeSponsor.sol:115` and `:680-683`) and
+  `willPay` returns `false`. Caller binding confines this to the
+  sender's own nonce and budget — it is a self-harm / desync trade-off of
+  sender-calling, not a way to drain another sender. Protocol-only mode
+  (`setSenderCallerAllowed(false)`, which requires a confirmed
+  `protocolCaller` — `contracts/native/GasPassNativeSponsor.sol:305-309`)
+  removes the direct-call path once a protocol caller is confirmed.
+- **Revoked budget is not in the ledger totals.**
+  `revokeSenderBudget` (`contracts/native/GasPassNativeSponsor.sol:487-493`)
+  zeroes `remaining` and emits `SenderBudgetRevoked`, but adjusts neither
+  `grantedTotal` nor `consumedTotal`, and `SenderLedger`
+  (`contracts/native/GasPassNativeSponsor.sol:180-186`) has no revoked
+  total; the `senderLedger` getter
+  (`contracts/native/GasPassNativeSponsor.sol:547-566`) likewise returns
+  no revoked figure. After revoking a positive remaining balance,
+  `grantedTotal != consumedTotal + remaining`. Dashboard/SDK readers
+  must reconstruct the missing term from `SenderBudgetRevoked` events
+  (declared at `contracts/native/GasPassNativeSponsor.sol:208`):
+  `grantedTotal = consumedTotal + remaining + cumulativeRevoked`.
+- **Selector caps bind the whole transaction reserve, per call.**
+  `checkPayment` computes one `reserveWei` for the transaction
+  (`contracts/native/GasPassNativeSponsor.sol:641`, from
+  `gasLimit * maxFeePerGas` at `:579-583`) and the per-call loop
+  (`contracts/native/GasPassNativeSponsor.sol:686-698`) compares that
+  whole reserve against each call's selector cap; the reserve is not
+  split among calls. If the owner raises `maxCalls` above the default
+  of 1 (constructor, `contracts/native/GasPassNativeSponsor.sol:261`;
+  setter at `:505-509`), the smallest capped selector in a batch
+  effectively caps the entire transaction reserve. At the default
+  `maxCalls = 1` this coincides with a per-transaction comparison for
+  the single call.
+- **The parity ledger is not the live sponsor.**
+  `GasPassWillPayPolicy` at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA`
+  is a parity-only policy ledger with a different `checkPayment` ABI —
+  `checkPayment(address,address,bytes4,uint256,uint256)` returning a
+  `Decision` struct (`contracts/native/GasPassWillPayPolicy.sol:375-381`)
+  — and no `willPay(PaymentContext)`. The live ChallengeSponsor-style
+  sponsor is `GasPassNativeSponsor` at
+  `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, with
+  `checkPayment(PaymentContext)` at
+  `contracts/native/GasPassNativeSponsor.sol:635-639` and
+  `willPay(PaymentContext)` at `:720`. Do not point a protocol or
+  registry integration at the ledger address.
+
 ### Organizer-gated registration / funding steps (COMPLETED 2026-12-12/13 — historical plan below)
 
 Historical plan, now executed: sponsor deployed 2026-12-12, cap
