@@ -6,7 +6,7 @@ Deployed adapter: `GasPassWillPayPolicy` ledger
 live native type-`0x53` sponsorship is claimed for this ledger;
 `GasPassNativeSponsor` (`ISponsor.willPay`, deployed
 `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, registry cap 10 gwei)
-is organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` proof, 8 sponsored txs (2 + 6 on 2026-12-15), sender delta 0 on all 8, declines preview-only; locked 204.999166489 PROS after cumulative proof fees, wei-exact, budgets 0/0, config restored) (`docs/NATIVE_WILLPAY_ADAPTER.md`,
+is organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` proof, 13 sponsored txs (2 + 6 + 5 on 2026-12-15), sender delta 0 on all 13, declines preview-only; locked 204.998666748 PROS after cumulative proof fees, wei-exact, budgets 0/0, config restored) (`docs/NATIVE_WILLPAY_ADAPTER.md`,
 `docs/BOUNDARY_PROOF.md` §3).
 
 `checkPayment(user,target,selector,gasLimit,maxFeePerGas)` is a view:

@@ -82,8 +82,8 @@ kept) and control `run(1)` (status 1) on 2026-12-13, then 6 more
 sponsored transactions on 2026-12-15 (partial-budget consumption,
 approved-then-revert at a 2 gwei maxFee, exact 300,000 gas bound,
 allowlist-on success, freeze recovery, budget-exhausting final),
-sender delta 0 wei on all 8, locked balance down by the fees
-exactly (cumulative 0.000833511 PROS; 204.999166489 PROS remains
+sender delta 0 wei on all 13, locked balance down by the fees
+exactly (cumulative 0.001333252 PROS; 204.998666748 PROS remains
 locked, budgets 0/0, config restored). Decline cases in the
 extension (allowlist/freeze/revoked-budget/gas-bound) were
 read-only `checkPayment` previews — **not broadcast** — and its
@@ -120,7 +120,7 @@ offline. Public repository: https://github.com/Nsarosh/gaspass
 (default branch `main`, MIT license). Dual-rail, native first:
 **Track 1 `Custom willPay Policy Contract` is the settled primary
 track** (organizer-funded 205 PROS locked 2026-12-13, live native
-proof of 8 sponsored txs, 204.999166489 PROS still locked after
+proof of 13 sponsored txs, 204.998666748 PROS still locked after
 cumulative proof fees); the SDK/preflight guard and the ERC-4337 paymaster system
 are supporting components, not the selected track, and the Track 2
 variant is superseded-but-kept
@@ -137,7 +137,7 @@ Why it exists: quota/budget is *reserved* by declared
 `docs/BOUNDARY_PROOF.md` §1; GasPass's own funded sponsor, §3,
 reserved 0.00015 PROS per proof tx and settled only the
 113,693- / 113,726-gas fees, 0.000227419 PROS for that pair;
-0.000833511 PROS cumulative across all 8 sponsored txs).
+0.001333252 PROS cumulative across all 13 sponsored txs).
 So a huge declared limit does not overcharge the sponsor in fees,
 but it does lock up that much quota/budget at approval time — and
 on the native rail an approved-then-reverted transaction keeps its
@@ -349,9 +349,9 @@ files (`submission-bundle/MANIFEST.md`).
 
 No. 205 PROS was the organizer's lock amount after source/bytecode
 review (10 gwei cap), not a GasPass requirement. **Locked is not
-spent:** the live proofs consumed **0.000833511 PROS** in total
-(0.00041% of the lock); **204.999166489 PROS** stayed locked
-(99.99959%, wei-exact, sender budgets back to 0/0) and returns to the Event Treasury after judging. A
+spent:** the live proofs consumed **0.001333252 PROS** in total
+(0.00065% of the lock); **204.998666748 PROS** stayed locked
+(99.99935%, wei-exact, sender budgets back to 0/0) and returns to the Event Treasury after judging. A
 ~45 PROS / 2 gwei lock like comparable Track 1 entries would also
 have covered the proof — almost none of either lock is spent by a
 boundary proof, so "205 vs 45 spent" is the wrong comparison.
@@ -373,8 +373,8 @@ ChallengeSponsor kata (§1) boundary A reserved 0.00015 PROS and
 the vault fell by exactly the 34,233-gas fee; on GasPass's own
 funded sponsor (§3) each proof tx reserved 0.00015 PROS and
 settled only its 113,693- / 113,726-gas fee — 0.000227419 PROS
-for that pair, 0.000833511 PROS cumulative across all 8
-sponsored txs, leaving 204.999166489 PROS locked for return to
+for that pair, 0.001333252 PROS cumulative across all 13
+sponsored txs, leaving 204.998666748 PROS locked for return to
 the Event
 Treasury after judging.
 The one deliberate exception is accounting, not payment: an
@@ -440,10 +440,10 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
   (UNKNOWN on RPC failure/empty window; no hosted service); daemon
   monitor figures elsewhere are a dated snapshot (pinned block
   34,357,252, singleton-only), not a live feed.
-- **Native willPay adapter deployed, parity only**: `GasPassWillPayPolicy` is deployed on Pharos Atlantic (688689) at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (deploy tx `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`, block 34,422,035, code 6,438 B) as an **own-funded, self-administered policy ledger**: its budgets are accounting units granted by its owner; the contract holds no funds and pays no gas. Boundary checks against it demonstrate Decision 0/8/9 **parity of policy behaviour** only. The ledger itself claims no sponsorship; live native type-0x53 sponsorship runs through `GasPassNativeSponsor` (organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` proof (8 sponsored txs), sender delta 0 on all 8; locked 204.999166489 PROS after cumulative proof fees, wei-exact); lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8)). ABI mismatch, stated plainly: our `checkPayment(address,address,bytes4,uint256,uint256) -> Decision` differs from ChallengeSponsor's `checkPayment(PaymentContext) -> (uint8,uint256,uint256)`; if the protocol calls the payer contract, this adapter as-is cannot answer. Full record: `evidence/native-willpay-adapter/`
+- **Native willPay adapter deployed, parity only**: `GasPassWillPayPolicy` is deployed on Pharos Atlantic (688689) at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (deploy tx `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`, block 34,422,035, code 6,438 B) as an **own-funded, self-administered policy ledger**: its budgets are accounting units granted by its owner; the contract holds no funds and pays no gas. Boundary checks against it demonstrate Decision 0/8/9 **parity of policy behaviour** only. The ledger itself claims no sponsorship; live native type-0x53 sponsorship runs through `GasPassNativeSponsor` (organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` proof (13 sponsored txs), sender delta 0 on all 13; locked 204.998666748 PROS after cumulative proof fees, wei-exact); lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8)). ABI mismatch, stated plainly: our `checkPayment(address,address,bytes4,uint256,uint256) -> Decision` differs from ChallengeSponsor's `checkPayment(PaymentContext) -> (uint8,uint256,uint256)`; if the protocol calls the payer contract, this adapter as-is cannot answer. Full record: `evidence/native-willpay-adapter/`
   (`docs/NATIVE_WILLPAY_ADAPTER.md`). Gap 4 adds a registration-ready
   `ISponsor.willPay(PaymentContext)` sponsor (`GasPassNativeSponsor`,
-  +34 tests) — deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` with registry cap 10 gwei set, organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` proof (8 sponsored txs), sender delta 0 on all 8; locked 204.999166489 PROS after cumulative proof fees, wei-exact).
+  +34 tests) — deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` with registry cap 10 gwei set, organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` proof (13 sponsored txs), sender delta 0 on all 13; locked 204.998666748 PROS after cumulative proof fees, wei-exact).
 - **Timelock undeployed**, no signers; single-operator interim.
 - Audits in this repo are **agent/model audits only** — there is
   **no independent external audit**, and no production-ready or
@@ -485,12 +485,12 @@ We do — through the organizer-gated path: official sources publish
 no public "willPay" interface, and payer registration plus
 locked-balance funding in the SponsorRegistry are organizer-gated
 (~200 PROS water level), so GasPass went through the organizer
-review — Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed (funding review, not an external audit) and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native proof executed (8 sponsored txs: boundary+control + 6 on 2026-12-15, declines preview-only), sender delta 0 on all 8, locked 204.999166489 PROS wei-exact, budgets 0/0 fail-closed, config restored (Track 1 live-funded). GasPass's native stack is therefore: a deployed parity-only
+review — Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed (funding review, not an external audit) and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native proof executed (13 sponsored txs: boundary+control + 6 on 2026-12-15, declines preview-only), sender delta 0 on all 13, locked 204.998666748 PROS wei-exact, budgets 0/0 fail-closed, config restored (Track 1 live-funded). GasPass's native stack is therefore: a deployed parity-only
 policy ledger (holds no funds, pays no gas) plus the funded
 `ISponsor.willPay` sponsor at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`
 (registry cap 10 gwei; boundary `run(0)` [`0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) status 0, control
 `run(1)` [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) status 1, sender delta 0 both; extended 2026-12-15 to 8
-sponsored txs, sender delta 0 on all 8, locked 204.999166489
+sponsored txs, sender delta 0 on all 13, locked 204.998666748
 PROS, budgets back to 0/0 fail-closed, config restored; vault remainder returns to Event Treasury
 `0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B` after judging). The ERC-4337 path is also proven live
 (op1–op6, I1 wei-exact on successes) (`docs/NATIVE_WILLPAY_ADAPTER.md`,
@@ -589,7 +589,7 @@ the root MIT grant.
 
 ## Submission status and deadline
 
-The submission form has **not** been submitted. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed (funding review, not an external audit) and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native proof executed (8 sponsored txs: boundary+control + 6 on 2026-12-15, declines preview-only), sender delta 0 on all 8, locked 204.999166489 PROS wei-exact, budgets 0/0 fail-closed, config restored (Track 1 live-funded). Remaining organizer condition: final proof-pack form before
+The submission form has **not** been submitted. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed (funding review, not an external audit) and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native proof executed (13 sponsored txs: boundary+control + 6 on 2026-12-15, declines preview-only), sender delta 0 on all 13, locked 204.998666748 PROS wei-exact, budgets 0/0 fail-closed, config restored (Track 1 live-funded). Remaining organizer condition: final proof-pack form before
 Dec 19 23:59 UTC+8 (21:59 Dhaka), vault active until judging ends.
 The demo
 video and hosted demo above are public; neither is a submission.

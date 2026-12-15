@@ -1,7 +1,7 @@
 # Native willPay Adapter — GasPassWillPayPolicy (Phase 8.5.97; deployed 2026-12-11, parity ledger) + GasPassNativeSponsor (Gap 4; deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, registry cap 10 gwei, organizer-funded 205 PROS 2026-12-13, live native type-0x53 proof executed; `evidence/native-sponsor-deploy/RESULT.md`, `docs/BOUNDARY_PROOF.md` §3)
 
 > **Status: deployed as an own-funded, self-administered policy
-> ledger; Decision parity only.** `GasPassWillPayPolicy` is deployed on Pharos Atlantic (688689) at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (deploy tx `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`, block 34,422,035, code 6,438 B) as an **own-funded, self-administered policy ledger**: its budgets are accounting units granted by its owner; the contract holds no funds and pays no gas. Boundary checks against it demonstrate Decision 0/8/9 **parity of policy behaviour** only. The ledger itself claims no sponsorship; live native type-0x53 sponsorship runs through `GasPassNativeSponsor` below (organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` proof, 8 sponsored txs (2 + 6 on 2026-12-15), sender delta 0 on all 8; locked 204.999166489 PROS after cumulative proof fees, wei-exact); lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8)). ABI mismatch, stated plainly: our `checkPayment(address,address,bytes4,uint256,uint256) -> Decision` differs from ChallengeSponsor's `checkPayment(PaymentContext) -> (uint8,uint256,uint256)`; if the protocol calls the payer contract, this adapter as-is cannot answer. Full record: `evidence/native-willpay-adapter/`.
+> ledger; Decision parity only.** `GasPassWillPayPolicy` is deployed on Pharos Atlantic (688689) at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (deploy tx `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`, block 34,422,035, code 6,438 B) as an **own-funded, self-administered policy ledger**: its budgets are accounting units granted by its owner; the contract holds no funds and pays no gas. Boundary checks against it demonstrate Decision 0/8/9 **parity of policy behaviour** only. The ledger itself claims no sponsorship; live native type-0x53 sponsorship runs through `GasPassNativeSponsor` below (organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` proof, 13 sponsored txs (2 + 6 + 5 on 2026-12-15), sender delta 0 on all 13; locked 204.998666748 PROS after cumulative proof fees, wei-exact); lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8)). ABI mismatch, stated plainly: our `checkPayment(address,address,bytes4,uint256,uint256) -> Decision` differs from ChallengeSponsor's `checkPayment(PaymentContext) -> (uint8,uint256,uint256)`; if the protocol calls the payer contract, this adapter as-is cannot answer. Full record: `evidence/native-willpay-adapter/`.
 > Boundary checks 6/6 matched prediction (Decision 0 exact-edge; 9
 > over-edge shortfall exactly 100,000 wei; 8 at gasLimit 300,001; 9
 > zero-budget); consume remaining 0.02 -> 0.01985, settle(false) no
@@ -58,7 +58,7 @@ or consulted.
 | `contracts/native/GasPassWillPayPolicy.sol` | Implementation: roles, budgets, caps, allowlist, freeze, check/consume/settle |
 | `tests/unit/GasPassWillPayPolicy.t.sol` | Boundary-parity, isolation, caps, freeze, adversarial role/overflow tests, fuzz, gas measurement |
 | `contracts/native/ISponsor.sol` | Gap 4: `ISponsor.willPay(PaymentContext) returns (bool)` + evidenced `checkPayment` preview shape + evidenced SponsorRegistry views only |
-| `contracts/native/GasPassNativeSponsor.sol` | Gap 4: registration-ready ABI-compatible sponsor (per-sender-only writes, replay protection, caps/allowlist/freeze); **deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` with SponsorRegistry cap 10 gwei set and source verified on pharosscan; organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` proof, 8 sponsored txs (2 + 6 on 2026-12-15), sender delta 0 on all 8; locked 204.999166489 PROS after cumulative proof fees, wei-exact)** |
+| `contracts/native/GasPassNativeSponsor.sol` | Gap 4: registration-ready ABI-compatible sponsor (per-sender-only writes, replay protection, caps/allowlist/freeze); **deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` with SponsorRegistry cap 10 gwei set and source verified on pharosscan; organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` proof, 13 sponsored txs (2 + 6 + 5 on 2026-12-15), sender delta 0 on all 13; locked 204.998666748 PROS after cumulative proof fees, wei-exact)** |
 | `tests/unit/GasPassNativeSponsor.t.sol` | Gap 4 tests: selector pins, Decision parity, reserve-kept-on-revert, caps, freeze, roles, replay/caller model, multi-call/value/payerData, fuzz |
 
 ### Roles
@@ -221,10 +221,10 @@ forge test   # full suite
 > proof executed the same evening: grant [`0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`](https://atlantic.pharosscan.xyz/tx/0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740); boundary
 > `run(0)` [`0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) status 0, gasUsed 113,693; control `run(1)`
 > [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) status 1, gasUsed 113,726; sender delta 0 both.
-> Extended 2026-12-15 by 6 more sponsored txs (8 total, sender
-> delta 0 on all 8; declines preview-only; settle operator =
+> Extended 2026-12-15 by 6 M-sequence + 5 F-sequence sponsored txs (13 total, sender
+> delta 0 on all 13; declines preview-only; settle operator =
 > wallet A, accounting-only — `docs/BOUNDARY_PROOF.md` §3);
-> cumulative fees 0.000833511 PROS, locked now 204.999166489 PROS
+> cumulative fees 0.001333252 PROS, locked now 204.998666748 PROS
 > wei-exact; sender budgets back to 0/0 (fail-closed), config
 > restored. Vault active until judging ends; remainder then
 > returns to Event Treasury `0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B`.** This section supersedes
@@ -334,7 +334,7 @@ Historical plan, now executed: sponsor deployed 2026-12-12, cap
 10 gwei set, organizer review passed (funding review, not an external audit), 205 PROS locked 2026-12-13
 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8)), live boundary+control proof executed (sender
 delta 0, locked 204.999772581 PROS wei-exact at that point;
-extended 2026-12-15 to 8 sponsored txs, locked 204.999166489
+extended 2026-12-15 to 13 sponsored txs, locked 204.998666748
 PROS, budgets 0/0 fail-closed).
 Original steps, kept as the record:
 

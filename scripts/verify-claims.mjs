@@ -12,8 +12,8 @@ let pass = 0, fail = 0;
 const check = (name, ok) => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`); };
 check('schema gaspass-claims/1', claims.schema === 'gaspass-claims/1');
 check('honest native boundary stated (funded+live+extended claimed, registration NOT claimed)',
-  /205 PROS locked/.test(claims.note) && /204\.999166489 PROS/.test(claims.note) &&
-  /8 native sponsored cumulative/.test(claims.note) &&
+  /205 PROS locked/.test(claims.note) && /204\.998666748 PROS/.test(claims.note) &&
+  /13 native sponsored cumulative/.test(claims.note) &&
   /registration completion NOT claimed/.test(claims.note));
 const ids = new Set();
 for (const c of claims.claims) {
@@ -114,40 +114,51 @@ for (const [id, stage, label, status] of [
     v.statusOk && v.payer.toLowerCase() === native.sponsor.toLowerCase() &&
     v.senderBalanceDeltaReceiptBlockWei === '0');
 }
-// 2026-12-15 extended M-sequence proof is folded into this same
+// 2026-12-15 extended M + F sequence proofs are folded into this same
 // reconciliation claim/check (no new claim, check count unchanged):
-// cumulative 8 native sponsored txs (2 Dec-13 + 6 Dec-15), cross-checked
-// against evidence/native-proof-extended/{results,verification}.json and
+// cumulative 13 native sponsored txs (2 Dec-13 + 6 M + 5 F Dec-15),
+// cross-checked against evidence/native-proof-extended{,-f}/results.json,
+// evidence/native-proof-extended/verification.json and
 // deployments/native-sponsor.json, not self-asserted in claims.json alone.
 const extended = JSON.parse(readFileSync(
   join(root, 'evidence/native-proof-extended/results.json'), 'utf8'));
 const extendedVerify = JSON.parse(readFileSync(
   join(root, 'evidence/native-proof-extended/verification.json'), 'utf8'));
+const fProof = JSON.parse(readFileSync(
+  join(root, 'evidence/native-proof-extended-f/results.json'), 'utf8'));
 const nativeDeployment = JSON.parse(readFileSync(
   join(root, 'deployments/native-sponsor.json'), 'utf8'));
 const extSponsored = extended.entries.filter(e => e.kind === 'sponsored');
 const extConfig = extended.entries.filter(e => e.kind === 'config');
 const recon = claims.claims.find(c => c.id === 'native-live-locked-reconciliation');
-check('native locked reconciliation wei-exact cumulative: 205 PROS - (Dec-13 0.000227419 + Dec-15 0.000606092) = 204.999166489 PROS over 8 sponsored, 18/18 extended PASS, budgets 0/0, config restored, cap 10 gwei, deployment matches',
+const fSponsored = fProof.entries.filter(e => e.kind === 'sponsored');
+const fConfigLanded = fProof.entries.filter(e => e.kind === 'config' && e.verdict === 'PASS');
+const fRejected = fProof.entries.filter(e => e.verdict === 'REJECTED_NOT_LANDED');
+check('native locked reconciliation wei-exact cumulative: 205 PROS - (Dec-13 0.000227419 + M 0.000606092 + F 0.000499741) = 204.998666748 PROS over 13 sponsored, M 18/18 + F 18 landed/20 attempts PASS, budgets 0/0, config restored, cap 10 gwei, deployment matches',
   !!recon &&
   BigInt(recon.wei.lockedBeforeWei) - BigInt(recon.wei.totalSponsoredFeesWei) ===
     BigInt(recon.wei.lockedAfterWei) &&
-  recon.wei.lockedAfterWei === '204999166489000000000' &&
-  recon.wei.lockedAfterWei === extended.summary.lockedAfterWei &&
-  recon.wei.lockedAfterWei === extended.finalState.lockedWei &&
-  recon.wei.lockedAfterWei === extendedVerify.finalState.lockedBalanceWei &&
+  recon.wei.lockedAfterWei === '204998666748000000000' &&
+  recon.wei.lockedAfterWei === fProof.summary.lockedAfterWei &&
+  recon.wei.lockedAfterWei === fProof.finalState.lockedWei &&
   recon.wei.lockedAfterWei === nativeDeployment.lockedBalanceWei &&
-  nativeDeployment.lockedBalancePros === '204.999166489' &&
-  nativeDeployment.extendedProof.lockedAfterWei === recon.wei.lockedAfterWei &&
+  nativeDeployment.lockedBalancePros === '204.998666748' &&
+  nativeDeployment.fProof.lockedAfterWei === recon.wei.lockedAfterWei &&
+  extended.summary.lockedAfterWei === recon.fProof.lockedBeforeFWei &&
+  extended.finalState.lockedWei === recon.fProof.lockedBeforeFWei &&
+  extendedVerify.finalState.lockedBalanceWei === recon.fProof.lockedBeforeFWei &&
+  BigInt(recon.fProof.lockedBeforeFWei) -
+    BigInt(recon.wei.fSequenceSponsoredFeesWei) === BigInt(recon.wei.lockedAfterWei) &&
   BigInt(recon.wei.historicalSponsoredFeesWei) ===
     BigInt(native.stages.boundaryA_run0.feeWei) +
     BigInt(native.stages.controlB_run1.feeWei) &&
   native.stages.final.lockedBalanceWei === recon.extendedProof.lockedBeforeExtendedWei &&
   BigInt(recon.extendedProof.lockedBeforeExtendedWei) -
-    BigInt(recon.wei.extendedSponsoredFeesWei) === BigInt(recon.wei.lockedAfterWei) &&
+    BigInt(recon.wei.extendedSponsoredFeesWei) === BigInt(recon.fProof.lockedBeforeFWei) &&
   BigInt(recon.wei.totalSponsoredFeesWei) ===
     BigInt(recon.wei.historicalSponsoredFeesWei) +
-    BigInt(recon.wei.extendedSponsoredFeesWei) &&
+    BigInt(recon.wei.extendedSponsoredFeesWei) +
+    BigInt(recon.wei.fSequenceSponsoredFeesWei) &&
   extended.entries.length === 18 && extSponsored.length === 6 && extConfig.length === 12 &&
   extended.entries.every(e => e.verdict === 'PASS' && e.verifyFails.length === 0) &&
   extSponsored.every(e => e.txType === '0x53' &&
@@ -159,6 +170,32 @@ check('native locked reconciliation wei-exact cumulative: 205 PROS - (Dec-13 0.0
   extConfig.reduce((a, e) => a + BigInt(e.ownerCostWei), 0n) ===
     BigInt(recon.wei.extendedOwnerConfigCostWei) &&
   recon.extendedProof.totalNativeSponsored === 8 &&
+  recon.fProof.totalNativeSponsored === 13 &&
+  recon.fProof.newSponsored === 5 && recon.fProof.attempts === 20 &&
+  recon.fProof.landed === 18 && recon.fProof.rejectedNotLanded === 2 &&
+  fProof.entries.length === 20 && fSponsored.length === 5 &&
+  fConfigLanded.length === 13 && fRejected.length === 2 &&
+  fRejected.every(e => e.txHash === null && e.receiptBlock === null &&
+    typeof e.broadcastError === 'string' && e.broadcastError.includes('TX_OVER_SIZE') &&
+    e.rejectedCheck && e.rejectedCheck.txOnChain === false) &&
+  fProof.entries.filter(e => e.verdict === 'PASS')
+    .every(e => e.verifyFails.length === 0) &&
+  fSponsored.every(e => e.txType === '0x53' &&
+    e.payer.toLowerCase() === fProof.sponsor.toLowerCase() &&
+    e.senderDeltaReceiptBlockWei === '0' &&
+    BigInt(e.gasUsed) * BigInt(e.effectiveGasPriceWei) === BigInt(e.lockedFeeWei)) &&
+  fSponsored.reduce((a, e) => a + BigInt(e.lockedFeeWei), 0n) ===
+    BigInt(recon.wei.fSequenceSponsoredFeesWei) &&
+  fConfigLanded.reduce((a, e) => a + BigInt(e.ownerCostWei), 0n) ===
+    BigInt(recon.wei.fSequenceOwnerConfigCostWei) &&
+  fProof.finalState.budgetAWei === '0' && fProof.finalState.budgetBWei === '0' &&
+  fProof.finalState.registryCapWei === '10000000000' &&
+  fProof.finalState.frozen === false &&
+  fProof.finalState.senderFrozenA === false && fProof.finalState.senderFrozenB === false &&
+  fProof.finalState.targetAllowlistEnabled === false &&
+  fProof.finalState.targetAllowedApp === false &&
+  fProof.finalState.operatorA === false && fProof.finalState.guardianA === false &&
+  fProof.summary.declinesBroadcast === 0 &&
   recon.extendedProof.newSponsored === 6 &&
   recon.extendedProof.pass === '18/18' &&
   extendedVerify.allOk === true && extendedVerify.broadcasts === 18 &&
