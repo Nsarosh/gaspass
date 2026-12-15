@@ -5107,3 +5107,26 @@ table.data .badge.premium-status{white-space:normal;text-align:center;line-heigh
 @media(max-width:640px){
   .hero-receipt{left:auto;right:auto;width:100%;box-sizing:border-box}
 }
+
+/* ---------- benchmark S1: hero story + stat strip (2026-12-15) ----------
+   Problem sentence under the headline (drain fear -> cap/policy
+   answer), then the proof sub-line, then the four headline figures
+   large in the strip under the hero. Royal blue + white tokens only;
+   headline sizing untouched so the 320-390px one-line-per-row fix
+   above cannot regress. */
+.v3-problem{margin:1rem 0 0;max-width:34rem;font-size:clamp(1.02rem,1.5vw,1.18rem);line-height:1.5;font-weight:600;color:var(--v3-hero-ink);border-left:3px solid var(--v3-hero-blue);padding-left:.85rem}
+.v3-problem + .v3-sub{margin-top:.8rem}
+.v3-live-note{margin:.55rem 0 0;font-size:.8rem;line-height:1.45;color:var(--v3-hero-muted)}
+.v3-proof{padding:1.6rem 0 2rem}
+.v3-proof ul{gap:1.6rem}
+.v3-proof li{min-width:0}
+.v3-v{font-size:clamp(1.9rem,3.2vw,2.55rem);line-height:1.05;overflow-wrap:anywhere}
+.v3-l{font-size:.95rem}
+.v3-nowrap{white-space:nowrap}
+@media(max-width:640px){
+  .v3-problem{font-size:.98rem;line-height:1.45;margin-top:.8rem}
+  .v3-proof{padding:1.2rem 0 1.5rem}
+  .v3-proof ul{gap:1.1rem 1rem}
+  .v3-v{font-size:clamp(1.55rem,7.5vw,2rem)}
+  .v3-l{font-size:.85rem}
+}

@@ -2,8 +2,8 @@
  *
  * Presentation only: every figure is the dated verified record
  * already stated on this screen (205 PROS locked 2026-12-13,
- * boundary/control sender delta 0, claims 99/99, SDK 884,
- * Foundry 1,954). The transaction card is labelled HISTORICAL;
+ * boundary/control sender delta 0 wei, claims 99/99, Verify-All
+ * 17 PASS / 1 N/A). The transaction card is labelled HISTORICAL;
  * nothing here is a live read and no present-day balance is
  * claimed. The operational dashboard (lookup, verdict, KPIs)
  * follows immediately below, unchanged.
@@ -85,23 +85,28 @@ export function HeroV3() {
 
         <div className="v3-main">
           <div className="v3-copy">
-            <p className="v3-eyebrow">Gas sponsorship infrastructure</p>
+            <p className="v3-eyebrow">Capped gas sponsorship</p>
             <h1 className="v3-title">
               Your users
               <span className="v3-blue">transact.</span>
               <span className="v3-thin">Sponsors cover</span>
               the gas.
             </h1>
+            {/* Problem -> solution, one sentence: the fear every sponsor
+                has, answered by the cap/policy model. Proof follows in
+                the sub-line and the stat strip below. */}
+            <p className="v3-problem">
+              GasPass caps every policy and user up front — so a bug or bot
+              can&rsquo;t drain the budget past its limit.
+            </p>
             <p className="v3-sub">
-              An app pays its users&rsquo; Pharos gas from a capped sponsor budget with
-              per-user quotas — users need no gas money; the sponsor&rsquo;s worst
-              case is fixed in advance. Dated proof:{' '}
-              <strong>205 PROS locked</strong> (2026-12-13),{' '}
-              <strong>sender delta 0</strong> in boundary and control.
+              Users pay no gas — the sponsor does. On 2026-12-13:{' '}
+              <strong>205 PROS locked</strong>; <strong>sender delta 0</strong> in
+              boundary and control.
             </p>
             <div className="v3-cta-col">
               <a className="v3-btn v3-btn-primary" href="#/proof?focus=verify-all">
-                Run Judge Verify-All <span className="v3-arr" aria-hidden="true">↗</span>
+                Run Verify-All <span className="v3-arr" aria-hidden="true">↗</span>
               </a>
               <a
                 className="v3-btn v3-btn-secondary"
@@ -109,15 +114,18 @@ export function HeroV3() {
                 target="_blank"
                 rel="noreferrer"
               >
-                View on GitHub <span className="v3-arr" aria-hidden="true">↗</span>
+                GitHub <span className="v3-arr" aria-hidden="true">↗</span>
               </a>
             </div>
             <p className="v3-judge">
-              <strong>Judging in five minutes?</strong> One click recomputes headline checks
-              in-browser; tick tamper, watch it fail — computed, not asserted.
+              <strong>Only got five minutes?</strong> Recompute the checks here, then
+              tamper with one and watch it fail.
             </p>
             <p className="v3-install">
               <code>npm install gaspass-sdk@0.1.31</code> · Pharos Atlantic testnet
+            </p>
+            <p className="v3-live-note">
+              Live data is below; unread values say UNKNOWN, never made up.
             </p>
           </div>
 
@@ -165,7 +173,7 @@ export function HeroV3() {
               <h2>
                 Sender gas receipt <span className="v3-tag">HISTORICAL</span>
               </h2>
-              <p className="receipt-scope">Boundary + control · dated record, not a live balance</p>
+              <p className="receipt-scope">Boundary + control · dated record, not live</p>
               <dl className="receipt-rows">
                 <div className="receipt-row">
                   <dt>Before</dt>
@@ -182,7 +190,7 @@ export function HeroV3() {
                   <dd>sender balance — unchanged</dd>
                 </div>
                 <div className="receipt-row receipt-total">
-                  <dt>Delta</dt>
+                  <dt>Total change</dt>
                   <dd>0 wei</dd>
                 </div>
               </dl>
@@ -191,14 +199,14 @@ export function HeroV3() {
                   <b>Boundary run(0)</b>
                   <small>status 0 · failed by design, quota reserved</small>
                 </div>
-                <div className="v3-delta">0 wei<small>sender delta (user paid)</small></div>
+                <div className="v3-delta">0 wei<small>paid by sender</small></div>
               </div>
               <div className="v3-tx">
                 <div>
                   <b>Control run(1)</b>
                   <small>status 1 · succeeded, sponsor paid</small>
                 </div>
-                <div className="v3-delta">0 wei<small>sender delta (user paid)</small></div>
+                <div className="v3-delta">0 wei<small>paid by sender</small></div>
               </div>
               <div
                 className="v3-meter"
@@ -216,23 +224,29 @@ export function HeroV3() {
           </div>
         </div>
 
+        {/* Stat strip (benchmark S1): the four headline proof figures,
+            large, directly under the hero story. Same dated record as
+            before — 205 PROS locked 2026-12-13, HISTORICAL sender
+            delta 0, claims 99/99, Verify-All 17 PASS with 1 N/A kept
+            visible. SDK/Foundry test counts remain stated in the
+            proof record below; no figure changes here. */}
         <div className="v3-proof">
           <ul>
+            <li>
+              <p className="v3-v"><CountUp value={205} suffix=" PROS" /></p>
+              <p className="v3-l">locked · <span className="v3-nowrap">2026-12-13</span></p>
+            </li>
+            <li>
+              <p className="v3-v">0<span> wei</span></p>
+              <p className="v3-l">sender paid · boundary + control (HISTORICAL)</p>
+            </li>
             <li>
               <p className="v3-v"><CountUp value={99} suffix="/99" /></p>
               <p className="v3-l">machine-checked claims</p>
             </li>
             <li>
-              <p className="v3-v"><CountUp value={18} /></p>
-              <p className="v3-l">Verify-All checks in-browser (17 pass, 1 N/A)</p>
-            </li>
-            <li>
-              <p className="v3-v"><CountUp value={884} /></p>
-              <p className="v3-l">SDK tests passing</p>
-            </li>
-            <li>
-              <p className="v3-v"><CountUp value={1954} /></p>
-              <p className="v3-l">Foundry contract tests passing</p>
+              <p className="v3-v"><CountUp value={17} suffix=" PASS" /></p>
+              <p className="v3-l">Verify-All · 1 N/A</p>
             </li>
           </ul>
         </div>

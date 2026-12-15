@@ -9,7 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="GasPass — bounded ERC-4337 gas sponsorship for Pharos Atlantic Testnet (chain 688689). Read-only dashboard with live chain reads, an op1–op5 I1 ledger with wei-exact accounting, plus Dec-13 live proofs (op6 self-hosted bundler, maximal QuotaEngine quota unit) outside that ledger; no wallet, no signing, no transactions. An unreachable RPC shows UNKNOWN, never fake live."
+      content="GasPass: capped gas sponsorship on Pharos Atlantic — sponsors cover users' gas within policy limits. Read-only proof dashboard; unreachable RPC shows UNKNOWN."
     />
     <link rel="canonical" href="https://nsarosh.github.io/gaspass/" />
     <!-- Social cards. og-image.png is a generated text card
@@ -112,11 +112,8 @@
         <p style="margin:0;font-size:19px;font-weight:650;line-height:1.4;color:#2b4bff;max-width:640px">
           Your users transact. Sponsors cover the gas — within a cap set in advance.
         </p>
-        <div style="font-size:14px;color:var(--text-secondary,#2A2E38);max-width:460px;line-height:1.55">
-          Loading the read-only dashboard… No live values are shown until
-          chain reads return; if Pharos Atlantic is unreachable it reports
-          UNKNOWN, never stale or invented data. The dated proof snapshot
-          below needs no JavaScript.
+        <div style="font-size:13px;color:var(--text-secondary,#2A2E38);max-width:640px;line-height:1.45">
+          Loading… live values appear only after chain reads return; unreachable RPC shows UNKNOWN, never invented data.
         </div>
       </div>
     <!-- Dated static proof snapshot (2026-12-14): readable with no
