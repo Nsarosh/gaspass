@@ -249,9 +249,12 @@ STALE = [
     "fee is charged by declared gas_limit", # ditto, form-draft form
     "four topologies",             # six topologies incl. R-23 closure + quota units (integration merge, 2026-12-14)
     "@pharos-gaspass/sdk",         # published package name is gaspass-sdk (A-Z S1)
-    "884/884",                     # SDK is 911/911 (doctor/verify +27, 2026-12-15); plain 884 stays legitimate as labelled recount history
-    "SDK 884 / app 2,002 are",     # current headline is SDK 911 / app 2,002 (doctor/verify recount)
-    "+18 repo-only",               # gap vs published 866 is +45 (doctor/verify recount)
+    "884/884",                     # SDK is 919/919 (doctor/verify +27, A-Z S1 +8, 2026-12-15); plain 884 stays legitimate as labelled recount history
+    "SDK 884 / app 2,002 are",     # current headline is SDK 919 / app 2,002 (A-Z S1 recount)
+    "+18 repo-only",               # gap vs published 866 is +53 (A-Z S1 recount)
+    "911/911",                     # SDK is 919/919 (A-Z S1 +8, 2026-12-15); plain 911 stays legitimate as labelled recount history
+    "SDK 911 / app 2,002 are",     # current headline is SDK 919 / app 2,002 (A-Z S1 recount)
+    "+45 repo-only",               # gap vs published 866 is +53 (A-Z S1 recount)
     "341 exports",                 # API reference is 357 exports (native doctor/verify)
 ]
 

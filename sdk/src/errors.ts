@@ -51,7 +51,9 @@ export function sanitizeErrorText(text: string): string {
     // Cookie / Set-Cookie headers carry session credentials verbatim;
     // the whole value (every name=value pair) is a credential carrier.
     .replace(/\b((?:set-)?cookie\s*[:=]\s*)[^\s;]+(?:;\s*[^\s;=]+=[^\s;]*)*/gi, '$1[redacted]')
-    .replace(/\bbearer\s*[:=]?\s+[A-Za-z0-9._~+/=-]{4,}/gi, 'bearer [redacted]')
+    // Colon/equals with NO following space is still a separator
+    // ("bearer:<token>", A-Z S1) — requiring `\s+` after it leaked.
+    .replace(/\bbearer(?:\s*[:=]\s*|\s+)[A-Za-z0-9._~+/=-]{4,}/gi, 'bearer [redacted]')
     .replace(/\bbasic\s+[A-Za-z0-9+/=_-]{8,}/gi, 'basic [redacted]')
     // Bare JWTs (header.payload.signature, base64url): a session token
     // even without a Bearer/label prefix. The eyJ header anchor keeps
@@ -59,12 +61,21 @@ export function sanitizeErrorText(text: string): string {
     .replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\b/g, '[redacted-jwt]')
     // Well-known prefixed secret keys echoed without a label.
     .replace(/\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{8,}\b/g, '[redacted]')
-    // Labelled private key / seed phrase / mnemonic with a space or
-    // dash separator ("private key 0x…"): the label makes the value a
+    // Labelled private key / seed phrase / mnemonic ("private key
+    // 0x…", "private key:0x…"): the label makes the value a
     // credential, unlike a bare 32-byte hash (tx/userOp hash), which
-    // stays visible for diagnostics.
+    // stays visible for diagnostics. The separator may be whitespace
+    // OR colon/equals with no following space (A-Z S1: the old
+    // `\s*[:=]?\s+` required a space after the colon and leaked
+    // "mnemonic:<value>"). A seed phrase / mnemonic value is a word
+    // sequence, so following lowercase words are consumed too —
+    // over-redacting trailing prose beats leaking phrase words.
     .replace(
-      /\b((?:private[ _-]?key|seed[ _-]?phrase|mnemonic)\s*[:=]?\s+)(?:0x[0-9a-fA-F]{32,}|[A-Za-z0-9+/=_-]{16,})/gi,
+      /\b((?:seed[ _-]?phrase|mnemonic)(?:\s*[:=]\s*|\s+))(?:[A-Za-z0-9+/=_-]{3,})(?:\s+[a-z]{3,})*/gi,
+      '$1[redacted]',
+    )
+    .replace(
+      /\b((?:private[ _-]?key)(?:\s*[:=]\s*|\s+))(?:0x[0-9a-fA-F]{32,}|[A-Za-z0-9+/=_-]{16,})/gi,
       '$1[redacted]',
     )
     .replace(

@@ -32,7 +32,7 @@ publish — npm v0.1.31 does not contain them yet.
 > — see `CHANGELOG.md`.
 > Full export index: [`API_REFERENCE.md`](API_REFERENCE.md)
 > (generated from `src/index.ts`; 357 exports).
-> SDK test suite **911/911** (50 files, repo suite; published npm v0.1.31 suite was 866 — the +45 tests since (preflight allowlist/example + native doctor/verify) are repo-only until the next publish; previous v0.1.30 suite was 814 tests) (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`; EIP-5792 `wallet_sendCalls` helper + runnable paymaster RPC server example, `WALLET_SEND_CALLS.md`). Contracts are **live on Pharos Atlantic**
+> SDK test suite **919/919** (50 files, repo suite; published npm v0.1.31 suite was 866 — the +53 tests since (preflight allowlist/example + native doctor/verify + A-Z S1 SDK/security regressions) are repo-only until the next publish; previous v0.1.30 suite was 814 tests) (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`; EIP-5792 `wallet_sendCalls` helper + runnable paymaster RPC server example, `WALLET_SEND_CALLS.md`). Contracts are **live on Pharos Atlantic**
 > (singleton + per-policy unit + scoped-enforcement proof unit +
 > full-stack unit + R-23 closure unit (streams ON there only) + quota unit (streams OFF); op1–op5 via direct `handleOps`, I1
 > accounting wei-exact; op6 via self-hosted bundler). Hosted read-only dashboard:

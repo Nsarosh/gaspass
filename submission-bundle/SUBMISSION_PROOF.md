@@ -23,7 +23,7 @@ smoothed over. Full limitation list: `docs/LIMITATIONS.md`. Claim
 index with an offline verifier: `evidence/claims.json` +
 `node scripts/verify-claims.mjs`.
 
-Counts on this page: SDK **911/911** (50 files, `npm --prefix sdk test`,
+Counts on this page: SDK **919/919** (50 files, `npm --prefix sdk test`,
 exit 0), dashboard app **2,002/2,002** (sum of the 34 suites in
 `npm --prefix app test`, exit 0 — see the recount note in §6), Foundry
 **1,954/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
@@ -222,7 +222,7 @@ export PATH="$HOME/.foundry/bin:$PATH"
 git submodule update --init --recursive
 forge build
 forge test                       # Foundry 1,954 passed / 0 failed / 0 skipped
-npm --prefix sdk test            # SDK 911/911 (50 files)
+npm --prefix sdk test            # SDK 919/919 (50 files)
 npm --prefix sdk run typecheck && npm --prefix sdk run typecheck:examples
 npm --prefix app test            # app 2,002/2,002 (34 suites)
 python3 -m unittest discover -s detector/tests            # 420
@@ -236,14 +236,21 @@ from an RPC you trust — reconciliation proves the supplied evidence
 is mutually consistent, not that a supplied receipt is genuine
 (`sdk/RECONCILE.md`).
 
-## 6. Count recount note (app 2,002, SDK 911, intelligence 59, monitor 72)
+## 6. Count recount note (app 2,002, SDK 919, intelligence 59, monitor 72)
+
+A-Z S1 SDK/security recount (2026-12-15): SDK **919** (50 files)
+= 911 + 8 regression tests (native-doctor block pinning / provenance /
+malformed-RPC / timeout / CLI credential-echo, paymaster-template
+streaming body cap, colon-no-space secret redaction, polling-timeout
+bound). Published npm v0.1.31 suite was 866, so the +53 are repo-only
+until the next publish. SDK 919 / app 2,002 are the current headline
+counts. The dated recount steps below are history and are not
+rewritten.
 
 Doctor/verify recount (2026-12-15): SDK **911** (50 files)
 = 884 + 27 native doctor/verify tests (`sdk/test/native-doctor.test.ts`
-+ `sdk/test/native-verify.test.ts`, 2 new files); published npm
-v0.1.31 suite was 866, so the +45 are repo-only until the next
-publish. SDK 911 / app 2,002 are the current headline counts. The
-dated recount steps below are history and are not rewritten.
++ `sdk/test/native-verify.test.ts`, 2 new files); SDK 911 / app 2,002
+were the then-current headline counts.
 
 Integration merge recount (2026-12-14): app **2,002** (34 suites)
 = 1,996 + 6 new liveFreshness checks for the fast RPC-recovery

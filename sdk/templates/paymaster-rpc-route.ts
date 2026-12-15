@@ -62,9 +62,36 @@ export function createPaymasterRpcRoute(
     if (!/^application\/json\b/i.test(contentType)) {
       return jsonRpcError(415, -32600, 'Content-Type must be application/json.');
     }
-    const text = await request.text();
-    if (new TextEncoder().encode(text).length > maxBodyBytes) {
+    // Enforce the cap WHILE reading (A-Z S1): `request.text()` first
+    // would buffer an unbounded body into memory before the cap was
+    // ever checked — a memory-DoS on a public route. A declared
+    // Content-Length over the cap is refused without reading at all;
+    // an under-declared or chunked body is cut off mid-stream as
+    // soon as the running total crosses the cap.
+    const declaredLength = Number(request.headers.get('content-length'));
+    if (Number.isSafeInteger(declaredLength) && declaredLength > maxBodyBytes) {
       return jsonRpcError(413, -32600, `Request body exceeds ${maxBodyBytes} bytes.`);
+    }
+    let text = '';
+    if (request.body !== null) {
+      const reader = request.body.getReader();
+      const decoder = new TextDecoder();
+      let total = 0;
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          total += value.byteLength;
+          if (total > maxBodyBytes) {
+            await reader.cancel().catch(() => undefined);
+            return jsonRpcError(413, -32600, `Request body exceeds ${maxBodyBytes} bytes.`);
+          }
+          text += decoder.decode(value, { stream: true });
+        }
+        text += decoder.decode();
+      } finally {
+        reader.releaseLock();
+      }
     }
     let parsed: unknown;
     try {

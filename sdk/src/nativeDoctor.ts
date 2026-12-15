@@ -5,7 +5,9 @@
  * `diagnoseNativeSponsorship` is pure: it evaluates supplied reads and
  * names the exact knob that blocks sponsorship. `fetchNativeDoctorReads`
  * is the thin live wrapper — `eth_chainId` / `eth_getCode` / `eth_call`
- * view reads only. No signing, no transaction, no quota consumed.
+ * view reads only, every state read pinned to one fetched block
+ * number so a verdict never mixes state from two blocks. No signing,
+ * no transaction, no quota consumed.
  *
  * Honesty rules, same as the rest of the SDK: a missing or failed read
  * is `unknown`, never an assumed pass; `ready` is a point-in-time
@@ -20,6 +22,8 @@ import {
   assertNoUnknownKeys,
   assertNonZeroAddress,
   assertUint256Amount,
+  MAX_TIMER_TIMEOUT_MS,
+  MAX_UINT256,
 } from './validation.js';
 import { ValidationError } from './errors.js';
 
@@ -104,6 +108,44 @@ function optionalBool(value: unknown, name: string): boolean | undefined {
 
 function optionalUint256(value: unknown, name: string): bigint | undefined {
   return value === undefined ? undefined : assertUint256Amount(value, name);
+}
+
+/**
+ * Validate an RPC host label: host (or [IPv6]) with an optional port,
+ * and nothing else. A full URL here would carry userinfo/path/query
+ * credentials straight into reports and logs (A-Z S1), so anything
+ * with a scheme, `@`, `/`, `?`, `#`, or whitespace is refused — the
+ * value itself is never echoed in the error.
+ */
+function assertRpcHost(value: unknown, name: string): string {
+  const match =
+    typeof value === 'string' && value.length <= 255
+      ? /^(\[[0-9a-fA-F:]+\]|[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?)(?::(\d{1,5}))?$/.exec(value)
+      : null;
+  if (match === null || (match[2] !== undefined && Number(match[2]) > 65_535)) {
+    throw new ValidationError(
+      `${name} must be a bare host[:port] label (no scheme, credentials, path, or query).`,
+    );
+  }
+  return value as string;
+}
+
+function assertProvenance(
+  value: NativeDoctorReads['provenance'],
+): { blockNumber?: bigint; rpcHost?: string } | undefined {
+  if (value === undefined) return undefined;
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    throw new ValidationError('reads.provenance must be an object { blockNumber?, rpcHost? }.');
+  }
+  assertNoUnknownKeys(value, 'reads.provenance', ['blockNumber', 'rpcHost']);
+  return {
+    ...(value.blockNumber === undefined
+      ? {}
+      : { blockNumber: assertUint256Amount(value.blockNumber, 'reads.provenance.blockNumber') }),
+    ...(value.rpcHost === undefined
+      ? {}
+      : { rpcHost: assertRpcHost(value.rpcHost, 'reads.provenance.rpcHost') }),
+  };
 }
 
 /**
@@ -243,13 +285,16 @@ export function diagnoseNativeSponsorship(reads: NativeDoctorReads): NativeDocto
     : checks.some((c) => c.status === 'unknown')
       ? 'unknown'
       : 'ready';
-  const provenance = reads.provenance;
+  const provenance = assertProvenance(reads.provenance);
   return {
     overall,
     reserveWei,
     checks,
     provenance: {
-      source: provenance === undefined ? 'supplied' : 'live-read',
+      // `live-read` is earned by a pinned block number, not by the
+      // mere presence of a provenance object: an empty/host-only
+      // provenance is caller-supplied labelling (A-Z S1).
+      source: provenance?.blockNumber === undefined ? 'supplied' : 'live-read',
       ...(provenance?.blockNumber === undefined ? {} : { blockNumber: provenance.blockNumber }),
       ...(provenance?.rpcHost === undefined ? {} : { rpcHost: provenance.rpcHost }),
     },
@@ -298,6 +343,14 @@ export interface FetchNativeDoctorReadsArgs {
   effectivePriorityFeePerGasWei?: bigint;
   /** RPC host label recorded in provenance (host only, no credentials). */
   rpcHost?: string;
+  /**
+   * Total budget for the live reads, ms (default 30_000, max
+   * 2_147_483_647). A read that outlives the budget stays absent, so
+   * the diagnosis reports it `unknown` instead of hanging forever on
+   * a stuck RPC. The underlying request is not cancelled — viem read
+   * calls take no AbortSignal here — only the wait is bounded.
+   */
+  timeoutMs?: number;
 }
 
 const NATIVE_SPONSOR_ABI = [
@@ -364,17 +417,51 @@ const NATIVE_SPONSOR_ABI = [
   },
 ] as const;
 
-async function tryRead<T>(read: () => Promise<T>): Promise<T | undefined> {
+/**
+ * One bounded read: a throw, a malformed shape (checked by the
+ * caller-supplied `accept` guard), or outliving the shared deadline
+ * all mean the read stays absent (`unknown`), never a guessed pass
+ * and never an exception escaping the fetch wrapper (A-Z S1).
+ */
+async function tryRead<T>(
+  deadlineMs: number,
+  read: () => Promise<unknown>,
+  accept: (value: unknown) => T | undefined,
+): Promise<T | undefined> {
+  const remainingMs = deadlineMs - Date.now();
+  if (remainingMs <= 0) return undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    return await read();
+    const value = await Promise.race([
+      read(),
+      new Promise<undefined>((resolve) => {
+        timer = setTimeout(() => resolve(undefined), remainingMs);
+      }),
+    ]);
+    return value === undefined ? undefined : accept(value);
   } catch {
     return undefined;
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
 }
 
+const isUint256 = (value: unknown): value is bigint =>
+  typeof value === 'bigint' && value >= 0n && value <= MAX_UINT256;
+const asUint256 = (value: unknown): bigint | undefined =>
+  isUint256(value) ? value : undefined;
+const asBool = (value: unknown): boolean | undefined =>
+  typeof value === 'boolean' ? value : undefined;
+
 /**
- * Fetch doctor reads live with view calls only. Any failed read stays
- * absent, so the diagnosis reports it `unknown` instead of guessing.
+ * Fetch doctor reads live with view calls only. Every state read is
+ * pinned to one block number (fetched first): unpinned reads could
+ * straddle a block boundary and combine, say, a pre-freeze budget
+ * with a post-freeze lock into a `ready` that was true at no single
+ * block (A-Z S1). If the block number itself cannot be read, state
+ * reads are skipped entirely and diagnose `unknown` — fail closed,
+ * never mixed-state. Any failed/malformed/timed-out read likewise
+ * stays absent.
  */
 export async function fetchNativeDoctorReads(
   args: FetchNativeDoctorReadsArgs,
@@ -382,6 +469,7 @@ export async function fetchNativeDoctorReads(
   assertNoUnknownKeys(args, 'fetchNativeDoctorReads args', [
     'client', 'sponsor', 'sender', 'target', 'gasLimit', 'maxFeePerGasWei',
     'nonce', 'valueWei', 'data', 'effectivePriorityFeePerGasWei', 'rpcHost',
+    'timeoutMs',
   ]);
   const sponsor = assertNonZeroAddress(args.sponsor, 'args.sponsor');
   const sender = assertNonZeroAddress(args.sender, 'args.sender');
@@ -400,68 +488,155 @@ export async function fetchNativeDoctorReads(
         'args.effectivePriorityFeePerGasWei',
       );
   const data = args.data === undefined ? ('0x' as Hex) : assertHex(args.data, 'args.data');
-  const client = args.client;
-
-  const [chainId, code, vault, remainingBudgetWei, frozen, senderFrozen, allowlistEnabled, allowed, blockNumber, nonce] =
-    await Promise.all([
-      tryRead(() => client.getChainId()),
-      // viem returns undefined for a codeless address; normalize that
-      // to '0x' so undefined here means only "read failed" (unknown).
-      tryRead(async () => (await client.getCode({ address: sponsor })) ?? ('0x' as Hex)),
-      tryRead(() =>
-        client.readContract({ address: sponsor, abi: NATIVE_SPONSOR_ABI, functionName: 'vaultStatus' }),
-      ),
-      tryRead(() =>
-        client.readContract({
-          address: sponsor, abi: NATIVE_SPONSOR_ABI, functionName: 'remainingBudget', args: [sender],
-        }),
-      ),
-      tryRead(() =>
-        client.readContract({ address: sponsor, abi: NATIVE_SPONSOR_ABI, functionName: 'frozen' }),
-      ),
-      tryRead(() =>
-        client.readContract({
-          address: sponsor, abi: NATIVE_SPONSOR_ABI, functionName: 'senderFrozen', args: [sender],
-        }),
-      ),
-      tryRead(() =>
-        client.readContract({
-          address: sponsor, abi: NATIVE_SPONSOR_ABI, functionName: 'targetAllowlistEnabled',
-        }),
-      ),
-      tryRead(() =>
-        client.readContract({
-          address: sponsor, abi: NATIVE_SPONSOR_ABI, functionName: 'targetAllowed', args: [target],
-        }),
-      ),
-      tryRead(() => client.getBlockNumber()),
-      args.nonce === undefined
-        ? tryRead(async () => BigInt(await client.getTransactionCount({ address: sender })))
-        : Promise.resolve(assertUint256Amount(args.nonce, 'args.nonce')),
-    ]);
-
-  // Preview only when chain + nonce are actually known; inventing a
-  // nonce could preview a replayed context and mislead the diagnosis.
-  let previewDecision: number | undefined;
-  if (chainId !== undefined && nonce !== undefined) {
-    const preview = await tryRead(() =>
-      client.readContract({
-        address: sponsor,
-        abi: NATIVE_SPONSOR_ABI,
-        functionName: 'checkPayment',
-        args: [{
-          chainId: BigInt(chainId),
-          sender,
-          nonce,
-          gasLimit,
-          maxFeePerGas: maxFeePerGasWei,
-          effectivePriorityFeePerGas: priorityWei,
-          calls: [{ to: target, value: valueWei, data }],
-          payerData: '0x',
-        }],
-      }),
+  const rpcHost = args.rpcHost === undefined ? undefined : assertRpcHost(args.rpcHost, 'args.rpcHost');
+  const timeoutMs = args.timeoutMs ?? 30_000;
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0 || timeoutMs > MAX_TIMER_TIMEOUT_MS) {
+    throw new ValidationError(
+      `args.timeoutMs must be a positive integer (ms) no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${String(timeoutMs)}.`,
     );
-    if (preview !== undefined) previewDecision = Number(preview[0]);
+  }
+  const suppliedNonce =
+    args.nonce === undefined ? undefined : assertUint256Amount(args.nonce, 'args.nonce');
+  const client = args.client;
+  const deadlineMs = Date.now() + timeoutMs;
+
+  // Pin first. Chain id is not block state, so it rides along; every
+  // state read below waits for the block number and is pinned to it.
+  const [chainId, blockNumber] = await Promise.all([
+    tryRead(deadlineMs, () => client.getChainId(), (value) =>
+      typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : undefined,
+    ),
+    tryRead(deadlineMs, () => client.getBlockNumber(), asUint256),
+  ]);
+
+  let code: Hex | undefined;
+  let vault: readonly [bigint, bigint, bigint] | undefined;
+  let remainingBudgetWei: bigint | undefined;
+  let frozen: boolean | undefined;
+  let senderFrozen: boolean | undefined;
+  let allowlistEnabled: boolean | undefined;
+  let allowed: boolean | undefined;
+  let nonce = suppliedNonce;
+  let previewDecision: number | undefined;
+
+  if (blockNumber !== undefined) {
+    [code, vault, remainingBudgetWei, frozen, senderFrozen, allowlistEnabled, allowed, nonce] =
+      await Promise.all([
+        // viem returns undefined for a codeless address; normalize that
+        // to '0x' so undefined here means only "read failed" (unknown).
+        // Malformed (non-hex / odd-length) code is unknown, not code.
+        tryRead(
+          deadlineMs,
+          async () => (await client.getCode({ address: sponsor, blockNumber })) ?? ('0x' as Hex),
+          (value) =>
+            typeof value === 'string' && /^0x(?:[0-9a-fA-F]{2})*$/.test(value)
+              ? (value as Hex)
+              : undefined,
+        ),
+        tryRead(
+          deadlineMs,
+          () =>
+            client.readContract({
+              address: sponsor, abi: NATIVE_SPONSOR_ABI, functionName: 'vaultStatus', blockNumber,
+            }),
+          (value) =>
+            Array.isArray(value) && value.length === 5 && value.every(isUint256)
+              ? ([value[0], value[1], value[2]] as unknown as readonly [bigint, bigint, bigint])
+              : undefined,
+        ),
+        tryRead(
+          deadlineMs,
+          () =>
+            client.readContract({
+              address: sponsor, abi: NATIVE_SPONSOR_ABI, functionName: 'remainingBudget',
+              args: [sender], blockNumber,
+            }),
+          asUint256,
+        ),
+        tryRead(
+          deadlineMs,
+          () =>
+            client.readContract({
+              address: sponsor, abi: NATIVE_SPONSOR_ABI, functionName: 'frozen', blockNumber,
+            }),
+          asBool,
+        ),
+        tryRead(
+          deadlineMs,
+          () =>
+            client.readContract({
+              address: sponsor, abi: NATIVE_SPONSOR_ABI, functionName: 'senderFrozen',
+              args: [sender], blockNumber,
+            }),
+          asBool,
+        ),
+        tryRead(
+          deadlineMs,
+          () =>
+            client.readContract({
+              address: sponsor, abi: NATIVE_SPONSOR_ABI,
+              functionName: 'targetAllowlistEnabled', blockNumber,
+            }),
+          asBool,
+        ),
+        tryRead(
+          deadlineMs,
+          () =>
+            client.readContract({
+              address: sponsor, abi: NATIVE_SPONSOR_ABI, functionName: 'targetAllowed',
+              args: [target], blockNumber,
+            }),
+          asBool,
+        ),
+        suppliedNonce !== undefined
+          ? Promise.resolve(suppliedNonce)
+          : tryRead(
+              deadlineMs,
+              () => client.getTransactionCount({ address: sender, blockNumber }),
+              (value) =>
+                typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+                  ? BigInt(value)
+                  : undefined,
+            ),
+      ]);
+
+    // Preview only when chain + nonce are actually known, at the same
+    // pinned block; inventing a nonce could preview a replayed
+    // context and mislead the diagnosis.
+    const previewNonce = nonce;
+    if (chainId !== undefined && previewNonce !== undefined) {
+      previewDecision = await tryRead(
+        deadlineMs,
+        () =>
+          client.readContract({
+            address: sponsor,
+            abi: NATIVE_SPONSOR_ABI,
+            functionName: 'checkPayment',
+            blockNumber,
+            args: [{
+              chainId: BigInt(chainId),
+              sender,
+              nonce: previewNonce,
+              gasLimit,
+              maxFeePerGas: maxFeePerGasWei,
+              effectivePriorityFeePerGas: priorityWei,
+              calls: [{ to: target, value: valueWei, data }],
+              payerData: '0x',
+            }],
+          }),
+        (value) =>
+          Array.isArray(value) &&
+          value.length === 3 &&
+          typeof value[0] === 'number' &&
+          Number.isSafeInteger(value[0]) &&
+          value[0] >= 0 &&
+          value[0] <= 255 &&
+          isUint256(value[1]) &&
+          isUint256(value[2])
+            ? value[0]
+            : undefined,
+      );
+    }
   }
 
   return {
@@ -492,7 +667,7 @@ export async function fetchNativeDoctorReads(
     maxFeePerGasWei,
     provenance: {
       ...(blockNumber === undefined ? {} : { blockNumber }),
-      ...(args.rpcHost === undefined ? {} : { rpcHost: args.rpcHost }),
+      ...(rpcHost === undefined ? {} : { rpcHost }),
     },
   };
 }

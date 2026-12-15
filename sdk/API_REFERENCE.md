@@ -8,7 +8,7 @@ Every symbol exported from `src/index.ts` (the package entry point),
 grouped by declaring module, in entry-point order. **357 exports**
 (169 values, 188 types). Summaries are the first
 sentence of each declaration's JSDoc; `—` means the declaration carries
-no JSDoc summary yet (112 of 357). For behaviour,
+no JSDoc summary yet (106 of 357). For behaviour,
 limits, and worked examples see the guides shipped with the package
 (`INTEGRATION_GUIDE.md`, `SIMULATION.md`, `EXPLAINABILITY.md`,
 `RECONCILE.md`, `PREFLIGHT_CLI.md`, `FORECAST.md`,
@@ -31,15 +31,15 @@ reference describes the repository source it was generated from.
 |---|---|---|
 | `DEFAULT_VALIDITY_WINDOW_SECONDS` | const | Validity-window bounds for the caller-supplied `validUntil` anchor (Phase 8.3, R1). |
 | `ENTRYPOINT_V07_ADDRESS` | const | Canonical EntryPoint v0.7.0 on Atlantic (verified on-chain, docs/BUNDLER.md §3). |
-| `MAX_VALIDITY_WINDOW_SECONDS` | const | — |
-| `MIN_VALIDITY_WINDOW_SECONDS` | const | — |
-| `PAYMASTER_POST_OP_GAS_FLOOR` | const | — |
+| `MAX_VALIDITY_WINDOW_SECONDS` | const | Longest caller-supplied authorization validity window the paymaster accepts, seconds. |
+| `MIN_VALIDITY_WINDOW_SECONDS` | const | Shortest caller-supplied authorization validity window the paymaster accepts, seconds. |
+| `PAYMASTER_POST_OP_GAS_FLOOR` | const | Minimum `paymasterPostOpGasLimit` the paymaster enforces (see the floor note above). |
 | `PAYMASTER_VERIFICATION_GAS_FLOOR` | const | Paymaster gas floors — SINGLE SOURCE OF TRUTH on the SDK side. |
 | `PHAROS_ATLANTIC_CHAIN_ID` | const | Pharos Atlantic Testnet — verified network facts (docs/PHAROS_COMPATIBILITY.md). |
-| `PHAROS_ATLANTIC_EXPLORER_URL` | const | — |
-| `PHAROS_ATLANTIC_RPC_URL` | const | — |
+| `PHAROS_ATLANTIC_EXPLORER_URL` | const | Pharos Atlantic block-explorer base URL for transaction/address links. |
+| `PHAROS_ATLANTIC_RPC_URL` | const | Default public Pharos Atlantic RPC endpoint (overridable via config). |
 | `SENDER_CREATOR_V07_ADDRESS` | const | Canonical SenderCreator v0.7.0 on Atlantic (Canonical Contracts page). |
-| `pharosAtlanticChain` | const | — |
+| `pharosAtlanticChain` | const | viem `Chain` definition for Pharos Atlantic Testnet (chain ID 688689). |
 | `resolveConfig` | function | Validate and resolve init config. |
 | `GasPassInitConfig` | type | Full config accepted by `GasPass.init()`. |
 | `ResolvedGasPassConfig` | type | Resolved, fully-validated config held by a `GasPass` instance. |

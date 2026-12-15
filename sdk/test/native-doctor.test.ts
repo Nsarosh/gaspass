@@ -109,6 +109,33 @@ describe('diagnoseNativeSponsorship', () => {
     ).toThrow(/uint256/);
   });
 
+
+  it('provenance is shape-validated; live-read is earned by a pinned block (A-Z S1)', () => {
+    expect(() =>
+      diagnoseNativeSponsorship({ ...readyReads, provenance: { blockNumber: -1n } }),
+    ).toThrow();
+    expect(() =>
+      diagnoseNativeSponsorship({
+        ...readyReads,
+        provenance: { rpcHost: 'https://user:fixture-secret@rpc.example/v2/fixture-secret' },
+      }),
+    ).toThrow(/bare host/);
+    expect(() =>
+      diagnoseNativeSponsorship({
+        ...readyReads,
+        provenance: { blockNumber: 1n, extra: true } as unknown as { blockNumber: bigint },
+      }),
+    ).toThrow(/unknown option/);
+    expect(
+      diagnoseNativeSponsorship({ ...readyReads, provenance: { rpcHost: 'rpc.example:8545' } })
+        .provenance.source,
+    ).toBe('supplied');
+    expect(
+      diagnoseNativeSponsorship({ ...readyReads, provenance: { blockNumber: 34_574_573n } })
+        .provenance.source,
+    ).toBe('live-read');
+  });
+
   it('format names the verdict, reserve, and point-in-time limit', () => {
     const text = formatNativeDoctorReport(
       diagnoseNativeSponsorship({
@@ -228,6 +255,113 @@ describe('fetchNativeDoctorReads', () => {
     })).rejects.toThrow();
     expect(calls).toEqual([]);
   });
+
+  it('pins every state read to one fetched block; unreadable block fails closed (A-Z S1)', async () => {
+    const seen: Array<{ fn: string; blockNumber: unknown }> = [];
+    const { client } = mockClient({
+      getCode: async (a: { blockNumber?: unknown }) => {
+        seen.push({ fn: 'getCode', blockNumber: a.blockNumber });
+        return '0x6000';
+      },
+      getTransactionCount: async (a: { blockNumber?: unknown }) => {
+        seen.push({ fn: 'getTransactionCount', blockNumber: a.blockNumber });
+        return 7;
+      },
+      readContract: async (a: { functionName: string; blockNumber?: unknown }) => {
+        seen.push({ fn: a.functionName, blockNumber: a.blockNumber });
+        switch (a.functionName) {
+          case 'vaultStatus':
+            return [205_000_000_000_000_000_000n, 10_000_000_000n, 0n, 0n, 256n];
+          case 'remainingBudget':
+            return 150_000_000_000_000n;
+          case 'frozen':
+          case 'senderFrozen':
+            return false;
+          case 'targetAllowlistEnabled':
+          case 'targetAllowed':
+            return true;
+          case 'checkPayment':
+            return [0, 150_000_000_000_000n, 150_000_000_000_000n];
+          default:
+            throw new Error(`unexpected read ${a.functionName}`);
+        }
+      },
+    });
+    const reads = await fetchNativeDoctorReads({
+      client, sponsor: SPONSOR, sender: SENDER, target: TARGET,
+      gasLimit: 150_000n, maxFeePerGasWei: 1_000_000_000n,
+    });
+    expect(diagnoseNativeSponsorship(reads).overall).toBe('ready');
+    // Code, nonce, every view call, and the preview: one block.
+    expect(seen.length).toBeGreaterThanOrEqual(9);
+    expect(seen.every((entry) => entry.blockNumber === 34_574_573n)).toBe(true);
+
+    // No readable block number -> no state reads at all, never a
+    // mixed-state verdict assembled from unpinned reads.
+    const down = mockClient({
+      getBlockNumber: async () => { throw new Error('rpc down'); },
+    });
+    const unpinned = await fetchNativeDoctorReads({
+      client: down.client, sponsor: SPONSOR, sender: SENDER, target: TARGET,
+      gasLimit: 150_000n, maxFeePerGasWei: 1_000_000_000n,
+    });
+    expect(unpinned.lockedBalanceWei).toBeUndefined();
+    expect(unpinned.previewDecision).toBeUndefined();
+    expect(diagnoseNativeSponsorship(unpinned).overall).toBe('unknown');
+    expect(down.calls.some((c) => c.startsWith('readContract:'))).toBe(false);
+  });
+
+  it('malformed RPC return shapes stay unknown, never throw or flatter (A-Z S1)', async () => {
+    const { client } = mockClient({
+      getChainId: async () => '688689',
+      getCode: async () => 123,
+      getTransactionCount: async () => 1.5,
+      readContract: async ({ functionName }: { functionName: string }) => {
+        switch (functionName) {
+          case 'vaultStatus':
+            return 'not-a-tuple';
+          case 'remainingBudget':
+            return '150000000000000';
+          case 'checkPayment':
+            return ['0', 150_000_000_000_000n, 150_000_000_000_000n];
+          default:
+            return 'false';
+        }
+      },
+    });
+    const reads = await fetchNativeDoctorReads({
+      client, sponsor: SPONSOR, sender: SENDER, target: TARGET,
+      gasLimit: 150_000n, maxFeePerGasWei: 1_000_000_000n, nonce: 7n,
+    });
+    expect(reads.chainId).toBeUndefined();
+    expect(reads.sponsorHasCode).toBeUndefined();
+    expect(reads.lockedBalanceWei).toBeUndefined();
+    expect(reads.remainingBudgetWei).toBeUndefined();
+    expect(reads.frozen).toBeUndefined();
+    expect(reads.previewDecision).toBeUndefined();
+    expect(diagnoseNativeSponsorship(reads).overall).toBe('unknown');
+  });
+
+  it('a hung RPC is bounded by timeoutMs and diagnoses unknown (A-Z S1)', async () => {
+    const hang = () => new Promise<never>(() => {});
+    const { client } = mockClient({
+      getChainId: hang,
+      getBlockNumber: hang,
+      getCode: hang,
+      getTransactionCount: hang,
+      readContract: hang,
+    });
+    const reads = await fetchNativeDoctorReads({
+      client, sponsor: SPONSOR, sender: SENDER, target: TARGET,
+      gasLimit: 150_000n, maxFeePerGasWei: 1_000_000_000n, timeoutMs: 25,
+    });
+    expect(reads.chainId).toBeUndefined();
+    expect(diagnoseNativeSponsorship(reads).overall).toBe('unknown');
+    await expect(fetchNativeDoctorReads({
+      client, sponsor: SPONSOR, sender: SENDER, target: TARGET,
+      gasLimit: 150_000n, maxFeePerGasWei: 1_000_000_000n, timeoutMs: 2_147_483_648,
+    })).rejects.toThrow(/timeoutMs/);
+  });
 });
 
 describe('gaspass-sdk doctor CLI', () => {
@@ -279,5 +413,28 @@ describe('gaspass-sdk doctor CLI', () => {
     expect(parsed.verdict).toBe('ready');
     expect(parsed.reserveWei).toBe('150000000000000');
     expect(parsed.transactionSent).toBe(false);
+  });
+
+  it('invalid --rpc-url never echoes the raw value or its credentials (A-Z S1)', () => {
+    for (const url of [
+      'ftp://user:fixture-secret@rpc.example/v2/fixture-secret?apiKey=fixture-secret',
+      'https://user:fixture-secret@exa mple.invalid/path',
+    ]) {
+      let message = '';
+      try {
+        parseDoctorArgs([...argv, '--rpc-url', url]);
+      } catch (error) {
+        message = error instanceof Error ? error.message : String(error);
+      }
+      expect(message).toContain('--rpc-url expects an http(s) URL.');
+      expect(message).not.toContain('fixture-secret');
+      expect(message).not.toContain('user:');
+    }
+    // A valid credential-carrying URL still parses; only its host is
+    // ever recorded in provenance/output.
+    const options = parseDoctorArgs([
+      ...argv, '--rpc-url', 'https://user:fixture-secret@rpc.example:8545/v2/fixture-secret',
+    ]);
+    expect(new URL(options.rpcUrl).host).toBe('rpc.example:8545');
   });
 });

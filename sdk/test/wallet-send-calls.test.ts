@@ -407,6 +407,53 @@ describe('integration templates + offline demo', () => {
     );
     expect(wrongType.status).toBe(415);
   });
+
+  it('template route: body cap is enforced while streaming, not after buffering (A-Z S1)', async () => {
+    const POST = createPaymasterRpcRoute(
+      {
+        paymasterAddress: PAYMASTER,
+        policyId: POLICY,
+        nowSeconds: () => 1_800_000_000n,
+      },
+      { maxBodyBytes: 64 },
+    );
+    // An endless body: buffering it whole (the old request.text()
+    // path) would never return; the streaming cap must cut it off
+    // after the first over-cap chunk and cancel the stream.
+    let pulls = 0;
+    let cancelled = false;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulls += 1;
+        controller.enqueue(new TextEncoder().encode('x'.repeat(128)));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const streamed = await POST(
+      new Request('https://sponsor.example/api/paymaster', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: stream,
+        // Node's fetch requires duplex for stream bodies.
+        duplex: 'half',
+      } as RequestInit),
+    );
+    expect(streamed.status).toBe(413);
+    expect(cancelled).toBe(true);
+    expect(pulls).toBeLessThanOrEqual(3);
+
+    // A declared Content-Length over the cap is refused up front.
+    const declared = await POST(
+      new Request('https://sponsor.example/api/paymaster', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'content-length': '9999' },
+        body: '{}',
+      }),
+    );
+    expect(declared.status).toBe(413);
+  });
 });
 
 describe('Round 12: wallet_showCallsStatus + batch-id bound + atomic warning', () => {
