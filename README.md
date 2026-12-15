@@ -1008,6 +1008,29 @@ than discovered later.
 
 ## Limitations (disclosed, not hidden)
 
+**Residual risk, stated plainly.** The mitigations in this
+repository bound loss; they do not remove the largest risks. One
+operator/owner key administers the units — no multisig, no
+timelock, and no separate guardian appointed (guardian = none; the
+pause/freeze-only guardian role exists in the contracts but is
+unappointed, so there is no independent halt today). Owner-key
+compromise is therefore the largest standing risk: for a paymaster
+it means approximately total loss of that paymaster's funds
+(`docs/THREAT_MODEL.md` T-02). Per-policy units confine a
+compromised *sponsor* to that policy's deposit (MED-1); they do not
+confine the owner. Native live proof is exactly 2 transactions
+(boundary + control), there is no public ERC-4337 bundler on
+Atlantic yet (self-hosted transport only), and there has been no
+independent external audit. The two rails also settle differently,
+and the distinction matters: native `willPay` deducts the full
+worst-case reserve (`gasLimit × maxFeePerGas`) from the sender's
+budget upfront and keeps that deduction on revert — there is no
+refund path, and native `settle` only records the outcome; the
+ERC-4337 rail reserves worst-case quota and settles actual
+`gasUsed × fee` (the wei-exact I1 identity). Full limitation /
+impact / mitigation table: [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md);
+threat-by-threat detail: [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md).
+
 - **R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`.**
 - **QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there** (fix: maximal `check()` 111,476 / 125,000
   stipend, first-write `consume` ~122k / 210,000 forward stipend, both
