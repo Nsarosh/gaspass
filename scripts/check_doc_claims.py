@@ -263,6 +263,12 @@ STALE = [
     "341 exports",                 # API reference is 357 exports (native doctor/verify)
     "**8** sponsored transactions (2 + 6 + 5)",  # 2+6+5 = 13 sponsored (F sequence, 2026-12-15)
     "**8** native sponsored transactions (2 + 6 + 5)",  # ditto, "native" form that evaded the literal ban (arithmetic check below is wording-independent)
+    "8 live native sponsored transactions",  # non-bold form in EVIDENCE_MAP evaded bold arithmetic regex; live proof is 13 (2 + 6 + 5)
+    "8-tx native",  # stale M-era density label; live proof is 13-tx
+    "boundary+control + 6 on 2026-12-15",  # breakdown omits F-sequence 5; 2 + 6 + 5 = 13
+    "; 6 more on",  # breakdown omits F-sequence 5 (M 6 + F 5 = 11 more); line-wrap splits the date, so ban the prefix
+    ", 6 more on 2026-12-15 \u2014",  # ditto, rule-menu paragraph form
+    "then 6 more on 2026-12-15",  # ditto, limitations paragraph form
     "SDK **911/911** (repo, published",  # repo 911 vs published npm v0.1.31 suite 866 (+45 repo-only)
     "five live UserOps op1",       # six live UserOps op1-op6 (op6 bundler 2026-12-13)
     "registration/track unconfirmed",  # Track 1 settled primary; registration Discord/Telegram owner-supplied
@@ -286,6 +292,13 @@ LINK_RE = re.compile(r'!?\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
 # not a digit or a plus), so only plain count breakdowns are checked.
 ARITHMETIC_RE = re.compile(
     r"\*\*(\d{1,6})\*\*[^()\n]{0,60}\((\d{1,6}(?:\s*\+\s*\d{1,6})+)\)"
+)
+
+# "(N <words>, a + b + ...)" — the non-bold parenthesised form that
+# evaded the bold-only check in docs/EVIDENCE_MAP.md ("(8 live native
+# sponsored transactions, 2 + 6 + 5; ...)" while 2 + 6 + 5 = 13).
+ARITHMETIC_PAREN_RE = re.compile(
+    r"\((\d{1,6})\s+[^()\n,]{0,60},\s*(\d{1,6}(?:\s*\+\s*\d{1,6})+)"
 )
 
 
@@ -356,7 +369,9 @@ def main():
         if not os.path.exists(os.path.join(ROOT, rel)):
             continue
         text = read(rel)
-        for m in ARITHMETIC_RE.finditer(text):
+        for m in list(ARITHMETIC_RE.finditer(text)) + list(
+            ARITHMETIC_PAREN_RE.finditer(text)
+        ):
             claimed = int(m.group(1))
             parts = [int(part) for part in m.group(2).split("+")]
             if claimed != sum(parts):

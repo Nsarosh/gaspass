@@ -265,8 +265,8 @@ cases, not live production users; proof below.)
 >   than a smaller lock, and the unspent balance returns after
 >   judging (`docs/BOUNDARY_PROOF.md` §3).
 > - **Limits, plainly.** The live native proof is **13 sponsored
->   transactions** (boundary + control on 2026-12-13; 6 more on
->   2026-12-15), supported by read-only decline previews and the
+>   transactions** (boundary + control on 2026-12-13; 11 more on
+>   2026-12-15: 6 M + 5 F), supported by read-only decline previews and the
 >   re-runnable checks above — it is still not a long live
 >   sequence, and a competitor's claimed 15-step (later claimed
 >   46-step) native run, not rerun by us, may exercise more
@@ -342,7 +342,8 @@ Frost Blue live capture 2026-12-12) are kept as HISTORICAL records in
   1/2/3/4/6/7 are GasPass-local extensions, labelled local everywhere
   (code 5 is reserved and unused) — they are not claimed as protocol
   codes. The live native proof is 13 sponsored transactions
-  (boundary + control on 2026-12-13, 6 more on 2026-12-15 —
+  (boundary + control on 2026-12-13, 11 more on 2026-12-15
+  (6 M + 5 F) —
   partial-budget consumption, approved-then-revert at 2 gwei,
   exact 300,000 gas bound, allowlist-on success, freeze recovery,
   budget-exhausting final; sender delta 0 wei on all 13,
@@ -1121,7 +1122,7 @@ it means approximately total loss of that paymaster's funds
 (`docs/THREAT_MODEL.md` T-02). Per-policy units confine a
 compromised *sponsor* to that policy's deposit (MED-1); they do not
 confine the owner. Native live proof is 13 sponsored
-transactions (boundary + control, then 6 more on 2026-12-15;
+transactions (boundary + control, then 11 more on 2026-12-15;
 declines preview-only), there is no public ERC-4337 bundler on
 Atlantic yet (self-hosted transport only), and there has been no
 independent external audit. The two rails also settle differently,
