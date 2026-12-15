@@ -62,7 +62,6 @@ self-hosted loopback bundler. Limits: `docs/LIMITATIONS.md`.
 - Proof & Verification: https://nsarosh.github.io/gaspass/#/proof
 - Proof, UserOps tab: https://nsarosh.github.io/gaspass/#/proof?tab=userops
 - Transaction lookup by hash: https://nsarosh.github.io/gaspass/#/transactions
-- AI Intelligence (deterministic, no LLM): https://nsarosh.github.io/gaspass/#/ai
 - Demo video v13 (2:51; predates the 13-tx native proof and the 2026-12-16 decline broadcasts, 171 s, 7,912,987 bytes, English voiceover +
   captions; current demo — royal blue + white UI, 205 PROS locked,
   sender delta 0 wei on boundary/control, Judge Verify-All
@@ -186,8 +185,8 @@ labelled DEMO; LIVE labels appear only where a value was actually read.
 
 ## Counts cited in judge-facing docs
 
-Foundry 1,954/0/0 · SDK 981/981 · app 2,100/2,100 · detector 420/420 ·
-intelligence 59/59 · monitor 72/72 · claims 99/99 (20 claims, see
+Foundry 1,954/0/0 · SDK 981/981 · app 1,875/1,875 · detector 395/395 ·
+monitor 72/72 · claims 99/99 (20 claims, see
 `evidence/claims.json`). These are the **current** counts; any
 different count cited in this repo is labelled **historical**
 (recording/deployment time), not current. Two different check

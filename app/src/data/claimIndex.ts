@@ -122,7 +122,7 @@ export function buildClaimIndex(): ClaimRow[] {
     {
       id: 'app-tests',
       claim: 'App tests',
-      value: `${appTestTotal()} checks (36 suites)`,
+      value: `${appTestTotal()} checks (34 suites)`,
       source: 'app/src/data/proofEvidence.ts TEST_EVIDENCE.app',
       verify: 'npm --prefix app test',
       state: 'verified',

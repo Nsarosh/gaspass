@@ -323,26 +323,24 @@ mainnet or streams-on deployment.
   retraction handling for alert consumers.
 - Verification test: existing monitor reorg tests; add UI label test.
 
-### T-12 AI prompt injection
-- Scenario: chain-derived or user-supplied text (policy names, memos,
-  Copilot questions) tries to make the intelligence layer reveal secrets,
-  invent data, or recommend/perform actions.
+### T-12 Prompt injection via untrusted text
+- Scenario: chain-derived or user-supplied text (policy names, memos)
+  tries to make a future assistant layer reveal secrets, invent data,
+  or recommend/perform actions.
 - Impact: Low today (no LLM connected, no signer, no write path, no secrets
   in the app); Medium if an LLM provider is ever wired in.
 - Likelihood: Medium (inputs are adversarial by default).
-- Existing mitigation: deterministic rule engine; untrusted text is data,
-  never instruction; Copilot answers only from loaded records, labels
-  UNKNOWN/unavailable, performs no transaction/signing/freeze; optional
-  LLM seam is server-side-only with output validation
-  (`detector/intelligence/attack_patterns.py` rephrasing validator);
-  injection-pattern refusal in `app/src/copilot.ts`.
+- Existing mitigation: no LLM feature ships in the dashboard or
+  detector (the former assistant/intelligence feature was removed
+  2026-12-16); untrusted text is rendered as data, never instruction,
+  and the app has no transaction/signing/freeze path.
 - Remaining risk: pattern-based refusal is bypassable as *phrasing*, but
   there is no privileged action behind it; risk materializes only if a
   future LLM gets tools/keys.
 - Recommended mitigation: keep the no-LLM/no-tools invariant; any future
   LLM provider must be explanation-only, server-side key, allowlisted
   output schema, and re-threat-modeled.
-- Verification test: existing Copilot/intelligence adversarial tests;
+- Verification test: app test suite pins no LLM/assistant route or label;
   add fixtures with injection text in chain-derived fields.
 
 ### T-13 Frontend compromise

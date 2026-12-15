@@ -165,8 +165,7 @@ for (const [file, label] of [
   check(`kv-grid label has a role (${label})`,
     read(file).includes(`role="group" aria-label="${label}"`));
 }
-check('copilot answers region and code block group carry their labels',
-  read('./components/CopilotPanel.tsx').includes('<div role="region" aria-label="Copilot answers">') &&
+check('code block group carries its label',
   ui.includes('<pre role="group" aria-label={label ?? \'Code sample\'}>'));
 for (const file of ['./components/charts.tsx', './components/overviewCharts.tsx', './components/visualizations.tsx']) {
   check(`no aria-label on chart <g> children (${file})`,

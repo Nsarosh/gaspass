@@ -21,7 +21,7 @@
  *   Phase 8.5.96; current 1,954/0/0.)
  * - The monitor snapshot is POINT-IN-TIME (pinned block 34,357,252,
  *   2026-12-11 ~04:04 Dhaka), not a live feed — its date/age is shown.
- *   The browser-local detector feed (Sponsor Intelligence / Risk Signals only)
+ *   The browser-local detector feed (Sponsor Intelligence only)
  *   does not refresh this evidence record. */
 import { copyText } from '../clipboard';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -274,7 +274,7 @@ export function ProofVerification() {
         <strong>Evidence record — not demo data, not a live feed.</strong> Verified Atlantic
         deployment record, unchanged by the demo/live toggle. Monitor snapshot is point-in-time
         (pinned block 34,357,252, 2026-12-11 ~04:04 Dhaka); the browser-local detector feed on
-        Sponsor Intelligence / Risk Signals does not refresh this record.
+        Sponsor Intelligence does not refresh this record.
       </p>
 
       <div className="premium-ledger premium-proof-ledger cinematic-panel inverse-panel" role="group" aria-label="Evidence headline">
@@ -636,7 +636,7 @@ export function ProofVerification() {
               Monitor verdict at snapshot time: {MONITOR_SNAPSHOT.verdict}
               {MONITOR_SNAPSHOT.attention ? ' with an attention flag (hence DEGRADED above)' : ''}. This is a
               point-in-time record, not current monitoring — the bounded browser-local detector
-              feed on Sponsor Intelligence / Risk Signals does not refresh it, so do not read it as
+              feed on Sponsor Intelligence does not refresh it, so do not read it as
               “currently healthy”.
             </p>
             <div className="divider" />
@@ -781,7 +781,7 @@ export function ProofVerification() {
                   </tr>
                   <tr>
                     <td style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}><strong>App (current)</strong></td>
-                    <td className="num" style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}>2,100/2,100 checks (36 suites) · typecheck {TEST_EVIDENCE.app.typecheck} · build {TEST_EVIDENCE.app.build}</td>
+                    <td className="num" style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}>1,875/1,875 checks (34 suites) · typecheck {TEST_EVIDENCE.app.typecheck} · build {TEST_EVIDENCE.app.build}</td>
                     <td style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}>{TEST_EVIDENCE.app.note}</td>
                   </tr>
                 </tbody>
@@ -897,7 +897,7 @@ export function ProofVerification() {
               episodes remain unavailable (no dedicated fallback event); observed fallback-kind
               events are not inferred episodes. No bundler runs locally (direct handleOps demo path).
             </p>
-            <p className="evidence-source">Source: app/src/detectorFeed.ts; app/src/adapter.ts; app/src/screens/SponsorIntelligence.tsx; app/src/screens/AiIntelligence.tsx</p>
+            <p className="evidence-source">Source: app/src/detectorFeed.ts; app/src/adapter.ts; app/src/screens/SponsorIntelligence.tsx</p>
           </Card>
         </>
         </div>

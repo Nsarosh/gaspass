@@ -524,7 +524,7 @@ export interface SponsorIntelligence {
   quotaViolations: PagedList<SecurityEvent>;
   /** Detector-inferred D2 episodes — unavailable via the adapter in live mode (observed fallback-kind feed events are screen-level, Sponsor Intelligence). */
   fallbackEvents: PagedList<SecurityEvent>;
-  /** Detector/monitor alerts — unavailable via the adapter in live mode (observed warning/critical feed events are screen-level, Sponsor/AI Intelligence). */
+  /** Detector/monitor alerts — unavailable via the adapter in live mode (observed warning/critical feed events are screen-level, Sponsor Intelligence). */
   detectorAlerts: PagedList<DetectorAlert>;
 }
 
@@ -617,7 +617,7 @@ export interface GasPassAdapter {
    * methods (unavailable without an indexer); D2 fallback events and
    * detector alerts are unavailable through the adapter (it does not
    * scan logs; the bounded browser-local feed is screen-level on
-   * Sponsor/AI Intelligence). Demo mode
+   * Sponsor Intelligence). Demo mode
    * returns labelled DEMO data for every section.
    */
   getSponsorIntelligence(policyId: Hex, user: Address): Promise<SponsorIntelligence>;

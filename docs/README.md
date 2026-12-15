@@ -66,7 +66,6 @@ phase/audit reports were archived under `archive/` in the
 - [`PHAROS_COMPATIBILITY.md`](PHAROS_COMPATIBILITY.md) ·
   [`BUNDLER.md`](BUNDLER.md) ·
   [`NATIVE_WILLPAY_ADAPTER.md`](NATIVE_WILLPAY_ADAPTER.md)
-- [`AI_SAFETY_BOUNDARIES.md`](AI_SAFETY_BOUNDARIES.md) — deterministic
   AI suite, no LLM connected.
 - [`AGENT_SCOPED_SPONSORSHIP.md`](AGENT_SCOPED_SPONSORSHIP.md) —
   signed-scope grants; proof/full-stack units only, singleton/unit

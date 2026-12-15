@@ -287,7 +287,7 @@ export function Settings({
           on the same deployment; the adapter reads the singleton paymaster configured above,
           while the detector feed additionally scans the unit and ScopedAuthorization proof
           paymasters when configured (both are configured in the hosted build) for events,
-          labelled by role — only while Sponsor Intelligence / Risk Signals are open.
+          labelled by role — only while Sponsor Intelligence are open.
         </p>
       </Card>
 

@@ -17,7 +17,7 @@ import { useResetTimer } from '../hooks';
  * README leads with. No wallet, keys or transaction — the first
  * command fits the quota (Decision 0), the second does not
  * (Decision 9), so the cap is visible in one paste. */
-const QUICKSTART = `npm install gaspass-sdk
+const QUICKSTART = `npm install gaspass-sdk@0.1.32
 npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02
 # Decision 0 — accepted
 npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0
@@ -102,7 +102,7 @@ export function HeroV3() {
               tamper with one and watch it fail.
             </p>
             <p className="v3-install">
-              <code>npm install gaspass-sdk@0.1.32</code> · Pharos Atlantic testnet ·{' '}
+              <strong>SDK + CLI, one package:</strong> <code>npm install gaspass-sdk@0.1.32</code> · CLI <code>audit</code>/<code>doctor</code>/preflight · Pharos Atlantic testnet ·{' '}
               <a href="https://github.com/Nsarosh/gaspass" target="_blank" rel="noreferrer" aria-label="GasPass repository on GitHub (opens in a new tab)">
                 GitHub <span aria-hidden="true">↗</span>
               </a>

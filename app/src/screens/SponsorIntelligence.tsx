@@ -11,7 +11,7 @@
  *   indexer they render the unavailableReason as an explicit empty
  *   state — never invented rows.
  * - Detector alerts + observed fallback signals come from the SAME
- *   live detector feed as the AI Intelligence screen
+ *   live detector feed
  *   (src/detectorFeed.ts via loadLiveDetectorFeed: in-flight dedupe +
  *   cursor checkpoint shared, so this screen never issues a duplicate
  *   scan for the same refresh; singleton plus unit/proof paymasters
@@ -118,7 +118,7 @@ export function SponsorIntelligence({ adapter, query, refreshTick }: ScreenProps
     [adapter, query.policyId, query.user, refreshTick, tab],
   );
 
-  // Live detector feed — shared with AI Intelligence (same
+  // Live detector feed (same
   // loadLiveDetectorFeed in-flight dedupe + cursor checkpoint, so
   // navigating between the two screens does not rescan a window the
   // cursor already covers). Gated on a query like the intel read so
@@ -506,7 +506,7 @@ export function SponsorIntelligence({ adapter, query, refreshTick }: ScreenProps
               <CardHead
                 title="Detector alerts"
                 sub={adapter.source === 'live'
-                  ? 'Warning/critical events observed by the live detector feed (shared with Risk Signals)'
+                  ? 'Warning/critical events observed by the live detector feed'
                   : 'gaspass_monitor verdicts and storm alerts (DEMO samples)'}
                 right={adapter.source === 'live' ? (
                   <Badge tone={feed.data?.status === 'live' ? 'success' : 'neutral'}>

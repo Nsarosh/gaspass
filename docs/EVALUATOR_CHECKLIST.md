@@ -1,6 +1,6 @@
 # Evaluator Checklist — GasPass (Build Gasless on Pharos)
 
-Current at 2026-12-16 (native proof extended 2026-12-15; supplied-brief recount; Foundry 1,954/0/0, SDK 981/981, app 2,100/2,100,detector 420/420, intelligence 59/59, monitor 72/72; ScopedAuthorization
+Current at 2026-12-16 (native proof extended 2026-12-15; supplied-brief recount; Foundry 1,954/0/0, SDK 981/981, app 1,875/1,875,detector 395/395, risk-signals 59/59, monitor 72/72; ScopedAuthorization
 proof unit live AND full-stack unit live with registered grant, live
 scope discrimination, op5 sponsored UserOp, and op6 self-hosted-bundler
 UserOp — six live UserOps op1-op6, I1 wei-exact on the op2-op5 successes,
@@ -114,8 +114,7 @@ needs a wallet, signing, secrets, or a transaction.
   (https://nsarosh.github.io/gaspass/ — LIVE-default Atlantic reads,
   UNKNOWN/NOT CONNECTED on RPC failure, DEMO toggle labelled),
   `docs/ARCHITECTURE_OVERVIEW.md`, and README §"Deployment and live
-  proof" + §"AI Sponsorship Intelligence Suite" (deterministic, no
-  LLM connected).
+  proof".
 - **60 min:** the 15-minute path, then the full suites in Criterion 3
   below, the `evidence/` packs (challenge-sponsor, live-target-call,
   native-willpay-adapter, scoped-authorization-deploy,
@@ -179,7 +178,6 @@ live transitions that never happened. Full accounting:
 | Real target call live (Option A): ReferenceApp `run(1)` through the unit paymaster, direct `handleOps`, I1 wei-exact | `evidence/live-target-call/` (handleOps tx `0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168`, block 34,421,761) — no bundler claim |
 | Full-stack unit live: scope enforcement + defender + reservation, grant, op5 | Paymaster `0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7` (registry `0x229470a14bb09BBc1f8830D8F1a1E5713fF47878`, ScopedAuthorization `0xA6b9fe4383Bd81339371ba15F41839c2fF1D38C1`, defender `0x56DE1710Bdd9f186f3355307617E333ae3F80F7E`, reservation `0x61FAa2e4716D2D1270f360Ad1BdcD62066f49bA6`, EP deposit 0.1 PHRS pre-op5, isLive=true, streams OFF, verification 67/67); grant tx `0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f` (block 34,439,906), live in/out-of-scope discrimination, op5 sponsored `run(1)` via direct `handleOps` tx `0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1` (block 34,440,348, success=true, actualGasCost 680,425 gwei, settled 923,845 = 273,845 + 650,000, I1 wei-exact; bundler unproven) — `evidence/full-stack-redeploy/` |
 | ScopedAuthorization scope enforcement live on proof unit | Paymaster `0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4` (registry `0x45fE53C26ded609f1F8d240270d303e99555096e`, ScopedAuthorization `0x6BD64643d244386462bEcdbD4a90bF62C60e7e7f`, EP deposit 0.045 PHRS, defender/stream/reservation = 0, no sponsored UserOp claimed; singleton/unit scope-blind; S1-02/03/04 in repo, not live on proof unit) — `evidence/scoped-authorization-deploy/RESULT.md`, `docs/LIMITATIONS.md` #13/#14 |
-| AI Sponsorship Intelligence Suite (deterministic, advisory-only, no LLM) | `detector/intelligence/` (risk predictor + attack patterns, score transparency: rule-based score, not a probability), `app/src/copilot.ts`, `app/src/aiIntelligence.ts`, `docs/AI_SAFETY_BOUNDARIES.md`; live detector feed browser-local 10,000-block window (singleton plus unit/proof when configured) |
 | Published SDK | npm `gaspass-sdk` v0.1.32 — https://www.npmjs.com/package/gaspass-sdk (`npm install gaspass-sdk`; preflight CLI `npx gaspass-sdk`); name/version/bin cross-checked offline by `node scripts/verify-claims.mjs` against `sdk/package.json` |
 | Claims verifier | `evidence/claims.json` + `node scripts/verify-claims.mjs` (offline; prediction→receipt→wei identities, kata cross-check vs `evidence/challenge-sponsor/results.json`, npm + organizer-email status claims; exit 1 on any mismatch) |
 | Demo | Current demo v13 (predates the 13-tx native proof and the 2026-12-16 decline broadcasts): https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 — 2:51 (171 s), 7,912,987 bytes, English voiceover + captions, current royal blue + white UI, 205 PROS locked, sender delta 0 wei on boundary/control, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1), +1 gwei tamper flips exactly 3 checks to FAIL, no public ERC-4337 bundler / no external audit disclosed; script record `docs/DEMO_SCRIPT.md` (v9-era flow, not a v13 transcript). Superseded v9 states recording-time counts (claims 77/77, SDK 856/856, app 1,744/1,744, npm `gaspass-sdk` v0.1.30) and predates native funding — history, not current. Hosted demo: https://nsarosh.github.io/gaspass/ |
@@ -218,9 +216,9 @@ it exactly; it is not presented as GasPass contract execution.
 | Clone | `git clone --recursive https://github.com/Nsarosh/gaspass` (submodule needed only for the contract path) | Public repo, `main`, MIT |
 | Offline quickstart | `npm --prefix sdk install && npm --prefix sdk run example:quickstart` | Exact output in `docs/QUICKSTART.md` §1; exits non-zero if any asserted value drifts |
 | SDK suite | `forge build` first (artifacts in `out/`; Anvil on PATH), then `npm --prefix sdk test` — order in `docs/QUICKSTART.md` §3 | 981/981 |
-| Dashboard suite | `npm --prefix app install && npm --prefix app test` (Node ≥ 22.18) | 2,100/2,100 |
+| Dashboard suite | `npm --prefix app install && npm --prefix app test` (Node ≥ 22.18) | 1,875/1,875 |
 | Contract suite | `forge test` | 1,954 passed / 0 failed / 0 skipped (124 suites), exit 0 |
-| Detector suites | `python3 -m unittest discover -s detector/tests`, `python3 -m unittest discover -s detector/intelligence/tests`, and `python3 -m unittest discover -s detector/monitor/tests` | 420/420, 59/59, and 72/72 (adversarial 83/85, 2 honest expected-fails F3/F7) |
+| Detector suites | `python3 -m unittest discover -s detector/tests`, `python3 -m unittest discover -s detector/monitor/tests` | 395/395 and 72/72 (adversarial 83/85, 2 honest expected-fails F3/F7) |
 | On-chain re-check | `eth_getTransactionReceipt` for the two hashes above; `remainingBudgetWei`/balance at block−1 vs receipt block | Wei-exact match with `evidence/challenge-sponsor/verification.json` |
 | Deployment record | `deployments/atlantic-testnet.json` (historical, commit `91998ce`, `verified: true`); `scripts/VerifyDeployment.s.sol` (historical result 24/0/0) | Historical evidence — not a claim of current RPC health or balances |
 | CI | `.github/workflows/ci.yml` (7 jobs: 6 gating — SDK, judge repro, app, clone-smoke, detector+monitor+adversarial, Foundry — + 1 report-only) | Foundry job is an exact green gate (passed ≥ 1,954, failed = 0, skipped = 0); SDK job also gates ABI drift (`scripts/check-abi-drift.mjs`), app job gates the built-shell CSP (`scripts/check-csp.mjs`), detector job gates the adversarial suite at its 83/85 F3/F7 baseline (`scripts/check_adversarial_gate.py`); all actions SHA-pinned; badge in `README.md` reflects latest `main` |

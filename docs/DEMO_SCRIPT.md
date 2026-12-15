@@ -46,7 +46,7 @@ units OPEN-unarmed; maximal QuotaEngine advisory-only; no public
 bundler; Slither triaged; no external audit). Dashboard scene is an
 illustrative render, labelled on screen — no capture presented as
 live state. Counts as rendered, current at `23c0949`: Foundry
-1,942/0/0 · SDK 808/808 · app 1,696/1,696 (detector 420,
+1,942/0/0 · SDK 808/808 · app 1,696/1,696 (detector 395,
 intelligence 59, monitor 72). If counts move after `23c0949`,
 disclose recording-vs-current. Storyboard + exact captions:
 `docs/DEMO_V6_STORYBOARD.md` (v6 storyboard, historical). Burned-in captions + embedded mov_text
@@ -157,7 +157,7 @@ op3 tx
 > and proof paymasters) with no hosted service; audits in the repo
 > are agent audits, not an independent external audit. Test suites:
 > Foundry 1,891 passed / 0 failed / 0 skipped; SDK 808/808,
-> app 1,696/1,696, detector 420/420, intelligence 59/59, monitor 72/71.
+> app 1,696/1,696, detector 395/395, intelligence 59/59, monitor 72/71.
 > The native willPay adapter is a parity-only policy ledger (holds
 > no funds, pays no gas), and ScopedAuthorization scope enforcement
 > is live on the proof and full-stack units — singleton and unit

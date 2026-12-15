@@ -164,7 +164,7 @@ check('external demo/github/npm links labelled, demo current v13, homepage quick
   && heroV3.includes('npm install gaspass-sdk@0.1.32')
   && heroV3.includes('Judge: Run verify-all')
   && heroV3.includes('Developer: 60-second quickstart')
-  && heroV3.includes('npm install gaspass-sdk\nnpx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02')
+  && heroV3.includes('npm install gaspass-sdk@0.1.32\nnpx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02')
   && heroV3.includes('981 tests in that')
   && heroV3.includes('same suite as the repo')
   && indexHtml.includes('<code>npm install gaspass-sdk</code>')

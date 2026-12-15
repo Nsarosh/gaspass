@@ -1,5 +1,5 @@
 /** App shell — explorer shell (Taostats-quality transform, S1):
- * judge-path-first collapsible sidebar nav (same 17 routes/hashes),
+ * judge-path-first collapsible sidebar nav (same 16 routes/hashes),
  * ONE topbar band (breadcrumb · global search · status pill ·
  * refresh · overflow), judge checklist pinned in royal blue
  * above the sidebar foot, and a 5-item mobile bottom bar (<=760px).
@@ -62,7 +62,6 @@ export type RouteId =
   | 'trust'
   | 'analytics'
   | 'intelligence'
-  | 'ai'
   | 'optimizer'
   | 'accounting'
   | 'developer'
@@ -81,12 +80,12 @@ export interface NavItem {
   step?: number;
 }
 
-/* IA (webimp S3, judge critical path first): same 17 routes/hashes.
+/* IA (webimp S3, judge critical path first): same 16 routes/hashes.
  * The first group IS the judge path, numbered in the rail —
  * 1 Overview (what GasPass is, current state) -> 2 Proof &
  * Verification (Verify-All, evidence) -> 3 Developer Hub (how it
  * works in practice: quickstart, playground simulation, demo
- * template). Proof previously sat 15th of 17 under Build &
+ * template). Proof previously sat 15th of 16 under Build &
  * Evidence, below every operator screen; a first-time evaluator
  * had to already know it existed. The remaining groups keep the
  * question grouping — Monitor (is sponsorship healthy?), Policies
@@ -109,7 +108,6 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'analytics', label: 'Analytics', icon: 'chart', section: 'Insights' },
   { id: 'accounting', label: 'Accounting', icon: 'scale' },
   { id: 'intelligence', label: 'Sponsor Intelligence', icon: 'radar' },
-  { id: 'ai', label: 'Risk Signals', icon: 'gauge' },
   { id: 'optimizer', label: 'Policy Optimizer', icon: 'zap' },
   { id: 'settings', label: 'Settings', icon: 'gear', section: 'System' },
 ];
@@ -207,7 +205,7 @@ export const ROUTE_NEXT: Partial<Record<RouteId, { id: RouteId; why: string }[]>
   security: [
     { id: 'proof', why: 'Open limitations and the verified record' },
     { id: 'trust', why: 'Rule-based trust for target applications' },
-    { id: 'ai', why: 'Deterministic risk signals and investigation' },
+    { id: 'intelligence', why: 'Sponsor budget, history, and detector feed' },
   ],
   trust: [
     { id: 'security', why: 'Posture and events behind these rules' },
@@ -220,14 +218,9 @@ export const ROUTE_NEXT: Partial<Record<RouteId, { id: RouteId; why: string }[]>
     { id: 'optimizer', why: 'Turn measured usage into safer quotas' },
   ],
   intelligence: [
-    { id: 'ai', why: 'Risk signals and evidence-linked investigation' },
+    { id: 'security', why: 'Events and rejection reference' },
     { id: 'analytics', why: 'Utilization trend behind the totals' },
     { id: 'security', why: 'Events and rejection reference' },
-  ],
-  ai: [
-    { id: 'security', why: 'Posture, events, and attack replay' },
-    { id: 'intelligence', why: 'The sponsor data these signals derive from' },
-    { id: 'proof', why: 'What is proven, and what is not' },
   ],
   optimizer: [
     { id: 'policies', why: 'Inspect the policy these quotas would change' },
@@ -311,7 +304,6 @@ export const ROUTE_TITLES: Record<RouteId, { title: string; sub: string }> = {
   trust: { title: 'Trust & Reputation', sub: 'Rule-based trust for target applications — no numeric score' },
   analytics: { title: 'Analytics', sub: 'Sponsorship utilization over time' },
   intelligence: { title: 'Sponsor Intelligence', sub: 'Budget, history, rejections, streams, and I1 accounting — read-only' },
-  ai: { title: 'Risk Signals', sub: 'Deterministic risk signals, attack investigation, and evidence-linked Copilot — recommend-only, no LLM connected (formerly AI Intelligence)' },
   optimizer: { title: 'Policy Optimizer', sub: 'Safer quotas from measured usage — recommendations only' },
   accounting: { title: 'Accounting Center', sub: 'I1 reconciliation — realised, unspent reserve, settled cost' },
   developer: { title: 'Developer Hub', sub: 'SDK, templates, examples, and error reference — read-only documentation' },
@@ -1265,7 +1257,7 @@ export function Layout({
                 <div className="menu-note">
                   No notification feed or background monitoring is wired
                   into this dashboard: the detector feed scans live only
-                  while the Sponsor Intelligence / Risk Signals screens are open, and
+                  while the Sponsor Intelligence screens are open, and
                   nothing here is watched in the background — the only
                   badge the shell ever shows is a real RPC
                   error/disconnection in live mode, on the status pill.

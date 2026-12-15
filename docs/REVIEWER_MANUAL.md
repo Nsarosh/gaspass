@@ -143,7 +143,7 @@ longer match the current UI (`SCREENSHOTS.md` is the inventory);
 current demo v13 (2:51; predates the 13-tx native proof, royal blue + white UI, 205 PROS locked,
 Verify-All 17 PASS / 0 FAIL / 1 N/A) supersedes v9; v9 states its recording-time counts (claims 77/77, SDK
 856/856, app 1,744/1,744; current claims 99/99, SDK 981/981, app
-2,100/2,100) and predates the 2026-12-13 native funding
+1,875/1,875) and predates the 2026-12-13 native funding
 (historical recording); the superseded v8's counts are likewise
 recording-time (HEAD `23c0949`: Foundry 1,942/0/0, SDK 808/808,
 app 1,696/1,696), never current.
@@ -151,8 +151,8 @@ app 1,696/1,696), never current.
 ### 60 minutes
 
 The 15-minute path, plus the full suites (`docs/QUICKSTART.md` §3 —
-Foundry 1,954/0/0, SDK 981/981, app 2,100/2,100, detector 420/420,
-intelligence 59/59, monitor 72/72 at the 2026-12-16 supplied-brief
+Foundry 1,954/0/0, SDK 981/981, app 1,875/1,875, detector 395/395,
+risk-signals 59/59, monitor 72/72 at the 2026-12-16 supplied-brief
 recount), the
 `evidence/` packs, and `docs/THREAT_MODEL.md`. Claim-to-source mapping:
 `EVIDENCE_PACK_INDEX.md`; criterion-by-criterion map:
@@ -259,13 +259,13 @@ identities offline.
   bundler URL — none is invented for you; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool
   (`docs/BUNDLER.md` §10 local, §11 live).
 - **Dashboard** (`app/`): read-only; LIVE/DEMO/UNKNOWN trust labels;
-  the AI Intelligence screen scans Atlantic events in-browser over a
+  the Sponsor Intelligence screen scans Atlantic events in-browser over a
   bounded 10,000-block window (browser-local by default, compact v2
   checkpoint; optional operator indexer checkpoint seam, none
   hosted, §5.6).
 - **Detector** (`detector/`): read-only Python detector + monitor;
-  never transacts; risk scores are deterministic rule outputs, not
-  calibrated probabilities (no labelled attack corpus exists).
+  never transacts; severity bands are deterministic rule conventions,
+  not calibrated probabilities (no labelled attack corpus exists).
 
 Deeper: `docs/ARCHITECTURE_OVERVIEW.md`, then `docs/ARCHITECTURE.md`
 and `docs/THREAT_MODEL.md`.

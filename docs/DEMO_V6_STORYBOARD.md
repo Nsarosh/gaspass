@@ -12,7 +12,7 @@ scans clean. Demo v5 remains as history.
 
 Why v6: counts and surface changed materially after the v5 render —
 Foundry 1,830 → **1,891**, SDK 426 → **517**, app 832 → **1,099**
-(detector 420, intelligence 40 → **59**, monitor 60 → **71**),
+(detector 395, intelligence 40 → **59**, monitor 60 → **71**),
 `gaspass-sdk` v0.1.0 → **v0.1.5** on npm, plus three judge-facing
 features v5 never showed: the EIP-5792 `wallet_sendCalls` helper
 (scene 12; offline shape proof, live wallet interoperability not
@@ -50,14 +50,14 @@ labelled "illustrative render" on screen). Runtime 2:49 (169 s,
 | 14 | 1:56–2:06 | Live Proof — Five UserOps. Accounting identity I1 wei-exact. | Five live UserOps: op1 failed AA95 and was diagnosed; op2 to op5 succeeded, op4 and op5 real target calls — I1 wei-exact on every settled op. |
 | 15 | 2:06–2:15 | Op5 · Grant + Handleops — Scope discrimination live, then a sponsored run(1). | Op5: sponsor-signed grant registered, in-scope accepted and out-of-scope reverted live, then a sponsored run(1) via direct handleOps — settled 923,845 gwei, I1 wei-exact. Bundler transport unproven. |
 | 16 | 2:15–2:24 | Agent-Scoped Sponsorship — Agent-scoped sponsorship. Bounded by signed scope. | Agent-scoped sponsorship: a sponsor-signed grant bounds an agent to named targets and selectors, with expiry — enforced live on the proof and full-stack units. Singleton and unit remain scope-blind. |
-| 17 | 2:24–2:33 | Proof, Re-Runnable — Every number checkable from a clean clone. | Proof, re-runnable: Foundry 1,891 passed, 0 failed, 0 skipped; SDK 517 of 517; app 1,099 of 1,099; detector 420, intelligence 59, monitor 71. |
+| 17 | 2:24–2:33 | Proof, Re-Runnable — Every number checkable from a clean clone. | Proof, re-runnable: Foundry 1,891 passed, 0 failed, 0 skipped; SDK 517 of 517; app 1,099 of 1,099; detector 395, intelligence 59, monitor 71. |
 | 18 | 2:33–2:42 | Limitations, Disclosed — What is not claimed. | Limitations, disclosed: R-23 closed-scoped on the latched closure unit only, legacy units OPEN-unarmed; maximal QuotaEngine advisory-only; no public bundler; Slither triaged, no external audit. |
 | 19 | 2:42–2:49 | Gaspass — Bounded sponsorship. Verifiable evidence. | Bounded sponsorship, verifiable evidence. Install gaspass-sdk from npm, clone the repo, run the quickstart, and check every number yourself. |
 
 ## QA record
 
 1. Counts/claims re-verified against HEAD `197068b` (Foundry
-   1,891/0/0, SDK 517/517, app 1,099/1,099, detector 420,
+   1,891/0/0, SDK 517/517, app 1,099/1,099, detector 395,
    intelligence 59, monitor 71; npm `gaspass-sdk` v0.1.5).
 2. Render 1920×1080/60, captions burned in + subtitle track + SRT
    sidecar generated from the exact captions above.

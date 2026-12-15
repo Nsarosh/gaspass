@@ -44,7 +44,7 @@ staleness disclosure in `docs/DEMO_SCRIPT.md` / form draft §6A.
    UNKNOWN never rendered healthy; AI suite rule-based score label.
 6. **2:20–2:45 Verify + limits:** `./judge-repro.sh`,
    `node scripts/verify-claims.mjs` 45/45, current counts
-   (Foundry 1,830/0/0 · SDK 426/426 · app 832/832 · detector 420 ·
+   (Foundry 1,830/0/0 · SDK 426/426 · app 832/832 · detector 395 ·
    intelligence 40 · monitor 60), honest limits card (R-23 closed-scoped — closure unit only, legacy OPEN-unarmed, no external audit, native willPay parity-only,
    organizer reply pending).
 

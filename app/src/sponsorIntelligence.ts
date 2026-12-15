@@ -194,7 +194,7 @@ export function isRejectedAttempt(status: string): boolean {
 /** One detector/monitor alert row from the adapter seam. The live
  *  adapter does not scan logs, so live adapter rows never exist —
  *  only the demo adapter returns rows, labelled DEMO. Live observed
- *  warning/critical events are feed rows on Sponsor/AI Intelligence,
+ *  warning/critical events are feed rows on Sponsor Intelligence,
  *  not this type. */
 export interface DetectorAlert {
   id: string;

@@ -47,7 +47,7 @@ or the render waits — never render a number from this file blind.
 | 12 | 1:47–1:58 | Five UserOps. Accounting identity I1 wei-exact. | Five live UserOps: op1 failed AA95 and was diagnosed; op2 to op5 succeeded, op4 and op5 real target calls — I1 wei-exact on every settled op. |
 | 13 | 1:58–2:08 | Scope discrimination live, then a sponsored run(1). | Op5: sponsor-signed grant registered, in-scope accepted and out-of-scope reverted live, then a sponsored run(1) via direct handleOps — settled 923,845 gwei, I1 wei-exact. Bundler transport unproven. |
 | 14 | 2:08–2:18 | Agent-scoped sponsorship. Bounded by signed scope. | Agent-scoped sponsorship: a sponsor-signed grant bounds an agent to named targets and selectors, with expiry — enforced live on the proof and full-stack units. Singleton and unit remain scope-blind. |
-| 15 | 2:18–2:27 | Every number checkable from a clean clone. | Proof, re-runnable: Foundry 1,830 passed, 0 failed, 0 skipped; SDK 426 of 426; app 832 of 832; detector 420, intelligence 40, monitor 60. |
+| 15 | 2:18–2:27 | Every number checkable from a clean clone. | Proof, re-runnable: Foundry 1,830 passed, 0 failed, 0 skipped; SDK 426 of 426; app 832 of 832; detector 395, intelligence 40, monitor 60. |
 | 16 | 2:27–2:37 | What is not claimed. | Limitations, disclosed: R-23 closed-scoped on the latched closure unit only, legacy units OPEN-unarmed; maximal QuotaEngine advisory-only; no public bundler; Slither triaged, no external audit. |
 | 17 | 2:37–2:44 | Bounded sponsorship. Verifiable evidence. | Bounded sponsorship, verifiable evidence. Install gaspass-sdk from npm, clone the repo, run the quickstart, and check every number yourself. |
 

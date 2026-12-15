@@ -366,34 +366,34 @@ STALE = [
     "+107 repo-only",              # gap vs published 866 is +110 (top-1 improvement recount); "+107 were repo-only" stays legitimate history
     "107 newer",                   # 110 newer unpublished vs npm 866 (top-1 improvement recount)
     "107-test gap",                # 110-test gap vs npm 866 (top-1 improvement recount)
-    "2,050/2,050",                 # app is 2,071/2,071 (sponsor-inspector +21, 36 suites, 2026-12-15); plain 2,050 stays legitimate as labelled recount history
-    "app count 2,050",             # current app is 2,071/2,071 (36 suites); plain 2,050 stays legitimate only as labelled recount history
+    "2,050/2,050",                 # app is 2,071/2,071 (sponsor-inspector +21, 34 suites, 2026-12-15); plain 2,050 stays legitimate as labelled recount history
+    "app count 2,050",             # current app is 2,071/2,071 (34 suites); plain 2,050 stays legitimate only as labelled recount history
     "docs now cite 2,050",         # docs cite 2,071 (sponsor-inspector recount)
     "976/976",                     # SDK is 981/981 (audit-fix S3 +5, 2026-12-15); plain 976 stays legitimate as labelled recount history
     "SDK 976 / app 2,071 are",     # current headline is SDK 981 / app 2,083 (supplied-brief recount)
     "+110 repo-only",              # gap vs published 866 was +115, closed by npm v0.1.32; "+110 were repo-only" stays legitimate history
     "110 newer",                   # gap closed by npm v0.1.32 (981/981 same suite)
     "110-test gap",                # ditto
-    "2,071/2,071",                 # app is 2,083/2,083 (supplied-brief S2 +5, 36 suites, 2026-12-16); plain 2,071 stays legitimate as labelled recount history
-    "app count 2,071",             # current app is 2,083/2,083 (36 suites); plain 2,071 stays legitimate only as labelled recount history
+    "2,071/2,071",                 # app is 2,083/2,083 (supplied-brief S2 +5, 34 suites, 2026-12-16); plain 2,071 stays legitimate as labelled recount history
+    "app count 2,071",             # current app is 2,083/2,083 (34 suites); plain 2,071 stays legitimate only as labelled recount history
     "docs now cite 2,071",         # docs cite 2,083 (supplied-brief recount)
     "SDK 976 ·",                   # bare current-headline form slipped TEST_EVIDENCE header (2026-12-16 S3 audit); recount history uses "SDK 976" without the headline separator
     "app 2,071 ·",                 # same bare headline form; labelled recount history does not use it
     "SDK 968 ·",                   # stale bundle audit/TEST_EVIDENCE current-state pointer form
     "app 2,050 ·",                 # stale bundle audit/TEST_EVIDENCE current-state pointer form
-    "2,078/2,078",                 # app is 2,083/2,083 (supplied-brief S2 +5, 36 suites, 2026-12-16); plain 2,078 stays legitimate as labelled recount history
-    "app count 2,078",             # current app is 2,083/2,083 (36 suites); plain 2,078 stays legitimate only as labelled recount history
+    "2,078/2,078",                 # app is 2,083/2,083 (supplied-brief S2 +5, 34 suites, 2026-12-16); plain 2,078 stays legitimate as labelled recount history
+    "app count 2,078",             # current app is 2,083/2,083 (34 suites); plain 2,078 stays legitimate only as labelled recount history
     "docs now cite 2,078",         # docs cite 2,083 (supplied-brief recount)
     "app 2,078 ·",                 # bare current-headline form; labelled recount history does not use it
-    "2,083/2,083",                 # app is 2,100/2,100 (website-improve +7, 36 suites, 2026-12-16); plain 2,083 stays legitimate as labelled recount history
-    "app count 2,083",             # current app is 2,100/2,100 (36 suites); plain 2,083 stays legitimate only as labelled recount history
+    "2,083/2,083",                 # app is 1,875/1,875 (website-improve +7, 34 suites, 2026-12-16); plain 2,083 stays legitimate as labelled recount history
+    "app count 2,083",             # current app is 1,875/1,875 (34 suites); plain 2,083 stays legitimate only as labelled recount history
     "docs now cite 2,083",         # docs cite 2,100 (improve2 recount)
     "app 2,083 ·",                 # bare current-headline form; labelled recount history does not use it
-    "2,090/2,090",                 # app is 2,100/2,100 (improve2 palette/a11y +10, 36 suites, 2026-12-16); plain 2,090 stays legitimate as labelled recount history
-    "app count 2,090",             # current app is 2,100/2,100 (36 suites); plain 2,090 stays legitimate only as labelled recount history
+    "2,090/2,090",                 # app is 1,875/1,875 (improve2 palette/a11y +10, 34 suites, 2026-12-16); plain 2,090 stays legitimate as labelled recount history
+    "app count 2,090",             # current app is 1,875/1,875 (34 suites); plain 2,090 stays legitimate only as labelled recount history
     "docs now cite 2,090",         # docs cite 2,100 (improve2 recount)
     "app 2,090 ·",                 # bare current-headline form; labelled recount history does not use it
-    "SDK 981 / app 2,090 are",     # current headline is SDK 981 / app 2,100 (improve2 recount)
+    "SDK 981 / app 2,090 are",     # current headline is SDK 981 / app 1,875 (improve2 recount)
     "+115 repo-only",               # gap closed by npm v0.1.32 (981/981 same suite, 2026-12-16); "+115 were repo-only" stays legitimate history
     "+115 are repo-only",           # ditto, present-tense recount form
     "115 newer",                    # ditto, app form; no gap vs npm v0.1.32

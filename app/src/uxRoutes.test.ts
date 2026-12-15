@@ -38,7 +38,7 @@ function check(name: string, cond: boolean): void {
 /* ---- nav IA ---- */
 const navBlock = layout.match(/export const NAV_ITEMS[\s\S]*?\n\];/)?.[0] ?? '';
 const navIds = [...navBlock.matchAll(/\{ id: '(\w+)'/g)].map((m) => m[1]);
-check('nav lists 17 routes', navIds.length === 17);
+check('nav lists 16 routes', navIds.length === 16);
 check('nav ids unique', new Set(navIds).size === navIds.length);
 check(
   'judge path first, then question groups (Judge/Monitor/Policies/Security/Insights/System)',
@@ -47,13 +47,13 @@ check(
     'sponsorship', 'transactions',
     'policies', 'entitlements', 'reservations', 'streams',
     'security', 'trust',
-    'analytics', 'accounting', 'intelligence', 'ai', 'optimizer',
+    'analytics', 'accounting', 'intelligence', 'optimizer',
     'settings',
   ]),
 );
 check('six group sections marked', (navBlock.match(/section: '/g) ?? []).length === 6);
 const navIcons = [...navBlock.matchAll(/icon: '([\w-]+)'/g)].map((m) => m[1]);
-check('unique icon per route', navIcons.length === 17 && new Set(navIcons).size === 17);
+check('unique icon per route', navIcons.length === 16 && new Set(navIcons).size === 16);
 check('no System section on entitlements', !/entitlements'[^}]*section: 'System'/.test(navBlock));
 check('Judge path section exists with numbered steps 1-2-3', navBlock.includes("section: 'Judge path'") && navBlock.includes('step: 1') && navBlock.includes('step: 2') && navBlock.includes('step: 3') && layout.includes('nav-step') && layout.includes('judge path step ${item.step} of 3'));
 check('settings is the System section', /settings'[^}]*section: 'System'/.test(navBlock));
@@ -124,7 +124,7 @@ check('Attack Replay buttons carry per-scenario accessible names',
 
 /* ---- route hash parsing (bughunt S1: navigation) ---- */
 check('every nav route parses from its canonical hash',
-  ROUTE_IDS.every((id) => parseRouteHash(`#/${id}`) === id) && ROUTE_IDS.length === 17);
+  ROUTE_IDS.every((id) => parseRouteHash(`#/${id}`) === id) && ROUTE_IDS.length === 16);
 check('empty/root hash is overview', parseRouteHash('') === 'overview' && parseRouteHash('#') === 'overview' && parseRouteHash('#/') === 'overview');
 check('trailing slash / doubled slashes / capitalisation still resolve',
   parseRouteHash('#/proof/') === 'proof' && parseRouteHash('#//proof') === 'proof' &&

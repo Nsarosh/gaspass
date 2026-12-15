@@ -181,9 +181,8 @@ check('policy change-summary table scrolls inside its card on mobile',
   policies.includes('<div className="table-wrap">') &&
   policies.indexOf('table-wrap') < policies.indexOf('data table-compact'));
 check('no stale AI Intelligence name in user-visible screen copy',
-  ![security, settings, analytics, proof].some((s) => s.includes('Sponsor/AI Intelligence')) &&
-  !sponsorIntel.includes('(shared with AI Intelligence)') &&
-  security.includes('Sponsor Intelligence / Risk Signals'));
+  ![security, settings, analytics, proof, sponsorIntel].some((s) => s.includes('AI Intelligence')) &&
+  security.includes('Sponsor Intelligence'));
 
 console.log(`uxAudit: ${passed} passed, ${failed} failed`);
 for (const f of failures) console.log(f);

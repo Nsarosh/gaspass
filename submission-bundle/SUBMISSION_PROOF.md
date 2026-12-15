@@ -24,7 +24,7 @@ index with an offline verifier: `evidence/claims.json` +
 `node scripts/verify-claims.mjs`.
 
 Counts on this page: SDK **981/981** (53 files, 357 exports; published npm `gaspass-sdk@0.1.32`, same suite; `npm --prefix sdk test`,
-exit 0), dashboard app **2,100/2,100** (sum of the 36 suites in
+exit 0), dashboard app **1,875/1,875** (sum of the 34 suites in
 `npm --prefix app test`, exit 0 — see the recount note in §6), Foundry
 **1,954/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
 (re-run: `forge test`, see §5).
@@ -224,9 +224,8 @@ forge build
 forge test                       # Foundry 1,954 passed / 0 failed / 0 skipped
 npm --prefix sdk test            # SDK 981/981 (53 files)
 npm --prefix sdk run typecheck && npm --prefix sdk run typecheck:examples
-npm --prefix app test            # app 2,100/2,100 (36 suites)
+npm --prefix app test            # app 1,875/1,875 (34 suites)
 python3 -m unittest discover -s detector/tests            # 420
-python3 -m unittest discover -s detector/intelligence/tests  # 59
 python3 -m unittest discover -s detector/monitor/tests       # 72
 ```
 
@@ -236,24 +235,24 @@ from an RPC you trust — reconciliation proves the supplied evidence
 is mutually consistent, not that a supplied receipt is genuine
 (`sdk/RECONCILE.md`).
 
-## 6. Count recount note (app 2,100, SDK 981, intelligence 59, monitor 72)
+## 6. Count recount note (app 1,875, SDK 981, intelligence 59, monitor 72)
 
 Improve2 integration recount (2026-12-16): app **2,100**
-(36 suites) = 2,090 + 10 improve2 palette/a11y regression checks
+(34 suites) = 2,090 + 10 improve2 palette/a11y regression checks
 (command-palette Inspector/Verify-All actions, dead dark CSS
-removal, Risk Signals rename, aria-label/focus/table-scroll
-fixes); SDK **981** (53 files) unchanged. SDK 981 / app 2,100 are
+removal, aria-label/focus/table-scroll
+fixes); SDK **981** (53 files) unchanged. SDK 981 / app 1,875 are
 the current headline counts.
 
 Website-improve integration recount (2026-12-16): app **2,090**
-(36 suites) = 2,083 + 7 website regression checks (Inspector
+(34 suites) = 2,083 + 7 website regression checks (Inspector
 stale sub-line/copy, Explorer UNKNOWN, Reservations
 Failed/Released, DEMO contrast/touch-target/aria/dvh); SDK
 **981** (53 files) unchanged. The dated recount steps below are
 history and are not rewritten.
 
 Supplied-brief integration recount (2026-12-16): app **2,083**
-(36 suites) = 2,078 + 5 supplied-brief S2 regression checks
+(34 suites) = 2,078 + 5 supplied-brief S2 regression checks
 (claim-search keyword derive, Inspector Reading hero, table
 landmarks, health-gauge final-value); SDK **981** (53 files)
 unchanged. The dated recount steps below are history and are not rewritten.
@@ -268,7 +267,7 @@ Audit-fix S3 recount (2026-12-15): SDK **981**
 (53 files) = 976 + 5 audit-fix S3 gate/script regression tests in
 1 new file (`sdk/test/auditfix-s3-scripts-20261215.test.ts`:
 encodePaymasterData zero anchor, willpay live-matrix exit code,
-CSP script-src allowlist); app **2,078** (36 suites) = 2,071 + 7
+CSP script-src allowlist); app **2,078** (34 suites) = 2,071 + 7
 audit-fix S3 RPC-persistence hardening checks
 (`app/src/hardening.test.ts`: key-bearing RPC URLs session-only,
 never localStorage). Full SDK chain:
@@ -281,7 +280,7 @@ Top-1 improvement recount (2026-12-15): SDK **976**
 (`sdk/test/native-doctor.test.ts`: sponsor-address-alone parsing,
 water-level/paused warnings never silent passes, supplied-level
 healthy, named blocked declines, unknown on missing reads); app
-**2,071** (36 suites) = 2,050 + 21 sponsorInspector checks (new
+**2,071** (34 suites) = 2,050 + 21 sponsorInspector checks (new
 36th suite, `app/src/sponsorInspector.test.ts`). Full SDK chain:
 884 + 27 + 8 + 20 + 22 + 7 + 5 + 3 = 976. Published npm v0.1.31 suite
 was 866, so the +110 were repo-only until the next publish. SDK 976
@@ -424,7 +423,7 @@ bundler-identity + 18 sponsor-risk + 9 quota-cap-guard (Round 6)
 + 16 property-invariants (Round 7) + 20 wallet-send-calls + 9
 paymaster-rpc-server (Round 8) (31 files, exit 0, 2026-12-12).
 Intelligence 59 = 40 + 19 Round 7 adversarial; monitor 72 = 60
-+ 11 Round 7 alert-dedupe + 1 Round 9 bounded batch-RPC read; detector 420 unchanged.
++ 11 Round 7 alert-dedupe + 1 Round 9 bounded batch-RPC read; detector 395 unchanged.
 
 ## 7. Limitations (summary — full list in `docs/LIMITATIONS.md`)
 

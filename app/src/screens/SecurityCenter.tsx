@@ -23,13 +23,13 @@
  * - The monitor panel is a POINT-IN-TIME SNAPSHOT (Phase 8.5.76,
  *   pinned block 34,357,252, 2026-12-11 ~04:04 Dhaka), NOT a live
  *   feed: this screen does not run the browser-local detector feed
- *   (that bounded scan runs only on Sponsor Intelligence / Risk Signals), there
+ *   (that bounded scan runs only on Sponsor Intelligence), there
  *   is no webhook endpoint, and the daemon run was bounded (~15 min).
  *   The snapshot is labelled dated with its age on every render.
  * - Detector alerts / D2 fallback sections here come from the adapter
  *   intelligence seam, which does not scan logs, so they are
  *   unavailable on THIS screen live; observed warning/critical and
- *   fallback-kind events are on Sponsor Intelligence / Risk Signals. Detector-
+ *   fallback-kind events are on Sponsor Intelligence. Detector-
  *   inferred D2 episodes remain unavailable everywhere (no dedicated
  *   fallback event). Reasons are shown, never invented rows. Demo
  *   mode shows labelled DEMO rows.
@@ -417,7 +417,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
         index="01"
         eyebrow="Posture & evidence"
         title="Security Center"
-        lede="Dated monitor snapshot (2026-12-11), defender reads, detector/fallback availability, and attack replay. The live detector feed runs on Sponsor Intelligence / Risk Signals, not here."
+        lede="Dated monitor snapshot (2026-12-11), defender reads, detector/fallback availability, and attack replay. The live detector feed runs on Sponsor Intelligence, not here."
       />
 
       <Tabs
@@ -464,7 +464,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
             {MONITOR_SNAPSHOT.attention ? ' with an attention flag (hence DEGRADED above)' : ''} — a
             point-in-time record from Phase 8.5.76 (2026-12-11 ~04:04 Dhaka). This screen does
             not run the live detector feed — that bounded browser-local scan (singleton plus
-            unit/proof paymasters when configured) runs only on Sponsor Intelligence / Risk Signals — so
+            unit/proof paymasters when configured) runs only on Sponsor Intelligence — so
             these snapshot figures do not refresh here and must not be read as current
             monitoring. R-23 is CLOSED on the closure unit only and OPEN-but-unarmed on legacy units (see below).
           </p>
@@ -607,7 +607,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
                 <CardHead title="Monitor heartbeat & last synchronization" sub="What is — and is not — being watched right now" />
                 <dl className="kv">
                   <dt>Last verified run</dt><dd className="num">2026-12-11 ~04:04 Dhaka · pinned block {MONITOR_SNAPSHOT.pinnedBlock.toLocaleString('en-US')} (latest seen {MONITOR_SNAPSHOT.latestBlock.toLocaleString('en-US')})</dd>
-                  <dt>Live feed</dt><dd><Badge tone="warning">Not on this screen</Badge><span className="secondary" style={{ fontSize: 12.5 }}> — the bounded browser-local detector feed scans only while Sponsor Intelligence / Risk Signals are open; it does not refresh this dated snapshot and is not background monitoring</span></dd>
+                  <dt>Live feed</dt><dd><Badge tone="warning">Not on this screen</Badge><span className="secondary" style={{ fontSize: 12.5 }}> — the bounded browser-local detector feed scans only while Sponsor Intelligence are open; it does not refresh this dated snapshot and is not background monitoring</span></dd>
                   <dt>Daemon</dt><dd>{MONITOR_SNAPSHOT.daemon.note}</dd>
                   <dt>Webhook</dt><dd>{MONITOR_SNAPSHOT.webhook.configured ? 'Configured' : <Badge tone="neutral">No endpoint configured</Badge>}<span className="secondary" style={{ fontSize: 12.5 }}> — {MONITOR_SNAPSHOT.webhook.note}</span></dd>
                   <dt>Stream cancellations</dt><dd>{MONITOR_SNAPSHOT.streamCancellations.reason}</dd>
@@ -619,7 +619,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
 
           <div className="grid cols-2 section-gap">
             <Card>
-              <CardHead index="03" eyebrow="Detector" title="Detector alerts" sub="Adapter seam on this screen — unavailable live here; observed alerts are on Sponsor Intelligence / Risk Signals" />
+              <CardHead index="03" eyebrow="Detector" title="Detector alerts" sub="Adapter seam on this screen — unavailable live here; observed alerts are on Sponsor Intelligence" />
               {intelligence.loading ? (
                 <SkeletonCard />
               ) : intelligence.error ? (
@@ -627,14 +627,14 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
               ) : intelligence.data?.detectorAlerts.unavailableReason ? (
                 <>
                   <EmptyState title="Detector alerts unavailable" body={intelligence.data.detectorAlerts.unavailableReason} />
-                  <ProvenanceLine provenance={{ kind: 'unavailable', reason: 'adapter seam does not scan logs — live observed alerts are on Sponsor Intelligence / Risk Signals; never simulated as live here' }} />
+                  <ProvenanceLine provenance={{ kind: 'unavailable', reason: 'adapter seam does not scan logs — live observed alerts are on Sponsor Intelligence; never simulated as live here' }} />
                 </>
               ) : intelligence.data ? (
                 <>
                   {adapter.source === 'demo' ? <p className="muted" style={{ fontSize: 12.5 }}>DEMO rows — invented sample alerts for exercising the UI.</p> : null}
                   <ActivityTimeline
                     sortable
-                    provenance={adapter.source === 'demo' ? { kind: 'demo', detail: 'invented sample alerts' } : { kind: 'unavailable', reason: 'adapter seam does not scan logs — live feed is on Sponsor Intelligence / Risk Signals' }}
+                    provenance={adapter.source === 'demo' ? { kind: 'demo', detail: 'invented sample alerts' } : { kind: 'unavailable', reason: 'adapter seam does not scan logs — live feed is on Sponsor Intelligence' }}
                     items={intelligence.data.detectorAlerts.items.map((a) => ({
                       id: a.id,
                       timestamp: a.timestamp,
@@ -758,7 +758,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
               {filteredActivity.length} of {activityRows.length} row(s) shown.
             </p>
             {filteredActivity.length === 0 ? (
-              <EmptyState title="No activity matches" body="Adjust the search or severity filter. In live mode this table lists the dated verified record of 5 UserOps (2026-12-11/12); live feed events are on Sponsor Intelligence / Risk Signals." />
+              <EmptyState title="No activity matches" body="Adjust the search or severity filter. In live mode this table lists the dated verified record of 5 UserOps (2026-12-11/12); live feed events are on Sponsor Intelligence." />
             ) : (
               <div className="table-wrap">
                 <table className="data">
@@ -994,7 +994,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
             provenance={
               adapter.source === 'demo'
                 ? { kind: 'demo', detail: 'invented sample events' }
-                : { kind: 'unavailable', reason: 'no indexer on this screen — live history unavailable here; bounded feed events are on Sponsor Intelligence / Risk Signals' }
+                : { kind: 'unavailable', reason: 'no indexer on this screen — live history unavailable here; bounded feed events are on Sponsor Intelligence' }
             }
           />
           {events.loading ? (

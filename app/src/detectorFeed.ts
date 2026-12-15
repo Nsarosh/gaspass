@@ -298,7 +298,7 @@ export function isRangeError(err: unknown): boolean {
 
 function sanitizeDetail(value: unknown): string | null {
   if (typeof value !== 'string' || value.length === 0) return null;
-  // Mirror of aiIntelligence.sanitizeEvidenceText (bughunt
+  // Mirror of the evidence sanitiser (bughunt
   // 2026-12-12): JSON-shaped secrets, Authorization/Basic values,
   // scheme-relative/ftp credential URLs and zero-width-split key
   // names must not leak through feed detail/error text either.

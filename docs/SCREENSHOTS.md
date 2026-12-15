@@ -70,7 +70,7 @@ retouched, UNKNOWN/loading states left visible where present.
 | `app/docs/screenshots/frost-live-overview-dark.png` (1440×900) | Former README hero (HISTORICAL Frost Blue live capture; hero is now the royal blue + white capture above). LIVE, RPC connected block 34,441,689, configured-address verified, proof-first strip: 5 ops (op1–op5), I1 wei-exact, R-23/streams-OFF limits on first screen. |
 | `app/docs/screenshots/frost-live-proof-dark.png` (1440×900) | Proof & Verification, LIVE block 34,441,706, configured-address axis UNKNOWN (check pending at capture — honest). Known defect in frame: evidence card reads "LIVE USEROPS 4 / op2/op3/op4 succeeded" — stale copy, current record is 6, op1–op6 (Overview strip + `liveEvidence.ts`); flagged for fix, not retouched. |
 | `app/docs/screenshots/frost-live-security-dark.png` (1440×900) | Security Center, LIVE block 34,441,747, current posture HEALTHY vs historical monitor snapshot DEGRADED kept as separate axes. |
-| `app/docs/screenshots/frost-live-ai-dark.png` (1440×900) | AI Intelligence, LIVE block 34,441,809; signal cards still in skeleton/loading state at capture (browser-local feed scan in flight) — use only with that caveat, not as a hero. |
+| `app/docs/screenshots/frost-live-ai-dark.png` (1440×900) | Risk Signals, LIVE block 34,441,809; signal cards still in skeleton/loading state at capture (browser-local feed scan in flight) — use only with that caveat, not as a hero. |
 | `app/docs/screenshots/frost-live-overview-mobile.png` (390×844) | Mobile Overview, LIVE block 34,441,779. |
 
 ## Earlier Frost Blue identity captures (superseded by the set above)
@@ -79,7 +79,7 @@ retouched, UNKNOWN/loading states left visible where present.
 |---|---|
 | `app/docs/screenshots/identity-overview-dark.png` (1440×900) | Frost Blue identity, **but** captured with RPC unreachable — dominated by NOT CONNECTED / UNKNOWN error panels. Honest, but do **not** use as a hero/social image. |
 | `app/docs/screenshots/identity-security-dark.png` | Frost Blue identity capture; predates the first-screen judge-path header. |
-| `app/docs/screenshots/identity-ai-dark.png` | Frost Blue AI Intelligence capture; predates later AI/detector-feed polish. |
+| `app/docs/screenshots/identity-ai-dark.png` | Frost Blue Risk Signals capture; predates later AI/detector-feed polish. |
 | `app/docs/screenshots/identity-overview-mobile.png` (390×844) | Frost Blue mobile capture; same dating caveat. |
 
 ## Stale identity (pre-Frost emerald) — labelled captures only
@@ -98,7 +98,7 @@ retouched, UNKNOWN/loading states left visible where present.
    (above); a matching royal Proof-screen capture is still open.
    The Frost proof capture's stale "LIVE USEROPS 4" card is
    historical.
-2. Re-capture AI Intelligence after the browser-local feed scan
+2. Re-capture Risk Signals after the browser-local feed scan
    completes (cards rendered, window labelled) if it is to be used
    beyond a loading-state illustration.
 3. Demo video: v13 (2:51, royal blue + white UI) is the current

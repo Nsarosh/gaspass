@@ -242,7 +242,7 @@ npm --prefix sdk run lint              # ESLint (typescript-eslint recommended)
 npm --prefix sdk run typecheck
 npm --prefix sdk run typecheck:examples
 npm --prefix sdk run build
-npm --prefix app test                  # dashboard battery, 2,100/2,100 (36 suites)
+npm --prefix app test                  # dashboard battery, 1,875/1,875 (34 suites)
 npm --prefix app run lint              # ESLint + classic React Hooks rules
 npm --prefix app run typecheck && npm --prefix app run build
 forge test                             # 1,954 passed / 0 failed / 0 skipped —
@@ -255,7 +255,6 @@ node scripts/check-csp.mjs             # CSP in the built app shell (after app b
 node scripts/check-bundle-budget.mjs   # initial-load gzip budget (after app build)
 python3 scripts/check_evidence_index.py  # every path cited in EVIDENCE_PACK_INDEX.md exists
 python3 -m unittest discover -s detector/tests   # needs Python 3 (420 tests)
-python3 -m unittest discover -s detector/intelligence/tests  # 59 tests
 python3 -m unittest discover -s detector/monitor/tests       # 72 tests
 python3 scripts/check_adversarial_gate.py  # 85 tests, 83 pass, F3/F7 expected-fail
                                        # (needs forge/anvil/cast on PATH)

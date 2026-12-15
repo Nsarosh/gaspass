@@ -24,7 +24,7 @@ One-page claim → evidence → re-check map: `docs/EVIDENCE_MAP.md`.
 | `SUBMISSION_README.md` | Submission summary: deployment, live proof, features, audit outcome, limitations, remaining steps |
 | `EVIDENCE_PACK_INDEX.md` | This index |
 | `docs/archive/SUBMISSION_READINESS.md` | Blocker table (B1–B5), disclosed gaps, acceptance scoring, ship-gate re-evaluation (§6, historical), final A-Z state (§8, historical), current HEAD state (§9) |
-| `SUBMISSION_ROUTE_AND_READINESS.md` | Route/deadlines (owner-confirmed binding 19 Dec 2026, 21:59 Asia/Dhaka; ready 15 Dec, submit 18 Dec), forms, artifacts, judging, ChallengeSponsor Step 2, repo/LICENSE/demo/hosted options + owner decisions |
+| `docs/archive/SUBMISSION_ROUTE_AND_READINESS.md` | Route/deadlines (owner-confirmed binding 19 Dec 2026, 21:59 Asia/Dhaka; ready 15 Dec, submit 18 Dec), forms, artifacts, judging, ChallengeSponsor Step 2, repo/LICENSE/demo/hosted options + owner decisions |
 | `SUBMISSION_CHECKLIST.md` / `FINAL_SUBMISSION_SUMMARY.md` | Checklist with ready/needs-user status; one-page final summary |
 | `evidence/challenge-sponsor/` | ChallengeSponsor requirements map, exact tx plan, Step 0 gate, executed boundary/control RESULTS + receipt/state JSON + reproducible scripts, email assessment/draft (that draft not sent; organizer reply received 2026-12-12 confirming cohort_50 active, sponsor deployed, address + 210–220 PROS funding-request email sent 2026-12-12 22:42 Asia/Dhaka, organizer-funded 205 PROS 2026-12-13, live native proof executed 2026-12-13 (locked then 204.999772581 PROS wei-exact) and extended 2026-12-15 (M + F) to 13 sponsored cumulative (sender delta 0 wei on all 13, cumulative fees 0.001333252 PROS, locked now 204.998666748 PROS wei-exact, budgets 0/0 fail-closed, 6 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1; 4/7 preview-only); F hashes in `docs/submission/FORM_TRACK1_FROZEN.md` amendment); `docs/BOUNDARY_PROOF.md` §3) |
 | `reports/FINAL_COMPETITIVE_AUDIT.md`, `reports/DAILY_PROGRESS.md` | Phase 8.5.86 competitive audit + Sessions 1–4 daily progress |
@@ -106,7 +106,7 @@ preserved as history, not rewritten.
 |---|---|
 | `docs/archive/UI_DESIGN_SYSTEM.md` | Design system, light + dark themes |
 | `docs/archive/ACCESSIBILITY_REPORT.md` | WCAG 2.2 AA assessment (contrast recomputation; no screen-reader session) |
-| `docs/archive/UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 2,100/2,100) |
+| `docs/archive/UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 1,875/1,875) |
 | `docs/archive/DASHBOARD_GUIDE.md`, `app/DASHBOARD_GUIDE.md` | Dashboard guide incl. live UserOps and verification figures |
 | `docs/archive/FRONTEND_ARCHITECTURE.md`, `docs/archive/COMPONENT_INVENTORY.md` | Frontend structure and component inventory |
 | `app/README.md` | App overview |
@@ -151,8 +151,7 @@ preserved as history, not rewritten.
   `SUBMISSION_PROOF.md` §6; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool), exit 0;
   `typecheck`, `typecheck:examples`, `example:quickstart`, and build
   exit 0.
-- Detector Python: **420/420** (`detector/tests`), intelligence
-  **59/59** (`detector/intelligence/tests`), monitor **72/72**
+- Detector Python: **395/395** (`detector/tests`), monitor **72/72**
   (`detector/monitor/tests`); adversarial 83/85, 2 expected-fail
   findings remaining (F3, F7; documented in
   `detector/tests_adversarial/README.md`).
@@ -164,7 +163,7 @@ preserved as history, not rewritten.
   last re-evaluated 8.5.80: **5 PASS / 3 PARTIAL / 0 OPEN**; readiness
   then **6 PASS / 0 FAIL / 3 PARTIAL / 2 PASS-with-note** (not re-scored
   at HEAD).
-- App tests: **2,100/2,100** (36 suites; recount in  `SUBMISSION_PROOF.md` §6),
+- App tests: **1,875/1,875** (34 suites; recount in  `SUBMISSION_PROOF.md` §6),
   typecheck exit 0,
   build exit 0, WCAG 2.2 AA PASS; 23 overhaul + 6 final screenshots.
 - Contract runtime sizes at HEAD (EIP-170 limit 24,576 B, gated by

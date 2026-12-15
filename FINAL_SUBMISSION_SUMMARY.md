@@ -118,8 +118,8 @@ live transitions that never happened. Full accounting:
 
 - Foundry **1,954 passed / 0 failed / 0 skipped** (124 suites, exit 0,
   fully green since Phase 8.5.96).
-- SDK **981/981** (53 files, 357 exports; published npm `gaspass-sdk@0.1.32`, same suite), app **2,100/2,100** (typecheck + build exit 0; SDK  typecheck:examples + offline quickstart also exit 0), detector
-  **420/420**, intelligence **59/59**, monitor **72/72**.
+- SDK **981/981** (53 files, 357 exports; published npm `gaspass-sdk@0.1.32`, same suite), app **1,875/1,875** (typecheck + build exit 0; SDK  typecheck:examples + offline quickstart also exit 0), detector
+  **395/395**, intelligence **59/59**, monitor **72/72**.
 - Elite hardening: **42 findings, 34 fixed, 0 CRITICAL / 5 HIGH** remaining
   disclosed. Paymaster runtime at HEAD **24,281 B** (295 B under
   EIP-170, gated by `scripts/check-contract-sizes.mjs`); the
@@ -145,7 +145,7 @@ wallet, no signing, no transactions.
 - **QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13; legacy/dashboard-read units unchanged, maximal config advisory-only there; full record: `evidence/quota-redeploy/RESULT.md`)** (2026-12-13; legacy units advisory-only for maximal config):
   maximal configuration deadlocks against the gas stipends — documented,
   pinned by test; realistic configurations work.
-- **Detector feed scope**: the AI Intelligence screen scans live
+- **Detector feed scope**: the Sponsor Intelligence screen scans live
   Atlantic events in-browser (bounded 10,000-block window (singleton plus unit/proof
   paymasters when configured),
   UNKNOWN on RPC failure/empty window); D2/Sponsor-Intelligence detector

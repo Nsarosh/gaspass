@@ -1,6 +1,6 @@
 {
-    "appSuites": 36,
-    "appTests": 2100,
+    "appSuites": 34,
+    "appTests": 1875,
     "bundleFiles": 143,
     "claimsChecksPass": 99,
     "claimsChecksTotal": 99,

@@ -13,7 +13,7 @@
  *   extrapolated. The Dec-13 proofs (op6 self-hosted bundler +
  *   maximal QuotaEngine quota unit) render in their own strip
  *   between the verdict and the KPI row, outside the I1 totals.
- *   The browser-local detector feed runs only on Sponsor/AI Intelligence;
+ *   The browser-local detector feed runs only on Sponsor Intelligence;
  *   this screen's monitor figures are the dated snapshot.
  * - Average gas per operation: demo rows only (validation + postOp
  *   gas). Live: not available — the gas split is not observable from
@@ -1081,7 +1081,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           <Card className="section-gap">
             <CardHead title="What this dashboard cannot show live" sub="Honest limits, stated where the data would be" />
             <ul className="list-plain">
-              <li><strong>Detector alerts on this screen:</strong> not scanned here — the bounded browser-local detector feed runs only while Sponsor Intelligence / Risk Signals are open (singleton plus unit/proof paymasters when configured, labelled window, UNKNOWN when unavailable; no hosted backend, indexer, or background monitoring). <strong>Detector-inferred D2 fallback episodes</strong> remain unavailable everywhere — no dedicated fallback event exists in the contracts; observed fallback-kind events on Sponsor Intelligence are not inferred episodes. The monitor figures above are the dated snapshot (2026-12-11 ~04:04 Dhaka), not refreshed by the feed.</li>
+              <li><strong>Detector alerts on this screen:</strong> not scanned here — the bounded browser-local detector feed runs only while Sponsor Intelligence are open (singleton plus unit/proof paymasters when configured, labelled window, UNKNOWN when unavailable; no hosted backend, indexer, or background monitoring). <strong>Detector-inferred D2 fallback episodes</strong> remain unavailable everywhere — no dedicated fallback event exists in the contracts; observed fallback-kind events on Sponsor Intelligence are not inferred episodes. The monitor figures above are the dated snapshot (2026-12-11 ~04:04 Dhaka), not refreshed by the feed.</li>
               <li><strong>Full transaction history:</strong> unavailable live — no indexer over EntryPoint <code className="mono">UserOperationEvent</code> logs is configured. Only the op1–op5 ledger above (dated record 2026-12-11/12; op6 bundler + quota proof cited in evidence) is stated as history here, plus point lookups by hash in the Transaction Explorer.</li>
               <li><strong>Streams &amp; trust registry:</strong> unavailable live — streams are OFF on the Atlantic deployment (no stream controller) and no TrustRegistry is deployed, so those reads report UNCONFIGURED / UNKNOWN instead of invented data.</li>
               <li><strong>QuotaEngine:</strong> QuotaEngine maximal live on quota unit only (2026-12-13); advisory-only on legacy/dashboard-read units (quota unit 0x73570EC757E9d7a717E1f5B485874C8146299D2A, streams OFF, not dashboard-read); on legacy units the maximal engine is never fed / never passes validation (old stipends). Quota figures on this screen come from legacy registry/paymaster reads.</li>

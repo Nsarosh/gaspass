@@ -1,6 +1,6 @@
 /**
  * Minimal ambient types for the node builtins used outside the
- * dashboard bundle: the test suite (aiIntelligence.test.ts reads
+ * dashboard bundle: the test suite (a test suite reads
  * component source for static UI/a11y contract checks) and
  * vite.config.ts (the CSP plugin hashes inline scripts with
  * node:crypto at build time). The app intentionally has no

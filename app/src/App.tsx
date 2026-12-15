@@ -46,7 +46,6 @@ const Trust = lazy(() => import('./screens/Trust').then((m) => ({ default: m.Tru
 const Analytics = lazy(() => import('./screens/Analytics').then((m) => ({ default: m.Analytics })));
 const SponsorIntelligence = lazy(() => import('./screens/SponsorIntelligence').then((m) => ({ default: m.SponsorIntelligence })));
 const PolicyOptimizer = lazy(() => import('./screens/PolicyOptimizer').then((m) => ({ default: m.PolicyOptimizer })));
-const AiIntelligence = lazy(() => import('./screens/AiIntelligence').then((m) => ({ default: m.AiIntelligence })));
 const Accounting = lazy(() => import('./screens/Accounting').then((m) => ({ default: m.Accounting })));
 const DeveloperHub = lazy(() => import('./screens/DeveloperHub').then((m) => ({ default: m.DeveloperHub })));
 const ProofVerification = lazy(() => import('./screens/ProofVerification').then((m) => ({ default: m.ProofVerification })));
@@ -104,7 +103,6 @@ const ROUTE_PREFETCH: Partial<Record<RouteId, () => Promise<unknown>>> = {
   trust: () => import('./screens/Trust'),
   analytics: () => import('./screens/Analytics'),
   intelligence: () => import('./screens/SponsorIntelligence'),
-  ai: () => import('./screens/AiIntelligence'),
   optimizer: () => import('./screens/PolicyOptimizer'),
   accounting: () => import('./screens/Accounting'),
   developer: () => import('./screens/DeveloperHub'),
@@ -712,7 +710,6 @@ function Shell() {
       {readyProps && route === 'trust' ? <ErrorBoundary screenName="Trust & Reputation"><Suspense fallback={skeleton}><Trust {...readyProps} /></Suspense></ErrorBoundary> : null}
       {readyProps && route === 'analytics' ? <ErrorBoundary screenName="Analytics"><Suspense fallback={skeleton}><Analytics {...readyProps} /></Suspense></ErrorBoundary> : null}
       {readyProps && route === 'intelligence' ? <ErrorBoundary screenName="Sponsor Intelligence"><Suspense fallback={skeleton}><SponsorIntelligence {...readyProps} /></Suspense></ErrorBoundary> : null}
-      {readyProps && route === 'ai' ? <ErrorBoundary screenName="Risk Signals"><Suspense fallback={skeleton}><AiIntelligence {...readyProps} /></Suspense></ErrorBoundary> : null}
       {readyProps && route === 'optimizer' ? <ErrorBoundary screenName="Policy Optimizer"><Suspense fallback={skeleton}><PolicyOptimizer {...readyProps} /></Suspense></ErrorBoundary> : null}
       {readyProps && route === 'accounting' ? <ErrorBoundary screenName="Accounting Center"><Suspense fallback={skeleton}><Accounting {...readyProps} /></Suspense></ErrorBoundary> : null}
       {route === 'developer' ? <ErrorBoundary screenName="Developer Hub"><Suspense fallback={skeleton}><DeveloperHub /></Suspense></ErrorBoundary> : null}

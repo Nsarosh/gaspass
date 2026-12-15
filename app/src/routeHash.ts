@@ -14,7 +14,7 @@
 export const ROUTE_IDS = [
   'overview', 'sponsorship', 'policies', 'streams', 'entitlements',
   'transactions', 'reservations', 'security', 'trust', 'analytics',
-  'intelligence', 'ai', 'optimizer', 'accounting', 'developer', 'proof',
+  'intelligence', 'optimizer', 'accounting', 'developer', 'proof',
   'settings',
 ] as const;
 
