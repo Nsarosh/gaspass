@@ -133,3 +133,15 @@ export function useDebouncedValue<T>(value: T, delayMs: number, resetKey: unknow
   }, [value, delayMs, resetKey, seenResetKey]);
   return resetKey !== seenResetKey ? value : debounced;
 }
+
+/** Schedule a copy-feedback reset (1.5s), clearing any pending reset
+ * on re-click and on unmount so no timer fires into a gone or
+ * already-reset button (A-Z S2). */
+export function useResetTimer(): (fn: () => void) => void {
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  return (fn) => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(fn, 1500);
+  };
+}
