@@ -437,6 +437,7 @@ export const CHALLENGE_SPONSOR_DECISIONS = {
 
 export type KnownChallengeSponsorDecision = keyof typeof CHALLENGE_SPONSOR_DECISIONS;
 
+/** Type guard: true only for the ChallengeSponsor decision codes verified from repo evidence (0, 8 and 9). */
 export function isKnownChallengeSponsorDecision(code: unknown): code is KnownChallengeSponsorDecision {
   return code === 0 || code === 8 || code === 9;
 }

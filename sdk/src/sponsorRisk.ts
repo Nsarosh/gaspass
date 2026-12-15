@@ -50,6 +50,7 @@ export type SponsorRiskIndicatorId =
   | 'settlement-integrity'
   | 'evidence-freshness';
 
+/** Every sponsor-risk indicator ID the assessment can report, in report order. */
 export const SPONSOR_RISK_INDICATOR_IDS: readonly SponsorRiskIndicatorId[] = [
   'paymaster-liveness',
   'deposit-coverage',

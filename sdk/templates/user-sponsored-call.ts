@@ -36,7 +36,7 @@ import {
   GasPassInspector,
   registerApplication,
   requestSponsorship,
-} from '../src/index.js';
+} from 'gaspass-sdk';
 
 // --- CONFIG: fill these in. ---------------------------------------------
 const CONFIG = {
@@ -128,7 +128,7 @@ export async function sponsoredCall(
   call: { to: Address; data: Hex; value?: bigint },
   selector: Hex,
   maxGasLimit: bigint,
-): Promise<import('../src/index.js').ExecuteResult> {
+): Promise<import('gaspass-sdk').ExecuteResult> {
   const { evaluation, result } = await requestSponsorship({
     inspector: wired.inspector,
     gasPass: wired.gasPass,

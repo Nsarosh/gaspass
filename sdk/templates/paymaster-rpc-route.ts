@@ -22,7 +22,7 @@
 import {
   createPaymasterRpcHandler,
   type PaymasterRpcConfig,
-} from '../src/index.js';
+} from 'gaspass-sdk';
 
 export interface PaymasterRpcRouteOptions {
   /** Max request body bytes. Default 65_536. */

@@ -9,7 +9,12 @@ Checks, offline, from the repo root:
    judge-facing set.
 3. The verify-claims count in README.md matches evidence/claims.json.
 4. QUICKSTART's monitor count matches the claimed 72/72 suite.
-5. Shipped SDK guides (sdk/package.json "files"), their
+5. Arithmetic claims of the form "**N** ... (a + b + c)" in the
+   judge-facing set and current bundle mirrors actually add up
+   (wording-independent: inserting a word such as "native" must
+   not evade the check, as it evaded the literal stale-string ban
+   for "**8** native sponsored transactions (2 + 6 + 5)").
+6. Shipped SDK guides (sdk/package.json "files"), their
    submission-bundle/feature-ui mirrors, and the architecture
    overview pair name the published package `gaspass-sdk`, never
    the unpublished `@pharos-gaspass/sdk` (copy-paste imports from
@@ -257,6 +262,7 @@ STALE = [
     "+45 repo-only",               # gap vs published 866 is +53 (A-Z S1 recount)
     "341 exports",                 # API reference is 357 exports (native doctor/verify)
     "**8** sponsored transactions (2 + 6 + 5)",  # 2+6+5 = 13 sponsored (F sequence, 2026-12-15)
+    "**8** native sponsored transactions (2 + 6 + 5)",  # ditto, "native" form that evaded the literal ban (arithmetic check below is wording-independent)
     "SDK **911/911** (repo, published",  # repo 911 vs published npm v0.1.31 suite 866 (+45 repo-only)
     "five live UserOps op1",       # six live UserOps op1-op6 (op6 bundler 2026-12-13)
     "registration/track unconfirmed",  # Track 1 settled primary; registration Discord/Telegram owner-supplied
@@ -270,6 +276,13 @@ STALE = [
 COUNT_STALE = [t for t in STALE if any(c.isdigit() for c in t) and not t.startswith("R-23")]
 
 LINK_RE = re.compile(r'!?\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
+
+# "**N** <up to 60 non-paren chars> (a + b + ...)" — integers only,
+# at least two addends. Decimals/versions do not match (the dot is
+# not a digit or a plus), so only plain count breakdowns are checked.
+ARITHMETIC_RE = re.compile(
+    r"\*\*(\d{1,6})\*\*[^()\n]{0,60}\((\d{1,6}(?:\s*\+\s*\d{1,6})+)\)"
+)
 
 
 def read(rel):
@@ -329,6 +342,26 @@ def main():
         for token in COUNT_STALE:
             if token in text:
                 failures.append(f"stale claim in {rel}: {token!r}")
+
+    # Arithmetic check (wording-independent). Scoped like the stale
+    # sweep: judge docs + current bundle mirrors. The manifest's
+    # dated history paragraphs and audit/ reports are excluded via
+    # bundle_current, so a labelled historical breakdown is not
+    # re-judged; a current claim must add up whatever words it uses.
+    for rel in JUDGE_DOCS + bundle_current:
+        if not os.path.exists(os.path.join(ROOT, rel)):
+            continue
+        text = read(rel)
+        for m in ARITHMETIC_RE.finditer(text):
+            claimed = int(m.group(1))
+            parts = [int(part) for part in m.group(2).split("+")]
+            if claimed != sum(parts):
+                line = text[: m.start()].count("\n") + 1
+                failures.append(
+                    f"arithmetic mismatch in {rel}:{line}: "
+                    f"**{claimed}** != {' + '.join(map(str, parts))} "
+                    f"= {sum(parts)} ({m.group(0)!r})"
+                )
 
     # Shipped SDK guides are not judge docs, so the STALE sweep above
     # never saw them — that is how eight imports from the unpublished

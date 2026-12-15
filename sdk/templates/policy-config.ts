@@ -33,7 +33,7 @@ import {
   buildPolicyFromTemplate,
   type CreatePolicyInput,
   type PolicyTemplateName,
-} from '../src/index.js';
+} from 'gaspass-sdk';
 
 /** The three built-in presets and what each is for. */
 export const PRESET_GUIDE: Record<PolicyTemplateName, string> = {
