@@ -1,11 +1,12 @@
 # GasPass — Final Submission Summary (Phase 8.5.89 Session 4; repo/LICENSE updated Phase 8.5.91 Session 6)
 
+> **Native-proof update (2026-12-15):** the live native proof is now **8 sponsored transactions** (2 on 2026-12-13 + 6 on 2026-12-15, 18/18 extended sequence PASS), sender delta **0 wei on all 8**, cumulative proof fees **0.000833511 PROS** (0.000227419 + 0.000606092), locked **204.999166489 PROS**, budgets **0/0 fail-closed**. Evidence: `evidence/native-proof-extended/RESULT.md`. Figures below dated 2026-12-13 are that day's historical record.
 
-**Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both; locked now 204.999772581 PROS, cap 10 gwei, budgets 0. Evidence `evidence/native-sponsor-live/RESULT.md`. Demo v9 predates this (historical recording); the current demo is v13 (below).
+**Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both; locked now 204.999166489 PROS, cap 10 gwei, budgets 0. Evidence `evidence/native-sponsor-live/RESULT.md`. Demo v9 predates this (historical recording); the current demo is v13 (below).
 
 **Capital framing — locked is not spent.** The 205 PROS is the
 organizer's lock, not money spent: the live proof consumed
-**0.000227419 PROS**, leaving **204.999772581 PROS** locked, to
+**0.000833511 PROS** cumulative (0.000227419 on 2026-12-13 + 0.000606092 on 2026-12-15), leaving **204.999166489 PROS** locked, to
 return to the Event Treasury after judging. Quota is *reserved* at
 `gasLimit × maxFeePerGas` for the approval check, but settlement
 charges only `gasUsed × fee`. Honest concession: the larger lock is
@@ -84,14 +85,18 @@ session run).
   ledger (Decision parity only, holds no funds, pays no gas, NOT live
   native 0x53 sponsorship; `evidence/native-willpay-adapter/`).
 
-## Verification density — the 2-transaction native proof, honestly
+## Verification density — the 8-transaction native proof, honestly
 
 **Verification density, honestly:** the live native proof is
-exactly **2 transactions** — boundary `run(0)` (status 0) and
-control `run(1)` (status 1), sender delta 0 wei on both — and it is
-not presented as a long live sequence. A longer multi-step live run
-exercises more distinct live transitions than 2 transactions do;
-that gap is conceded, not relabelled. Around those 2 transactions
+**8 sponsored transactions** — boundary `run(0)` (status 0) and
+control `run(1)` (status 1) on 2026-12-13, plus 6 more on
+2026-12-15 (partial-budget, approved-then-revert at 2 gwei, exact
+300,000 gas bound, allowlist-on success, freeze recovery,
+budget-exhausting final), sender delta 0 wei on all 8 — and it is
+still not presented as a long live sequence. A longer multi-step
+live run (a competitor's claimed 15/46-step campaign) may exercise
+more distinct live transitions; that gap is conceded, not
+relabelled. Around those 8 transactions
 sits verification a judge can re-run without trusting this page:
 the 4 zero-spend edges (exact-edge approve, +1-wei reject, gas-cap
 reject, zero-quota reject), the 6-case kata pack (2 broadcast +

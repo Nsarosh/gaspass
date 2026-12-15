@@ -1,5 +1,7 @@
 # GasPass — Submission Summary
 
+> **Native-proof update (2026-12-15):** the live native proof is now **8 sponsored transactions** (2 on 2026-12-13 + 6 on 2026-12-15, 18/18 extended sequence PASS), sender delta **0 wei on all 8**, cumulative proof fees **0.000833511 PROS** (0.000227419 + 0.000606092), locked **204.999166489 PROS**, budgets **0/0 fail-closed**. Evidence: `evidence/native-proof-extended/RESULT.md`. Figures below dated 2026-12-13 are that day's historical record.
+
 **Current state (2026-12-14): Track 1 `Custom willPay Policy
 Contract` is the settled primary track — organizer-funded and
 live-proven.** Organizer reply received 2026-12-12 (cohort_50
@@ -12,7 +14,7 @@ and **205 PROS were locked** in the SponsorRegistry on 2026-12-13
 block 34,574,573). The live native type-`0x53` boundary `run(0)`
 (status 0, gasUsed 113,693) + control `run(1)` (status 1, gasUsed
 113,726) proof left the sender delta at 0 wei on both and
-**204.999772581 PROS locked** (= 205 − 0.000227419 proof fees,
+**204.999166489 PROS locked** (= 205 − 0.000833511 cumulative proof fees,
 wei-exact; locked is not spent — the remainder returns to the
 Event Treasury after judging). Reserve vs settlement: quota is
 *reserved* at `gasLimit × maxFeePerGas`, the sponsor is *settled*
@@ -61,14 +63,18 @@ own policy's deposit. A minimal ScopedAuthorization proof unit (paymaster
 reservation absent, no sponsored UserOp claimed; singleton/unit
 scope-blind — Limitations #13).
 
-## Verification density — the 2-transaction native proof, honestly
+## Verification density — the 8-transaction native proof, honestly
 
 **Verification density, honestly:** the live native proof is
-exactly **2 transactions** — boundary `run(0)` (status 0) and
-control `run(1)` (status 1), sender delta 0 wei on both — and it is
-not presented as a long live sequence. A longer multi-step live run
-exercises more distinct live transitions than 2 transactions do;
-that gap is conceded, not relabelled. Around those 2 transactions
+**8 sponsored transactions** — boundary `run(0)` (status 0) and
+control `run(1)` (status 1) on 2026-12-13, plus 6 more on
+2026-12-15 (partial-budget, approved-then-revert at 2 gwei, exact
+300,000 gas bound, allowlist-on success, freeze recovery,
+budget-exhausting final), sender delta 0 wei on all 8 — and it is
+still not presented as a long live sequence. A longer multi-step
+live run (a competitor's claimed 15/46-step campaign) may exercise
+more distinct live transitions; that gap is conceded, not
+relabelled. Around those 8 transactions
 sits verification a judge can re-run without trusting this page:
 the 4 zero-spend edges (exact-edge approve, +1-wei reject, gas-cap
 reject, zero-quota reject), the 6-case kata pack (2 broadcast +
@@ -175,7 +181,7 @@ the residue drifts is an open question (disclosed below).
   policy ledger — holds no funds, pays no gas, Decision 0/8/9 parity
   only, NOT live native 0x53 sponsorship for the ledger, ABI mismatch
   disclosed (live native runs through the funded `GasPassNativeSponsor`:
-  organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof, sender delta 0 both; locked 204.999772581 PROS after proof fees, wei-exact)); 6/6 boundary checks, consume
+  organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof, sender delta 0 both; locked 204.999166489 PROS after cumulative proof fees, wei-exact)); 6/6 boundary checks, consume
   0.02 -> 0.01985, settle(false) no refund; deviation (stop after
   deploy, one resume, no tx failed/resent) in
   `evidence/native-willpay-adapter/`. Combined A+B spend 0.002769227

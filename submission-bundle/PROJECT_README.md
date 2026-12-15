@@ -1,146 +1,287 @@
 # GasPass — Gas Sponsorship Infrastructure for Pharos Atlantic
 
-> **Submission status (2026-12-14): NOT submitted yet** — final
-> proof-pack form due before 19 Dec 2026, 21:59 Asia/Dhaka
-> (23:59 UTC+8); owner go + live-form screenshot first.
-> **Current counts:** Foundry 1,954 · SDK 884/884 · app 2,002 ·
-> detector 420/420 · intelligence 59/59 · monitor 72/72 ·
-> claims 99/99 · npm `gaspass-sdk` v0.1.31 · demo v13.
-> Any different count in this repo is labelled **historical**
-> (recording/deployment time) — not current.
+**Your users transact. Sponsors cover the gas, within limits they set.** For **Pharos Atlantic** (chain `688689`), *Build Gasless on Pharos* Track 1. A sponsor locks a budget once; GasPass decides per policy/quota/cap, reserves the worst case, settles only gas used, and records each decision wei-exactly.
 
+[Live dashboard](https://nsarosh.github.io/gaspass/) · [Demo video v13 (2:51)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v13) · [npm: gaspass-sdk](https://www.npmjs.com/package/gaspass-sdk) · [Limitations](https://github.com/Nsarosh/gaspass/blob/main/docs/LIMITATIONS.md)
 
-**Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both; locked now 204.999772581 PROS, cap 10 gwei, budgets 0. Evidence `evidence/native-sponsor-live/RESULT.md`. Demo v9 predates this (historical recording); the current demo is v13 (judge box below).
+## Why it is different
+
+- **Native first, portable second (innovation).** Live proof on Pharos native sponsored txs (type `0x53`); same policy/quota/accounting on ERC-4337 EntryPoint v0.7.0.
+- **Worst-case reserve, actual settle.** Reserve `gasLimit × maxFeePerGas`; settle only `gasUsed × fee` — a large limit never overcharges the sponsor.
+- **Verified, not trusted.** Verify-All **17 PASS / 0 FAIL / 1 N/A** (N/A = historical failed Op1); +1 gwei tamper flips exactly 3 checks to FAIL; verify-claims passes **99/99**.
+- **Counts:** Foundry **1,954** · SDK **884/884** repo vs npm v0.1.31 **866** (+18 repo-only) · app **2,002/2,002 (34 suites)** · detector 420/420 · intelligence 59/59 · monitor 72/72.
+
+## Verify in 60 seconds (no wallet, no keys, no transaction)
+
+```bash
+npm install gaspass-sdk   # v0.1.31
+npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02  # accept (Decision 0)
+npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0     # reject (Decision 9)
+git clone https://github.com/Nsarosh/gaspass && cd gaspass
+./judge-repro.sh                 # Node >= 20.19, expect 7/7 PASS
+node scripts/verify-claims.mjs   # expect 99/99
+```
+
+## Live native proof (type `0x53`, Atlantic)
+
+Sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`: **205 PROS locked**, cap 10 gwei ([lock tx](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573). Sender delta 0 wei on all 8 sponsored cases (first 2 below).
+
+| Case | Result | Sender delta |
+|---|---|---|
+| Boundary A: `run(0)`, approved, target reverts | status 0, gasUsed 113,693: [tx](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) | **0 wei** |
+| Control B: `run(1)`, clean success | status 1, gasUsed 113,726: [tx](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) | **0 wei** |
+
+Spent **0.000833511 PROS** cumulative over **8 sponsored txs** (2 on 2026-12-13 + 6 on 2026-12-15); remaining **204.999166489 PROS** locked, budgets 0/0 ([`docs/BOUNDARY_PROOF.md`](https://github.com/Nsarosh/gaspass/blob/main/docs/BOUNDARY_PROOF.md) §3).
+
+## How funds are protected (security mechanism)
+
+- **Authorization before payment.** Native budget is consumable only by its sender; allowlist/selector caps check every call; ERC-4337 EIP-712 grants bind sponsor/user/policy/target/selector/`maxCost`/expiry.
+- **Replay cannot re-spend.** Consumed `(sender, nonce)` / scoped-grant `(sponsor, nonce)` pairs are never reusable.
+- **Bounded drain.** Per-sender budgets, per-policy/user quotas, native 300,000 gas bound, 10 gwei registry cap, freeze.
+- **Fail-closed.** No grant, insufficient budget, frozen sender or out-of-scope call = no sponsorship, never partial. Exact edge approves; +1 wei rejects.
+
+## Limits, stated first
+
+- Native live proof: **8 sponsored transactions** (2 + 6) + read-only decline previews (not broadcast) — still not a long sequence; a competitor's claimed 15/46-step run may exercise more transitions.
+- **No public ERC-4337 bundler on Atlantic yet**; that rail is proven live only through a self-hosted loopback bundler.
+- **Single operator key**: no multisig, no timelock, **no external audit yet**. Owner-key compromise is the largest standing risk.
+
+Full list: [`docs/LIMITATIONS.md`](https://github.com/Nsarosh/gaspass/blob/main/docs/LIMITATIONS.md) · [`docs/THREAT_MODEL.md`](https://github.com/Nsarosh/gaspass/blob/main/docs/THREAT_MODEL.md)
+
+---
+
+## Full submission record
+
+The complete record below is unchanged.
+
+# GasPass — Gas Sponsorship Infrastructure for Pharos Atlantic
+
+**Your users transact. Sponsors cover the gas.** A sponsor locks a
+budget once; GasPass decides per policy/quota/cap which transactions
+to pay for, reserves the worst case, settles only actual gas, and
+records each decision for wei-exact re-verification. No native
+tokens needed.
+
+**Dual-rail, native first** reusable infrastructure (Pharos
+Atlantic testnet, chain **688689**): **(1) Native (Track 1,
+primary)** — sponsored transactions (type `0x53`) via GasPass's
+own organizer-funded sponsor: **205 PROS locked**, live
+boundary + control plus a 6-transaction extension on
+2026-12-15 (**8 sponsored txs** total), **sender delta 0 wei**
+on all 8 (judge box
+below; `docs/BOUNDARY_PROOF.md` §3). **(2) ERC-4337
+fallback/portability** — same policy/quota/accounting on
+canonical EntryPoint v0.7.0
+`0x0000000071727De22E5E9d8BAf0edAc6f37da032` (smart accounts / chains
+without a native sponsored type): per-policy caps, quota dimensions,
+reservations, self-defending controller, reserve-inclusive
+postOp accounting (wei-exact, offline).
+
+## Security mechanism
+
+- **Authorization before payment.** Native: owner-granted budget
+  consumable only by its sender (itself or an owner-confirmed
+  protocol caller); enabled allowlist/selector caps check calls.
+  ERC-4337: policy allowlist + registry/scoped grant; EIP-712 grant
+  binds sponsor, user, policy, target, selector, `maxCost`, expiry,
+  EntryPoint, paymaster; proof/full-stack units require decoded
+  calls to match signed target + selector (singleton/unit
+  scope-blind: `docs/LIMITATIONS.md` 13).
+- **Replay cannot re-spend.** Consumed native `(sender, nonce)` /
+  scoped-grant `(sponsor, nonce)` pairs are never reusable; EIP-712
+  domain binds chain ID + verifying contract; ERC-4337 adds account
+  nonce + idempotent `settled[userOpHash]` postOp.
+- **Quota/caps/freeze bound the drain.** Reserve worst case
+  `gasLimit × maxFeePerGas` up front (native deduction kept on
+  revert; ERC-4337 quota reserved); settle actual `gasUsed × fee`.
+  Bounds: per-sender budgets, per-policy/user quotas, per-tx/
+  selector caps where configured, native 300,000 gas bound, 10 gwei
+  registry cap, freeze (native global/per-sender; ERC-4337 global/
+  sponsor/policy + defender pause/circuit breaker where wired;
+  QuotaEngine maximal config on quota unit only, advisory-only on
+  legacy units). A compromised per-policy sponsor is confined to
+  its deposit (MED-1); singleton shared deposit: disclosed exception.
+- **Fail-closed.** No grant, insufficient budget/quota, frozen
+  sender/policy, out-of-scope/undecodable call = no sponsorship,
+  never partial. Exact-edge approves; +1 wei reserve rejects
+  (Decision 9). Sender budgets 0 after the proof.
+- **Trust boundary.** Single operator key administers the units:
+  no multisig/timelock, no separate guardian (guardian = none;
+  pause/freeze-only role exists, cannot unfreeze/move funds).
+  Owner-key compromise = largest standing risk; no external audit
+  yet ([threat model](https://github.com/Nsarosh/gaspass/blob/main/docs/THREAT_MODEL.md),
+  [limitations](https://github.com/Nsarosh/gaspass/blob/main/docs/LIMITATIONS.md), [security](https://github.com/Nsarosh/gaspass/blob/main/SECURITY.md)).
+
+## Proof, counts, limits
+
+- **Innovation:** dual-rail native-first; **worst-case reserve,
+  actual `gasUsed` settle**; **wei-exact re-verification**, not
+  trust: Verify-All **17 PASS / 0 FAIL / 1 N/A** (historical failed
+  Op1); **+1 gwei tamper flips exactly 3 checks to FAIL**;
+  `node scripts/verify-claims.mjs` **99/99**; offline
+  `./judge-repro.sh` (`docs/VERIFY_EVERY_CLAIM.md`).
+- **Counts:** Foundry **1,954** · SDK **884/884** repo vs published
+  npm v0.1.31 **866** (+18 repo-only) · app **2,002/2,002
+  (34 suites)**.
+- **Limits:** native proof **8 sponsored transactions**
+  (boundary + control on 2026-12-13, 6 more on 2026-12-15;
+  decline cases were read-only previews, not broadcast);
+  **no public ERC-4337 bundler on Atlantic yet**
+  (self-hosted needed, `docs/BUNDLER.md`); native rail uses
+  GasPass's own sponsor, not a public endpoint.
+
+## Developer: 60 seconds, offline
+
+```bash
+npm install gaspass-sdk   # v0.1.31
+npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02  # accept
+npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0     # reject
+```
+
+Accept = Decision 0 (exit 0); reject = Decision 9, quota shortfall
+(exit 2). No wallet/keys/transaction to start. Then: live demo
+https://nsarosh.github.io/gaspass/ · examples `sdk/examples/`,
+templates `sdk/templates/`, guide `sdk/INTEGRATION_GUIDE.md`.
+SDK `reconcileReceipt`: 1-wei tamper → `mismatch`. Public repo:
+https://github.com/Nsarosh/gaspass (`main`, MIT).
 
 [![CI](https://github.com/Nsarosh/gaspass/actions/workflows/ci.yml/badge.svg)](https://github.com/Nsarosh/gaspass/actions/workflows/ci.yml)
 [![npm: gaspass-sdk](https://img.shields.io/npm/v/gaspass-sdk)](https://www.npmjs.com/package/gaspass-sdk)
 [![License: MIT](https://img.shields.io/github/license/Nsarosh/gaspass)](LICENSE)
-[![Pharos Atlantic chain 688689](https://img.shields.io/badge/Pharos%20Atlantic-chain%20688689-blue)](docs/PHAROS_COMPATIBILITY.md)
+[![Pharos Atlantic chain 688689](https://img.shields.io/badge/Pharos%20Atlantic-chain%20688689-blue)](https://github.com/Nsarosh/gaspass/blob/main/docs/PHAROS_COMPATIBILITY.md)
 
-Reusable gas-sponsorship infrastructure for the Pharos Atlantic testnet
-(chain ID **688689**), **dual-rail, native first**:
+**The human version.** A new user arrives with an empty wallet —
+no PROS, no way to pay a first fee — and that is where most apps
+lose them: "come back after you buy gas." With GasPass the app
+that invited them sponsors that first action instead, inside
+limits it sets itself: this user, this contract, this much per
+day, no more — and can prove afterwards, to the wei, what it
+paid for. Same shape: a team paying members, a game admitting first
+players, an agent with no gas balance. (Illustrative testnet use
+cases, not live production users; proof below.)
 
-1. **Native rail (Track 1, primary):** Pharos native sponsored
-   transactions (type `0x53`) through GasPass's own organizer-funded
-   sponsor — 205 PROS locked, live boundary + control proof, sender
-   delta 0 wei on both (judge box below, `docs/BOUNDARY_PROOF.md` §3).
-2. **ERC-4337 rail (fallback / portability):** the same policy, quota
-   and accounting layer on the canonical EntryPoint v0.7.0 at
-   `0x0000000071727De22E5E9d8BAf0edAc6f37da032` — for smart-account
-   flows and chains without a native sponsored-transaction type. A
-   sponsor funds a paymaster policy; user operations are sponsored
-   under per-policy caps, quota dimensions, reservations, and a
-   self-defending controller, with reserve-inclusive postOp accounting
-   an evaluator can verify wei-exactly, offline.
+> **Submission status (2026-12-14): NOT submitted yet** — final
+> proof-pack form due before 19 Dec 2026, 21:59 Asia/Dhaka
+> (23:59 UTC+8); owner go + live-form screenshot first.
+> **More current counts:** detector 420/420 · intelligence 59/59 ·
+> monitor 72/72 · claims 99/99 · npm `gaspass-sdk` v0.1.31
+> (published suite 866; repo SDK 884/884, +18 repo-only until the
+> next publish) · demo v13. Foundry/app counts above.
+> Node floors: judge-repro/SDK ≥ 20.19, dashboard app ≥ 22.18.
+> Any different count in this repo is labelled **historical**
+> (recording/deployment time) — not current.
 
-Public repo: https://github.com/Nsarosh/gaspass (`main`, MIT).
-
-**Settlement, matched to the wei: op2–op5 realised 2,536,130 gwei +
-unspent 1,119,249 gwei = settled 3,655,379 gwei — 0 gwei unexplained**
-(I1 identity, per-op table `docs/BOUNDARY_PROOF.md`; re-derived offline
-by `./judge-repro.sh`, claims 99 checks pass / 0 fail (20 claims), judge-repro 7/7 — one command,
-no wallet/keys, honest PASS/FAIL).
-
-> **First 2 minutes (start here).** Site judge path: **1 Overview**
-> https://nsarosh.github.io/gaspass/#/overview → **2 Proof &
-> Verification / Verify-All** https://nsarosh.github.io/gaspass/#/proof
-> → **3 Developer Hub** https://nsarosh.github.io/gaspass/#/developer
-> (same order in the site rail, the form draft §10 and
-> `docs/EVALUATOR_CHECKLIST.md`). (1) Demo v13 first 30 s or the
-> live proof screen https://nsarosh.github.io/gaspass/#/proof —
-> 205 PROS locked, sender delta 0 wei, Verify-All 17 PASS / 0 FAIL /
-> 1 N/A (Op1). (2) `./judge-repro.sh` from a fresh clone (Node
-> ≥ 20.19; one SDK install may need network, then offline; expect
-> 7/7 PASS, exit 0). (3) `docs/LIMITATIONS.md` — no public bundler,
-> no external audit, scoped R-23/QuotaEngine statements. Everything
-> below is the detail behind those three steps.
+> **60-second judge box — evidence first.**
 >
-> **60-second judge box.** Reading guide:
-> `docs/REVIEWER_MANUAL.md` · boundary proof (one page): `docs/BOUNDARY_PROOF.md`
-> · one-page evidence map: `docs/EVIDENCE_MAP.md`
-> - **Demo video v13 (2:51, English voiceover + captions):**
+> | First minute | Do this | What you should see |
+> |---|---|---|
+> | 0:00–0:20 | Open the [live dashboard](https://nsarosh.github.io/gaspass/) | Live Pharos Atlantic reads: **205 PROS** organizer-locked for the native sponsor; unavailable data shows UNKNOWN, never fabricated |
+> | 0:20–0:40 | Open **Verify-All** (`#/proof`) | **17 PASS / 0 FAIL / 1 N/A**; the +1 gwei tamper test flips exactly **3** checks to FAIL — the proof re-derives live, it is not hard-coded |
+> | 0:40–1:00 | Read the native proof below | **8** sponsored transactions (2 + 6), **sender delta 0 wei on all 8**; spent **0.000833511 PROS** cumulative, **204.999166489 PROS** still locked |
+>
+> Then, at your own pace (outside the timed minute): `./judge-repro.sh` from a fresh clone
+> re-derives the claims (**7/7 PASS**, no wallet or keys;
+> a first run may need network for one SDK install), the
+> [demo video (2:51)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v13)
+> shows the same proof in its first 30 seconds, and
+> `npm install gaspass-sdk` (v0.1.31) gives the offline preflight.
+> Dual-rail (native `0x53` first, ERC-4337 EntryPoint v0.7 fallback)
+> + published SDK + live dashboard + 1,954 Foundry / 884 SDK (repo)
+> / 2,002 app tests, **99/99** claims machine-checked — details and
+> honest limits in the bullets below.
+>
+> - **Live native proof (Track 1).** Organizer reply received
+>   2026-12-12; after source/bytecode review (a funding review, not
+>   an external audit), **205 PROS locked** in SponsorRegistry for
+>   sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (cap 10 gwei,
+>   lock tx [`0xf0743e58…850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8),
+>   block 34,574,573). Through that sponsor, boundary `run(0)`
+>   (status 0, gasUsed 113,693) and control `run(1)` (status 1,
+>   gasUsed 113,726) both left the **sender balance delta at 0 wei**.
+>   On 2026-12-15 a further **6 sponsored transactions** ran live
+>   (partial-budget consumption, approved-then-revert at a 2 gwei
+>   maxFee, exact 300,000 gas bound, allowlist-on success, freeze
+>   recovery, budget-exhausting final), again sender delta 0 wei
+>   on each — **8 sponsored txs in total**. Decline cases
+>   (allowlist/freeze/revoked-budget/gas-bound) were read-only
+>   `checkPayment` previews, **not broadcast**. Cumulative fees
+>   0.000833511 PROS (0.000227419 + 0.000606092);
+>   204.999166489 PROS remains locked, sender budgets 0/0
+>   (fail-closed), sponsor config restored to its pre-sequence
+>   state. Settle calls in that sequence used operator = wallet A
+>   (owner/sender), so settle role separation is weak — disclosed;
+>   settle is accounting-only and moves no funds. Hashes and the
+>   full accounting: `docs/BOUNDARY_PROOF.md` §3 and the hash list
+>   directly below this box. The vault stays active until judging
+>   ends; the remainder then returns to the Event Treasury
+>   `0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B`.
+> - **Check it without trusting this page.** Live read-only demo:
+>   https://nsarosh.github.io/gaspass/ — start at
+>   [Overview](https://nsarosh.github.io/gaspass/#/overview), then
+>   [Proof & Verification](https://nsarosh.github.io/gaspass/#/proof)
+>   (Verify-All: **17 PASS / 0 FAIL / 1 N/A** for the historical
+>   failed Op1; a +1 gwei tamper flips exactly 3 checks to FAIL),
+>   then [Developer Hub](https://nsarosh.github.io/gaspass/#/developer).
+>   RPC failure shows UNKNOWN, never simulated live data. From a
+>   fresh clone, `./judge-repro.sh` re-derives the claims offline
+>   (Node ≥ 20.19; one SDK install may need network, then offline;
+>   expect 7/7 PASS, exit 0, no wallet or keys), and
+>   `node scripts/verify-claims.mjs` checks **99/99** (99 checks over
+>   20 claims — a different set from the 18 Verify-All UI checks;
+>   the two are not added together). Every judge-facing hash and
+>   address, with explorer links and evidence files, is listed in
+>   `docs/VERIFY_EVERY_CLAIM.md`.
+> - **Demo and SDK.** Demo video v13 (2:51, English voiceover +
+>   captions, current royal blue + white UI):
 >   https://github.com/Nsarosh/gaspass/releases/tag/demo-v13
->   (direct asset `gaspass-demo-v13.mp4`, 7,912,987 bytes; current royal
->   blue + white UI, 205 PROS locked, sender delta 0 wei on the sponsored
->   boundary/control runs, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A
->   (Op1), +1 gwei tamper flips exactly 3 checks to FAIL; no public
->   ERC-4337 bundler / no external audit disclosed in the video).
->   The superseded v9 recording predates the 2026-12-13 native funding
->   and states recording-time counts only — history, not current.
-> - **Live demo (read-only, no wallet):** https://nsarosh.github.io/gaspass/
->   (live Atlantic reads by default; RPC failure shows UNKNOWN, never fake live).
->   Proof screen: https://nsarosh.github.io/gaspass/#/proof ·
->   tx lookup: https://nsarosh.github.io/gaspass/#/transactions ·
->   AI screen: https://nsarosh.github.io/gaspass/#/ai
-> - **Every hash/address on one page:** `docs/VERIFY_EVERY_CLAIM.md` —
->   each tx hash with explorer link + evidence file; policy IDs and
->   UserOp hashes labelled as *not* transactions.
->   `node scripts/verify-claims.mjs` fails if any judge-facing
->   hash/address is missing from that page or the evidence corpus.
-> - **Preflight, no clone:** `npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`
->   → Decision 0 (accept); `--quota-pros 0` → Decision 9 (reject). Sends nothing.
-> - **Reproduce claims offline:** `./judge-repro.sh` (fresh clone; honest PASS/FAIL).
-> - **Verification density, honestly (boundary density):** the live native proof is exactly
->   **2 transactions** — boundary `run(0)` (status 0) and control
->   `run(1)` (status 1) — and GasPass does not present them as a long
->   live sequence. A longer multi-step live run exercises more distinct
->   live transitions than 2 transactions do; that gap is conceded, not
->   relabelled. What GasPass puts around those 2 transactions is
->   verification density a judge can re-run without trusting us: the
->   4 zero-spend edges (exact-edge approve, +1-wei reject, gas-cap
->   reject, zero-quota reject), the 6-case kata pack (2 broadcast +
->   4 read-only, each predicted before the fact), Judge Verify-All on
->   the proof screen (https://nsarosh.github.io/gaspass/#/proof —
->   18 checks, **17 PASS / 0 FAIL / 1 N/A** for the historical failed
->   Op1; the +1 gwei tamper test flips exactly 3 checks to FAIL, so
->   the panel is falsifiable, not decorative), claims **99/99**
->   (`node scripts/verify-claims.mjs`), and `./judge-repro.sh` 7/7
->   from a fresh clone. Two different check sets, do not add them together: **99/99** is the offline claims verifier (99 checks over 20 claims in `evidence/claims.json`, `node scripts/verify-claims.mjs`); **17 PASS / 0 FAIL / 1 N/A** is the hosted proof screen's Verify-All panel (18 UI checks, the 1 N/A being the historical failed Op1). Same subject, different sets, different counts. The broader live coverage (op2–op6) is the
->   ERC-4337 rail and is **not** counted as native boundary density.
->   Full accounting: `docs/BOUNDARY_PROOF.md` ("Boundary density").
-> - **Limits first:** `docs/LIMITATIONS.md` — what is *not* proven, stated plainly.
-> - **Native / organizer status (2026-12-13, Track 1 live-funded):**
->   organizer reply received 2026-12-12; sponsor source/bytecode review
->   passed (funding review, not an external audit) and **205 PROS locked** in SponsorRegistry for native sponsor
->   `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (cap 10 gwei, lock tx
->   [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573). Live native type-`0x53` proof through
->   GasPass's own sponsor: boundary `run(0)` [`0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) status 0,
->   gasUsed 113,693; control `run(1)` [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) status 1, gasUsed
->   113,726; **sender balance delta 0 on both**; locked balance now
->   **204.999772581 PROS** (= 205 − 0.000227419 proof fees, wei-exact);
->   sender budgets back to 0 (fail-closed). Vault stays active until
->   judging ends; remaining PROS then return to the Event Treasury
->   `0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B`. Detail: `docs/BOUNDARY_PROOF.md` §3.
-> - **Live UserOps:** op1–op5 via direct `EntryPoint.handleOps` (op1 failed
->   AA95, disclosed; I1 wei-exact on the four successes) plus op6
->   (2026-12-13) via a self-hosted loopback bundler, sender spent 0
->   (`evidence/bundler-live/RESULT.md`). No public Atlantic bundler exists.
-> - **Quota:** QuotaEngine maximal configuration live on the quota unit
->   `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, streams
->   OFF; `evidence/quota-redeploy/RESULT.md`); advisory-only on legacy units.
-> - **Reserve vs settlement (no sponsor overcharge):** quota is *reserved* at the worst case `gasLimit × maxFeePerGas` (that reserve is what the exact-edge / +1-wei checks compare against remaining quota), but the sponsor is *settled* on actual `gasUsed × fee` only — in the ChallengeSponsor kata (§1) boundary A `run(0)` reserved 0.00015 PROS (150,000 × 1 gwei) yet the vault was charged exactly the 34,233-gas fee; on GasPass's own funded sponsor (§3) each proof tx likewise reserved 0.00015 PROS and settled only its 113,693- / 113,726-gas fee (0.000227419 PROS total, leaving 204.999772581 PROS locked). The one deliberate exception is accounting, not payment: an approved-then-reverted native transaction keeps its *quota* reserve consumed (fail-closed), while the fee is still only `gasUsed × fee`. Detail: `docs/BOUNDARY_PROOF.md` §1/§3.
-> - **Why 205 PROS, not ~45 (locked is not spent):** 205 was the
->   organizer's lock amount after source/bytecode review (funding review, not an external audit; 10 gwei
->   cap), not a GasPass requirement — a ~45 PROS / 2 gwei lock like
->   comparable Track 1 entries would also have covered the proof.
->   The proof spent **0.000227419 PROS** in total;
->   **204.999772581 PROS** stayed locked and returns to the Event
->   Treasury after judging. So "205 vs 45 spent" is the wrong
->   comparison: almost none of either lock is spent by a boundary
->   proof. Honest concession: the bigger lock is **not** more
->   capital-efficient per transaction — at the 10 gwei cap a
->   maximum-size 300,000-gasLimit tx reserves 0.003 PROS (~68,333
->   such reserves in 205), while ~45 PROS at a 2 gwei cap reserves
->   0.0006 PROS each (~75,000 — comparable, slightly more). What
->   205 / 10 gwei buys is a higher per-transaction fee ceiling and
->   absolute fee budget, not efficiency; whether that headroom
->   matters depends on judging-period traffic (UNKNOWN). Per-tx
->   cost is identical on either lock size: settlement is
->   `gasUsed × fee`, never the `gasLimit × maxFeePerGas` reserve
->   (bullet above), so idle locked capital is returned, not spent.
->   Full note: `docs/BOUNDARY_PROOF.md` §3.
+>   (the superseded v9 recording predates the 2026-12-13 native
+>   funding and states recording-time counts only). SDK:
+>   https://www.npmjs.com/package/gaspass-sdk — try the offline
+>   preflight with no clone and no transaction:
+>   `npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`
+>   accepts (Decision 0); `--quota-pros 0` rejects (Decision 9).
+> - **ERC-4337 rail and settlement.** Six live UserOps (op1–op6):
+>   op1 failed AA95 and is disclosed; op2–op5 settled wei-exactly
+>   via direct `EntryPoint.handleOps` (realised 2,536,130 gwei +
+>   unspent 1,119,249 gwei = settled 3,655,379 gwei, 0 unexplained);
+>   op6 ran through a self-hosted loopback bundler with the sender
+>   spending 0 (`evidence/bundler-live/RESULT.md`). Quota is
+>   *reserved* at the worst case `gasLimit × maxFeePerGas`, but the
+>   sponsor is *settled* on actual `gasUsed × fee` only, so a large
+>   declared limit never overcharges the sponsor; an
+>   approved-then-reverted native transaction keeps its quota
+>   reserve consumed (fail-closed) while its fee is still
+>   `gasUsed × fee` (`docs/BOUNDARY_PROOF.md` §1/§3).
+> - **About the 205 PROS lock.** 205 was the organizer's lock
+>   amount, not a GasPass requirement and not an amount spent: the
+>   proofs spent 0.000833511 PROS in total (0.00041% of the
+>   lock). The larger lock buys a
+>   higher per-transaction fee ceiling and absolute fee budget; it
+>   is not claimed to be more capital-efficient per transaction
+>   than a smaller lock, and the unspent balance returns after
+>   judging (`docs/BOUNDARY_PROOF.md` §3).
+> - **Limits, plainly.** The live native proof is **8 sponsored
+>   transactions** (boundary + control on 2026-12-13; 6 more on
+>   2026-12-15), supported by read-only decline previews and the
+>   re-runnable checks above — it is still not a long live
+>   sequence, and a competitor's claimed 15-step (later claimed
+>   46-step) native run, not rerun by us, may exercise more
+>   distinct live transitions. The ERC-4337 op2–op6 coverage is
+>   not counted as native proof.
+>   There is **no public ERC-4337 bundler on Atlantic yet** and
+>   **no external audit yet**; QuotaEngine's maximal configuration
+>   is live on the quota unit only and advisory-only on legacy
+>   units. Full list: `docs/LIMITATIONS.md`.
+>
+> Reading path: `docs/REVIEWER_MANUAL.md` ·
+> `docs/BOUNDARY_PROOF.md` (one-page boundary proof) ·
+> `docs/EVIDENCE_MAP.md` (criterion → command → expected result) ·
+> `docs/EVALUATOR_CHECKLIST.md`.
 
-**Foundry 1,954 · SDK 884 · app 2,002 · detector 420 · intelligence 59 · monitor 72** (all green; docs-only commits do not move these counts) ·
+### Track 1 native proof — hashes
+
+**Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both; locked then 204.999772581 PROS. **Extension (2026-12-15):** 6 further sponsored txs (18-step sequence, all PASS; hashes in `docs/BOUNDARY_PROOF.md` §3 and `docs/VERIFY_EVERY_CLAIM.md`), sender delta 0 wei on each, new fees 0.000606092 PROS, cumulative 0.000833511 PROS, locked now 204.999166489 PROS, cap 10 gwei, budgets 0/0, config restored. Evidence `evidence/native-sponsor-live/RESULT.md`. Demo v9 predates this (historical recording); the current demo is v13 (judge box above).
+**Foundry 1,954 · SDK 884/884 in repo (published npm v0.1.31 suite: 866 tests) · app 2,002/2,002 (34 suites) · detector 420 · intelligence 59 · monitor 72** (all green; docs-only commits do not move these counts) ·
 **[Demo video v13 (2:51, English voiceover + captions)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v13)**
 (current demo; superseded v9 stated recording-time counts claims 77/77, SDK 856/856, app 1,744/1,744 — historical, predates native funding) · **npm `gaspass-sdk` v0.1.31**.
 
@@ -161,18 +302,114 @@ failure, never fake live). Earlier identities (Carbon Mint DEMO set,
 Frost Blue live capture 2026-12-12) are kept as HISTORICAL records in
 `docs/SCREENSHOTS.md`.*
 
+## Named decisions and sponsor intelligence
+
+- **Every documented decline has a name and a next step.**
+  Sponsorship is a decision, not a silent yes/no: the offline
+  preflight preview (`npx gaspass-sdk`, below) answers before
+  anything is sent — Decision 0 accept, Decision 9 quota
+  shortfall — and the SDK's explainability layer
+  (`explainGasPassRejection`, `explainChallengeSponsorDecision`,
+  `sdk/EXPLAINABILITY.md`) maps each documented rejection to its
+  boundary and a concrete remediation (the exact `maxGasLimit` /
+  `maxFeePerGasWei` that would pass, when the inputs are
+  supplied), so a sponsor or user fixes the cause instead of
+  guessing.
+- **The rule menu a sponsor composes (native rail).** Sponsorship is
+  not one switch; the sponsor turns rules on and tunes each bound, and
+  `checkPayment` evaluates them in a fixed order — first match wins —
+  returning a named Decision, the worst-case reserve, and the sender's
+  remaining budget, so a decline says which rule bound and what to
+  change:
+
+  | Order | Rule the sponsor sets | Decline (named) | Next step |
+  |---|---|---|---|
+  | 1 | Well-formed request: right chain, non-zero sender/gas/fee, call count and per-tx value within caps (value cap defaults to 0), `payerData` only if explicitly allowed | Decision 6 `InvalidRequest` (local) | Fix the request shape; nothing was reserved |
+  | 2 | Freeze: global or per-sender (guardian can freeze, cannot unfreeze or move funds) | Decision 1 `Frozen` (local) | Wait for the owner to unfreeze |
+  | 3 | Native gas bound: `gasLimit` ≤ 300,000 | Decision 8 `GasLimitTooHigh` | Lower `gasLimit` to at most 300,000 |
+  | 4 | Replay: each `(sender, nonce)` consumable exactly once | Decision 7 `NonceAlreadyConsumed` (local) | Use a fresh nonce |
+  | 5 | Target allowlist (deny-by-default when enabled; off = this rule does not bind) | Decision 2 `TargetNotAllowed` (local) | Call an allowlisted target, or ask the sponsor to allowlist it |
+  | 6 | Per-selector reserve cap (binds only where the sponsor set a cap for that selector) | Decision 3 `SelectorCapExceeded` (local) | Lower `gasLimit × maxFeePerGas` to fit that selector's cap |
+  | 7 | Per-transaction reserve cap (0 = no cap beyond the gas bound and budgets) | Decision 4 `PerTxCapExceeded` (local) | Lower the reserve, or ask the sponsor to raise the cap |
+  | 8 | Per-sender budget (no grant = zero budget = decline; exact edge approves, +1 wei of reserve rejects) | Decision 9 `InsufficientBudget` | Lower the reserve, or ask the sponsor for budget |
+  | — | All rules pass | Decision 0 `Approved` | Reserve deducted upfront, kept even if the target reverts; settlement charges actual `gasUsed × fee` |
+
+  Codes 0/8/9 are the observed ChallengeSponsor parity codes; codes
+  1/2/3/4/6/7 are GasPass-local extensions, labelled local everywhere
+  (code 5 is reserved and unused) — they are not claimed as protocol
+  codes. The live native proof is 8 sponsored transactions
+  (boundary + control on 2026-12-13, 6 more on 2026-12-15 —
+  partial-budget consumption, approved-then-revert at 2 gwei,
+  exact 300,000 gas bound, allowlist-on success, freeze recovery,
+  budget-exhausting final; sender delta 0 wei on all 8,
+  `docs/BOUNDARY_PROOF.md` §3); the decline edges (Decisions
+  1/2/8/9) are read-only `checkPayment` previews, not broadcasts,
+  and the remaining local declines are contract behaviour pinned
+  by the Foundry suite, not additional live transactions.
+- **Same menu, ERC-4337 rail.** The paymaster composes the equivalent
+  rules as policy: liveness/pause and defender circuit breaker, policy
+  active and allowlisted on the paymaster, user authorization
+  (registry grant and/or EIP-712 scoped grant bound to
+  target/selector/`maxCost`/expiry), entitlement re-check,
+  target/selector allowlists (empty = deny), declared-gas bound and
+  per-component caps, `maxSpendPerTx`, per-user quota and daily
+  limits, sponsor budget and global caps, window rate limits, and
+  mandatory pre-reservation where the policy requires it — with
+  QuotaEngine's 15 quota dimensions and freeze on the quota unit
+  (advisory-only on legacy units). Declines here are typed errors, not
+  Decision codes: `explainGasPassRejection` maps every SDK error code
+  to its rule, boundary and remediation (exhaustive by construction —
+  a code without an explanation does not compile), and anything
+  undecodable or timed out is reported `inconclusive`, never guessed
+  as a decline or an approval. `simulatePolicy` previews the same
+  rules offline as per-boundary pass/fail/unknown checks before
+  anything is sent.
+- **Sponsor intelligence, advisory-only.** A deterministic
+  risk/attack-pattern suite over observed sponsorship events
+  (burn-rate exhaustion projection, quota proximity,
+  repeated-attempt correlation; section below) explains *why*
+  spend is moving and what to review — it never signs, freezes or
+  overrides policy, and missing data reports UNKNOWN, never a
+  fabricated zero.
+
 ## Try it — no clone, no keys, no transaction (30 seconds)
+
+**Preview before you sponsor.** Sponsorship is decided before anything is
+sent, so you can ask the same question offline first: would this declared
+gas limit, at this fee, fit inside this quota? The preview reserves the
+worst case (`gasLimit x fee`) exactly as the on-chain decision does, and
+sends nothing.
 
 ```bash
 npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02
-# Decision 0 (accept), exit 0. Offline preflight guard; sends nothing.
+# Decision 0 (accept), exit 0. Worst-case reserve is
+# 150,000 x 1 gwei = 0.00015 PROS, inside the 0.02 PROS quota.
 npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0
 # Decision 9 (reject, quota shortfall), exit 2 — the guard doing its job.
 ```
 
-Exact-edge check: `--gas-limit 100000 --fee-gwei 200 --quota-pros 0.02`
-accepts at reserve == quota; one wei of fee more rejects
+Reading the answer: Decision 0 means the reserve fits; Decision 9 means
+quota is short, and the remediation names the exact `maxGasLimit` /
+`maxFeePerGasWei` that would pass (`sdk/EXPLAINABILITY.md`). Change the
+three numbers to your own policy shape — that is the trial: your gas limit,
+your fee ceiling, your quota, no wallet, no keys, no transaction.
+
+The boundary itself, not just headroom: `--gas-limit 100000 --fee-gwei 200
+--quota-pros 0.02` accepts at reserve == quota; one wei of fee more rejects
 (`sdk/PREFLIGHT_CLI.md`).
+
+What preview does not do: it is offline arithmetic on the numbers you give
+it. It does not read live quota or budget state, freeze state, or
+allowlist/selector scope, and it is not a promise that a transaction will
+be sponsored. There is no public ERC-4337 bundler on Atlantic yet;
+`execute()` needs a self-hosted bundler (`docs/BUNDLER.md`).
+
+Next rungs, in order: (1) your own numbers above; (2) clone and run
+`npm --prefix sdk run example:quickstart` for the exact-edge accept,
++1-wei reject with remediation, and wei-exact receipt reconciliation;
+(3) `sdk/INTEGRATION_GUIDE.md` to sponsor a real call. Policy-level
+preview in code: `simulatePolicy` + `explainSimulation`
+(`sdk/EXPLAINABILITY.md`).
 
 **What GasPass proved on Atlantic (evidence, not adjectives):**
 (1) ChallengeSponsor boundaries predicted before broadcast — exact-edge
@@ -235,7 +472,7 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 | Practical usefulness | Preflight CLI + SDK simulate/explain/reconcile; hosted LIVE dashboard with water-level/runway panel; demo v13 | `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`; https://nsarosh.github.io/gaspass/ |
 | Boundary verification | ChallengeSponsor A/B + exact/+1-wei edges; op2–op5 I1 wei-exact; willPay preview matrix | `SUBMISSION_PROOF.md` (claim → evidence map); `evidence/claims.json` + `node scripts/verify-claims.mjs`; `docs/WILLPAY_PREVIEW_MATRIX.md` |
 | Independent reproducibility | One-command judge repro (incl. claims step), CI 7 jobs (6 gating + 1 report-only), Foundry 1,954 / SDK 884 / app 2,002 | `./judge-repro.sh`; CI badge above |
-| Honest limits | Native 0x53 own-sponsor live-funded Track 1 (sponsor deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, registry cap 10 gwei, organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof, sender delta 0 both; locked 204.999772581 PROS after proof fees, wei-exact); budgets 0 fail-closed, vault remainder returns to Event Treasury after judging; the older parity ledger remains parity-only); R-23 closed on the latched closure unit only (residual on legacy units); bundler proven via self-hosted loopback only (no public Atlantic bundler, no ERC-7562/mempool); QuotaEngine maximal on the quota unit only (advisory-only on legacy units) — full scoped statements in Limitations below and `docs/LIMITATIONS.md` | `docs/LIMITATIONS.md`; `docs/FAIRNESS_PARALLEL_SAFETY.md` |
+| Honest limits | Native 0x53 own-sponsor live-funded Track 1 (sponsor deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, registry cap 10 gwei, organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` proof, 8 sponsored txs (2 on 2026-12-13 + 6 on 2026-12-15), sender delta 0 on all 8; locked 204.999166489 PROS after cumulative proof fees, wei-exact); budgets 0 fail-closed, vault remainder returns to Event Treasury after judging; the older parity ledger remains parity-only); R-23 closed on the latched closure unit only (residual on legacy units); bundler proven via self-hosted loopback only (no public Atlantic bundler, no ERC-7562/mempool); QuotaEngine maximal on the quota unit only (advisory-only on legacy units) — full scoped statements in Limitations below and `docs/LIMITATIONS.md` | `docs/LIMITATIONS.md`; `docs/FAIRNESS_PARALLEL_SAFETY.md` |
 
 ## Evaluator paths — pick your time budget
 
@@ -256,8 +493,8 @@ earlier likewise remain history only — cite their counts only as
 recording-time counts, never as current.
 
 **Finding your way around:** the repo root carries 11 Markdown
-documents (this README plus submission/evidence summaries); the dated
-phase/audit reports that used to sit at the root were archived under
+documents (this README plus submission/evidence summaries); the
+dated audit reports that used to sit at the root were archived under
 `docs/archive/` in the 2026-12-14 cleanup and are evidence, not entry
 points. Start from this README, `docs/REVIEWER_MANUAL.md`,
 `docs/EVALUATOR_CHECKLIST.md`,
@@ -266,7 +503,41 @@ points. Start from this README, `docs/REVIEWER_MANUAL.md`,
 `docs/TOPOLOGY_MATRIX.md` is the canonical six-topology matrix, and
 `docs/REPORT_ARCHIVE_INDEX.md` indexes the archived dated reports.
 
+## How GasPass compares — and what to verify in any entry
+
+GasPass does not ask to be taken on trust. The right-hand column is
+the checklist we would apply to **any** Track 1 or Track 2 entry,
+including this one; the middle column is what GasPass can show
+today, each number checkable from this repo or the live
+dashboard. Where GasPass is limited, the table says so.
+
+| Capability | GasPass (checkable) | What to verify in any entry |
+|---|---|---|
+| Native Pharos sponsorship | Yes — native type `0x53` rail is the primary path (Track 1) | Is sponsorship native to Pharos, or only ERC-4337? |
+| ERC-4337 fallback | Yes — canonical EntryPoint v0.7 rail as fallback; **no public Atlantic bundler exists yet**, self-hosted loopback only (stated honestly) | Is there a fallback rail, and is bundler availability stated honestly? |
+| Real locked funding | **205 PROS** organizer-locked in SponsorRegistry, 10 gwei cap | Is funding actually locked on-chain, and how much? |
+| Live proof the sender paid nothing | **8** native sponsored transactions (2 + 6), **sender delta 0 wei on all 8**; spent 0.000833511 PROS cumulative, 204.999166489 PROS remaining | Can you see a live transaction where the sender's balance did not move? |
+| Named decline decisions | Every documented decline has a name and a next step (e.g. Decision 0 accept, Decision 9 quota shortfall, with remediation) | Does a declined transaction say *why*, and what would make it pass? |
+| Fairness bound, stated honestly | Per-sender budget isolation on the native rail (nobody can spend another sender's grant) + per-user caps and in-flight reservation protection on ERC-4337; **no guaranteed floor / no-starvation claim** — allocation is operator policy, gap and roadmap named in [`docs/FAIRNESS_PARALLEL_SAFETY.md`](https://github.com/Nsarosh/gaspass/blob/main/docs/FAIRNESS_PARALLEL_SAFETY.md) | Does the entry claim a fairness floor? Is it enforced by contract, or is allocation operator policy? |
+| willPay determinism / parallel-safety | Native `willPay` decision reads no block timestamp/number, makes no external calls, and writes only per-sender slots (no global counter); source-verifiable, **no throughput benchmark claimed** | Can you verify the decision path in source — block-env reads, external calls, shared hot slots? |
+| Judge self-verification | Verify-All **17 PASS / 0 FAIL / 1 N/A**, +1 gwei tamper → exactly **3 FAIL**; `./judge-repro.sh` **7/7** from a fresh clone | Can a judge re-check the claims without trusting the README? |
+| Claims discipline | **99/99** documented claims machine-checked (`node scripts/verify-claims.mjs`) | Are the numbers in the docs checked by a gate, or hand-typed? |
+| Published SDK | `gaspass-sdk@0.1.31` on npm (published suite 866 tests; repo SDK at 884 — the 18-test gap is disclosed, not hidden) | Can a developer `npm install` it today? |
+| Live dashboard | [nsarosh.github.io/gaspass](https://nsarosh.github.io/gaspass/) with live Atlantic reads; unavailable data shows UNKNOWN, never fabricated | Is there a live surface, and does it admit what it cannot read? |
+| Test surface | 1,954 Foundry + 884 SDK (repo) + 2,002/2,002 app tests | How deep is the test surface behind the claims? |
+| Demo | [2:51 video](https://github.com/Nsarosh/gaspass/releases/tag/demo-v13), proof shown in the first 30 seconds | Does the demo show proof early, or only slides? |
+
 ## Problem
+
+Picture the first minute of a Pharos app (an example scenario, not a
+claimed deployment): a new user arrives with no PROS, so their very
+first action — the one that decides whether they stay — cannot pay
+its own gas. The app wants to cover that first action, and the next
+few, without handing an open-ended budget to anyone who shows up.
+That is the gap GasPass fills: the sponsor pre-funds a bounded
+budget, each user action is checked against policy/quota/caps
+before it is paid for, and the sponsor can afterwards prove, to the
+wei, what was spent and why anything else was declined.
 
 Sponsoring another user's gas means underwriting whatever their
 transaction declares. On Pharos this is sharper than on stock EVM
@@ -311,7 +582,7 @@ GasPass is that layer, as contracts + SDK + read-only dashboard:
   templates and an example DApp, policy simulation
   (`simulatePolicy`), quota explainability
   (`explainChallengeSponsorDecision`, `explainGasPassRejection`,
-  `explainSimulation`; `sdk/EXPLAINABILITY.md`), and receipt
+  `explainSimulation` (start from the preview path above); `sdk/EXPLAINABILITY.md`), and receipt
   reconciliation (`reconcileReceipt`). Never takes a raw private key.
 - **Dashboard** (`app/`): read-only Sponsor Intelligence, policy
   engine + simulator, proof/evidence screens, with a trust model in
@@ -417,7 +688,7 @@ design/threat model: `docs/ARCHITECTURE.md`.
 - **Quota dimensions:** QuotaEngine's 15 dimensions with reservations
   and freeze. The maximal fully-configured configuration deadlocked
   against the old stipends; a later fix (sentinel warm-up,
-  reservations-never flag, measured stipend raises) fixes it in-repo
+  reservations-never flag, measured stipend raises) resolves it in-repo
   with tests, and the fix is now deployed on the new quota unit:
   **QuotaEngine maximal live on the quota unit only (2026-12-13, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there**.
 - **Scoped authorization (scope enforced per operation; live with a
@@ -506,7 +777,7 @@ Decision codes and missing data remain explicitly inconclusive.
 ## Native willPay adapter (deployed policy ledger, parity only)
 
 GasPass's core is the ERC-4337 paymaster above; Pharos also has a
-native sponsored-transaction path (type `0x53`). Phase 8.5.97 adds an
+native sponsored-transaction path (type `0x53`). GasPass adds an
 original, isolated policy adapter for that path —
 `contracts/native/GasPassWillPayPolicy.sol` (+
 `IGasPassWillPayPolicy.sol`), full design in
@@ -528,7 +799,7 @@ extensions, labelled as such. "willPay" is GasPass terminology, not a
 published Pharos interface, and the adapter claims no official
 interface. It holds no funds and pays no gas — it is the policy gate a
 sponsor/relayer/preflight consults before submitting a type-`0x53`
-transaction. **Deployed 2026-12-11 (Option B): `GasPassWillPayPolicy` is deployed on Pharos Atlantic (688689) at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (deploy tx `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`, block 34,422,035, code 6,438 B) as an **own-funded, self-administered policy ledger**: its budgets are accounting units granted by its owner; the contract holds no funds and pays no gas. Boundary checks against it demonstrate Decision 0/8/9 **parity of policy behaviour** only. The ledger itself still claims no sponsorship; live native type-0x53 sponsorship runs through the separate lifecycle sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (organizer reply received 2026-12-12; organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof, sender delta 0 both; locked 204.999772581 PROS after proof fees, wei-exact); lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8)). ABI mismatch, stated plainly: our `checkPayment(address,address,bytes4,uint256,uint256) -> Decision` differs from ChallengeSponsor's `checkPayment(PaymentContext) -> (uint8,uint256,uint256)`; if the protocol calls the payer contract, this adapter as-is cannot answer. Full record: `evidence/native-willpay-adapter/`.**
+transaction. **Deployed 2026-12-11 (Option B): `GasPassWillPayPolicy` is deployed on Pharos Atlantic (688689) at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (deploy tx `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`, block 34,422,035, code 6,438 B) as an **own-funded, self-administered policy ledger**: its budgets are accounting units granted by its owner; the contract holds no funds and pays no gas. Boundary checks against it demonstrate Decision 0/8/9 **parity of policy behaviour** only. The ledger itself still claims no sponsorship; live native type-0x53 sponsorship runs through the separate lifecycle sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (organizer reply received 2026-12-12; organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` proof, 8 sponsored txs (2 on 2026-12-13 + 6 on 2026-12-15), sender delta 0 on all 8; locked 204.999166489 PROS after cumulative proof fees, wei-exact); lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8)). ABI mismatch, stated plainly: our `checkPayment(address,address,bytes4,uint256,uint256) -> Decision` differs from ChallengeSponsor's `checkPayment(PaymentContext) -> (uint8,uint256,uint256)`; if the protocol calls the payer contract, this adapter as-is cannot answer. Full record: `evidence/native-willpay-adapter/`.**
 Boundary checks 6/6 matched prediction (Decision 0 exact-edge; 9
 over-edge, shortfall exactly 100,000 wei; 8 at gasLimit 300,001; 9
 zero-budget), and one consume (remaining 0.02 -> 0.01985) +
@@ -741,19 +1012,19 @@ the badge above reflects the latest `main` run.
 |---|---|
 | SDK (vitest) | **884/884** (48 files, 2026-12-14 azfix recount: 866 + 13 preflight-allowlist/tx-data/proof-bundle + 5 slim-example drift-guard; published npm v0.1.31 suite was 866, the +18 are repo-only until the next publish; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck, typecheck:examples, build exit 0 |
 | Dashboard app | **2,002/2,002** (34 suites, 2026-12-14 merge recount: 1,958 + 33 reservationLive + 5 topology/analytics + 6 liveFreshness RPC-recovery checks; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
-| Foundry | **1,954 passed / 0 failed / 0 skipped** (1,954 total, 124 suites, exit 0 — fully green since Phase 8.5.96, +34 Gap 4 GasPassNativeSponsor tests and +48 Gap 2 R-23/streams hardening tests 2026-12-12, +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11, +26 Round 4 contracts-deepening tests incl. 4 willPay/native invariants, +13 Round 6 quota-retroactive, +22 Round 8 defender/allowlist/timelock-readiness tests 2026-12-12 (`docs/ROUND4_CONTRACTS_SECURITY.md`, `docs/ROUND8_S1_CONTRACTS.md`); the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`). The slim example in `examples/pharos-gaspass-0x53/` carries its own **6 Foundry boundary tests, counted separately and NOT included in this root 1,954** (`cd examples/pharos-gaspass-0x53 && forge test`) |
+| Foundry | **1,954 passed / 0 failed / 0 skipped** (1,954 total, 124 suites, exit 0 — fully green, +34 Gap 4 GasPassNativeSponsor tests and +48 Gap 2 R-23/streams hardening tests 2026-12-12, +35 native-adapter tests, +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11, +26 Round 4 contracts-deepening tests incl. 4 willPay/native invariants, +13 Round 6 quota-retroactive, +22 Round 8 defender/allowlist/timelock-readiness tests 2026-12-12 (`docs/ROUND4_CONTRACTS_SECURITY.md`, `docs/ROUND8_S1_CONTRACTS.md`); the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`). The slim example in `examples/pharos-gaspass-0x53/` carries its own **6 Foundry boundary tests, counted separately and NOT included in this root 1,954** (`cd examples/pharos-gaspass-0x53 && forge test`) |
 | Detector (Python) | 420/420 (395 + 15 risk-predictor + 10 score-transparency), intelligence correlation 59/59 (40 + 19 Round 7 adversarial), monitor 72/72 (Candidate B cursor pipeline, 2026-12-11; +2 Day-1 hardening, +11 Round 7 alert-dedupe); adversarial 83/85 with 2 documented expected-fail findings (F3, F7) |
 | Quota proof / adversarial | 16/16 scenarios PASS (53 tests + Anvil real-transaction evidence for 8) |
 
-Audits in this repo (Nemotron Phase 8.5.77; elite hardening 8.5.84:
+Audits in this repo (Nemotron review; elite hardening review:
 42 findings, 34 fixed, 0 CRITICAL) are **agent/model audits, not an
 independent external audit**. No external-audit, production-ready, or
 fully-secure claim is made.
 
 ## AI Sponsorship Intelligence Suite (deterministic, advisory-only)
 
-Three integrated capabilities, built 2026-12-11 after a Phase 0 audit
-(`reports/AI_SUITE_PHASE0_AUDIT.md`) that classified existing features so
+Three integrated capabilities, built 2026-12-11 after an initial audit
+that classified existing features so
 nothing was rebuilt under a new name:
 
 1. **Risk Predictor** (`detector/intelligence/risk_predictor.py`) —
@@ -810,10 +1081,54 @@ Reproduce: `python3 -m unittest discover -s detector/tests`,
 `python3 -m unittest discover -s detector/monitor/tests`,
 `npm --prefix app test`.
 
+## Complete today — the full loop, end to end
+
+Each stage of the sponsorship loop exists today as a shipped,
+checkable artifact (not a roadmap item):
+
+| Stage | Shipped artifact | Check it |
+|---|---|---|
+| Sponsor funds a bounded budget | Native sponsor, 205 PROS locked, 10 gwei cap | Judge box above; `docs/BOUNDARY_PROOF.md` §3 |
+| Policy decides per transaction | Registry/policy/QuotaEngine, scoped EIP-712 grants, freeze controls | Security mechanism section above |
+| Preview before sending | Offline preflight + named decisions with remediation | `npx gaspass-sdk` (Developer section); `sdk/EXPLAINABILITY.md` |
+| User transacts paying 0 | Native boundary + control + 6 extension txs (8 total), sender delta 0 wei on all 8; ERC-4337 UserOps via direct `handleOps` and self-hosted bundler | Judge box; Deployment and live proof above |
+| Settle only actual gas | Reserve worst case, settle `gasUsed × fee` | `docs/VERIFY_EVERY_CLAIM.md` |
+| Re-verify afterwards | Verify-All, claims check, judge-repro, `reconcileReceipt` | Try it / Evaluator paths above |
+| Watch spend and abuse | Dashboard (LIVE reads, UNKNOWN on failure) + deterministic intelligence suite | Live demo; AI section above |
+| Integrate as a developer | Published `gaspass-sdk` on npm, examples, templates, integration guide | Developer section; `sdk/INTEGRATION_GUIDE.md` |
+
+What is deliberately *not* claimed is listed next, with impact and
+mitigation — the boundary of the submission, stated up front rather
+than discovered later.
+
 ## Limitations (disclosed, not hidden)
 
+**Residual risk, stated plainly.** The mitigations in this
+repository bound loss; they do not remove the largest risks. One
+operator/owner key administers the units — no multisig, no
+timelock, and no separate guardian appointed (guardian = none; the
+pause/freeze-only guardian role exists in the contracts but is
+unappointed, so there is no independent halt today). Owner-key
+compromise is therefore the largest standing risk: for a paymaster
+it means approximately total loss of that paymaster's funds
+(`docs/THREAT_MODEL.md` T-02). Per-policy units confine a
+compromised *sponsor* to that policy's deposit (MED-1); they do not
+confine the owner. Native live proof is 8 sponsored
+transactions (boundary + control, then 6 more on 2026-12-15;
+declines preview-only), there is no public ERC-4337 bundler on
+Atlantic yet (self-hosted transport only), and there has been no
+independent external audit. The two rails also settle differently,
+and the distinction matters: native `willPay` deducts the full
+worst-case reserve (`gasLimit × maxFeePerGas`) from the sender's
+budget upfront and keeps that deduction on revert — there is no
+refund path, and native `settle` only records the outcome; the
+ERC-4337 rail reserves worst-case quota and settles actual
+`gasUsed × fee` (the wei-exact I1 identity). Full limitation /
+impact / mitigation table: [`docs/LIMITATIONS.md`](https://github.com/Nsarosh/gaspass/blob/main/docs/LIMITATIONS.md);
+threat-by-threat detail: [`docs/THREAT_MODEL.md`](https://github.com/Nsarosh/gaspass/blob/main/docs/THREAT_MODEL.md).
+
 - **R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`.**
-- **QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there** (the later fix: maximal `check()` 111,476 / 125,000
+- **QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there** (fix: maximal `check()` 111,476 / 125,000
   stipend, first-write `consume` ~122k / 210,000 forward stipend, both
   modes pinned by `tests/regression/QuotaMaximalConfig.t.sol`). This
   dashboard still reads the legacy singleton/unit/proof paymasters,
@@ -843,13 +1158,13 @@ Reproduce: `python3 -m unittest discover -s detector/tests`,
   sponsorship claimed for the ledger; organizer reply received
   2026-12-12 and the registration-ready sponsor
   `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` deployed with registry
-  cap 10 gwei, then organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof, sender delta 0 both; locked 204.999772581 PROS after proof fees, wei-exact); the ledger's ABI differs from
+  cap 10 gwei, then organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` proof, 8 sponsored txs (2 on 2026-12-13 + 6 on 2026-12-15), sender delta 0 on all 8; locked 204.999166489 PROS after cumulative proof fees, wei-exact); the ledger's ABI differs from
   ChallengeSponsor's (see
   `docs/NATIVE_WILLPAY_ADAPTER.md`,
   `evidence/native-willpay-adapter/`).
 - **Public repo live: https://github.com/Nsarosh/gaspass** (`main`, MIT; clean-clone gate
-  PASSED 2026-12-11, Phase 8.5.92 Session 7; initial push and public
-  verification 2026-12-11, Phase 8.5.93 Session 8); dependency audit:
+  PASSED 2026-12-11; initial push and public
+  verification 2026-12-11); dependency audit:
   `npm audit` is policy-blocked in this environment (unknown, not a pass);
   an OSV lockfile query (2026-12-12) found 1 remaining vulnerable package,
   a transitive dev-only `@openzeppelin/contracts` 3.4.2-solc-0.7 copy

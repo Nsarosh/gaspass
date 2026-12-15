@@ -54,5 +54,5 @@ byte-identical copy of the same-named file in repo-root
   registry cap 10 gwei set, organizer funding received 2026-12-13
   (205 PROS locked), live native type-`0x53` boundary+control proof
   executed with sender delta 0 on both, locked balance
-  204.999772581 PROS after proof fees. This record was missing from
+  204.999166489 PROS after cumulative proof fees (8 sponsored txs; 204.999772581 was the 2026-12-13 figure). This record was missing from
   the bundle until the A-Z audit S2 pass added it.

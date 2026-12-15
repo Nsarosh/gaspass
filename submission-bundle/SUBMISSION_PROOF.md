@@ -1,11 +1,12 @@
 # GasPass — Submission Proof
 
+> **Native-proof update (2026-12-15):** the live native proof is now **8 sponsored transactions** (2 on 2026-12-13 + 6 on 2026-12-15, 18/18 extended sequence PASS), sender delta **0 wei on all 8**, cumulative proof fees **0.000833511 PROS** (0.000227419 + 0.000606092), locked **204.999166489 PROS**, budgets **0/0 fail-closed**. Evidence: `evidence/native-proof-extended/RESULT.md`. Figures below dated 2026-12-13 are that day's historical record.
 
-**Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both; locked now 204.999772581 PROS, cap 10 gwei, budgets 0. Evidence `evidence/native-sponsor-live/RESULT.md`. Demo v9 predates this (historical recording); the current demo is v13 (https://github.com/Nsarosh/gaspass/releases/tag/demo-v13).
+**Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both; locked now 204.999166489 PROS, cap 10 gwei, budgets 0. Evidence `evidence/native-sponsor-live/RESULT.md`. Demo v9 predates this (historical recording); the current demo is v13 (https://github.com/Nsarosh/gaspass/releases/tag/demo-v13).
 
 **Capital framing — locked is not spent.** The 205 PROS is the
 organizer's lock, not money spent: the live proof consumed
-**0.000227419 PROS**, leaving **204.999772581 PROS** locked, to
+**0.000833511 PROS** cumulative (0.000227419 on 2026-12-13 + 0.000606092 on 2026-12-15), leaving **204.999166489 PROS** locked, to
 return to the Event Treasury after judging. Quota is *reserved* at
 `gasLimit × maxFeePerGas` for the approval check, but settlement
 charges only `gasUsed × fee`. Honest concession: the larger lock is
@@ -119,7 +120,7 @@ It is an own-funded policy **ledger**: it holds no funds and pays no
 gas. It demonstrates Decision 0/8/9 parity of policy behaviour only.
 Live native type-`0x53` sponsorship runs through `GasPassNativeSponsor`
 (deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`,
-SponsorRegistry cap 10 gwei, source verified; organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof, sender delta 0 both; locked 204.999772581 PROS after proof fees, wei-exact); lock tx
+SponsorRegistry cap 10 gwei, source verified; organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof, sender delta 0 both; locked 204.999166489 PROS after cumulative proof fees, wei-exact); lock tx
 [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), boundary [`0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) status 0, control [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) status 1,
 grant [`0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`](https://atlantic.pharosscan.xyz/tx/0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740); `docs/BOUNDARY_PROOF.md` §3,
 `docs/LIMITATIONS.md` item 11).

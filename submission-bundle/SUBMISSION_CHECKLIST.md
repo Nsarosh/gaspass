@@ -1,9 +1,11 @@
 # GasPass — Submission Checklist (Phase 8.5.89 Session 4; repo/LICENSE updated Phase 8.5.91 Session 6)
 
+> **Native-proof update (2026-12-15):** the live native proof is now **8 sponsored transactions** (2 on 2026-12-13 + 6 on 2026-12-15, 18/18 extended sequence PASS), sender delta **0 wei on all 8**, cumulative proof fees **0.000833511 PROS** (0.000227419 + 0.000606092), locked **204.999166489 PROS**, budgets **0/0 fail-closed**. Evidence: `evidence/native-proof-extended/RESULT.md`. Figures below dated 2026-12-13 are that day's historical record.
+
 The send-ready bundle is `submission-bundle/` in this worktree (see its
 `README.md` and `MANIFEST.md`; a copy of this checklist is inside it).
 Canonical route/deadline/readiness reconcile:
-`SUBMISSION_ROUTE_AND_READINESS.md`.
+`docs/archive/SUBMISSION_ROUTE_AND_READINESS.md`.
 
 **Route known; binding deadline confirmed.** Owner confirmed
 2026-12-11 ~19:55 Asia/Dhaka: final submission **Sat 19 Dec 2026
@@ -76,7 +78,7 @@ wording; nothing here asserts eligibility.
 - **Short description (summary; paste the frozen block):** native
   `GasPassNativeSponsor` willPay policy contract, organizer-funded
   205 PROS locked 2026-12-13, live boundary/control proof with
-  sender delta 0 wei on both, locked 204.999772581 PROS after proof
+  sender delta 0 wei on both, locked 204.999166489 PROS after cumulative proof
   fees; same policy engine as an ERC-4337 paymaster system (six
   live UserOps op1–op6, I1 wei-exact on the successes); SDK
   `gaspass-sdk` v0.1.31 with offline simulation, preflight CLI and
@@ -121,7 +123,7 @@ Full list with sizes and SHA-256 hashes: `submission-bundle/MANIFEST.md`.
 - `deployment/` — all six deployment record copies (byte-identical to repo-root `deployments/`, incl. `native-sponsor.json`; `atlantic-testnet.json` covers singleton + per-policy unit) + provenance note
 - `screenshots/` — 23 numbered PNGs + 6 final PNGs + 5 Frost Blue PNGs + playground-full.png + screenshot-report.json
 
-`SUBMISSION_ROUTE_AND_READINESS.md` (route/deadlines/readiness) is in
+`docs/archive/SUBMISSION_ROUTE_AND_READINESS.md` (route/deadlines/readiness) is in
 the bundle top level. `FINAL_SUBMISSION_SUMMARY.md` and the 6 `final-*.png` screenshots
 (3 live read-only Atlantic captures at block 34,403,936 via a local
 read-only RPC proxy + 3 DEMO-labelled finals) were added to the bundle

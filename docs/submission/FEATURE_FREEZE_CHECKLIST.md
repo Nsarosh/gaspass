@@ -35,7 +35,7 @@ not paste around it.
   `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`,
   block 34,574,573); boundary `run(0)` status 0 and control `run(1)`
   status 1, sender delta 0 wei on both; locked
-  204.999772581 PROS after proof fees (wei-exact), sender budgets
+  204.999166489 PROS after cumulative proof fees (8 sponsored txs) (wei-exact), sender budgets
   back to 0 (fail-closed). Re-verify the locked balance on-chain at
   fill time and state the fill-time amount + block exactly.
 - **Current counts (2026-12-14):** Foundry 1,954/0/0 · SDK 884/884 ·

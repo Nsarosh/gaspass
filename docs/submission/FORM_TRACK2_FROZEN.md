@@ -2,7 +2,7 @@
 
 > **Superseded:** organizer funding landed 2026-12-13 (205 PROS locked for
 > `GasPassNativeSponsor`, cap 10 gwei, live native boundary+control proof
-> executed, locked 204.999772581 PROS wei-exact). The primary variant is
+> executed, locked 204.999166489 PROS wei-exact after the 2026-12-15 extension (8 sponsored txs; 204.999772581 was the 2026-12-13 figure)). The primary variant is
 > now `FORM_TRACK1_FROZEN.md`. This Track 2 text is kept unchanged below
 > as the pre-funding historical variant; its "locked balance was zero / funding
 > pending" statements describe that earlier state, not current state.
@@ -26,7 +26,7 @@ hard gates. Nothing here has been submitted or emailed.
   still pending at submission time. Rationale: GasPass's live,
   proven mechanism today is the ERC-4337 paymaster + SDK preflight
   guard/monitor; the native sponsor is deployed and funded/live-proven
-  (locked balance 204.999772581 PROS after proof), so a willPay-policy label is now accurate; Track 1 is the accurate variant.
+  (locked balance 204.999166489 PROS after cumulative proof (8 sponsored txs)), so a willPay-policy label is now accurate; Track 1 is the accurate variant.
 
 ## Paste blocks
 
@@ -72,7 +72,7 @@ claims from a fresh clone in one command. Six live UserOps (op1-op6):
 op1 failed AA95 (disclosed), op2-op5 I1 wei-exact via direct handleOps,
 op6 via a self-hosted bundler with sender spent 0. A native willPay
 sponsor is also deployed (0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3,
-SponsorRegistry cap 10 gwei) but its locked balance is 204.999772581 PROS after the live proof and organizer
+SponsorRegistry cap 10 gwei) but its locked balance is 204.999166489 PROS after the extended live proof (8 sponsored txs) and organizer
 funding received and live native type-0x53 sponsorship proven 2026-12-13 — Track 1 condition is met; this Track 2 variant is superseded unless owner chooses it
 in this track. Every claim is reproducible from the public repo.
 ```
@@ -103,7 +103,7 @@ Counts: Foundry 1,954/0/0, SDK 884/884, app 2,002/2,002, detector 420/420, intel
 Limitations (short):
 
 ```
-Disclosed: native sponsor deployed but funded 205 PROS and live-proven 2026-12-13 (locked now 204.999772581 PROS, cap 10 gwei, budgets 0; boundary status 0 + control status 1, sender delta 0) — live native type-0x53 sponsorship proven 2026-12-13. No
+Disclosed: native sponsor deployed but funded 205 PROS and live-proven 2026-12-13 (locked now 204.999166489 PROS, cap 10 gwei, budgets 0; boundary status 0 + control status 1, sender delta 0) — live native type-0x53 sponsorship proven 2026-12-13. No
 public ERC-4337 bundler for Atlantic (op6 used a self-hosted loopback
 shim; no ERC-7562/mempool claim). R-23 closed only on the latched
 closure unit, residual on legacy units with streams OFF.
