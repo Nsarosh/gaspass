@@ -8,12 +8,17 @@ current architecture and `SUBMISSION_README.md` for evidence/limitations.
 The design analysis below is preserved because its Pharos
 charge-by-`gas_limit` reasoning still explains the implemented bounds.
 
-> **Measured reconciliation (2026-12-13/14):** the charge-by-limit
+> **Measured reconciliation (2026-12-13/14, extended 2026-12-15):** the charge-by-limit
 > premise above is what Pharos documentation states and what this
 > design conservatively reserves against (`gasLimit x maxFee` quota
 > reserve). Measured sponsored settlement on Atlantic was
-> gasUsed-based: native boundary/control vaults fell by the exact
-> gasUsed fee, not the reserve (`docs/BOUNDARY_PROOF.md` section 1/3),
+> gasUsed-based: native sponsored vaults fell by the exact
+> gasUsed fee, not the reserve — across 8 sponsored transactions
+> (boundary/control on 2026-12-13 + 6 on 2026-12-15; cumulative
+> fees 0.000833511 PROS, locked 204.999166489 PROS, budgets 0/0,
+> config restored; decline cases preview-only, settle
+> accounting-only with operator = wallet A —
+> `docs/BOUNDARY_PROOF.md` section 1/3),
 > and ERC-4337 postOp settles on realised `actualGasCost`. Reserve
 > by limit, settle by use — the bounds below remain the protection
 > either way; do not read the historical premise as a measured

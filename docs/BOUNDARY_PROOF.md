@@ -1,12 +1,14 @@
 # Boundary Proof — GasPass (one page, reviewer-proof)
 
-The two on-chain boundary transactions, the wei-exact settlement
+The on-chain boundary transactions, the wei-exact settlement
 identity, and the native-sponsor status — exact values, direct
 explorer links, what each item proves and what it does **not** prove.
-State as of 2026-12-13, Pharos Atlantic testnet (chain ID 688689).
-Organizer funding landed 2026-12-13 (205 PROS locked, live native
-proof below); present-day locked balance beyond the recorded proof
-block is UNKNOWN without a fresh RPC read — never restated as live.
+State as of 2026-12-15, Pharos Atlantic testnet (chain ID 688689).
+Organizer funding landed 2026-12-13 (205 PROS locked); the live
+native proof is **8 sponsored transactions** (2 on 2026-12-13 +
+6 on 2026-12-15, §3); present-day locked balance beyond the last
+recorded proof block is UNKNOWN without a fresh RPC read — never
+restated as live.
 This page is a reading guide, not new evidence: if it ever disagrees
 with a primary record linked below, the primary record wins and this
 page is the bug. Limits: [`LIMITATIONS.md`](LIMITATIONS.md) ·
@@ -27,15 +29,16 @@ may need network, everything after runs offline. Cold run measured
 Then spot-check either hash below on the explorer — status and quota
 movement must match this page exactly.
 
-**What each check costs you** — the native live proof is short
-(2 transactions, §3; conceded in full under "Boundary density"
-below), so the design goal is that falsifying it is cheap. Every
+**What each check costs you** — the native live proof is still
+short (8 sponsored transactions, §3; conceded in full under
+"Boundary density" below), so the design goal is that falsifying
+it is cheap. Every
 row needs no wallet, no signing, and sends no transaction:
 
 | Check | Cost | Network | What a failure would falsify |
 |---|---|---|---|
 | Judge Verify-All + tamper test (§"Boundary density") | ~1 min, browser only | Hosted page | Recorded values disagree wei-exactly; tamper not flipping exactly 3 checks would mean the PASSes are decorative |
-| `lockedBalanceOf` read (`EVALUATOR_CHECKLIST.md` 5-minute path, step 2) | ~1 min, one `eth_call` | Any Atlantic RPC | The 205 PROS lock / 204.999772581 PROS remainder claim |
+| `lockedBalanceOf` read (`EVALUATOR_CHECKLIST.md` 5-minute path, step 2) | ~1 min, one `eth_call` | Any Atlantic RPC | The 205 PROS lock / 204.999166489 PROS remainder claim |
 | Explorer spot-check of §1 or §3 hash | ~1 min | Explorer | Status, quota movement, or sender delta ≠ 0 |
 | `./judge-repro.sh` (7/7) | 29 s cold measured; budget < 5 min | Once, for the SDK install; then offline | Exact-edge / +1-wei Decision behaviour, boundary reconciliation, 1-wei tamper → `mismatch` |
 | `node scripts/verify-claims.mjs` (99/99) | Seconds | Offline | Any headline value recomputed from `../evidence/claims.json`, incl. the op2–op5 I1 aggregate (§2) |
@@ -168,19 +171,68 @@ Live native proof through GasPass's own sponsor (type `0x53`, payer =
 
 Budget-grant tx (owner config, normal type-2, paid by wallet A):
 [`0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`](https://atlantic.pharosscan.xyz/tx/0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740) (block 34,575,484, status 1). After the proof the locked
-balance is **204.999772581 PROS** (= 205 − 0.000227419 total proof
+balance was **204.999772581 PROS** (= 205 − 0.000227419 proof
 fees, wei-exact), registry cap still 10 gwei, and both sender budgets
-are back to **0 (fail-closed)** — no residual sponsored-spend exposure
-is left open. The older deployed willPay ledger remains
+were back to **0 (fail-closed)**. That was the state after the
+2026-12-13 pair; the 2026-12-15 extension below supersedes it as
+current state. The older deployed willPay ledger remains
 Decision-parity evidence only ([`LIMITATIONS.md`](LIMITATIONS.md)
 item 11). Re-check at review time with a SponsorRegistry
 `lockedBalanceOf` read on any Atlantic RPC.
 
+### Extension, 2026-12-15 — 6 more sponsored transactions (M sequence)
+
+An 18-step live sequence (12 owner config transactions + 6
+sponsored type-`0x53` transactions, every step PASS) extended the
+proof. Sponsored steps (payer = `GasPassNativeSponsor`, sender
+balance delta **0 wei on each**):
+
+| Step | Sender | Status | gasUsed | What it exercised | Tx |
+|---|---|---:|---:|---|---|
+| S1 | A | 1 | 101,426 | partial consumption: A budget 0.00075 → 0.00060 PROS | [`0x50e4002c4c18dd49dc5ed732515ce7dc6020815b251c693c66a86904c01805aa`](https://atlantic.pharosscan.xyz/tx/0x50e4002c4c18dd49dc5ed732515ce7dc6020815b251c693c66a86904c01805aa) |
+| S2 | A | 0 | 101,393 | approved-then-revert at 2 gwei maxFee, tip 0; 0.00030 reserve kept | [`0x93f24173ec2c9ae0dd99ed3871de0b5c34f87aa62dcbb67381616b066c75e2e0`](https://atlantic.pharosscan.xyz/tx/0x93f24173ec2c9ae0dd99ed3871de0b5c34f87aa62dcbb67381616b066c75e2e0) |
+| S3 | B | 1 | 101,426 | exact 300,000 gas bound (300,001 preview = Decision 8); B budget 0.00060 → 0.00030 | [`0xaf5fbf4be6cb30f9813be88e19a8634daf75a00bea646adf7888f7eaf3c21d36`](https://atlantic.pharosscan.xyz/tx/0xaf5fbf4be6cb30f9813be88e19a8634daf75a00bea646adf7888f7eaf3c21d36) |
+| S5 | A | 1 | 103,795 | success with target allowlist enabled; A budget → 0.00015 | [`0xbaa1932b5e7320823ddbfe9d5aa7140262c0e82bcaf2bc373ed0b20889b1f953`](https://atlantic.pharosscan.xyz/tx/0xbaa1932b5e7320823ddbfe9d5aa7140262c0e82bcaf2bc373ed0b20889b1f953) |
+| S8 | B | 1 | 101,426 | freeze-recovery success; B budget → 0.00015 | [`0xa925e87115e02073489603729260066cd57a018b1dbdb9549e099cea3c67e548`](https://atlantic.pharosscan.xyz/tx/0xa925e87115e02073489603729260066cd57a018b1dbdb9549e099cea3c67e548) |
+| M6 | B | 1 | 96,626 | final sponsored tx; B budget exactly 0 (fail-closed) | [`0x7d8dc4a3fa5dfbc7ccd2c43e70a367bef6e74da12894750ec212235464a530d9`](https://atlantic.pharosscan.xyz/tx/0x7d8dc4a3fa5dfbc7ccd2c43e70a367bef6e74da12894750ec212235464a530d9) |
+
+Config steps (owner wallet A, normal type-2, paid by A — not
+sponsored, not counted in the 8): C1 [`0x5b09e955…`](https://atlantic.pharosscan.xyz/tx/0x5b09e955c9153ed896351c05645b840a625c3215d82dca4146d84e239c7a4c74), C2 [`0x4ae9b9c6…`](https://atlantic.pharosscan.xyz/tx/0x4ae9b9c6d178e6d9d30d7c7c8386d40830edbd94b48272ed30ff72b4f01ecc9a), C3 [`0x37668b6f…`](https://atlantic.pharosscan.xyz/tx/0x37668b6f7d4f7989f8ec64bbd684a0d0b6462fe4945f2cf46a0db35e4634eebe), C4 [`0x586adada…`](https://atlantic.pharosscan.xyz/tx/0x586adadae0b0fe68bdfa08c4116d26c11e815cfbc41550c70fdb057fab242451), C5 [`0x5cdae467…`](https://atlantic.pharosscan.xyz/tx/0x5cdae467027d84dad8a2f73d5c7bdd8d9fbc3659ec2d2b6419addc8c5ef78858), C5b [`0xe3550321…`](https://atlantic.pharosscan.xyz/tx/0xe355032155e18a36c1a5b252feb101697daab4292e7fbed76501682a7ad116dc), C6 [`0x96bc2fe3…`](https://atlantic.pharosscan.xyz/tx/0x96bc2fe3ef94e46737b8ba3d91a8e04383f1d0a39c59c33f0d090413657f8aeb), C7 [`0xdedd3280…`](https://atlantic.pharosscan.xyz/tx/0xdedd328048dfa83e388f5cf5d9861f927945a6f17e4b607d08c48dd0064db725), C8 [`0xfc1cb8b8…`](https://atlantic.pharosscan.xyz/tx/0xfc1cb8b80a351174a5cb99d1724498ee201c1f64ae3866fb23e0b1dc9d9e0b30), C9 [`0xb361acf4…`](https://atlantic.pharosscan.xyz/tx/0xb361acf49a6463ca4be2d188ba69aef897fe5ea01a651d89a143484ad2f20346), C10 [`0xe7f3c88e…`](https://atlantic.pharosscan.xyz/tx/0xe7f3c88e7c5f2ce747fcbab57df3ddd882e3ed8f131933ecd4cd65552a094024), C11 [`0x8a1908e0…`](https://atlantic.pharosscan.xyz/tx/0x8a1908e003831356c81134bba51b8830e72fa0cfdde1b840e0dedd766ec98069). In order they set
+operator = A, granted budgets (A 0.00075 + B 0.00060 PROS, ledger
+only), enabled the target allowlist, allowed ReferenceApp,
+disabled and cleared the allowlist, froze and unfroze globally,
+revoked A's leftover 0.00015 PROS budget, settled the two
+2026-12-13 consumptions, and removed the operator.
+
+**Declines were preview-only.** The decline cases — target not
+allowlisted (Decision 2), frozen (Decision 1 for both senders),
+revoked/zero budget (Decision 9), and gasLimit 300,001
+(Decision 8) — were read-only `checkPayment` previews. **None was
+broadcast** as a sponsored transaction, so they prove preview
+behaviour, not on-chain decline inclusion.
+
+**Settle honesty.** The two settle calls (C9/C10) recorded the
+2026-12-13 boundary/control consumptions; settle is
+**accounting-only** and moves no funds. They were called with
+operator = wallet A (the owner/sender), so **role separation for
+settle is weak** — disclosed here, not presented as
+independent-operator evidence.
+
+**End state.** New sponsored fees **0.000606092 PROS**;
+cumulative sponsored fees **0.000833511 PROS**
+(0.000227419 + 0.000606092); locked balance
+**204.999166489 PROS** (= 205 − 0.000833511, wei-exact); sender
+budgets **0/0 (fail-closed)**; sponsor config restored to its
+pre-sequence state (allowlist off and cleared, unfrozen,
+operator removed). No residual sponsored-spend exposure is left
+open.
+
 **Why 205 PROS locked — locked is not spent.** 205 PROS was the
 organizer's chosen lock amount after source/bytecode review, not a
 GasPass funding requirement and not capital GasPass raised or
-consumed. The proof spent **0.000227419 PROS** in fees (0.00011% of
-the lock); **204.999772581 PROS** (99.99989%, wei-exact) stayed
+consumed. The proofs spent **0.000833511 PROS** in fees
+cumulatively (0.00041% of the lock); **204.999166489 PROS**
+(99.99959%, wei-exact) stayed
 locked and returns to the Event Treasury after judging, and both
 sender budgets are back to 0 (fail-closed). Comparable Track 1
 entries cite smaller locks (~45 PROS at a 2 gwei cap); a lock of
@@ -202,30 +254,40 @@ capital is returnable rather than spent.
 
 **Proves:** GasPass's own funded sponsor approves and pays for live
 native type-`0x53` transactions at the exact budget edge, keeps the
-reserve on revert, and charges the sender nothing.
-**Does not prove:** behaviour at other gas prices/targets/budgets,
-public-bundler availability, or production readiness (single-operator
-owner key, no external audit — [`LIMITATIONS.md`](LIMITATIONS.md)).
+reserve on revert, charges the sender nothing, and — across the
+2026-12-15 extension — consumes partial budgets, honours the exact
+300,000 gas bound and an enabled allowlist, recovers from a global
+freeze, and fails closed at exactly-zero budget.
+**Does not prove:** on-chain decline inclusion (declines were
+preview-only), independent-operator settle (operator = wallet A),
+behaviour at other gas prices/targets/budgets beyond those
+exercised, public-bundler availability, or production readiness
+(single-operator owner key, no external audit —
+[`LIMITATIONS.md`](LIMITATIONS.md)).
 
-## Boundary density — what 2 transactions do and do not cover
+## Boundary density — what 8 transactions do and do not cover
 
 Stated plainly, because a judge comparing entries will count: the
-live native proof in §3 is **2 transactions** (`run(0)` boundary,
-`run(1)` control), and the ChallengeSponsor proof in §1 is likewise
-2 broadcast transactions. GasPass does not claim that 2 transactions
-equal a longer multi-step live sequence: a sequence with more steps
-exercises more distinct live state transitions (repeated grants,
-mid-sequence budget changes, successive settles), and on that axis
-GasPass's native live run is short. That is a real limitation of
-the native evidence, recorded here rather than argued away.
+live native proof in §3 is **8 sponsored transactions**
+(`run(0)` boundary + `run(1)` control on 2026-12-13, then 6 more
+on 2026-12-15), and the ChallengeSponsor proof in §1 is 2
+broadcast transactions. GasPass does not claim that 8 transactions
+equal a longer multi-step live sequence: a competitor's reported
+15-step native sequence — later claimed as a 46-step campaign
+(own tracking, competitor claims not rerun by us) — may exercise
+more distinct live state transitions than 8 sponsored
+transactions plus preview-only declines, and on that axis
+GasPass's native live run is still short. That is a real
+limitation of the native evidence, recorded here rather than
+argued away.
 
-What the 2 transactions are wrapped in is verification density —
+What the 8 transactions are wrapped in is verification density —
 independent checks around the same boundary, each re-runnable by a
 judge in minutes, none requiring trust in this page:
 
 | Layer | Count | How a judge re-checks it |
 |---|---:|---|
-| Live native boundary + control (§3) | 2 tx | Explorer links above; sender delta 0, locked delta = −fee exactly |
+| Live native sponsored proof (§3) | 8 tx (2 + 6) | Explorer links above; sender delta 0 on all 8, locked delta = −fee exactly; decline cases preview-only, not broadcast |
 | Zero-spend `checkPayment` edges (§1) | 4 cases | Exact-edge Decision 0, +1 wei Decision 9, gasLimit 300,001 Decision 8, zero quota Decision 9 — reproduced offline by `./judge-repro.sh` step 5 and the preflight CLI |
 | Kata evidence pack | 6 cases | `../evidence/challenge-sponsor/KATA_EVIDENCE.md` — prediction → receipt → quota before/after → verdict, per case |
 | Judge Verify-All (proof screen) | 18 checks: 17 PASS / 0 FAIL / 1 N/A | https://nsarosh.github.io/gaspass/#/proof — one click, read-only; the 1 N/A is Op1, the historical failed UserOp, disclosed not hidden |
@@ -260,8 +322,8 @@ this myself in minutes", the table above is the answer.
 - `node scripts/verify-claims.mjs` reports any fail — including the
   op2–op5 aggregate above.
 - SponsorRegistry `lockedBalanceOf` for the sponsor reading 0 (or a
-  value inconsistent with 204.999772581 PROS minus any later disclosed
-  sponsored fees), or either §3 tx showing sender delta ≠ 0.
+  value inconsistent with 204.999166489 PROS minus any later disclosed
+  sponsored fees), or any §3 sponsored tx showing sender delta ≠ 0.
 - Any surface in this repo claiming a public bundler, an external
   audit, or a screen-reader session: none of those exist
   ([`LIMITATIONS.md`](LIMITATIONS.md)).

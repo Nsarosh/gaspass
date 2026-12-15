@@ -14,12 +14,12 @@ const good = {
   readme: [
     '> **60-second judge box (start here).**',
     `npm \`gaspass-sdk\` v${sdkVersion}; organizer reply received 2026-12-12;`,
-    `sponsor ${SPONSOR} deployed, 205 PROS locked 2026-12-13, locked 204.999772581 PROS, lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8.`,
+    `sponsor ${SPONSOR} deployed, 205 PROS locked 2026-12-13, locked 204.999166489 PROS, lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8.`,
     '*HISTORICAL dashboard capture above, not current state (captured 2026-12-12):*',
   ].join('\n'),
   limitations: [
     `gaspass-sdk v${sdkVersion}; organizer reply received 2026-12-12;`,
-    `sponsor ${SPONSOR}, 205 PROS locked, 204.999772581 after proof, lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8.`,
+    `sponsor ${SPONSOR}, 205 PROS locked, 204.999166489 after proof, lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8.`,
   ].join('\n'),
   sdkVersion,
 };
