@@ -1,5 +1,26 @@
 # CHANGELOG — GasPass
 
+## Unreleased — Three-branch union integration (2026-12-15)
+
+- Union of the three local branches onto main `d6dc347`: starter-kit
+  field-by-field PaymentContext crosscheck merged (`077773f`);
+  limitations a-e already live on main (duplicate local branch not
+  re-merged); native-doctor water level now combines the live
+  `warn` status with caller-supplied `waterLevelWei` verification
+  (supplied level must be exceeded, equality fails; structured
+  `warning` field when unchecked; +4 tests). Count-sync: SDK
+  964 -> **968/968** (52 files; chain 884 + 27 + 8 + 20 + 22 + 7
+  = 968) across docs/app/claims pins/bundle mirrors/preview
+  generators + images regenerated; published npm v0.1.31 suite 866
+  unchanged, gap +98 -> +102 repo-only; exports 357, app
+  2,050/2,050 (35 suites), claims 99/99 unchanged; historical dated
+  counts kept as history; doc-claims gate bans the stale 964/964 /
+  +98 forms and requires the +7 recount step. Native proof
+  unchanged: 13 sponsored (2 + 6 + 5), sender delta 0 wei on all
+  13, locked 204.998666748 PROS, budgets 0/0 fail-closed. No
+  contract edit/redeploy, form submit/email/wallet/live tx/npm
+  publish/demo upload in this pass.
+
 ## Unreleased — Three-task integration (2026-12-15)
 
 - Task 2: merged native-sponsor known-limitations docs (`b4079b0`:

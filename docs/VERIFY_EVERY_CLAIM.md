@@ -174,7 +174,7 @@ labelled DEMO; LIVE labels appear only where a value was actually read.
 
 ## Counts cited in judge-facing docs
 
-Foundry 1,954/0/0 · SDK 964/964 · app 2,050/2,050 · detector 420/420 ·
+Foundry 1,954/0/0 · SDK 968/968 · app 2,050/2,050 · detector 420/420 ·
 intelligence 59/59 · monitor 72/72 · claims 99/99 (20 claims, see
 `evidence/claims.json`). These are the **current** counts; any
 different count cited in this repo is labelled **historical**

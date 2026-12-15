@@ -288,6 +288,51 @@ forge test   # full suite
 | `payerData` semantics | Opaque bytes, usually `0x` (starter kit) | Fail-closed: non-empty `payerData` rejected until owner explicitly allows it |
 | SponsorRegistry lifecycle ABI (`setMaxGasPrice`/`lock`/`lockFor`/`withdraw`/`claim` + views), caller-keyed, full-exit withdraw, 256-block claim delay, water level ~200 PROS @10 gwei / ~400 @20 gwei | Starter kit `ISponsor.sol` + `SPONSOR_POLICY_NOTES.md`; organizer email 2026-12-12 directing GasPass to wire it | High — wired and mock-tested; not yet exercised live |
 
+#### Field-by-field crosscheck vs the organizer starter kit (2026-12-15)
+
+Both sources were read side by side on 2026-12-15: the organizer
+starter kit's public `tracks/01-policy-contract/contracts/ISponsor.sol`
+(`code-tsao/pharos-sponsored-tx-challenge-starter-kit`, commit
+`1f17005`, read-only) and this repo's `contracts/native/ISponsor.sol`.
+Field order matters for the ABI tuple, so rows are in declaration
+order; the nested `Call` struct is listed after the 8 context fields.
+
+| # | Field | Type | In starter-kit `ISponsor` | In GasPass `ISponsor` | Verdict |
+|---|---|---|---|---|---|
+| 1 | `chainId` | `uint256` | yes | yes | match |
+| 2 | `sender` | `address` | yes | yes | match |
+| 3 | `nonce` | `uint64` | yes | yes | match |
+| 4 | `gasLimit` | `uint64` | yes | yes | match |
+| 5 | `maxFeePerGas` | `uint256` | yes | yes | match |
+| 6 | `effectivePriorityFeePerGas` | `uint256` | yes | yes | match |
+| 7 | `calls` | `Call[]` | yes | yes | match |
+| 8 | `payerData` | `bytes` | yes | yes | match |
+| 7a | `Call.to` | `address` | yes | yes | match |
+| 7b | `Call.value` | `uint256` | yes | yes | match |
+| 7c | `Call.data` | `bytes` | yes | yes | match |
+
+No field is missing, extra, renamed, retyped or reordered on either
+side: the two `PaymentContext` declarations (and the nested `Call`)
+are identical field-for-field. Selector recomputed locally with
+keccak-256 over the canonical tuple expansion
+`willPay((uint256,address,uint64,uint64,uint256,uint256,(address,uint256,bytes)[],bytes))`
+gives `0x1e0cf379`, the same selector the starter kit states in its
+interface header — so a node calling the starter-kit `willPay` ABI
+reaches GasPass's `willPay` unchanged.
+
+**The one interface difference, labelled plainly:**
+`checkPayment(PaymentContext) -> (uint8, uint256, uint256)` (selector
+`0xba6e0dc6`, likewise recomputed locally) is **not** declared in the
+starter-kit `ISponsor` interface, which declares `willPay` only.
+GasPass declares it in `ISponsor` as a **GasPass extension** for
+preflight preview. Its ABI shape matches the preview the starter
+kit's own `ChallengeSponsor` example contract exposes
+(`checkPayment(PaymentContext) view returns (Decision, uint256,
+uint256)`, where the `Decision` enum is `uint8` on the wire) and the
+shape observed live against the deployed ChallengeSponsor (above).
+It is additive: it changes no `willPay` encoding, and a caller that
+only knows the starter-kit interface is unaffected.
+
 ### Design points that differ from the deployed ledger
 
 - **Per-sender-only writes** on the `willPay` path (sender ledger +

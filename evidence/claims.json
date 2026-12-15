@@ -262,7 +262,7 @@
    "id": "demo-v13-current",
    "kind": "disclosure",
    "prediction": {
-    "expected": "v13 current public recording, stale for native-proof counts (predates 2026-12-15 M/F extensions to 13 sponsored txs; no demo v14 uploaded as current) (171s/2:51, English voiceover + captions, royal blue + white UI, 205 PROS locked, sender delta 0 wei, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A, +1 gwei tamper flips exactly 3 checks to FAIL; no test-count list spoken in narration); current counts disclosed separately: Foundry 1954/0/0, SDK 964/964, app 2050/2050"
+    "expected": "v13 current public recording, stale for native-proof counts (predates 2026-12-15 M/F extensions to 13 sponsored txs; no demo v14 uploaded as current) (171s/2:51, English voiceover + captions, royal blue + white UI, 205 PROS locked, sender delta 0 wei, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A, +1 gwei tamper flips exactly 3 checks to FAIL; no test-count list spoken in narration); current counts disclosed separately: Foundry 1954/0/0, SDK 968/968, app 2050/2050"
    },
    "receipt": null,
    "wei": {},
@@ -278,7 +278,7 @@
     "spokenProof": "205 PROS locked; sender paid 0 wei; Verify-All 17 checks pass, 0 fail, 1 N/A; +1 gwei tamper makes 3 checks fail",
     "currentFoundry": "1954/0/0",
     "currentApp": "2050/2050",
-    "currentSdk": "964/964",
+    "currentSdk": "968/968",
     "v13Uploaded": true,
     "voiceover": true,
     "historical": {

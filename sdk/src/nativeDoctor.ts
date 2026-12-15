@@ -11,10 +11,11 @@
  *
  * Honesty rules, same as the rest of the SDK: a missing or failed read
  * is `unknown`, never an assumed pass. The locked-balance check is a
- * `warn`, never a silent `pass`, when the lock covers the reserve:
- * the registry interface exposes no water-level getter, so whether
- * the lock also stays above the registry water level for its cap is
- * not checked here. A `warn` alone does not change the overall
+ * `warn`, never a silent `pass`, when the lock covers the reserve
+ * but no water level was supplied: the registry interface exposes no
+ * water-level getter, so it is never guessed or hardcoded here.
+ * Callers who know it supply `waterLevelWei`; then the check passes
+ * only when the lock stays above that level and fails otherwise. A `warn` alone does not change the overall
  * verdict (it neither blocks nor makes it `unknown`); it stays
  * visible in the checks and formatted report. `ready` is a point-in-time
  * diagnosis at the read block, not a reservation; the `checkPayment`
@@ -43,6 +44,14 @@ export interface NativeDoctorReads {
   lockedBalanceWei?: bigint;
   /** SponsorRegistry max gas price cap for the sponsor, wei. */
   registryCapWei?: bigint;
+  /**
+   * SponsorRegistry water level for the sponsor's registry cap, wei:
+   * the locked balance must stay above it. Caller-supplied only — no
+   * evidenced registry/sponsor view exposes it, and this SDK does not
+   * hardcode a cap-dependent figure. Absent = not checked (`warn`,
+   * never a silent pass); supplied and not exceeded = `fail`.
+   */
+  waterLevelWei?: bigint;
   /** Pending full-exit amount, wei; non-zero means exiting. */
   pendingExitWei?: bigint;
   /** Sponsor frozen (globally or for this sender). */
@@ -76,12 +85,17 @@ export type NativeDoctorCheckId =
   | 'target-allowlist'
   | 'checkpayment-preview';
 
-/** A single named doctor check with remediation when not passing. */
+/**
+ * A single named doctor check with remediation when not passing.
+ * `warning` is additive and optional: a structured caveat (today: an
+ * unchecked registry water level) beside the status.
+ */
 export interface NativeDoctorCheck {
   id: NativeDoctorCheckId;
   status: NativeDoctorCheckStatus;
   detail: string;
   fix?: string;
+  warning?: string;
 }
 
 /** Overall doctor verdict: any fail blocks, any unknown stays unknown; a warn alone leaves the verdict ready. */
@@ -111,7 +125,7 @@ function assertGasLimitUint64(value: bigint, name: string): bigint {
 
 const READ_KEYS = [
   'chainId', 'sponsorHasCode', 'lockedBalanceWei', 'registryCapWei',
-  'pendingExitWei', 'frozen', 'remainingBudgetWei', 'targetAllowed',
+  'waterLevelWei', 'pendingExitWei', 'frozen', 'remainingBudgetWei', 'targetAllowed',
   'previewDecision', 'gasLimit', 'maxFeePerGasWei', 'provenance',
 ] as const;
 
@@ -208,6 +222,7 @@ export function diagnoseNativeSponsorship(reads: NativeDoctorReads): NativeDocto
   const targetAllowed = optionalBool(reads.targetAllowed, 'reads.targetAllowed');
   const lockedBalanceWei = optionalUint256(reads.lockedBalanceWei, 'reads.lockedBalanceWei');
   const registryCapWei = optionalUint256(reads.registryCapWei, 'reads.registryCapWei');
+  const waterLevelWei = optionalUint256(reads.waterLevelWei, 'reads.waterLevelWei');
   const pendingExitWei = optionalUint256(reads.pendingExitWei, 'reads.pendingExitWei');
   const remainingBudgetWei = optionalUint256(reads.remainingBudgetWei, 'reads.remainingBudgetWei');
 
@@ -217,8 +232,15 @@ export function diagnoseNativeSponsorship(reads: NativeDoctorReads): NativeDocto
     status: NativeDoctorCheckStatus,
     detail: string,
     fix?: string,
+    warning?: string,
   ) => {
-    checks.push(status === 'pass' || fix === undefined ? { id, status, detail } : { id, status, detail, fix });
+    checks.push({
+      id,
+      status,
+      detail,
+      ...(status === 'pass' || fix === undefined ? {} : { fix }),
+      ...(warning === undefined ? {} : { warning }),
+    });
   };
 
   add(
@@ -239,17 +261,48 @@ export function diagnoseNativeSponsorship(reads: NativeDoctorReads): NativeDocto
         : 'no code at sponsor address',
     'Check the sponsor address; a codeless address can never willPay.',
   );
+  // Locked balance has two floors: this call's exact reserve and the
+  // SponsorRegistry water level for the sponsor's registry cap (lock
+  // must stay above it). No evidenced view exposes the water level:
+  // absent `waterLevelWei` = `warn` + explicit warning, never a
+  // silent pass; supplied and not exceeded (equal included) = fail.
+  const waterLevelWarning =
+    lockedBalanceWei === undefined || waterLevelWei !== undefined
+      ? undefined
+      : 'water level unknown/not checked: SponsorRegistry exposes no water-level view, so ' +
+        'locked >= reserve alone does not prove the lock stays above the registry water level' +
+        (registryCapWei === undefined
+          ? ' for the sponsor registry cap'
+          : ` for registry cap=${registryCapWei} wei`) +
+        '; keep the lock above that cap\'s water level, or supply waterLevelWei to verify it.';
   add(
     'locked-balance',
-    lockedBalanceWei === undefined ? 'unknown' : lockedBalanceWei >= reserveWei ? 'warn' : 'fail',
+    lockedBalanceWei === undefined
+      ? 'unknown'
+      : lockedBalanceWei < reserveWei ||
+          (waterLevelWei !== undefined && lockedBalanceWei <= waterLevelWei)
+        ? 'fail'
+        : waterLevelWei === undefined
+          ? 'warn'
+          : 'pass',
     lockedBalanceWei === undefined
       ? 'lockedBalanceOf not read; registry water level not checked (no water-level getter in the registry interface)'
-      : lockedBalanceWei >= reserveWei
-        ? `locked=${lockedBalanceWei} wei, reserve=${reserveWei} wei; registry water level not checked (no water-level getter in the registry interface)${registryCapWei === undefined ? '' : ` — the lock must also stay above the registry water level for registry cap=${registryCapWei} wei`}`
-        : `locked=${lockedBalanceWei} wei, reserve=${reserveWei} wei`,
-    lockedBalanceWei !== undefined && lockedBalanceWei >= reserveWei
-      ? 'Confirm with the registry/organizer that the locked balance stays above the registry water level for its cap; this doctor cannot read that level.'
-      : 'Lock more PROS for the sponsor in SponsorRegistry, or lower gasLimit x maxFeePerGas.',
+      : `locked=${lockedBalanceWei} wei, reserve=${reserveWei} wei` +
+        (waterLevelWei === undefined
+          ? `; registry water level not checked (no water-level getter in the registry interface)${registryCapWei === undefined ? '' : ` — the lock must also stay above the registry water level for registry cap=${registryCapWei} wei`}`
+          : `, waterLevel=${waterLevelWei} wei` +
+            (lockedBalanceWei > waterLevelWei
+              ? ' (locked above water level)'
+              : '; locked is not above the registry water level')),
+    waterLevelWei !== undefined &&
+      lockedBalanceWei !== undefined &&
+      lockedBalanceWei >= reserveWei &&
+      lockedBalanceWei <= waterLevelWei
+      ? 'Lock more PROS for the sponsor in SponsorRegistry so locked stays above the water level for its registry cap; raising the cap raises the water level, so set the cap before locking.'
+      : lockedBalanceWei !== undefined && lockedBalanceWei >= reserveWei
+        ? 'Confirm with the registry/organizer that the locked balance stays above the registry water level for its cap, or supply waterLevelWei; this doctor cannot read that level.'
+        : 'Lock more PROS for the sponsor in SponsorRegistry, or lower gasLimit x maxFeePerGas.',
+    waterLevelWarning,
   );
   add(
     'registry-cap',
@@ -337,7 +390,10 @@ export function formatNativeDoctorReport(report: NativeDoctorReport): string {
       : [`Read at block ${report.provenance.blockNumber}${report.provenance.rpcHost ? ` via ${report.provenance.rpcHost}` : ''} — point-in-time diagnosis, not a reservation.`]),
     '',
     ...report.checks.map(
-      (c) => `[${c.status}] ${c.id}: ${c.detail}${c.fix === undefined ? '' : `\n  fix: ${c.fix}`}`,
+      (c) =>
+        `[${c.status}] ${c.id}: ${c.detail}` +
+        (c.warning === undefined ? '' : `\n  warning: ${c.warning}`) +
+        (c.fix === undefined ? '' : `\n  fix: ${c.fix}`),
     ),
     '',
     'A warn check is not a silent pass: it names what was not checked and does not by itself change the verdict. A ready verdict is a point-in-time read; budget/lock can change before inclusion. Final approval is the protocol willPay at inclusion.',
@@ -359,6 +415,13 @@ export interface FetchNativeDoctorReadsArgs {
   gasLimit: bigint;
   /** Max fee per gas of the intended call, wei. */
   maxFeePerGasWei: bigint;
+  /**
+   * Caller-known SponsorRegistry water level for the sponsor's
+   * registry cap, wei, passed through to the returned reads. The
+   * registry exposes no water-level view to fetch it from; omit it
+   * and the diagnosis warns that the water level was not checked.
+   */
+  waterLevelWei?: bigint;
   /** Sender nonce for the preview; read from chain when omitted. */
   nonce?: bigint;
   /** Native value the call carries, wei (default 0; sender-funded). */
@@ -497,7 +560,7 @@ export async function fetchNativeDoctorReads(
   }
   assertNoUnknownKeys(args, 'fetchNativeDoctorReads args', [
     'client', 'sponsor', 'sender', 'target', 'gasLimit', 'maxFeePerGasWei',
-    'nonce', 'valueWei', 'data', 'effectivePriorityFeePerGasWei', 'rpcHost',
+    'waterLevelWei', 'nonce', 'valueWei', 'data', 'effectivePriorityFeePerGasWei', 'rpcHost',
     'timeoutMs',
   ]);
   const sponsor = assertNonZeroAddress(args.sponsor, 'args.sponsor');
@@ -510,6 +573,7 @@ export async function fetchNativeDoctorReads(
   const maxFeePerGasWei = assertUint256Amount(args.maxFeePerGasWei, 'args.maxFeePerGasWei', {
     positive: true,
   });
+  const waterLevelWei = optionalUint256(args.waterLevelWei, 'args.waterLevelWei');
   const valueWei = args.valueWei === undefined
     ? 0n
     : assertUint256Amount(args.valueWei, 'args.valueWei');
@@ -700,6 +764,7 @@ export async function fetchNativeDoctorReads(
         ? { targetAllowed: false }
         : {}),
     ...(previewDecision === undefined ? {} : { previewDecision }),
+    ...(waterLevelWei === undefined ? {} : { waterLevelWei }),
     gasLimit,
     maxFeePerGasWei,
     provenance: {

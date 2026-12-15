@@ -34,8 +34,8 @@ sponsorship is blocked"). See `doctor --help` for every flag
 
 Nine named checks, each `pass` / `warn` / `fail` / `unknown` with a fix
 when it does not pass: chain (688689), sponsor code present, locked
-balance ≥ exact reserve (reported as `warn`, never a silent `pass` —
-see the water-level limit below), fee ≤ registry cap, vault not exiting, not frozen
+balance ≥ exact reserve (reported as `warn`, never a silent `pass`,
+when no water level is supplied — see the water-level limit below), fee ≤ registry cap, vault not exiting, not frozen
 (global or per-sender), sender budget ≥ reserve, target allowlist,
 and the sponsor's own `checkPayment` preview (Decision 0 = Approved;
 8 = GasLimitTooHigh; 9 = InsufficientBudget; other codes are
@@ -78,15 +78,19 @@ unreadable) never flatters into a pass.
   instead of being assembled unpinned. Failed, malformed, or
   timed-out reads (`timeoutMs`, default 30 s total) are likewise
   `unknown`, never an assumed pass.
-- **Registry water level is not checked.** The registry interface
-  exposes no water-level getter, so when the locked balance covers
-  the exact reserve the `locked-balance` check reports `warn` (not a
-  silent `pass`) and, when the registry cap is known, states that the
-  lock must also stay above the registry water level for that cap.
-  A `warn` alone does not change the overall verdict — it neither
-  blocks nor makes it `unknown` — but it stays visible in the checks
-  and the formatted report. Confirm the water level with the
-  registry/organizer; no water-level figure is hardcoded here.
+- **Registry water level: warned, not verified, unless supplied.**
+  The registry interface exposes no water-level getter, so when the
+  locked balance covers the exact reserve and no `waterLevelWei` is
+  supplied, the `locked-balance` check reports `warn` (not a silent
+  `pass`) with a structured `warning` field, and, when the registry
+  cap is known, states that the lock must also stay above the
+  registry water level for that cap. A `warn` alone does not change
+  the overall verdict — it neither blocks nor makes it `unknown` —
+  but it stays visible in the checks and the formatted report.
+  Callers who know the level supply `waterLevelWei` (reads or fetch
+  args): then the check passes only when the lock stays above it and
+  fails by name otherwise (equality included). No water-level figure
+  is hardcoded here.
 - The `checkPayment` preview is the sponsor's own view function;
   final approval is the protocol's `willPay` at inclusion. Doctor
   never claims otherwise.

@@ -23,7 +23,7 @@ smoothed over. Full limitation list: `docs/LIMITATIONS.md`. Claim
 index with an offline verifier: `evidence/claims.json` +
 `node scripts/verify-claims.mjs`.
 
-Counts on this page: SDK **964/964 in repo** (52 files, 357 exports; published npm `gaspass-sdk@0.1.31` suite is 866, +98 repo-only; `npm --prefix sdk test`,
+Counts on this page: SDK **968/968 in repo** (52 files, 357 exports; published npm `gaspass-sdk@0.1.31` suite is 866, +102 repo-only; `npm --prefix sdk test`,
 exit 0), dashboard app **2,050/2,050** (sum of the 35 suites in
 `npm --prefix app test`, exit 0 — see the recount note in §6), Foundry
 **1,954/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
@@ -222,7 +222,7 @@ export PATH="$HOME/.foundry/bin:$PATH"
 git submodule update --init --recursive
 forge build
 forge test                       # Foundry 1,954 passed / 0 failed / 0 skipped
-npm --prefix sdk test            # SDK 964/964 (52 files)
+npm --prefix sdk test            # SDK 968/968 (52 files)
 npm --prefix sdk run typecheck && npm --prefix sdk run typecheck:examples
 npm --prefix app test            # app 2,050/2,050 (35 suites)
 python3 -m unittest discover -s detector/tests            # 420
@@ -236,17 +236,18 @@ from an RPC you trust — reconciliation proves the supplied evidence
 is mutually consistent, not that a supplied receipt is genuine
 (`sdk/RECONCILE.md`).
 
-## 6. Count recount note (app 2,050, SDK 964, intelligence 59, monitor 72)
+## 6. Count recount note (app 2,050, SDK 968, intelligence 59, monitor 72)
 
-Three-task recount (2026-12-15): SDK **964** (52 files)
-= 961 + 3 native-doctor water-level warning tests
-(`sdk/test/native-doctor.test.ts`: locked >= reserve with the
-registry water level unreadable warns instead of silently passing).
+Three-branch union recount (2026-12-15): SDK **968** (52 files)
+= 961 + 7 native-doctor water-level tests (3 warn-status +
+4 supplied-level verify; `sdk/test/native-doctor.test.ts`: locked
+>= reserve with the registry water level unreadable warns instead
+of silently passing, and a supplied level must be exceeded).
 The 961 step before it was 939 + 22 deep bug-hunt regression tests
 in 1 new file (`sdk/test/bughunt-s1-deep-20261215.test.ts`).
 Full chain:
-884 + 27 + 8 + 20 + 22 + 3 = 964. Published npm v0.1.31 suite was 866, so
-the +98 are repo-only until the next publish. SDK 964 / app 2,050
+884 + 27 + 8 + 20 + 22 + 7 = 968. Published npm v0.1.31 suite was 866, so
+the +102 are repo-only until the next publish. SDK 968 / app 2,050
 are the current headline counts. The dated recount steps below are
 history and are not rewritten.
 

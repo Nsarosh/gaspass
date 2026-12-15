@@ -28,8 +28,8 @@ Checks, offline, from the repo root:
    is either the dated 911 recount step (911 stated just before)
    or carries the following `+ 8` A-Z step, `+ 20` bug-hunt step,
    `+ 22` deep bug-hunt step and `+ 3` water-level step before the
-   964 headline — `884 + 27` alone (or missing a later step) under
-   a 964 headline (911/919/939/961 != 964)
+   968 headline — `884 + 27` alone (or missing a later step) under
+   a 968 headline (911/919/939/961/964 != 968)
    slipped past check 5 because the addends are not parenthesised
    as a plain breakdown. Garbled word-numbers (`zero.000227419`,
    a stale-phrase rewrite eating the leading digit) also fail.
@@ -44,7 +44,7 @@ Checks, offline, from the repo root:
    the maximal-config deadlock — fails here instead of shipping.
 10. Deep docs sweep (2026-12-15): the lock-spend percentage
     recomputes from 0.001333252 / 205 (0.00041% was the M-era
-    figure under the 13-tx total); the current 964 SDK suite is
+    figure under the 13-tx total); the current 968 SDK suite is
     never paired with an old file count (52 files; dated
     911/919 recounts at 50 files and the 939 recount at 51 files
     stay legitimate history);
@@ -330,11 +330,16 @@ STALE = [
     "+73 repo-only",               # gap vs published 866 is +95 (deep bug-hunt recount); "+73 were repo-only" stays legitimate history
     "73 newer",                    # 95 newer unpublished vs npm 866 (deep bug-hunt recount)
     "73-test gap",                 # 95-test gap vs npm 866 (deep bug-hunt recount)
-    "961/961",                     # SDK is 964/964 (native-doctor water-level +3, 2026-12-15); plain 961 stays legitimate as labelled recount history
-    "SDK 961 / app 2,050 are",     # current headline is SDK 964 / app 2,050 (three-task recount)
-    "+95 repo-only",               # gap vs published 866 is +98 (three-task recount); "+95 were repo-only" stays legitimate history
-    "95 newer",                    # 98 newer unpublished vs npm 866 (three-task recount)
-    "95-test gap",                 # 98-test gap vs npm 866 (three-task recount)
+    "961/961",                     # SDK is 968/968 (native-doctor water-level +3, 2026-12-15); plain 961 stays legitimate as labelled recount history
+    "SDK 961 / app 2,050 are",     # current headline is SDK 968 / app 2,050 (three-task recount)
+    "+95 repo-only",               # gap vs published 866 was +98 (three-task recount); "+95 were repo-only" stays legitimate history
+    "95 newer",                    # 102 newer unpublished vs npm 866 (three-task recount)
+    "95-test gap",                 # 102-test gap vs npm 866 (three-task recount)
+    "964/964",                     # SDK is 968/968 (three-branch union water-level +7 total, 2026-12-15); plain 964 stays legitimate as labelled recount history
+    "SDK 964 / app 2,050 are",     # current headline is SDK 968 / app 2,050 (union recount)
+    "+98 repo-only",               # gap vs published 866 is +102 (union recount); "+98 were repo-only" stays legitimate history
+    "98 newer",                    # 102 newer unpublished vs npm 866 (union recount)
+    "98-test gap",                 # 102-test gap vs npm 866 (union recount)
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately
@@ -469,10 +474,10 @@ def main():
                 )
 
     # Recount-chain + garble check (check 8). 884 + 27 = 911 is the
-    # dated doctor/verify step; under the current 964 headline the
+    # dated doctor/verify step; under the current 968 headline the
     # chain must continue "+ 8" (A-Z S1 regressions), "+ 20"
     # (bug-hunt S1 regressions), "+ 22" (deep bug-hunt regressions)
-    # and "+ 3" (native-doctor water-level warning tests).
+    # and "+ 7" (native-doctor water-level warn + supplied-level tests).
     # Either context is legitimate, neither is not.
     for rel in JUDGE_DOCS + bundle_current:
         if not os.path.exists(os.path.join(ROOT, rel)):
@@ -485,12 +490,12 @@ def main():
                 re.search(r"\+\s*8\b", after)
                 and re.search(r"\+\s*20\b", after)
                 and re.search(r"\+\s*22\b", after)
-                and re.search(r"\+\s*3\b", after)
+                and re.search(r"\+\s*7\b", after)
             ):
                 failures.append(
                     f"recount arithmetic in {rel}: '884 + 27' (= 911) "
                     f"with neither the dated 911 step before it nor "
-                    f"the '+ 8', '+ 20', '+ 22' and '+ 3' steps after it, under the 964 headline: "
+                    f"the '+ 8', '+ 20', '+ 22' and '+ 7' steps after it, under the 968 headline: "
                     f"{text[max(0, m.start() - 60):m.end() + 60]!r}"
                 )
         for m in re.finditer(r"\b(?:zero|one|two)\.\d{3,}\b", text):
@@ -577,14 +582,14 @@ def main():
                 )
         for m in re.finditer(r"\((50|51) files\b", text):
             before = text[max(0, m.start() - 200):m.start()]
-            counts = re.findall(r"\b(964|961|939|919|911|884)\b", before)
+            counts = re.findall(r"\b(968|964|961|939|919|911|884)\b", before)
             if counts and (
-                counts[-1] in ("964", "961")
+                counts[-1] in ("968", "964", "961")
                 or (m.group(1) == "50" and counts[-1] == "939")
             ):
                 failures.append(
                     f"SDK file count in {rel}: current {counts[-1]} suite "
-                    f"paired with {m.group(1)} files (964 suite is 52 "
+                    f"paired with {m.group(1)} files (968 suite is 52 "
                     f"files; 51 was the 939 era, 50 the 911/919 era): "
                     f"{text[max(0, m.start() - 60):m.end() + 20]!r}"
                 )

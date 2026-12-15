@@ -78,6 +78,71 @@ describe('diagnoseNativeSponsorship', () => {
     expect(report.overall).toBe('blocked');
   });
 
+  it('unknown water level carries a structured warning beside warn status', () => {
+    const report = diagnoseNativeSponsorship(readyReads);
+    const locked = report.checks.find((c) => c.id === 'locked-balance');
+    expect(locked?.status).toBe('warn');
+    expect(locked?.warning).toContain('water level unknown/not checked');
+    expect(locked?.warning).toContain('registry cap=10000000000 wei');
+    expect(locked?.warning).toContain('supply waterLevelWei');
+    expect(formatNativeDoctorReport(report)).toContain('warning: water level unknown');
+  });
+
+  it('supplied water level below the lock passes with no warning', () => {
+    const report = diagnoseNativeSponsorship({
+      ...readyReads,
+      waterLevelWei: 200_000_000_000_000_000_000n,
+    });
+    expect(report.overall).toBe('ready');
+    const locked = report.checks.find((c) => c.id === 'locked-balance');
+    expect(locked?.status).toBe('pass');
+    expect(locked?.detail).toContain('locked above water level');
+    expect(locked?.warning).toBeUndefined();
+  });
+
+  it('locked >= reserve but not above a supplied water level blocks by name', () => {
+    const below = diagnoseNativeSponsorship({
+      ...readyReads,
+      lockedBalanceWei: 1_000_000_000_000_000_000n,
+      waterLevelWei: 2_000_000_000_000_000_000n,
+    });
+    expect(below.overall).toBe('blocked');
+    const locked = below.checks.find((c) => c.id === 'locked-balance');
+    expect(locked?.status).toBe('fail');
+    expect(locked?.detail).toContain('not above the registry water level');
+    expect(locked?.fix).toContain('stays above the water level');
+    expect(locked?.warning).toBeUndefined();
+    const equal = diagnoseNativeSponsorship({
+      ...readyReads,
+      waterLevelWei: 205_000_000_000_000_000_000n,
+    });
+    expect(equal.overall).toBe('blocked');
+    expect(equal.checks.find((c) => c.id === 'locked-balance')?.status).toBe('fail');
+  });
+
+  it('waterLevelWei is uint256-validated and fetch passes a supplied level through', async () => {
+    expect(() => diagnoseNativeSponsorship({ ...readyReads, waterLevelWei: -1n })).toThrow();
+    expect(() =>
+      diagnoseNativeSponsorship({ ...readyReads, waterLevelWei: 1n << 256n }),
+    ).toThrow(/uint256/);
+    const { client, calls } = mockClient();
+    const reads = await fetchNativeDoctorReads({
+      client, sponsor: SPONSOR, sender: SENDER, target: TARGET,
+      gasLimit: 150_000n, maxFeePerGasWei: 1_000_000_000n,
+      waterLevelWei: 200_000_000_000_000_000_000n,
+    });
+    expect(reads.waterLevelWei).toBe(200_000_000_000_000_000_000n);
+    const report = diagnoseNativeSponsorship(reads);
+    expect(report.checks.find((c) => c.id === 'locked-balance')?.warning).toBeUndefined();
+    const bad = mockClient();
+    await expect(fetchNativeDoctorReads({
+      client: bad.client, sponsor: SPONSOR, sender: SENDER, target: TARGET,
+      gasLimit: 150_000n, maxFeePerGasWei: 1_000_000_000n, waterLevelWei: -1n,
+    })).rejects.toThrow();
+    expect(bad.calls).toEqual([]);
+    expect(calls.length).toBeGreaterThan(0);
+  });
+
   it('exact budget edge passes; 1 wei over blocks with a fix', () => {
     const over = diagnoseNativeSponsorship({
       ...readyReads,

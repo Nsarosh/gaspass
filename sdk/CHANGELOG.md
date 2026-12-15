@@ -2,6 +2,16 @@
 
 ## Unreleased (repo only, not published)
 
+- Native doctor supplied water level (2026-12-15, three-branch
+  union): optional caller-supplied `waterLevelWei` (reads + fetch
+  args, uint256-validated) verifies the lock stays above the
+  registry water level — pass only above it, fail by name at or
+  below it; absent level keeps the `warn` status and adds a
+  structured `warning` field. SDK suite 964 -> **968/968**
+  (52 files, +4 tests; chain 884 + 27 + 8 + 20 + 22 + 7 = 968);
+  published v0.1.31 (866) unchanged, gap +102 repo-only; exports
+  357 unchanged.
+
 - Native doctor water-level warning (2026-12-15): the
   locked-balance check reports `warn` (new check status), never a
   silent `pass`, when the lock covers the reserve — the registry
