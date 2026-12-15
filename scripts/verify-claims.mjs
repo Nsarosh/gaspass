@@ -232,7 +232,7 @@ check('demo v13 uploaded (171s, voiceover+captions, release/asset/bytes/sha256),
   demoClaim.demo.captionsBytes === 2589 &&
   demoClaim.demo.captionsSha256 === '7b735bd788511ce65d3422b0842fcd33c3a3b993458f9ee42e629bd01366d93d' &&
   demoClaim.demo.currentFoundry === '1954/0/0' &&
-  demoClaim.demo.currentSdk === '939/939' &&
+  demoClaim.demo.currentSdk === '961/961' &&
   demoClaim.demo.currentApp === '2050/2050' &&
   demoClaim.demo.historical.release === 'https://github.com/Nsarosh/gaspass/releases/tag/demo-v9' &&
   demoClaim.demo.historical.asset === 'gaspass-demo-v9.mp4' &&
@@ -313,7 +313,7 @@ check('VERIFY_EVERY_CLAIM.md lists every judge-facing address',
   addresses.every((a) => verifyPage.includes(a)));
 const COUNT_DOCS = ['README.md', 'docs/submission/FINAL_FORM_DRAFT.md',
   'docs/EVIDENCE_MAP.md'];
-const COUNTS = ['1,954', '939/939', '2,050', '420/420', '59/59', '72/72'];
+const COUNTS = ['1,954', '961/961', '2,050', '420/420', '59/59', '72/72'];
 check(`headline counts (${COUNTS.join(' · ')}) agree in README/form/evidence-map`,
   COUNT_DOCS.every((f) => COUNTS.every((n) => read(f).includes(n))));
 // Structural bound, not a fixed line count: everything from the top

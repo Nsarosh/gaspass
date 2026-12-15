@@ -2,6 +2,14 @@
 
 ## Unreleased (repo only, not published)
 
+- Deep bug-hunt S1 fixes (2026-12-15): false-verified native
+  verify (reverted/value add-back), authorize-gate mutation
+  bypass, bundler malformed-result handling, secret-redaction
+  label leaks, bound/mutation/lifecycle hardening. SDK suite
+  939 -> **961/961** (52 files, +22 regression tests in 1 new
+  file; chain 884 + 27 + 8 + 20 + 22 = 961); published v0.1.31
+  (866) unchanged, gap +95 repo-only; exports 357 unchanged.
+
 - Bug-hunt S1 code/SDK/security fixes (2026-12-15): fail-closed
   verify (no false-verified on malformed/short data), CSP gate
   duplicate/unknown-directive and case bypasses closed, gate

@@ -1,5 +1,24 @@
 # CHANGELOG — GasPass
 
+## Unreleased — Deep bug-hunt integration (2026-12-15)
+
+- Merged deep bug-hunt S1 code/SDK/security (`a884d31`: 20 probed
+  bugs fixed incl. false-verified native verify, authorize-gate
+  mutation bypass, bundler malformed-result double-submit risk,
+  secret-redaction label leaks; +22 regression tests in 1 new file)
+  and S3 docs (`388c02a`: percentage/file-count/duplicate-title/
+  route/SDK-README/bundle paste-source fixes). Count-sync: SDK
+  939 -> **961/961** (52 files; chain 884 + 27 + 8 + 20 + 22 = 961)
+  across docs, app, claims pins, bundle mirrors and preview
+  generators; published npm v0.1.31 suite 866 unchanged, gap
+  +73 -> +95 repo-only; exports 357, app 2,050/2,050 (35 suites),
+  claims 99/99 unchanged; dated historical counts kept as history;
+  doc-claims gate bans the stale 939/939 / +73 forms and requires
+  the +22 recount step. Native proof unchanged: 13 sponsored,
+  sender delta 0 wei on all 13, locked 204.998666748 PROS,
+  attempts 20/landed 18 disclosed. No form submit/email/wallet/
+  live tx/npm publish/demo upload in this pass.
+
 ## Unreleased — Deep docs bug hunt S3 (2026-12-15)
 
 - README lock-spend percentage corrected 0.00041% -> **0.00065%**
