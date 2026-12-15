@@ -363,17 +363,21 @@ STALE = [
     "app count 2,050",             # current app is 2,071/2,071 (36 suites); plain 2,050 stays legitimate only as labelled recount history
     "docs now cite 2,050",         # docs cite 2,071 (sponsor-inspector recount)
     "976/976",                     # SDK is 981/981 (audit-fix S3 +5, 2026-12-15); plain 976 stays legitimate as labelled recount history
-    "SDK 976 / app 2,071 are",     # current headline is SDK 981 / app 2,078 (audit-fix S3 recount)
+    "SDK 976 / app 2,071 are",     # current headline is SDK 981 / app 2,083 (supplied-brief recount)
     "+110 repo-only",              # gap vs published 866 is +115 (audit-fix S3 recount); "+110 were repo-only" stays legitimate history
     "110 newer",                   # 115 newer unpublished vs npm 866 (audit-fix S3 recount)
     "110-test gap",                # 115-test gap vs npm 866 (audit-fix S3 recount)
-    "2,071/2,071",                 # app is 2,078/2,078 (audit-fix S3 hardening +7, 36 suites, 2026-12-15); plain 2,071 stays legitimate as labelled recount history
-    "app count 2,071",             # current app is 2,078/2,078 (36 suites); plain 2,071 stays legitimate only as labelled recount history
-    "docs now cite 2,071",         # docs cite 2,078 (audit-fix S3 recount)
+    "2,071/2,071",                 # app is 2,083/2,083 (supplied-brief S2 +5, 36 suites, 2026-12-16); plain 2,071 stays legitimate as labelled recount history
+    "app count 2,071",             # current app is 2,083/2,083 (36 suites); plain 2,071 stays legitimate only as labelled recount history
+    "docs now cite 2,071",         # docs cite 2,083 (supplied-brief recount)
     "SDK 976 ·",                   # bare current-headline form slipped TEST_EVIDENCE header (2026-12-16 S3 audit); recount history uses "SDK 976" without the headline separator
     "app 2,071 ·",                 # same bare headline form; labelled recount history does not use it
     "SDK 968 ·",                   # stale bundle audit/TEST_EVIDENCE current-state pointer form
     "app 2,050 ·",                 # stale bundle audit/TEST_EVIDENCE current-state pointer form
+    "2,078/2,078",                 # app is 2,083/2,083 (supplied-brief S2 +5, 36 suites, 2026-12-16); plain 2,078 stays legitimate as labelled recount history
+    "app count 2,078",             # current app is 2,083/2,083 (36 suites); plain 2,078 stays legitimate only as labelled recount history
+    "docs now cite 2,078",         # docs cite 2,083 (supplied-brief recount)
+    "app 2,078 ·",                 # bare current-headline form; labelled recount history does not use it
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately

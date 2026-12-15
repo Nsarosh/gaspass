@@ -1,5 +1,29 @@
 # CHANGELOG — GasPass
 
+## Unreleased — Supplied-brief integration (2026-12-16)
+
+- Merged three branches onto main `5abe6e5`: S1 gate boundary
+  checks (`35f31ea`: doc-consistency/verify-claims boundary-aware
+  checks, willpay preview-matrix empty-evidence FAIL + encoder
+  validation, doc-claims reference-link check, SDK DX exports;
+  SDK count unchanged); S2 app fixes (`4868d9d`: claim-search
+  keyword derive, Inspector Reading hero, table landmarks,
+  health-gauge final value; app 2,078 -> **2,083/2,083**, 36
+  suites, +5 regression checks); S3 docs/evidence/security
+  (`b08597d`: TEST_EVIDENCE pointer + bundle mirror, THREAT_MODEL
+  residual correction + explicit no-external-audit /
+  no-public-bundler / native-reserve two-layer residuals,
+  SECURITY.md single-operator line, stale-headline gate).
+  Count-sync app 2,083 across judge docs, form drafts, app
+  surface, claims pins, bundle mirrors and preview generators
+  (social preview regenerated); SDK **981/981**, Foundry 1,954,
+  detector 420/420, exports 357, claims 99/99 unchanged;
+  published npm v0.1.31 suite 866 unchanged, gap +115 repo-only;
+  dated recount history preserved; doc-claims gate bans the
+  superseded 2,078/2,078 forms. No contract edit, form
+  submit/email/wallet/live tx/npm publish/demo upload in this
+  pass.
+
 ## Unreleased — Audit-fix integration (2026-12-15)
 
 - Count-sync to the merged suites: SDK 976 -> **981/981** (53 files;

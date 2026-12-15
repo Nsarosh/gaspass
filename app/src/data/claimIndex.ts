@@ -127,8 +127,8 @@ export function buildClaimIndex(): ClaimRow[] {
       verify: 'npm --prefix app test',
       state: 'verified',
       // Derived, never retyped: the hard-coded 2071 keyword went
-      // stale at the 2,078 recount, so searching the current count
-      // (2078, no comma) missed this row while the old count hit it.
+      // stale at later recounts, so searching the current count
+      // missed this row while the old count hit it.
       keywords: `${appTestTotal()} ${appTestTotal().replace(/,/g, '')} app tests dashboard suites`,
     },
     {
