@@ -21,7 +21,14 @@ import { fileURLToPath } from 'node:url';
 const sdkRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const indexPath = join(sdkRoot, 'src', 'index.ts');
 const outPath = join(sdkRoot, 'API_REFERENCE.md');
-const checkOnly = process.argv.includes('--check');
+// Unknown flags refuse (bughunt-s1): `--chek` previously fell into
+// the write branch and regenerated the reference instead of checking.
+const flags = process.argv.slice(2);
+if (flags.some((f) => f !== '--check') || flags.length > 1) {
+  console.error('usage: node scripts/generate-api-reference.mjs [--check]');
+  process.exit(2);
+}
+const checkOnly = flags.includes('--check');
 
 const indexSrc = readFileSync(indexPath, 'utf8');
 

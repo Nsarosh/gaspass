@@ -61,11 +61,24 @@ function lintOutput() {
   return output;
 }
 
+if (process.argv.length > 3) {
+  console.error('usage: node scripts/check-forge-lint-baseline.mjs [lint-log-file]');
+  process.exit(2);
+}
 const counts = {};
 for (const match of lintOutput().matchAll(/^(?:warning|error)\[([a-z-]+)\]/gm)) {
   counts[match[1]] = (counts[match[1]] ?? 0) + 1;
 }
 
+// No diagnostics at all is a FAIL, not a pass (bughunt-s1): an empty
+// or truncated lint log parsed to zero warnings and every category
+// read as "below baseline". A genuine zero-warning run must lower
+// the baseline to zero in the same commit, deliberately.
+if (Object.keys(counts).length === 0) {
+  console.log('FAIL no forge-lint diagnostics parsed — empty/truncated log or output format changed; refusing to pass on no evidence');
+  console.log('Forge-lint baseline gate: FAIL');
+  process.exit(1);
+}
 let failed = false;
 const categories = [...new Set([...Object.keys(BASELINE), ...Object.keys(counts)])].sort();
 for (const category of categories) {

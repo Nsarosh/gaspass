@@ -34,7 +34,11 @@ import { gasPassReservationErrorsAbi } from './reservation-abi.generated.js';
  * hostile endpoint cannot amplify logs through our errors.
  */
 export function sanitizeErrorText(text: string): string {
-  const cleaned = text
+  // Bound the regex work first (bughunt-s1): a hostile endpoint
+  // could hand back megabytes of error text and every redaction
+  // pass scanned all of it before the 1000-char cap applied.
+  const bounded = text.length > 8192 ? text.slice(0, 8192) : text;
+  const cleaned = bounded
     .replace(/[\u200b-\u200f\ufeff]/g, '')
     .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ')
     .replace(
@@ -78,8 +82,10 @@ export function sanitizeErrorText(text: string): string {
       /\b((?:private[ _-]?key)(?:\s*[:=]\s*|\s+))(?:0x[0-9a-fA-F]{32,}|[A-Za-z0-9+/=_-]{16,})/gi,
       '$1[redacted]',
     )
+    // Compound labels too (bughunt-s1): client_secret / access_token /
+    // secret_key leaked because \b does not fire after '_'.
     .replace(
-      /(["']?\b(?:api[_-]?key|secret|password|passwd|token|private[_-]?key|access[_-]?key)["']?\s*[:=]\s*)("[^"]*"|'[^']*'|\S+)/gi,
+      /(["']?(?:[A-Za-z0-9]+[_-])*(?:api[_-]?key|secret|password|passwd|token|private[_-]?key|access[_-]?key)(?:[_-][A-Za-z0-9]+)*["']?\s*[:=]\s*)("[^"]*"|'[^']*'|\S+)/gi,
       '$1[redacted]',
     )
     .replace(/\s+/g, ' ')
@@ -156,6 +162,9 @@ export const GasPassErrorCode = {
   // Fallback.
   UNKNOWN_ERROR: 'UNKNOWN_ERROR',
 } as const;
+// Frozen (bughunt-s1): `as const` is type-only; a runtime mutation
+// rewrote the code mapping for every later error in the process.
+Object.freeze(GasPassErrorCode);
 
 export type GasPassErrorCode =
   (typeof GasPassErrorCode)[keyof typeof GasPassErrorCode];

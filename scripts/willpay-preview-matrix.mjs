@@ -21,6 +21,11 @@ export function encodeCheckPayment(user, target, selector, gasLimit, maxFee) {
     pad(BigInt(gasLimit).toString(16)) + pad(BigInt(maxFee).toString(16));
 }
 export function decodeDecision(returnData) {
+  // Shape-check first (bughunt-s1): short/non-hex returnData crashed
+  // untyped (words null / BigInt parse) instead of naming bad data.
+  if (typeof returnData !== 'string' || !/^0x(?:[0-9a-fA-F]{64}){6,}$/.test(returnData)) {
+    throw new Error(`malformed checkPayment returnData: expected >=6 ABI words, got ${typeof returnData === 'string' ? `${returnData.length} chars` : typeof returnData}`);
+  }
   const words = returnData.replace(/^0x/, '').match(/.{64}/g).map((h) => BigInt('0x' + h));
   return { code: Number(words[0]), reserveWei: words[1].toString(),
     shortfallWei: words[2].toString(), userRemainingWei: words[3].toString(),
@@ -44,6 +49,22 @@ const matrix = [
     expectCode: 9 },
 ];
 async function main() {
+  // Arg validation (bughunt-s1): `--rpc` with no value silently fell
+  // back to offline/env mode, and unknown flags were ignored — the
+  // operator believed a live re-read happened when it had not.
+  const argv = process.argv.slice(2);
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--rpc') {
+      if (!argv[i + 1] || argv[i + 1].startsWith('--')) {
+        console.error('usage: node scripts/willpay-preview-matrix.mjs [--rpc <url>]');
+        process.exit(2);
+      }
+      i++;
+      continue;
+    }
+    console.error(`unknown argument ${argv[i]} (only --rpc <url>)`);
+    process.exit(2);
+  }
   const rpcIdx = process.argv.indexOf('--rpc');
   const rpc = rpcIdx >= 0 ? process.argv[rpcIdx + 1] : process.env.PHAROS_RPC_URL;
   let pass = 0, fail = 0;
@@ -61,7 +82,7 @@ async function main() {
     }
     if (rpc) {
       try {
-        const res = await fetch(rpc, { method: 'POST', headers: { 'content-type': 'application/json' },
+        const res = await fetch(rpc, { method: 'POST', signal: AbortSignal.timeout(15_000), headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call',
             params: [{ to: ADAPTER, data }, 'latest'] }) });
         const j = await res.json();

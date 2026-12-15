@@ -129,7 +129,12 @@ export const TOPOLOGY_NAMES = Object.freeze(
 
 /** Resolve a topology preset by name; unknown names fail closed. */
 export function getTopologyPreset(name: GasPassTopologyName): GasPassTopologyPreset {
-  const preset = (TOPOLOGY_PRESETS as Record<string, GasPassTopologyPreset>)[name as string];
+  // hasOwn, not a bare index (bughunt-s1 2026-12-15): '__proto__' /
+  // 'constructor' resolved through Object.prototype and returned a
+  // truthy non-preset, so the unknown-name fail-closed never fired.
+  const preset = Object.hasOwn(TOPOLOGY_PRESETS, name as string)
+    ? TOPOLOGY_PRESETS[name]
+    : undefined;
   if (!preset) {
     throw new ConfigurationError(
       `Unknown GasPass topology "${String(name)}" (known: ${TOPOLOGY_NAMES.join(', ')}). ` +
@@ -194,6 +199,22 @@ export function topologyUseWarnings(
   use: { scopedGrants?: boolean; streams?: boolean; sharedDepositOk?: boolean } = {},
 ): string[] {
   const preset = getTopologyPreset(name);
+  // Typo guard (bughunt-s1): `{ stream: true }` / a truthy string
+  // silently read as "not requested", dropping the exact warning
+  // this helper exists to emit.
+  if (use === null || typeof use !== 'object' || Array.isArray(use)) {
+    throw new ConfigurationError('topologyUseWarnings use must be an object { scopedGrants?, streams?, sharedDepositOk? }.');
+  }
+  for (const key of Object.keys(use)) {
+    if (!['scopedGrants', 'streams', 'sharedDepositOk'].includes(key)) {
+      throw new ConfigurationError(
+        `topologyUseWarnings use has unknown option "${key}" (allowed: scopedGrants, streams, sharedDepositOk); refusing to silently ignore it — check for a typo.`,
+      );
+    }
+    if (typeof (use as Record<string, unknown>)[key] !== 'boolean') {
+      throw new ConfigurationError(`topologyUseWarnings use.${key} must be a boolean when supplied.`);
+    }
+  }
   const row = TOPOLOGY_PROTECTION_MATRIX.find((r) => r.topology === name);
   const out: string[] = [...preset.warnings];
   if (use.scopedGrants && row?.perOperationScope !== 'yes') {
@@ -239,8 +260,11 @@ export function warnLegacyScopeBlindRead(
   sink: (message: string) => void = (m) => console.warn(m),
 ): boolean {
   if (warnedScopeBlindMethods.has(method)) return false;
-  warnedScopeBlindMethods.add(method);
+  // Mark warned only after the sink accepts it (bughunt-s1): a
+  // throwing sink previously consumed the once-per-process warning,
+  // so no later call ever emitted it.
   sink(`${LEGACY_SCOPE_BLIND_DEPRECATION} (called via ${method})`);
+  warnedScopeBlindMethods.add(method);
   return true;
 }
 

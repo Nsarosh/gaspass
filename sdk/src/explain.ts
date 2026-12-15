@@ -429,11 +429,11 @@ function reserveOf(
  * Codes 1-7 and 10+ may exist in the sponsor's enum, but their
  * semantics are NOT documented in this repo and are never guessed.
  */
-export const CHALLENGE_SPONSOR_DECISIONS = {
+export const CHALLENGE_SPONSOR_DECISIONS = Object.freeze({
   0: 'Approved',
   8: 'GasLimitTooHigh',
   9: 'InsufficientBudget',
-} as const;
+} as const);
 
 export type KnownChallengeSponsorDecision = keyof typeof CHALLENGE_SPONSOR_DECISIONS;
 

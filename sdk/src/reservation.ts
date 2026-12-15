@@ -135,8 +135,11 @@ export const ReservationStatus = {
   Failed: 5,
 } as const;
 export type ReservationStatus = (typeof ReservationStatus)[keyof typeof ReservationStatus];
+// Frozen (bughunt-s1): status comparisons throughout this module read
+// these values; a runtime mutation rewrote the lifecycle mapping.
+Object.freeze(ReservationStatus);
 
-export const RESERVATION_STATUS_NAMES = ['None', 'Pending', 'Reserved', 'Settled', 'Released', 'Failed'] as const;
+export const RESERVATION_STATUS_NAMES = Object.freeze(['None', 'Pending', 'Reserved', 'Settled', 'Released', 'Failed'] as const);
 
 /** One reservation record, as the contract stores it. */
 export interface Reservation {

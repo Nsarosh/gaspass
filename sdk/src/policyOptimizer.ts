@@ -42,6 +42,7 @@ import {
   type SponsorshipSpendSample,
 } from './forecast.js';
 import {
+  MAX_UINT256,
   assertNoUnknownKeys,
   assertNonNegativeBigint,
   assertPositiveBigint,
@@ -320,6 +321,13 @@ export function optimizeSponsorshipPolicy(
     const rawConfidence = opts.confidence ?? forecast.confidence;
     const confidence: RunwayConfidence =
       rawConfidence === 'unknown' ? 'low' : rawConfidence;
+    // Above uint256 (bughunt-s1): headroom over near-uint256
+    // evidence recommended a cap no on-chain field can hold.
+    if (evidenceValue !== null && evidenceValue > MAX_UINT256) {
+      rationale +=
+        ' Evidence-based value exceeds uint256, so no settable cap is recommended.';
+      evidenceValue = null;
+    }
     if (evidenceValue === null || evidenceValue <= 0n) {
       recommendations.push({
         field, unit, action: 'unknown',

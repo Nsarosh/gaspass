@@ -276,6 +276,12 @@ export function createPaymasterRpcHandler(
       );
     }
   }
+  // Snapshot (bughunt-s1): the sponsor object was returned by
+  // reference in every response, so mutating config.sponsor after
+  // creation bypassed the name/icon validation above (e.g. swapping
+  // in a data:text/html icon handed to wallets).
+  const sponsorSnapshot =
+    config.sponsor === undefined ? undefined : Object.freeze({ ...config.sponsor });
   const nowSeconds = config.nowSeconds ?? (() => BigInt(Math.floor(Date.now() / 1000)));
 
   return async (request: unknown): Promise<PaymasterRpcResponse> => {
@@ -387,7 +393,7 @@ export function createPaymasterRpcHandler(
         paymasterData: encodePaymasterData(policyId, validUntil),
         paymasterVerificationGasLimit: toHex(verificationGas),
         paymasterPostOpGasLimit: toHex(postOpGas),
-        ...(config.sponsor !== undefined ? { sponsor: config.sponsor } : {}),
+        ...(sponsorSnapshot !== undefined ? { sponsor: sponsorSnapshot } : {}),
         ...(isStub ? { isFinal: true } : {}),
       };
       return { jsonrpc: '2.0', id, result };
@@ -420,5 +426,12 @@ export function buildPaymasterServiceCapability(
   if (context.policyId !== undefined) {
     assertNonZeroBytes32(context.policyId, 'paymasterService context.policyId');
   }
-  return { paymasterService: { url: assertSecureHttpUrl(url, 'paymasterService url'), context } };
+  // Copy (bughunt-s1): returning the caller's object let a later
+  // mutation swap context.policyId after it was validated here.
+  return {
+    paymasterService: {
+      url: assertSecureHttpUrl(url, 'paymasterService url'),
+      context: { ...context },
+    },
+  };
 }

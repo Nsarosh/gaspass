@@ -19,6 +19,14 @@ import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const LIMIT = 24_576;
+// Unknown args refuse (bughunt-s1): a typo'd --warn-margn=0 silently
+// kept the default margin instead of the one the operator asked for.
+for (const a of process.argv.slice(2)) {
+  if (!a.startsWith('--warn-margin=')) {
+    console.error(`size gate: unknown argument ${a} (only --warn-margin=<bytes>)`);
+    process.exit(2);
+  }
+}
 const warnArg = process.argv.find((a) => a.startsWith('--warn-margin='));
 const WARN_MARGIN = warnArg ? Number(warnArg.split('=')[1]) : 1_000;
 if (!Number.isSafeInteger(WARN_MARGIN) || WARN_MARGIN < 0) {
@@ -54,6 +62,13 @@ for (const name of CONTRACTS) {
   // Library link placeholders (__$...$__, 40 chars = 20 bytes) count as
   // the 20-byte address they become at deploy time.
   const normalized = hex.replace(/__\$[0-9a-fA-F]{34}\$__/g, '00'.repeat(20));
+  // Empty/malformed bytecode must FAIL, not pass (bughunt-s1): a
+  // missing deployedBytecode.object gave bytes=-1 and a huge margin.
+  if (!/^0x(?:[0-9a-fA-F]{2})+$/.test(normalized)) {
+    console.error(`size gate: ${name} artifact has empty/malformed deployedBytecode — run \`forge build\` first`);
+    failures++;
+    continue;
+  }
   const bytes = (normalized.length - 2) / 2;
   const margin = LIMIT - bytes;
   const tag = margin < 0 ? 'FAIL' : margin < WARN_MARGIN ? 'WARN' : 'ok  ';

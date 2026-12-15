@@ -51,7 +51,7 @@ export type SponsorRiskIndicatorId =
   | 'evidence-freshness';
 
 /** Every sponsor-risk indicator ID the assessment can report, in report order. */
-export const SPONSOR_RISK_INDICATOR_IDS: readonly SponsorRiskIndicatorId[] = [
+export const SPONSOR_RISK_INDICATOR_IDS: readonly SponsorRiskIndicatorId[] = Object.freeze([
   'paymaster-liveness',
   'deposit-coverage',
   'budget-utilization',
@@ -60,13 +60,13 @@ export const SPONSOR_RISK_INDICATOR_IDS: readonly SponsorRiskIndicatorId[] = [
   'failure-rate',
   'settlement-integrity',
   'evidence-freshness',
-];
+]);
 
 /**
  * Thresholds, in basis points unless noted. Exported so callers and the
  * dashboard render exactly the boundaries the assessment used.
  */
-export const SPONSOR_RISK_THRESHOLDS = {
+export const SPONSOR_RISK_THRESHOLDS = Object.freeze({
   /** deposit / reserved exposure: below 100% cannot cover commitments. */
   depositCoverageCriticalBps: 10_000,
   depositCoverageElevatedBps: 15_000,
@@ -87,7 +87,7 @@ export const SPONSOR_RISK_THRESHOLDS = {
   settlementMismatchCriticalBps: 1_000,
   /** Default age after which evidence counts as stale (seconds). */
   defaultStaleAfterSeconds: 3_600n,
-} as const;
+} as const);
 
 /** Where the evidence came from. Rendered verbatim; never upgraded. */
 export interface SponsorRiskProvenance {
@@ -285,10 +285,15 @@ export function assessSponsorRisk(input: AssessSponsorRiskInput): SponsorRiskAss
     assertNoUnknownKeys(input.provenance, 'provenance', ['source', 'detail']);
   }
   const T = SPONSOR_RISK_THRESHOLDS;
-  const provenance: SponsorRiskProvenance = input.provenance ?? {
-    source: 'caller-supplied evidence',
-    detail: 'provenance not stated by caller',
-  };
+  // Copy (bughunt-s1): the caller's object was shared into every
+  // indicator, so mutating it after assessment rewrote provenance.
+  const provenance: SponsorRiskProvenance =
+    input.provenance !== undefined
+      ? { ...input.provenance }
+      : {
+          source: 'caller-supplied evidence',
+          detail: 'provenance not stated by caller',
+        };
   if (typeof provenance.source !== 'string' || provenance.source.trim().length === 0) {
     throw new ValidationError('provenance.source must be a non-empty string.');
   }

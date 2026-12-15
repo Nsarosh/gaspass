@@ -26,6 +26,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+if (process.argv.length > 3) {
+  console.error('usage: node scripts/check-csp.mjs [distDir]');
+  process.exit(2);
+}
 const distDir = process.argv[2] ?? join(root, 'app', 'dist');
 const ATLANTIC_RPC_ORIGIN = 'https://atlantic.dplabs-internal.com';
 
@@ -52,7 +56,17 @@ function parseDirectives(csp) {
   const directives = new Map();
   for (const part of csp.split(';')) {
     const tokens = part.trim().split(/\s+/).filter(Boolean);
-    if (tokens.length > 0) directives.set(tokens[0], tokens.slice(1));
+    if (tokens.length === 0) continue;
+    // Directive names are ASCII case-insensitive and browsers honour
+    // the FIRST occurrence, ignoring duplicates (bughunt-s1): a
+    // last-wins Map let `script-src 'unsafe-inline'; script-src
+    // 'self'` pass here while the browser enforced the loose one.
+    const name = tokens[0].toLowerCase();
+    if (directives.has(name)) {
+      fail(`duplicate CSP directive ${name} (browsers honour the first; refusing ambiguity)`);
+      continue;
+    }
+    directives.set(name, tokens.slice(1));
   }
   return directives;
 }
@@ -81,7 +95,8 @@ if (indexHtml) {
     const d = parseDirectives(csp);
     const scriptSrc = d.get('script-src') ?? [];
     for (const banned of ["'unsafe-inline'", "'unsafe-eval'", '*', 'data:', 'blob:']) {
-      if (scriptSrc.includes(banned)) {
+      // Keyword sources are case-insensitive in browsers (bughunt-s1).
+      if (scriptSrc.some((s) => s.toLowerCase() === banned)) {
         fail(`script-src must not contain ${banned}`);
       }
     }
@@ -130,6 +145,14 @@ if (indexHtml) {
         'http://127.0.0.1:*',
       ],
     };
+    // Unknown directives refuse (bughunt-s1): an added
+    // `script-src-elem 'unsafe-inline'` overrides script-src for
+    // elements and was previously invisible to this gate.
+    for (const name of d.keys()) {
+      if (name !== 'script-src' && !(name in expect)) {
+        fail(`unexpected CSP directive ${name} — review it in app/vite.config.ts AND this gate together`);
+      }
+    }
     for (const [name, values] of Object.entries(expect)) {
       const actual = d.get(name) ?? [];
       if (JSON.stringify(actual) !== JSON.stringify(values)) {

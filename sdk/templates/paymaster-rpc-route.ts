@@ -50,6 +50,16 @@ export function createPaymasterRpcRoute(
   options: PaymasterRpcRouteOptions = {},
 ): (request: Request) => Promise<Response> {
   const handle = createPaymasterRpcHandler(config);
+  // Typo guard (bughunt-s1): `{ maxBodyByte: 1024 }` silently kept
+  // the 64 KiB default; a null options object crashed untyped.
+  if (options === null || typeof options !== 'object' || Array.isArray(options)) {
+    throw new Error('paymaster route options must be an object { maxBodyBytes? }.');
+  }
+  for (const key of Object.keys(options)) {
+    if (key !== 'maxBodyBytes') {
+      throw new Error(`unknown paymaster route option "${key}" (allowed: maxBodyBytes); refusing to silently ignore it — check for a typo.`);
+    }
+  }
   const maxBodyBytes = options.maxBodyBytes ?? 65_536;
   if (!Number.isSafeInteger(maxBodyBytes) || maxBodyBytes <= 0) {
     throw new Error('maxBodyBytes must be a positive integer.');
@@ -59,7 +69,7 @@ export function createPaymasterRpcRoute(
       return jsonRpcError(405, -32600, 'Method not allowed: POST only.');
     }
     const contentType = request.headers.get('content-type') ?? '';
-    if (!/^application\/json\b/i.test(contentType)) {
+    if (!/^application\/json\s*(?:;|$)/i.test(contentType)) {
       return jsonRpcError(415, -32600, 'Content-Type must be application/json.');
     }
     // Enforce the cap WHILE reading (A-Z S1): `request.text()` first
@@ -89,6 +99,10 @@ export function createPaymasterRpcRoute(
           text += decoder.decode(value, { stream: true });
         }
         text += decoder.decode();
+      } catch {
+        // Aborted/errored upload (bughunt-s1): answer a typed 400
+        // instead of letting the stream error escape the route.
+        return jsonRpcError(400, -32700, 'Parse error: request body could not be read.');
       } finally {
         reader.releaseLock();
       }

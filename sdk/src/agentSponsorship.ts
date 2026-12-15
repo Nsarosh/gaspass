@@ -122,6 +122,12 @@ export const AGENT_SCOPED_GRANT_TYPES = {
     { name: 'paymaster', type: 'address' },
   ],
 } as const;
+// Frozen at runtime (bughunt-s1) without widening the inferred type:
+// mutating a field name/type would change the EIP-712 typehash the
+// sponsor signs against.
+for (const field of AGENT_SCOPED_GRANT_TYPES.ScopedSponsorship) Object.freeze(field);
+Object.freeze(AGENT_SCOPED_GRANT_TYPES.ScopedSponsorship);
+Object.freeze(AGENT_SCOPED_GRANT_TYPES);
 
 /** The signed grant message, exactly as the contract struct declares it. */
 export interface AgentScopedGrantMessage {

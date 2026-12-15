@@ -46,7 +46,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { getAddress, isAddress, isHex, size, type Address, type Hex } from 'viem';
+import { getAddress, isAddress, isHex, type Address, type Hex } from 'viem';
 import {
   PHAROS_ATLANTIC_CHAIN_ID,
   createPaymasterRpcHandler,
@@ -126,10 +126,15 @@ export function parsePaymasterRpcServerEnv(
     fail('GASPASS_PAYMASTER_ADDRESS must not be the zero address.');
   }
   const policyRaw = env.GASPASS_POLICY_ID;
-  if (policyRaw === undefined || !isHex(policyRaw) || size(policyRaw) !== 32) {
+  // Exact length, not size() (bughunt-s1): viem size() rounds up, so
+  // a 63-hex-char id passed here and failed later inside the handler.
+  if (policyRaw === undefined || !isHex(policyRaw) || policyRaw.length !== 66) {
     fail('GASPASS_POLICY_ID is required and must be a 32-byte hex policy id (0x + 64 hex characters).');
   }
   const policyId = policyRaw as Hex;
+  if (/^0x0{64}$/.test(policyId)) {
+    fail('GASPASS_POLICY_ID must not be the zero policy id.');
+  }
 
   const chainId = parsePositiveInt(env.GASPASS_CHAIN_ID, 'GASPASS_CHAIN_ID') ?? PHAROS_ATLANTIC_CHAIN_ID;
   const validityWindowSeconds = parsePositiveInt(
@@ -167,6 +172,11 @@ export function parsePaymasterRpcServerEnv(
     }
   }
 
+  // Empty HOST (bughunt-s1) must not reach listen(): '' binds the
+  // unspecified address, silently dropping the loopback default.
+  if (env.HOST !== undefined && env.HOST.trim() === '') {
+    fail('HOST must not be empty; omit it for the 127.0.0.1 loopback default.');
+  }
   return {
     host: env.HOST ?? '127.0.0.1',
     port: parsePort(env.PORT, 8787),
@@ -194,6 +204,40 @@ interface RateWindow {
  * so tests can bind an ephemeral port and exercise real HTTP.
  */
 export function createPaymasterRpcHttpServer(options: PaymasterRpcServerOptions): Server {
+  if (options === null || typeof options !== 'object' || Array.isArray(options)) {
+    fail('options must be an object { handler, host?, port?, corsOrigins?, ... }.');
+  }
+  for (const key of Object.keys(options)) {
+    if (
+      !['handler', 'host', 'port', 'corsOrigins', 'maxBodyBytes',
+        'rateLimitPerWindow', 'rateLimitWindowMs', 'nowMs'].includes(key)
+    ) {
+      fail(`unknown option "${key}"; refusing to silently ignore it — check for a typo.`);
+    }
+  }
+  if (options.host !== undefined && (typeof options.host !== 'string' || options.host.trim() === '')) {
+    fail('host must be a non-empty string when given (omit it for loopback).');
+  }
+  if (
+    options.port !== undefined &&
+    (!Number.isSafeInteger(options.port) || options.port < 0 || options.port > 65_535)
+  ) {
+    fail('port must be an integer 0..65535.');
+  }
+  if (options.corsOrigins !== undefined) {
+    if (!Array.isArray(options.corsOrigins)) fail('corsOrigins must be an array of exact origins.');
+    for (const origin of options.corsOrigins) {
+      let url: URL;
+      try {
+        url = new URL(origin);
+      } catch {
+        fail(`corsOrigins entry is not a valid origin: ${String(origin)}`);
+      }
+      if (url.origin !== origin || (url.protocol !== 'http:' && url.protocol !== 'https:')) {
+        fail(`corsOrigins entry must be an exact http(s) origin, never a wildcard: ${String(origin)}`);
+      }
+    }
+  }
   const handle = createPaymasterRpcHandler(options.handler);
   const corsOrigins = new Set(options.corsOrigins ?? []);
   const maxBodyBytes = options.maxBodyBytes ?? 65_536;
@@ -297,7 +341,7 @@ export function createPaymasterRpcHttpServer(options: PaymasterRpcServerOptions)
           return;
         }
         const contentType = req.headers['content-type'] ?? '';
-        if (!/^application\/json\b/i.test(contentType)) {
+        if (!/^application\/json\s*(?:;|$)/i.test(contentType)) {
           const e = rpcError(415, -32600, 'Content-Type must be application/json.');
           sendJson(res, e.status, e.body, corsHeaders);
           return;
