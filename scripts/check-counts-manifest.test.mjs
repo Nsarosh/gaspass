@@ -17,12 +17,16 @@
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { checkCountsManifest } from './check-counts-manifest.mjs';
+import {
+  checkCountsManifest, countTestFiles,
+} from './check-counts-manifest.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(
@@ -35,6 +39,50 @@ test('unmutated manifest passes every check', () => {
   const { problems, checks } = run(manifest);
   assert.deepEqual(problems, []);
   assert.ok(checks >= 40, `expected at least 40 checks, got ${checks}`);
+});
+
+test('countTestFiles counts *.test.ts on disk, recursively, nothing else', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gaspass-count-test-files-'));
+  try {
+    mkdirSync(join(dir, 'test', 'nested'), { recursive: true });
+    writeFileSync(join(dir, 'test', 'a.test.ts'), '');
+    writeFileSync(join(dir, 'test', 'nested', 'b.test.ts'), '');
+    writeFileSync(join(dir, 'test', 'helper.ts'), '');
+    writeFileSync(join(dir, 'test', 'nested', 'c.test.tsx'), '');
+    assert.equal(countTestFiles(dir, 'test'), 2);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('mutation: sdkTestFiles off by one fails against the disk count', () => {
+  // Regression: sdkTestFiles used to be checked only against the
+  // README string, so manifest + README could agree on a file count
+  // the tree does not have. The disk count must now name itself.
+  const { problems } = run(mutated({
+    sdkTestFiles: manifest.sdkTestFiles + 1,
+  }));
+  assert.ok(
+    problems.some((p) => p.startsWith('sdkTestFiles:') &&
+      p.includes('on disk under sdk/test/')),
+    `gate must fail naming the sdk/test disk count, got: ${problems.join(' | ')}`,
+  );
+});
+
+test('mutation: appSuites off by one fails against disk and test chain', () => {
+  const { problems } = run(mutated({
+    appSuites: manifest.appSuites + 1,
+  }));
+  assert.ok(
+    problems.some((p) => p.startsWith('appSuites:') &&
+      p.includes('on disk under app/src/')),
+    `gate must fail naming the app/src disk count, got: ${problems.join(' | ')}`,
+  );
+  assert.ok(
+    problems.some((p) => p.startsWith('appSuites:') &&
+      p.includes('app/package.json test chain')),
+    `gate must fail naming the app test chain, got: ${problems.join(' | ')}`,
+  );
 });
 
 test('mutation: locked balance off by 1 wei fails naming lockedWei', () => {

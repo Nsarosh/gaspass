@@ -26,6 +26,10 @@
  *   judge-repro.sh                    claims pin + step count
  *   .github/workflows/ci.yml          Foundry MIN_PASSED
  *   README.md                         headline counts as published
+ *   sdk/test/ + sdk/vitest.config.ts  SDK test-file count on disk
+ *                                     (the vitest include pattern)
+ *   app/src/ + app/package.json       app suite count on disk and
+ *                                     in the `npm test` chain
  *   submission-bundle/                bundle file count on disk
  *
  * The git HEAD is deliberately not a manifest field: a manifest
@@ -44,6 +48,27 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const commas = (n) => Number(n).toLocaleString('en-US');
+
+/**
+ * Count `*.test.ts` files under a repo-relative directory, on disk.
+ * This is the ground truth for sdkTestFiles (sdk/vitest.config.ts
+ * includes `test/**\/*.test.ts`) and appSuites (one suite file per
+ * `app/src/**\/*.test.ts`, each run by the app `npm test` chain) —
+ * a manifest/README pair that agree with each other but not with
+ * the tree must still fail.
+ */
+export function countTestFiles(root, relDir) {
+  let count = 0;
+  const walk = (dir) => {
+    for (const name of readdirSync(join(root, dir))) {
+      const rel = `${dir}/${name}`;
+      if (statSync(join(root, rel)).isDirectory()) walk(rel);
+      else if (name.endsWith('.test.ts')) count++;
+    }
+  };
+  walk(relDir);
+  return count;
+}
 
 /** Pure check: returns { problems, checks } for a manifest object. */
 export function checkCountsManifest({ root, manifest: m }) {
@@ -132,6 +157,64 @@ export function checkCountsManifest({ root, manifest: m }) {
     `app **${commas(m.appTests)}/${commas(m.appTests)} (${m.appSuites} suites)**`);
   contains('foundryPassed', 'README.md',
     `Foundry **${commas(m.foundryPassed)}**`);
+
+  // --- test-file / suite counts: counted on disk, not just agreed
+  //     between manifest and README --------------------------------
+  // The SDK count is only meaningful under the vitest include
+  // pattern, so pin the pattern too: if it changes, this gate fails
+  // and the disk-count definition must be revisited deliberately.
+  contains('sdkTestFiles', 'sdk/vitest.config.ts',
+    "include: ['test/**/*.test.ts']");
+  const sdkFilesOnDisk = countTestFiles(root, 'sdk/test');
+  checks++;
+  if (m.sdkTestFiles !== sdkFilesOnDisk) {
+    problems.push(
+      `sdkTestFiles: manifest ${m.sdkTestFiles} != ${sdkFilesOnDisk} ` +
+        `*.test.ts files on disk under sdk/test/ ` +
+        `(sdk/vitest.config.ts include pattern)`,
+    );
+  }
+  const appSuitesOnDisk = countTestFiles(root, 'app/src');
+  checks++;
+  if (m.appSuites !== appSuitesOnDisk) {
+    problems.push(
+      `appSuites: manifest ${m.appSuites} != ${appSuitesOnDisk} ` +
+        `*.test.ts suite files on disk under app/src/`,
+    );
+  }
+  // The app suites are run by an explicit chain in app/package.json
+  // (`npm test` = test:a && test:b && ...): a suite file that exists
+  // but is not in the chain never runs, and a chain entry whose file
+  // was deleted breaks the run — both must fail here.
+  const appPkg = json('app/package.json');
+  const chain = (appPkg.scripts?.test ?? '')
+    .split('&&').map((s) => s.trim())
+    .filter((s) => s.startsWith('npm run test:'))
+    .map((s) => s.replace('npm run ', ''));
+  checks++;
+  if (m.appSuites !== chain.length) {
+    problems.push(
+      `appSuites: manifest ${m.appSuites} != ${chain.length} suites ` +
+        `in the app/package.json test chain`,
+    );
+  }
+  checks++;
+  const chainProblems = [];
+  for (const name of chain) {
+    const cmd = appPkg.scripts?.[name] ?? '';
+    const file = cmd.match(/^node (src\/\S+\.test\.ts)$/)?.[1];
+    if (!file) chainProblems.push(`${name}: unexpected command ${JSON.stringify(cmd)}`);
+    else {
+      try { statSync(join(root, 'app', file)); }
+      catch { chainProblems.push(`${name}: app/${file} missing on disk`); }
+    }
+  }
+  if (chainProblems.length > 0) {
+    problems.push(
+      `appSuites: app/package.json test chain does not match disk: ` +
+        chainProblems.join('; '),
+    );
+  }
 
   // --- claims checks: judge-repro pin + README + record count -----
   eq('claimsRecords', claims.claims.length, 'evidence/claims.json', '"claims"');
@@ -294,8 +377,10 @@ if (isMain) {
     process.exit(1);
   }
   console.log(
-    `counts-manifest PASS (${checks} checks: SDK ${manifest.sdkTests}/${manifest.sdkTests}, ` +
-      `app ${commas(manifest.appTests)}/${commas(manifest.appTests)}, ` +
+    `counts-manifest PASS (${checks} checks: SDK ${manifest.sdkTests}/${manifest.sdkTests} ` +
+      `(${manifest.sdkTestFiles} files on disk), ` +
+      `app ${commas(manifest.appTests)}/${commas(manifest.appTests)} ` +
+      `(${manifest.appSuites} suites on disk), ` +
       `claims ${manifest.claimsChecksPass}/${manifest.claimsChecksTotal}, ` +
       `Foundry ${commas(manifest.foundryPassed)}, exports ${manifest.exports}, ` +
       `npm ${manifest.npmPackage}@${manifest.npmVersion}, ` +

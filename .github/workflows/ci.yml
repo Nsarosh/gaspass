@@ -340,6 +340,22 @@ jobs:
           node scripts/check-counts-manifest.mjs
           node --test scripts/check-counts-manifest.test.mjs
 
+      # Invariant catalogue drift gate: docs/INVARIANT_CATALOGUE.md
+      # and docs/README.md call the catalogue "drift-gated" by
+      # scripts/check-invariant-catalogue.mjs, so CI must actually
+      # run it — a gate that only exists as a script cannot catch
+      # drift. Stdlib-only, offline, read-only, ~0.2s locally
+      # (measured 2026-12-16); Node 22 was set up above. The
+      # judge-repro / verify-claims script tests ride along here:
+      # unexpected exit 3 must be FAIL (only the documented
+      # python3-missing skip is SKIP), and a missing claim must
+      # produce a FAIL verdict, not a crash.
+      - name: Invariant catalogue gate + script gate tests
+        run: |
+          node scripts/check-invariant-catalogue.mjs
+          node --test scripts/judge-repro.test.mjs
+          node --test scripts/verify-claims.test.mjs
+
       - name: Detector tests
         run: python3 -m unittest discover -s detector/tests
 

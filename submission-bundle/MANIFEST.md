@@ -1,5 +1,7 @@
 # GasPass Submission Bundle — Manifest
 
+Scripts/gates improvement S3 (2026-12-16, base `5b0ec13`, branch `improve2-s3-gates-20261216`): willPay preview matrix offline mode no longer consults ambient `PHAROS_RPC_URL` (only explicit `--rpc` goes live; docs + bundle mirror wording synced), judge-repro exit 3 is SKIP only for the documented python3-missing doc-claims skip (unexpected exit 3 is FAIL), SDK examples index labels `atlantic-bundler-live.ts` LIVE OPERATOR (signs/spends in live mode) and corrects the no-example-spends claim, invariant catalogue drift gate wired into CI, counts-manifest gate now counts SDK test files and app suites on disk (53 checks), verify-claims missing/malformed claim yields a FAIL verdict instead of a crash. Counts/proof unchanged: SDK 981/981 (53 files), app 2,090/2,090 (36 suites), Foundry 1,954, claims 99/99, exports 357, npm `gaspass-sdk@0.1.32`; native proof unchanged: 13 sponsored, sender delta 0 wei, locked 204.998666748 PROS, extended 38 attempts / 36 landed. Bundle mirrors re-synced; manifest rows regenerated from disk for the 2 changed bundle files. Bundle file set unchanged: 143 files total (142 listed below + this MANIFEST.md). No contract edit, form submit/email/wallet/live tx/npm publish/demo upload in this pass.
+
 Docs honesty/index sync S1 (2026-12-16, base `9d08684`): QUICKSTART expected reconcile output corrected 23/21 -> 24/22 pass (re-run verified offline; same correction in `evidence/challenge-sponsor/KATA_EVIDENCE.md` and its bundle mirror), README clone-repro cold-install timing honesty note (outside the first 4,000 bytes, byte-identical), 2026-12-16 count-sync notes where the status/native-proof date remains 2026-12-15 (README, SUBMISSION_README, TEST_EVIDENCE, EVIDENCE_MAP, FINAL_FORM_DRAFT, FEATURE_FREEZE_CHECKLIST), docs index completeness list (35 previously unindexed documents; competitor positioning intentionally unlinked), and the trailing table header in `docs/VERIFY_EVERY_CLAIM.md`. Bundle mirrors re-synced; manifest rows regenerated from disk for the 6 changed bundle files. Gates: doc-claims PASS, doc-consistency PASS, evidence-index PASS (95 repo paths), verify-claims 99 pass / 0 fail (20 claims), judge-repro 7/7 PASS. Bundle file set unchanged: 143 files total (142 listed below + this MANIFEST.md). No contract edit, form submit/email/wallet/live tx/npm publish/demo upload in this pass.
 
 npm 0.1.32 sync (2026-12-16, base `95524d9`): published npm `gaspass-sdk` v0.1.32 carries the same SDK suite as the repo, 981/981 (53 files, 357 exports), closing the +115 gap against v0.1.31 (published suite 866); version/count sync across judge docs, form draft + frozen forms (version lines only), app surface + pinned tests, claims pins, shipped SDK guides, bundle mirrors and preview generators (social preview regenerated, owner upload still pending); doc-claims gate bans the superseded repo-only-gap / v0.1.31-current forms, dated recount history preserved. Foundry 1,954, app 2,090/2,090, claims 99/99 unchanged; native proof unchanged: 13 sponsored txs, sender delta 0 wei on all 13, locked 204.998666748 PROS, budgets 0/0 fail-closed. Bundle file set unchanged: 143 files total (142 listed below + this MANIFEST.md); rows regenerated from disk. No contract edit, form submit/email/wallet/live tx/demo upload in this pass.
@@ -281,7 +283,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `feature-ui/APP_DASHBOARD_GUIDE.md` | 17,403 | `4a73638c13659f57` |
 | `feature-ui/ARCHITECTURE_OVERVIEW.md` | 13,025 | `f3db48bbbe857d12` |
 | `feature-ui/AUTHORIZATION_SPEC.md` | 13,638 | `e6e7a553d7b3a7e6` |
-| `feature-ui/CI.md` | 11,225 | `758d54e9f7cf4d30` |
+| `feature-ui/CI.md` | 11,530 | `3c3f6fccd07dde12` |
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 17,403 | `4a73638c13659f57` |
 | `feature-ui/DEMO_SCRIPT.md` | 10,205 | `0ec546ca7f501bfe` |
@@ -308,7 +310,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `feature-ui/UIUX_TRUST_OVERHAUL_REPORT.md` | 5,345 | `3a255d3067c6e818` |
 | `feature-ui/UI_DESIGN_SYSTEM.md` | 5,449 | `94091964b6a45425` |
 | `feature-ui/UI_TEST_REPORT.md` | 8,350 | `2de6cdb57d5cedf1` |
-| `feature-ui/WILLPAY_PREVIEW_MATRIX.md` | 2,344 | `30bd0bada62042b8` |
+| `feature-ui/WILLPAY_PREVIEW_MATRIX.md` | 2,505 | `1062576ba6226dd1` |
 | `screenshots/01-overview-dark.png` | 179,510 | `0bdfbbc7d29214df` |
 | `screenshots/02-sponsorship-dark.png` | 187,370 | `ad6940bba432102a` |
 | `screenshots/03-policy-engine-dark.png` | 185,598 | `83dbc9f689789060` |

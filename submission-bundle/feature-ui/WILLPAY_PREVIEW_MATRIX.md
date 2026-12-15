@@ -24,7 +24,9 @@ previewing it via `eth_call` moves nothing and needs no key.
 | derived spoof/unknown user | ungranted address | 9 predicted | prediction-only until re-read |
 
 Reproduce offline (re-derives encoder/decoder against recorded
-calldata + returnData, byte-for-byte):
+calldata + returnData, byte-for-byte; no network is used and an
+ambient `PHAROS_RPC_URL` in the shell environment is deliberately
+ignored — only the explicit `--rpc` flag below enables live reads):
 
 ```bash
 node scripts/willpay-preview-matrix.mjs
