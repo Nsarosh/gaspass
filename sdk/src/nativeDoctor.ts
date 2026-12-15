@@ -62,6 +62,21 @@ export interface NativeDoctorReads {
   targetAllowed?: boolean;
   /** `checkPayment` preview Decision code (0 = Approved). */
   previewDecision?: number;
+  /**
+   * `checkPayment` preview reserve, wei. Parity-checked against the
+   * exact `gasLimit * maxFeePerGasWei` reserve: a sponsor/RPC that
+   * approves (Decision 0) while reporting a different reserve is
+   * inconsistent and blocks, never ready. Absent = parity not
+   * checked (`warn` on an approval, never a silent pass).
+   */
+  previewReserveWei?: bigint;
+  /**
+   * `checkPayment` preview remaining sender budget, wei (the
+   * sponsor's `_senders[sender].remaining` at preview time).
+   * Parity-checked against `remainingBudgetWei` when both are
+   * supplied — same sender, same pinned block, so they must agree.
+   */
+  previewRemainingWei?: bigint;
   /** Declared gas limit of the intended sponsored call. */
   gasLimit: bigint;
   /** Max fee per gas of the intended sponsored call, wei. */
@@ -126,7 +141,8 @@ function assertGasLimitUint64(value: bigint, name: string): bigint {
 const READ_KEYS = [
   'chainId', 'sponsorHasCode', 'lockedBalanceWei', 'registryCapWei',
   'waterLevelWei', 'pendingExitWei', 'frozen', 'remainingBudgetWei', 'targetAllowed',
-  'previewDecision', 'gasLimit', 'maxFeePerGasWei', 'provenance',
+  'previewDecision', 'previewReserveWei', 'previewRemainingWei',
+  'gasLimit', 'maxFeePerGasWei', 'provenance',
 ] as const;
 
 function optionalBool(value: unknown, name: string): boolean | undefined {
@@ -225,6 +241,8 @@ export function diagnoseNativeSponsorship(reads: NativeDoctorReads): NativeDocto
   const waterLevelWei = optionalUint256(reads.waterLevelWei, 'reads.waterLevelWei');
   const pendingExitWei = optionalUint256(reads.pendingExitWei, 'reads.pendingExitWei');
   const remainingBudgetWei = optionalUint256(reads.remainingBudgetWei, 'reads.remainingBudgetWei');
+  const previewReserveWei = optionalUint256(reads.previewReserveWei, 'reads.previewReserveWei');
+  const previewRemainingWei = optionalUint256(reads.previewRemainingWei, 'reads.previewRemainingWei');
 
   const checks: NativeDoctorCheck[] = [];
   const add = (
@@ -350,13 +368,57 @@ export function diagnoseNativeSponsorship(reads: NativeDoctorReads): NativeDocto
         : 'target not allowlisted',
     'Owner allowlists the target, or call an allowlisted app. Deny-by-default is intentional.',
   );
+  // Preview parity: checkPayment returns (decision, reserveWei,
+  // remainingWei), and the contract sets reserveWei =
+  // previewReserve(gasLimit, maxFeePerGas) and remainingWei =
+  // _senders[sender].remaining. A Decision 0 whose reserve
+  // disagrees with the exact gasLimit x maxFeePerGas, or whose
+  // remaining disagrees with the remainingBudget read at the same
+  // pinned block, is a sponsor/RPC inconsistency — blocked, never
+  // ready. Parity fields absent on an approval is `warn` (not
+  // checked), mirroring the water-level rule; the live fetch always
+  // supplies both from the same tuple.
+  const previewReserveMismatch =
+    previewReserveWei !== undefined && previewReserveWei !== reserveWei;
+  const previewRemainingMismatch =
+    previewRemainingWei !== undefined &&
+    remainingBudgetWei !== undefined &&
+    previewRemainingWei !== remainingBudgetWei;
+  const previewParityMismatch = previewReserveMismatch || previewRemainingMismatch;
+  const previewParityUnchecked =
+    previewDecision === 0 &&
+    !previewParityMismatch &&
+    (previewReserveWei === undefined ||
+      previewRemainingWei === undefined ||
+      remainingBudgetWei === undefined);
   add(
     'checkpayment-preview',
-    previewDecision === undefined ? 'unknown' : previewDecision === 0 ? 'pass' : 'fail',
+    previewDecision === undefined
+      ? 'unknown'
+      : previewParityMismatch || previewDecision !== 0
+        ? 'fail'
+        : previewParityUnchecked
+          ? 'warn'
+          : 'pass',
     previewDecision === undefined
       ? 'checkPayment preview not run'
-      : `Decision ${previewDecision} (0=Approved; 8=GasLimitTooHigh; 9=InsufficientBudget; other codes are sponsor-local and reported verbatim)`,
-    'Follow the named Decision: 8 -> lower gasLimit; 9 -> grant budget / shrink reserve; other codes stay uninterpreted.',
+      : `Decision ${previewDecision} (0=Approved; 8=GasLimitTooHigh; 9=InsufficientBudget; other codes are sponsor-local and reported verbatim)` +
+        (previewReserveWei === undefined
+          ? '; preview reserve not supplied — reserve parity not checked'
+          : `; preview reserve=${previewReserveWei} wei vs exact reserve=${reserveWei} wei${previewReserveMismatch ? ' — MISMATCH' : ' (parity holds)'}`) +
+        (previewRemainingWei === undefined
+          ? '; preview remaining not supplied — remaining parity not checked'
+          : remainingBudgetWei === undefined
+            ? `; preview remaining=${previewRemainingWei} wei, remainingBudget not read — remaining parity not checked`
+            : `; preview remaining=${previewRemainingWei} wei vs remainingBudget=${remainingBudgetWei} wei${previewRemainingMismatch ? ' — MISMATCH' : ' (parity holds)'}`),
+    previewParityMismatch
+      ? 'Do not trust this sponsor/RPC verdict: checkPayment reserve/remaining disagrees with the exact reserve / remainingBudget at the same block. Re-read pinned to one block, confirm the sponsor address and code, and treat sponsorship as blocked until parity holds.'
+      : previewParityUnchecked
+        ? 'Supply previewReserveWei and previewRemainingWei from the checkPayment tuple (fetchNativeDoctorReads does) so approval parity is checked, not assumed.'
+        : 'Follow the named Decision: 8 -> lower gasLimit; 9 -> grant budget / shrink reserve; other codes stay uninterpreted.',
+    previewParityUnchecked
+      ? 'preview parity not checked: checkPayment reserve/remaining were not supplied, so Decision 0 was not cross-checked against the exact reserve and remainingBudget.'
+      : undefined,
   );
 
   const overall: NativeDoctorOverall = checks.some((c) => c.status === 'fail')
@@ -618,7 +680,7 @@ export async function fetchNativeDoctorReads(
   let allowlistEnabled: boolean | undefined;
   let allowed: boolean | undefined;
   let nonce = suppliedNonce;
-  let previewDecision: number | undefined;
+  let preview: readonly [number, bigint, bigint] | undefined;
 
   if (blockNumber !== undefined) {
     [code, vault, remainingBudgetWei, frozen, senderFrozen, allowlistEnabled, allowed, nonce] =
@@ -706,7 +768,7 @@ export async function fetchNativeDoctorReads(
     // context and mislead the diagnosis.
     const previewNonce = nonce;
     if (chainId !== undefined && previewNonce !== undefined) {
-      previewDecision = await tryRead(
+      preview = await tryRead(
         deadlineMs,
         () =>
           client.readContract({
@@ -734,7 +796,7 @@ export async function fetchNativeDoctorReads(
           value[0] <= 255 &&
           isUint256(value[1]) &&
           isUint256(value[2])
-            ? value[0]
+            ? ([value[0], value[1], value[2]] as unknown as readonly [number, bigint, bigint])
             : undefined,
       );
     }
@@ -763,7 +825,13 @@ export async function fetchNativeDoctorReads(
       : allowlistEnabled === true && allowed === false
         ? { targetAllowed: false }
         : {}),
-    ...(previewDecision === undefined ? {} : { previewDecision }),
+    ...(preview === undefined
+      ? {}
+      : {
+          previewDecision: preview[0],
+          previewReserveWei: preview[1],
+          previewRemainingWei: preview[2],
+        }),
     ...(waterLevelWei === undefined ? {} : { waterLevelWei }),
     gasLimit,
     maxFeePerGasWei,

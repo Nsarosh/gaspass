@@ -125,7 +125,11 @@ fix when it does not pass: chain, sponsor code present, locked
 balance against the exact reserve, fee against the registry cap
 (10 gwei on the recorded deployment), vault not exiting, not frozen
 (global or per-sender), sender budget against the reserve, target
-allowlist, and the sponsor's own `checkPayment` preview. Two honesty
+allowlist, and the sponsor's own `checkPayment` preview — whose
+returned reserve and remaining budget are cross-checked against
+the exact reserve and the `remainingBudget` read at the same
+pinned block, so an approval that disagrees on either blocks
+instead of reading ready. Two honesty
 rules to look for in the output:
 
 - A failed, malformed, or timed-out read is `unknown`, never an

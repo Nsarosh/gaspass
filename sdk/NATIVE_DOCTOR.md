@@ -42,6 +42,14 @@ and the sponsor's own `checkPayment` preview (Decision 0 = Approved;
 sponsor-local and reported verbatim, never reinterpreted). The
 reserve is exact — `gasLimit × maxFeePerGas`, no buffer.
 
+The preview check also cross-checks the rest of the `checkPayment`
+tuple: the preview reserve must equal that exact reserve, and the
+preview remaining must equal the `remainingBudget` read at the same
+pinned block. A Decision 0 that disagrees on either is a
+sponsor/RPC inconsistency and reports `blocked`, never `ready`;
+supplied reads that omit the parity fields report `warn` on an
+approval (parity not checked), never a silent pass.
+
 Programmatic use:
 
 ```ts

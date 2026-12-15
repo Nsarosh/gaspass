@@ -36,6 +36,8 @@ const readyReads: NativeDoctorReads = {
   remainingBudgetWei: 150_000_000_000_000n,
   targetAllowed: true,
   previewDecision: 0,
+  previewReserveWei: 150_000_000_000_000n,
+  previewRemainingWei: 150_000_000_000_000n,
   gasLimit: 150_000n,
   maxFeePerGasWei: 1_000_000_000n,
 };
@@ -197,6 +199,54 @@ describe('diagnoseNativeSponsorship', () => {
     const report = diagnoseNativeSponsorship({ ...readyReads, previewDecision: 9 });
     expect(report.overall).toBe('blocked');
     expect(report.checks.find((c) => c.id === 'checkpayment-preview')?.detail).toContain('Decision 9');
+  });
+
+  it('Decision 0 with a mismatched preview reserve blocks, never ready (preview parity)', () => {
+    const report = diagnoseNativeSponsorship({ ...readyReads, previewReserveWei: 1n });
+    expect(report.overall).toBe('blocked');
+    const preview = report.checks.find((c) => c.id === 'checkpayment-preview');
+    expect(preview?.status).toBe('fail');
+    expect(preview?.detail).toContain('MISMATCH');
+    expect(preview?.fix).toContain('until parity holds');
+    expect(() =>
+      diagnoseNativeSponsorship({ ...readyReads, previewReserveWei: -1n }),
+    ).toThrow();
+    expect(() =>
+      diagnoseNativeSponsorship({ ...readyReads, previewRemainingWei: 1n << 256n }),
+    ).toThrow(/uint256/);
+  });
+
+  it('Decision 0 with preview remaining disagreeing with remainingBudget blocks (preview parity)', () => {
+    const report = diagnoseNativeSponsorship({
+      ...readyReads,
+      previewRemainingWei: 149_999_999_999_999n,
+    });
+    expect(report.overall).toBe('blocked');
+    const preview = report.checks.find((c) => c.id === 'checkpayment-preview');
+    expect(preview?.status).toBe('fail');
+    expect(preview?.detail).toContain('preview remaining=149999999999999 wei');
+    expect(preview?.detail).toContain('MISMATCH');
+  });
+
+  it('approval without preview parity fields warns, never a silent pass; fetch supplies both', async () => {
+    const { previewReserveWei: _r, previewRemainingWei: _m, ...noParity } = readyReads;
+    const report = diagnoseNativeSponsorship(noParity);
+    const preview = report.checks.find((c) => c.id === 'checkpayment-preview');
+    expect(preview?.status).toBe('warn');
+    expect(preview?.warning).toContain('preview parity not checked');
+    // Warn alone does not flip the verdict (water-level semantics);
+    // the live fetch always supplies both fields from the tuple.
+    expect(report.overall).toBe('ready');
+    const { client } = mockClient();
+    const reads = await fetchNativeDoctorReads({
+      client, sponsor: SPONSOR, sender: SENDER, target: TARGET,
+      gasLimit: 150_000n, maxFeePerGasWei: 1_000_000_000n,
+    });
+    expect(reads.previewReserveWei).toBe(150_000_000_000_000n);
+    expect(reads.previewRemainingWei).toBe(150_000_000_000_000n);
+    expect(
+      diagnoseNativeSponsorship(reads).checks.find((c) => c.id === 'checkpayment-preview')?.status,
+    ).toBe('pass');
   });
 
   it('a fail outranks an unknown (blocked, not unknown)', () => {
