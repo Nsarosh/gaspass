@@ -53,6 +53,22 @@ describe('resolveConfig typo guard (A-Z S2)', () => {
     expect(() =>
       resolveConfig({ ...baseConfig(), bundlerRequestTimeoutMs: 2_147_483_647 }),
     ).not.toThrow();
+    // Same bound for the receipt timeout/poll pair: uncapped, the
+    // poll deadline is effectively infinite and the outcome-UNKNOWN
+    // UserOpTimeoutError never surfaces; the bound itself ok.
+    expect(() =>
+      resolveConfig({ ...baseConfig(), userOpReceiptTimeoutMs: 2_147_483_648 }),
+    ).toThrow(/userOpReceiptTimeoutMs must be a positive integer \(ms\) no greater than 2147483647/);
+    expect(() =>
+      resolveConfig({ ...baseConfig(), userOpReceiptPollMs: 2_147_483_648 }),
+    ).toThrow(/userOpReceiptPollMs must be a positive integer \(ms\) no greater than 2147483647/);
+    expect(() =>
+      resolveConfig({
+        ...baseConfig(),
+        userOpReceiptTimeoutMs: 2_147_483_647,
+        userOpReceiptPollMs: 2_147_483_647,
+      }),
+    ).not.toThrow();
   });
   it('rejects an unknown top-level key instead of silently using defaults', () => {
     const cfg = { ...baseConfig(), verifyContract: false } as unknown as GasPassInitConfig;

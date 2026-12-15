@@ -17,7 +17,7 @@ auditable checks with a single verdict.
 ## API
 
 ```ts
-import { reconcileReceipt, isReconciled } from '@pharos-gaspass/sdk';
+import { reconcileReceipt, isReconciled } from 'gaspass-sdk';
 
 const result = reconcileReceipt({
   submission,   // what was submitted + caller expectations

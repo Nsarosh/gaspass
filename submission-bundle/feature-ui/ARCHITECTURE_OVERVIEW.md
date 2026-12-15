@@ -179,7 +179,7 @@ runs both in one command.
 
 ## SDK, dashboard, detector
 
-- **SDK** (`sdk/`, `@pharos-gaspass/sdk`): core client
+- **SDK** (`sdk/`, `gaspass-sdk`): core client
   (init/activate/execute), read-only inspector, reservation client,
   one-time activation + templates + example DApp, policy simulation
   (`simulatePolicy`), and receipt reconciliation (`reconcileReceipt`).

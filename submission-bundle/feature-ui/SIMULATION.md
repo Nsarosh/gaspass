@@ -21,7 +21,7 @@ package).
 ## API
 
 ```ts
-import { simulatePolicy } from '@pharos-gaspass/sdk';
+import { simulatePolicy } from 'gaspass-sdk';
 
 const result = simulatePolicy({
   wallet,            // Address

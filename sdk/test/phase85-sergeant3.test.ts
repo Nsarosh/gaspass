@@ -269,6 +269,15 @@ describe('8.5-LOW-1: receipt timeout is USEROP_RECEIPT_TIMEOUT', () => {
     await expect(
       bundler.waitForUserOperationReceipt(hash, Number.NaN, 10),
     ).rejects.toThrow(/timeoutMs must be a positive integer/);
+    // Over-cap values are refused too (same 2^31-1 bound as
+    // requestTimeoutMs): uncapped, the deadline is effectively
+    // infinite and the outcome-UNKNOWN error never surfaces.
+    await expect(
+      bundler.waitForUserOperationReceipt(hash, 2_147_483_648, 10),
+    ).rejects.toThrow(/timeoutMs must be a positive integer \(ms\) no greater than 2147483647/);
+    await expect(
+      bundler.waitForUserOperationReceipt(hash, 60, 2_147_483_648),
+    ).rejects.toThrow(/pollMs must be a positive integer \(ms\) no greater than 2147483647/);
   });
 
   it('decodeSponsorshipError passes a UserOpTimeoutError through unchanged', async () => {
