@@ -1,6 +1,6 @@
 # Evaluator Checklist — GasPass (Build Gasless on Pharos)
 
-Current at 2026-12-16 (native proof extended 2026-12-15; supplied-brief recount; Foundry 1,954/0/0, SDK 981/981, app 1,880/1,880,detector 395/395, risk-signals 59/59, monitor 72/72; ScopedAuthorization
+Current at 2026-12-16 (native proof extended 2026-12-15; supplied-brief recount; Foundry 1,954/0/0, SDK 981/981, app 1,880/1,880,detector 395/395, monitor 72/72; ScopedAuthorization
 proof unit live AND full-stack unit live with registered grant, live
 scope discrimination, op5 sponsored UserOp, and op6 self-hosted-bundler
 UserOp — six live UserOps op1-op6, I1 wei-exact on the op2-op5 successes,
@@ -103,7 +103,7 @@ needs a wallet, signing, secrets, or a transaction.
    bundler, single operator key, no external audit, 21-tx native
    density — each answered in one paragraph), then
    `docs/LIMITATIONS.md` — R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; fully-configured QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there, streams OFF on old units (ON only on the latched
-   closure unit), no public bundler, AI-screen detector
+   closure unit), no public bundler, Sponsor-Intelligence-screen detector
    feed browser-local (10,000-block window, singleton plus unit/proof
    when configured, UNKNOWN on RPC
    failure), agent audits only. No production-ready claim is made.
@@ -139,7 +139,7 @@ needs a wallet, signing, secrets, or a transaction.
 **Verification density, honestly:** the live native proof is
 **21 sponsored transactions** — boundary `run(0)` (status 0) and
 control `run(1)` (status 1) on 2026-12-13, plus 6 M-sequence and 5 F-sequence more on
-2026-12-15 — sender delta 0 wei on all 21, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7, type 0x53, status 0, sender paid, locked delta 0), settle operator = wallet A (weak
+2026-12-15 and 8 round-3 more on 2026-12-16 — sender delta 0 wei on all 21, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7, type 0x53, status 0, sender paid, locked delta 0), settle operator = wallet A (weak
 role separation, accounting-only). It is still not presented as a
 long live sequence: a longer multi-step live run — e.g. a
 competitor's claimed 15-step, later claimed 46-step, native run
@@ -180,7 +180,7 @@ live transitions that never happened. Full accounting:
 | ScopedAuthorization scope enforcement live on proof unit | Paymaster `0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4` (registry `0x45fE53C26ded609f1F8d240270d303e99555096e`, ScopedAuthorization `0x6BD64643d244386462bEcdbD4a90bF62C60e7e7f`, EP deposit 0.045 PHRS, defender/stream/reservation = 0, no sponsored UserOp claimed; singleton/unit scope-blind; S1-02/03/04 in repo, not live on proof unit) — `evidence/scoped-authorization-deploy/RESULT.md`, `docs/LIMITATIONS.md` #13/#14 |
 | Published SDK | npm `gaspass-sdk` v0.1.32 — https://www.npmjs.com/package/gaspass-sdk (`npm install gaspass-sdk`; preflight CLI `npx gaspass-sdk`); name/version/bin cross-checked offline by `node scripts/verify-claims.mjs` against `sdk/package.json` |
 | Claims verifier | `evidence/claims.json` + `node scripts/verify-claims.mjs` (offline; prediction→receipt→wei identities, kata cross-check vs `evidence/challenge-sponsor/results.json`, npm + organizer-email status claims; exit 1 on any mismatch) |
-| Demo | Current demo v13 (predates the 21-tx native proof and the 2026-12-18 decline broadcasts): https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 — 2:51 (171 s), 7,912,987 bytes, English voiceover + captions, current royal blue + white UI, 205 PROS locked, sender delta 0 wei on boundary/control, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1), +1 gwei tamper flips exactly 3 checks to FAIL, no public ERC-4337 bundler / no external audit disclosed; script record `docs/DEMO_SCRIPT.md` (v9-era flow, not a v13 transcript). Superseded v9 states recording-time counts (claims 77/77, SDK 856/856, app 1,744/1,744, npm `gaspass-sdk` v0.1.30) and predates native funding — history, not current. Hosted demo: https://nsarosh.github.io/gaspass/ |
+| Demo | Current demo v13 (predates the 21-tx native proof and the 2026-12-16 decline broadcasts): https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 — 2:51 (171 s), 7,912,987 bytes, English voiceover + captions, current royal blue + white UI, 205 PROS locked, sender delta 0 wei on boundary/control, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1), +1 gwei tamper flips exactly 3 checks to FAIL, no public ERC-4337 bundler / no external audit disclosed; script record `docs/DEMO_SCRIPT.md` (v9-era flow, not a v13 transcript). Superseded v9 states recording-time counts (claims 77/77, SDK 856/856, app 1,744/1,744, npm `gaspass-sdk` v0.1.30) and predates native funding — history, not current. Hosted demo: https://nsarosh.github.io/gaspass/ |
 
 ## Criterion 2 — Boundary verification
 
@@ -247,7 +247,7 @@ receipt source the evaluator trusts (`sdk/RECONCILE.md`).
   demonstrating exactly the guard behaviour (exact-edge approve,
   +1-wei reject, gas-limit reject, zero-quota reject,
   approved-then-revert reserve accounting).
-- Track confirmation: Track 1 funded 2026-12-13 (205 PROS locked); final proof-pack form due before Dec 19 23:59 UTC+8 — Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed (funding review, not an external audit) and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native proof executed (21 sponsored txs: boundary+control + 6 M + 5 F on 2026-12-15, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7)), sender delta 0 on all 21, locked 204.997850804 PROS wei-exact, budgets 0/0 fail-closed, config restored (Track 1 live-funded)
+- Track confirmation: Track 1 funded 2026-12-13 (205 PROS locked); final proof-pack form due before Dec 19 23:59 UTC+8 — Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed (funding review, not an external audit) and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native proof executed (21 sponsored txs: boundary+control + 6 M + 5 F on 2026-12-15 + 8 round-3 on 2026-12-16, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7)), sender delta 0 on all 21, locked 204.997850804 PROS wei-exact, budgets 0/0 fail-closed, config restored (Track 1 live-funded)
   (`docs/submission/FINAL_FORM_DRAFT.md` track note). If
   directed to another track, the mechanism description above does not
   change.

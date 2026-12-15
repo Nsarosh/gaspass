@@ -3,18 +3,18 @@
 > **Current-state pointer (2026-12-15):** the body below is a dated
 > historical audit record — its counts (e.g. app 235/235, R-23 OPEN)
 > are **not** current. Current headline set: Foundry 1,954 · SDK 981/981 ·
-> app 2,100/2,100 · detector 420/420 · claims 99/99 · npm
+> app 1,880/1,880 · detector 395/395 · claims 99/99 · npm
 > `gaspass-sdk` v0.1.32 · demo v13 (2:51, recorded before the
-> 2026-12-15 M/F extensions, stale for native counts; no demo v14
-> uploaded as current) · 205 PROS locked, 13 sponsored cumulative
-> (2 + 6 M + 5 F), sender delta 0 wei on all 13, cumulative fees
-> 0.001333252 PROS (204.998666748 locked now, wei-exact, budgets
+> 2026-12-15 M/F and 2026-12-16 round-3 extensions, stale for native counts; no demo v14
+> uploaded as current) · 205 PROS locked, 21 sponsored cumulative
+> (2 + 6 M + 5 F + 8 round-3), sender delta 0 wei on all 21, cumulative fees
+> 0.002149196 PROS (204.997850804 locked now, wei-exact, budgets
 > 0/0 fail-closed,
-> declines preview-only). R-23 is CLOSED on the latched
+> 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7)). R-23 is CLOSED on the latched
 > closure unit only (residual on legacy units). Start from
 > `README.md` (first 2 minutes), `docs/BOUNDARY_PROOF.md`,
 > `docs/LIMITATIONS.md`; reproduce with `./judge-repro.sh`.
-> Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 2,100/2,100; npm `gaspass-sdk` v0.1.32, published suite 981/981, same as the repo); the 2026-12-15 date above is the native-proof/status date, not the count-sync date.
+> Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,880/1,880; npm `gaspass-sdk` v0.1.32, published suite 981/981, same as the repo); the 2026-12-15 date above is the native-proof/status date, not the count-sync date.
 
 > **8.5.81 status update (2026-12-11):** this deliverable records
 > the audit-time state and is preserved as history. Since the audit:

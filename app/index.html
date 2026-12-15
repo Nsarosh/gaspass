@@ -20,7 +20,7 @@
     <meta property="og:title" content="GasPass Dashboard — Pharos Atlantic" />
     <meta
       property="og:description"
-      content="GasPass — capped gas sponsorship on Pharos Atlantic. Empty wallet? The sponsor pays gas, within a cap set in advance. Track 1: 205 PROS locked, 13 native sponsored, sender paid 0 wei on every one. Re-runnable Verify-All proof; unreachable RPC shows UNKNOWN, never invented data."
+      content="GasPass — capped gas sponsorship on Pharos Atlantic. Empty wallet? The sponsor pays gas, within a cap set in advance. Track 1: 205 PROS locked, 21 native sponsored, sender paid 0 wei on every one. Re-runnable Verify-All proof; unreachable RPC shows UNKNOWN, never invented data."
     />
     <meta property="og:url" content="https://nsarosh.github.io/gaspass/" />
     <meta property="og:image" content="https://nsarosh.github.io/gaspass/og-image.png" />
@@ -28,18 +28,18 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="GasPass — capped gas sponsorship for Pharos Atlantic. 205 PROS locked (Track 1), 13 native sponsored, re-runnable Verify-All proof, UNKNOWN when the RPC is unreachable."
+      content="GasPass — capped gas sponsorship for Pharos Atlantic. 205 PROS locked (Track 1), 21 native sponsored, re-runnable Verify-All proof, UNKNOWN when the RPC is unreachable."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="GasPass Dashboard — Pharos Atlantic" />
     <meta
       name="twitter:description"
-      content="GasPass — capped gas sponsorship on Pharos Atlantic. Empty wallet? The sponsor pays gas, within a cap set in advance. Track 1: 205 PROS locked, 13 native sponsored, sender paid 0 wei on every one. Re-runnable Verify-All proof; unreachable RPC shows UNKNOWN, never invented data."
+      content="GasPass — capped gas sponsorship on Pharos Atlantic. Empty wallet? The sponsor pays gas, within a cap set in advance. Track 1: 205 PROS locked, 21 native sponsored, sender paid 0 wei on every one. Re-runnable Verify-All proof; unreachable RPC shows UNKNOWN, never invented data."
     />
     <meta name="twitter:image" content="https://nsarosh.github.io/gaspass/og-image.png" />
     <meta
       name="twitter:image:alt"
-      content="GasPass — capped gas sponsorship for Pharos Atlantic. 205 PROS locked (Track 1), 13 native sponsored, re-runnable Verify-All proof, UNKNOWN when the RPC is unreachable."
+      content="GasPass — capped gas sponsorship for Pharos Atlantic. 205 PROS locked (Track 1), 21 native sponsored, re-runnable Verify-All proof, UNKNOWN when the RPC is unreachable."
     />
     <!-- Royal-blue + white only (owner, 2026-12-14): browser chrome
          stays white even when the OS prefers dark. -->
@@ -243,7 +243,7 @@
           <strong>205 PROS locked</strong> in SponsorRegistry on 2026-12-13
           (registry cap 10 gwei — the highest gas price the sponsor agreed to pay); after
           21 sponsored transactions cumulative (2 on 2026-12-13 + 6 M + 5 F on
-          2026-12-15, cumulative fees 0.002149196 PROS) the recorded
+          2026-12-15 + 8 round-3 on 2026-12-16, cumulative fees 0.002149196 PROS) the recorded
           locked balance was <strong>204.997850804 PROS</strong>, budgets 0/0 fail-closed.
         </li>
         <li>
@@ -295,8 +295,8 @@
           It is exactly <strong>21 sponsored transactions</strong> — the
           Dec-13 boundary and control runs above plus 6 M and 5 F more on
           Dec-15, plus 8 decline broadcasts landed 2026-12-16 (Decisions
-          9/6/8/3/2/1, status 0, sender paid, locked delta 0; Decisions
-          4/7 remain preview-only) — and ERC-4337
+          9/6/8/3/2/1/4/7 — all 8 decision codes, status 0, sender paid,
+          locked delta 0) — and ERC-4337
           operations are not counted as native proof. It is supported by
           the re-runnable checks, not presented as more than it is.
         </li>
@@ -338,7 +338,7 @@
       <ul style="margin:0 0 12px;padding-left:20px">
         <li>Repository (MIT): <a href="https://github.com/Nsarosh/gaspass" style="color:#2b4bff">github.com/Nsarosh/gaspass</a></li>
         <li>SDK on npm: <a href="https://www.npmjs.com/package/gaspass-sdk" style="color:#2b4bff">npmjs.com/package/gaspass-sdk</a> (gaspass-sdk v0.1.32)</li>
-        <li>Demo video v13 (2:51): <a href="https://github.com/Nsarosh/gaspass/releases/tag/demo-v13" style="color:#2b4bff">github.com/Nsarosh/gaspass/releases/tag/demo-v13</a></li>
+        <li>Demo video v13 (2:51; predates the 21-tx native proof and 8 decline broadcasts, so its native counts are recording-time): <a href="https://github.com/Nsarosh/gaspass/releases/tag/demo-v13" style="color:#2b4bff">github.com/Nsarosh/gaspass/releases/tag/demo-v13</a></li>
         <li>Dashboard: <a href="https://nsarosh.github.io/gaspass/#/overview" style="color:#2b4bff">Overview</a> · <a href="https://nsarosh.github.io/gaspass/#/proof" style="color:#2b4bff">Proof &amp; Verification</a> · <a href="https://nsarosh.github.io/gaspass/#/developer" style="color:#2b4bff">Developer Hub</a></li>
         <li>Docs: <a href="https://github.com/Nsarosh/gaspass/blob/main/docs/QUICKSTART.md" style="color:#2b4bff">Quickstart</a> · <a href="https://github.com/Nsarosh/gaspass/blob/main/docs/ARCHITECTURE_OVERVIEW.md" style="color:#2b4bff">Architecture overview</a> · <a href="https://github.com/Nsarosh/gaspass/blob/main/docs/BOUNDARY_PROOF.md" style="color:#2b4bff">Boundary proof</a> · <a href="https://github.com/Nsarosh/gaspass/blob/main/docs/LIMITATIONS.md" style="color:#2b4bff">Limitations</a> · <a href="https://github.com/Nsarosh/gaspass/blob/main/docs/REVIEWER_MANUAL.md" style="color:#2b4bff">Reviewer manual</a></li>
       </ul>

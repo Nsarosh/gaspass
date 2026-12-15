@@ -43,7 +43,7 @@ paid exactly 0 wei; a status-0 boundary tx can still verify), plus the
 > proven: 205 PROS organizer-locked in SponsorRegistry for the native
 > sponsor; **21 sponsored type-0x53 transactions** (boundary `run(0)` +
 > control `run(1)` on 2026-12-13, then 6 M-sequence + 5 F-sequence on
-> 2026-12-15; F: 18 landed of 20 attempts — two FC10 pre-landing
+> 2026-12-15 and 8 round-3 on 2026-12-16; F: 18 landed of 20 attempts — two FC10 pre-landing
 > TX_OVER_SIZE rejects and an FC3 post-verify runner crash, disclosed),
 > sender delta 0 wei on all 21, cumulative fees 0.002149196 PROS,
 > 204.997850804 PROS still locked, budgets 0/0 fail-closed; 8 decline

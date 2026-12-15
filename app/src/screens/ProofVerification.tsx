@@ -543,7 +543,7 @@ export function ProofVerification() {
               type-0x53 sponsorship was proven separately by GasPassNativeSponsor
               0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3 after the organizer locked 205 PROS
               (cap 10 gwei): 21 sponsored cumulative — Dec-13 boundary run(0) status 0 +
-              control run(1) status 1, then 6 M + 5 F more Dec-15 — sender delta 0 wei
+              control run(1) status 1, then 6 M + 5 F more Dec-15 and 8 round-3 Dec-16 — sender delta 0 wei
               on all 21, cumulative fees 0.002149196 PROS, 204.997850804 PROS locked
               after, budgets 0/0 fail-closed (see the native proof timeline above).
               Full detail: evidence/native-funding-live/ +
@@ -890,8 +890,8 @@ export function ProofVerification() {
               No public ERC-4337 bundler exists for Pharos Atlantic; the dashboard performs reads only and never
               needs one. No indexer exists, so live history lists resolve to an explicit “unavailable — no indexer”
               empty state (the one exception is getTransactionByHash, a bounded point lookup). The
-              detector feed is a bounded read-only scan in this browser, only while Sponsor/AI
-              Intelligence are open (singleton plus unit/proof paymasters when configured,
+              detector feed is a bounded read-only scan in this browser, only while the Sponsor
+              Intelligence screen is open (singleton plus unit/proof paymasters when configured,
               registry, defender, EntryPoint; labelled window, UNKNOWN on failure/empty) — no
               hosted backend, indexer, or background monitoring. Detector-inferred D2 fallback
               episodes remain unavailable (no dedicated fallback event); observed fallback-kind
@@ -940,11 +940,10 @@ export function ProofVerification() {
         {report.nativeProof.presentDayLockedBalance}. F sequence (2026-12-15):{' '}
         {report.nativeProof.fSequenceDisclosure.attempts} attempts /{' '}
         {report.nativeProof.fSequenceDisclosure.landed} landed. Decline broadcasts (
-        {report.nativeProof.declineBroadcasts.date}): {report.nativeProof.declineBroadcasts.landed}/6 landed
+        {report.nativeProof.declineBroadcasts.date}): {report.nativeProof.declineBroadcasts.landed}/8 landed
         (Decisions {report.nativeProof.declineBroadcasts.decisionsBroadcast.join('/')}, status 0, sender
         paid {report.nativeProof.declineBroadcasts.senderPaidPros} PROS, locked delta 0) +{' '}
-        {report.nativeProof.declineBroadcasts.configBroadcasts} config; Decisions{' '}
-        {report.nativeProof.declineBroadcasts.decisionsPreviewOnly.join('/')} remain preview-only.
+        {report.nativeProof.declineBroadcasts.configBroadcasts} config; all 8 decision codes broadcast.
         Declines are not counted in the {report.nativeProof.sponsoredCount} sponsored.
       </p>
       <h2>Live UserOps &amp; I1 identity — realised + unspent reserve = settled (gwei)</h2>

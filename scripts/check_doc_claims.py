@@ -63,13 +63,24 @@ Checks, offline, from the repo root:
     docs/submission/), with MANIFEST rows matching the files
     on disk (size + SHA-256 prefix) and the bundle file count
     cited in its README matching the tree.
-11. Superseded decline claim (2026-12-16): six decline broadcasts
+11. Superseded decline claim (2026-12-16): eight decline broadcasts
     landed (Decisions 9/6/8/3/2/1/4/7, status 0, sender paid, locked
     delta 0), so unscoped "declines preview-only" / "preview-only
     declines" forms fail in judge docs + current bundle mirrors.
     Historical dated forms stay legitimate ("declines preview-only
-    in that Dec-15 F sequence") and Decisions 4/7 remain
-    preview-only — those scoped forms do not match the ban.
+    in that Dec-15 F sequence"); Decisions 4/7 were broadcast in
+    round 3, so "4/7 remain preview-only" is stale (check 12).
+12. Round-3 consistency (2026-12-16): 21 sponsored = 2 + 6 M + 5 F
+    + 8 round-3 and cumulative fees 0.002149196 = 0.000227419 +
+    0.000606092 + 0.000499741 + 0.000815944. A "21 sponsored"
+    breakdown naming only 2/6/5, an "M + F to 21" attribution, the
+    fee triple without round-3, a 2026-12-18 decline date, "Six
+    decline broadcasts" with the 8-decision list, a sponsored count
+    that "stays 13", an AI-screen/AI-Intelligence current claim, or
+    a risk-signals/intelligence 59 suite (module removed with the
+    AI Intelligence Suite) fails. Bundle copies of claims.json,
+    TEST_EVIDENCE.md and native-sponsor.json must match their
+    sources byte-for-byte.
 
 Exit 0 = pass, 1 = fail (each failure printed). No network, no writes.
 """
@@ -447,6 +458,19 @@ MIRROR_PAIRS = [
      "submission-bundle/submission/FINAL_FORM_DRAFT.md"),
     ("docs/submission/FORM_TRACK1_FROZEN.md",
      "submission-bundle/submission/FORM_TRACK1_FROZEN.md"),
+    ("docs/EVALUATOR_CHECKLIST.md",
+     "submission-bundle/feature-ui/EVALUATOR_CHECKLIST.md"),
+    ("docs/FAQ.md", "submission-bundle/feature-ui/FAQ.md"),
+    ("docs/DEMO_SCRIPT.md", "submission-bundle/feature-ui/DEMO_SCRIPT.md"),
+    ("docs/FAIRNESS_PARALLEL_SAFETY.md",
+     "submission-bundle/feature-ui/FAIRNESS_PARALLEL_SAFETY.md"),
+    ("docs/WILLPAY_PREVIEW_MATRIX.md",
+     "submission-bundle/feature-ui/WILLPAY_PREVIEW_MATRIX.md"),
+    ("docs/NATIVE_WILLPAY_ADAPTER.md",
+     "submission-bundle/feature-ui/NATIVE_WILLPAY_ADAPTER.md"),
+    ("docs/ARCHITECTURE_OVERVIEW.md",
+     "submission-bundle/feature-ui/ARCHITECTURE_OVERVIEW.md"),
+    ("TEST_EVIDENCE.md", "submission-bundle/audit/TEST_EVIDENCE.md"),
 ]
 
 # "**N** <up to 60 non-paren chars> (a + b + ...)" — integers only,
@@ -603,7 +627,7 @@ def main():
                 failures.append(f"stale claim in {rel}: {token!r}")
 
     # Superseded decline claim (check 11): unscoped preview-only
-    # decline forms are stale since the 2026-12-18 decline
+    # decline forms are stale since the 2026-12-16 decline
     # broadcasts (8/8 landed, Decisions 9/6/8/3/2/1/4/7). Scoped
     # historical forms ("... preview-only in that Dec-15 ...")
     # and all 8 decisions broadcast stay legitimate.
@@ -626,8 +650,7 @@ def main():
                     f"superseded decline claim in {rel}: /{pat}/ "
                     f"(8 decline broadcasts landed 2026-12-16, "
                     f"Decisions 9/6/8/3/2/1/4/7; scope historical forms "
-                    f"to their Dec-15 sequence, Decisions 4/7 "
-                    f"preview-only stays legitimate)"
+                    f"to their Dec-15 sequence)"
                 )
 
     # Arithmetic check (wording-independent). Scoped like the stale
@@ -884,6 +907,73 @@ def main():
             f"{len(bundle_files)} files on disk"
         )
 
+
+    # Round-3 consistency (check 12). Judge docs + current bundle
+    # mirrors + the app static shell (meta/noscript text is what a
+    # crawler or no-JS judge reads first).
+    ROUND3_STALE_RES = [
+        r"2026-12-18 decline",
+        r"[Ss]ix decline broadcasts landed",
+        r"sponsored count stays \*?\*?13\b",
+        r"Decisions 4/7 (?:remain|still) preview-only",
+        r"4/7 remain preview-only",
+        r"13 native sponsored",
+        r"AI[- ]screen",
+        r"AI Intelligence Suite(?! removal)",
+        r"risk-signals 59",
+        r"detector 395/395, intelligence 59/59, monitor 72/72",
+        r"intelligence 59/59, monitor 72/72",
+        r"M \+ F (?:sequences )?to 21 sponsored",
+        r"M/F extensions to 21",
+        r"extended 2026-12-15 \(M \+ F\) to 21",
+    ]
+    for rel in JUDGE_DOCS + bundle_current + ["app/index.html"]:
+        if not os.path.exists(os.path.join(ROOT, rel)):
+            continue
+        text = normalized(rel)
+        for pat in ROUND3_STALE_RES:
+            if re.search(pat, text):
+                failures.append(
+                    f"round-3 consistency in {rel}: /{pat}/ "
+                    f"(21 sponsored = 2 + 6 M + 5 F + 8 round-3 "
+                    f"2026-12-16; 8 declines all decisions; AI "
+                    f"Intelligence Suite removed)"
+                )
+        # 21-sponsored breakdown naming 2/6/5 must also name round-3
+        # within the same parenthetical/window.
+        for m in re.finditer(r"21 sponsored", text):
+            window = text[m.start():m.start() + 260]
+            if re.search(r"2[^)]{0,80}6 M[^)]{0,60}5 F", window) \
+                    and "round-3" not in window and "round 3" not in window:
+                failures.append(
+                    f"round-3 breakdown in {rel}: '21 sponsored' "
+                    f"breakdown omits the 8 round-3 txs: "
+                    f"{window[:160]!r}"
+                )
+        # Fee triple without the round-3 component cannot be the
+        # 0.002149196 cumulative.
+        for m in re.finditer(
+            r"0\.000227419[^)]{0,120}0\.000606092[^)]{0,120}"
+            r"0\.000499741(\s*\))",
+            text,
+        ):
+            failures.append(
+                f"round-3 fee arithmetic in {rel}: fee components "
+                f"omit 0.000815944 round-3, so they sum to "
+                f"0.001333252 not 0.002149196: "
+                f"{text[max(0, m.start() - 40):m.end() + 20]!r}"
+            )
+    # Bundle evidence/deployment copies are byte-identical mirrors.
+    for source, mirror in (
+        ("evidence/claims.json", "submission-bundle/evidence/claims.json"),
+        ("deployments/native-sponsor.json",
+         "submission-bundle/deployment/native-sponsor.json"),
+    ):
+        if read(source) != read(mirror):
+            failures.append(
+                f"bundle mirror out of sync: {mirror} != {source} "
+                f"(byte-identical copy required)"
+            )
 
     claims = json.loads(read("evidence/claims.json"))
     n_claims = len(claims.get("claims", claims))

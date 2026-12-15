@@ -1,6 +1,6 @@
 # GasPass — Dec 15 Clarification Email, Final Draft (UNSENT)
 
-> **SUPERSEDED — Track 1 primary, do not send:** funding landed 2026-12-13 (205 PROS locked, locked then 204.999772581 PROS after the first 2 sponsored transactions); the settled track is Track 1 `Custom willPay Policy Contract`, extended 2026-12-15 to 21 sponsored cumulative (2 + 6 M + 5 F; locked now 204.997850804 PROS wei-exact). Any "Track 2 recommended" wording below is superseded historical text, not the plan. Body kept as historical record.
+> **SUPERSEDED — Track 1 primary, do not send:** funding landed 2026-12-13 (205 PROS locked, locked then 204.999772581 PROS after the first 2 sponsored transactions); the settled track is Track 1 `Custom willPay Policy Contract`, extended 2026-12-15 to 13 sponsored (2 + 6 M + 5 F), then 2026-12-16 round-3 to 21 sponsored cumulative (2 + 6 M + 5 F + 8 round-3; locked now 204.997850804 PROS wei-exact). Any "Track 2 recommended" wording below is superseded historical text, not the plan. Body kept as historical record.
 
 
 > ## ⛔ DEACTIVATED 2026-12-13 — DO NOT SEND

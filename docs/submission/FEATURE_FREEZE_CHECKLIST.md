@@ -36,7 +36,7 @@ not paste around it.
   block 34,574,573); boundary `run(0)` status 0 and control `run(1)`
   status 1, sender delta 0 wei on both (locked then
   204.999772581 PROS on 2026-12-13); extended 2026-12-15 to
-  21 sponsored cumulative (2 + 6 M + 5 F; F: 18 landed of 20
+  21 sponsored cumulative (2 + 6 M + 5 F + 8 round-3; F: 18 landed of 20
   attempts, two FC10 TX_OVER_SIZE rejections never landed, FC3
   runner crash reconciled read-only, not retried), sender delta
   0 wei on all 21, cumulative fees 0.002149196 PROS, locked now

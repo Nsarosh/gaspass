@@ -31,7 +31,7 @@
  * - Detector-inferred D2 episodes have no dedicated on-chain event
  *   (inferred from SpendSettled settlements) and remain unavailable.
  *   Detector alerts / observed fallback-kind events come from the
- *   bounded browser-local feed at screen level (Sponsor/AI
+ *   bounded browser-local feed at screen level (Sponsor Intelligence
  *   Intelligence, src/detectorFeed.ts), not through the adapter: the
  *   live adapter returns those two sections as unavailable with the
  *   reason, and screens without the feed render that reason as an

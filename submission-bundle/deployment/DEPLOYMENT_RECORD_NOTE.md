@@ -55,7 +55,7 @@ byte-identical copy of the same-named file in repo-root
   (205 PROS locked), live native type-`0x53` boundary+control proof
   executed with sender delta 0 on both, locked balance
   204.997850804 PROS after cumulative proof fees (21 sponsored
-  txs: 2 on 2026-12-13 + 6 M + 5 F on 2026-12-15; 204.999772581
+  txs: 2 on 2026-12-13 + 6 M + 5 F on 2026-12-15 + 8 round-3 on 2026-12-16; 204.999772581
   was the 2026-12-13 figure, 204.999166489 the historical M
   end state). This record was missing from
   the bundle until the A-Z audit S2 pass added it.

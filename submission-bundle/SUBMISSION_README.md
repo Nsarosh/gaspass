@@ -1,6 +1,6 @@
 # GasPass — Submission Summary
 
-> **Native-proof update (2026-12-15 M + F sequences; decline broadcasts 2026-12-16):** the live native proof is now **21 sponsored transactions** (2 on 2026-12-13 + 6 Dec-15 M sequence, 18/18 landed + 5 Dec-15 F sequence, 18 landed of 20 attempts), sender delta **0 wei on all 21**, cumulative proof fees **0.002149196 PROS** (0.000227419 + 0.000606092 + 0.000499741 + 0.000815944 round-3), locked **204.997850804 PROS**, budgets **0/0 fail-closed**, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7). Disclosed F incidents: two FC10 attempts rejected pre-landing (TX_OVER_SIZE, not on-chain, no nonce consumed) and a runner crash in post-verify after FC3 had landed (verdict recovered read-only from receipt + post-state, step not retried); F owner config cost 0.000545279 PROS paid by the owner, not from the lock. F sponsored hashes are listed in `docs/submission/FORM_TRACK1_FROZEN.md` (amendment) and `docs/submission/FINAL_FORM_DRAFT.md` §9. Evidence: `evidence/native-proof-extended/RESULT.md` (M sequence), `evidence/native-proof-extended-f/RESULT.md` (F sequence), `evidence/native-decline-broadcasts/RESULT.md` (decline 8/8 landed + 6 config, separate from extended 38 attempts / 36 landed). Figures below dated 2026-12-13 are that day's historical record.
+> **Native-proof update (2026-12-15 M + F sequences; decline broadcasts 2026-12-16):** the live native proof is now **21 sponsored transactions** (2 on 2026-12-13 + 6 Dec-15 M sequence, 18/18 landed + 5 Dec-15 F sequence, 18 landed of 20 attempts + 8 Dec-16 round-3 sponsored), sender delta **0 wei on all 21**, cumulative proof fees **0.002149196 PROS** (0.000227419 + 0.000606092 + 0.000499741 + 0.000815944 round-3), locked **204.997850804 PROS**, budgets **0/0 fail-closed**, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7). Disclosed F incidents: two FC10 attempts rejected pre-landing (TX_OVER_SIZE, not on-chain, no nonce consumed) and a runner crash in post-verify after FC3 had landed (verdict recovered read-only from receipt + post-state, step not retried); F owner config cost 0.000545279 PROS paid by the owner, not from the lock. F sponsored hashes are listed in `docs/submission/FORM_TRACK1_FROZEN.md` (amendment) and `docs/submission/FINAL_FORM_DRAFT.md` §9. Evidence: `evidence/native-proof-extended/RESULT.md` (M sequence), `evidence/native-proof-extended-f/RESULT.md` (F sequence), `evidence/native-decline-broadcasts/RESULT.md` (decline 8/8 landed + 6 config, separate from extended 38 attempts / 36 landed). Figures below dated 2026-12-13 are that day's historical record.
 
 Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,880/1,880; npm `gaspass-sdk` v0.1.32, published suite 981/981, same as the repo); the 2026-12-15 date above is the native-proof/status date, not the count-sync date.
 
@@ -59,7 +59,7 @@ Atlantic testnet (chain ID **688689**). **Track 1 `Custom willPay
 Policy Contract` is the primary, live-proven rail:**
 `GasPassNativeSponsor`, organizer-funded with 205 PROS locked, has run
 **21 sponsored native type-`0x53` transactions** (2 on 2026-12-13 +
-6 M-sequence + 5 F-sequence on 2026-12-15), sender delta 0 wei on
+6 M-sequence + 5 F-sequence on 2026-12-15 + 8 round-3 on 2026-12-16), sender delta 0 wei on
 all 21, locked 204.997850804 PROS, budgets 0/0 fail-closed. The same
 policy/quota/accounting also runs as a supporting, portable ERC-4337
 paymaster system on the canonical EntryPoint v0.7.0 at
@@ -189,7 +189,7 @@ the residue drifts is an open question (disclosed below).
   policy ledger — holds no funds, pays no gas, Decision 0/8/9 parity
   only, NOT live native 0x53 sponsorship for the ledger, ABI mismatch
   disclosed (live native runs through the funded `GasPassNativeSponsor`:
-  organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof 2026-12-13, sender delta 0 both, locked then 204.999772581 PROS; extended 2026-12-15 (M + F) to 21 sponsored cumulative, sender delta 0 wei on all 21, cumulative fees 0.002149196 PROS, locked now 204.997850804 PROS wei-exact, budgets 0/0 fail-closed, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7))); 6/6 boundary checks, consume
+  organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof 2026-12-13, sender delta 0 both, locked then 204.999772581 PROS; extended 2026-12-15 (M + F) to 13 sponsored, then 2026-12-16 round-3 to 21 sponsored cumulative, sender delta 0 wei on all 21, cumulative fees 0.002149196 PROS, locked now 204.997850804 PROS wei-exact, budgets 0/0 fail-closed, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7))); 6/6 boundary checks, consume
   0.02 -> 0.01985, settle(false) no refund; deviation (stop after
   deploy, one resume, no tx failed/resent) in
   `evidence/native-willpay-adapter/`. Combined A+B spend 0.002769227
@@ -383,7 +383,7 @@ Foundry/detector labelled by measurement commit)
   pinned by tests. Live Atlantic units keep the old stipends, so
   maximal configuration on legacy units remains advisory-only; quota unit only (above), until an
   owner-approved redeploy; no deploy was done in this change.
-- **Detector feed is browser-local by default and bounded**: the AI
+- **Detector feed is browser-local by default and bounded**: the Sponsor Intelligence
   screen scans a 10,000-block window in-browser (UNKNOWN on RPC
   failure/empty window, compact 4,000-event checkpoint, no hosted
   service). An optional operator indexer checkpoint seam
@@ -414,7 +414,7 @@ Foundry/detector labelled by measurement commit)
   (wallet A holds all keys/roles until handover).
 - **Monitor snapshot is singleton-only** (dated, pinned block
   34,357,252); the unit paymaster has no equivalent live monitor
-  snapshot, and the AI-screen live feed is likewise singleton-only
+  snapshot, and the Sponsor-Intelligence-screen live feed is likewise singleton-only
   and browser-local (10,000-block window).
 - **Rig pin is REHEARSAL-ONLY** — rehearsal evidence, not live
   evidence; it must not be cited as a live deployment pin.
@@ -483,7 +483,7 @@ required artifacts (Git repo, README, verification scripts, tx hashes):
 3. **Hosted demo DONE** (deployed 2026-12-11 owner-approved at
    https://nsarosh.github.io/gaspass/ — read-only, LIVE read-only
    Atlantic RPC default, demo toggle DEMO-labelled, stream/trust
-   UNCONFIGURED, AI-screen live detector feed wired (browser read-only log scan; D2 snapshot figures remain dated), RPC failure
+   UNCONFIGURED, Sponsor-Intelligence-screen live detector feed wired (browser read-only log scan; D2 snapshot figures remain dated), RPC failure
    NOT CONNECTED/UNKNOWN; record in `docs/HOSTED_DEMO_PLAN.md`).
    Public repo + MIT are live and current demo v13 is public (2:51/171 s,
    7,912,987 bytes, English voiceover + captions; current royal blue +

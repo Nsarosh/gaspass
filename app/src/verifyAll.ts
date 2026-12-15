@@ -221,7 +221,7 @@ export function runVerifyAll(options: { tamper?: boolean } = {}): VerifyAllResul
       && native.historicalCount + native.extendedCount === native.sponsoredCount
       && native.budgetAWei === 0n && native.budgetBWei === 0n,
     `${formatPros(native.lockedWei)} PROS − ${formatPros(native.feesWei)} PROS = ${formatPros(native.remainingWei)} PROS`,
-    '204.997850804 PROS locked after 21 sponsored (2 Dec-13 + 6 M + 5 F Dec-15); budgets 0/0 fail-closed',
+    '204.997850804 PROS locked after 21 sponsored (2 Dec-13 + 6 M + 5 F Dec-15 + 8 round-3 Dec-16); budgets 0/0 fail-closed',
     'Dec-15 M fees 0.000606092 PROS + F fees 0.000499741 PROS on top of the historical Dec-13 0.000227419 PROS. Dated record only — present-day locked balance is UNKNOWN here.',
   ));
   checks.push(check(

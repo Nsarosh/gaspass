@@ -110,7 +110,7 @@ export const JUDGE_STEPS: readonly JudgeStep[] = [
     detail:
       'docs/LIMITATIONS.md and docs/EVALUATOR_CHECKLIST.md map every claim to its evidence file, hash, or command.',
     notProven:
-      'No production-ready claim: R-23 closed on the closure unit only (legacy OPEN-unarmed), streams OFF on dashboard-read units, QuotaEngine maximal live on quota unit only (2026-12-13); advisory-only on legacy/dashboard-read units, detector feed browser-local/bounded on Sponsor/AI screens only (no hosted backend/indexer/background monitor; D2 episodes unavailable), agent audits only.',
+      'No production-ready claim: R-23 closed on the closure unit only (legacy OPEN-unarmed), streams OFF on dashboard-read units, QuotaEngine maximal live on quota unit only (2026-12-13); advisory-only on legacy/dashboard-read units, detector feed browser-local/bounded on Sponsor Intelligence screen only (no hosted backend/indexer/background monitor; D2 episodes unavailable), agent audits only.',
     href: `${REPO}/docs/LIMITATIONS.md`,
     linkLabel: 'LIMITATIONS.md',
     external: true,

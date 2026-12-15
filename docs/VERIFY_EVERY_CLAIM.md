@@ -62,7 +62,7 @@ self-hosted loopback bundler. Limits: `docs/LIMITATIONS.md`.
 - Proof & Verification: https://nsarosh.github.io/gaspass/#/proof
 - Proof, UserOps tab: https://nsarosh.github.io/gaspass/#/proof?tab=userops
 - Transaction lookup by hash: https://nsarosh.github.io/gaspass/#/transactions
-- Demo video v13 (2:51; predates the 21-tx native proof and the 2026-12-18 decline broadcasts, 171 s, 7,912,987 bytes, English voiceover +
+- Demo video v13 (2:51; predates the 21-tx native proof and the 2026-12-16 decline broadcasts, 171 s, 7,912,987 bytes, English voiceover +
   captions; current demo — royal blue + white UI, 205 PROS locked,
   sender delta 0 wei on boundary/control, Judge Verify-All
   17 PASS / 0 FAIL / 1 N/A (Op1), +1 gwei tamper flips exactly

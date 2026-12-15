@@ -38,7 +38,7 @@
  *   34,357,252, 2026-12-11 ~04:04 Dhaka). It is NOT a live feed and
  *   must be labelled dated with its age, never as current monitoring.
  *   Separately, a browser-local live detector feed (src/detectorFeed.ts)
- *   scans a bounded, labelled block window only while the Sponsor/AI
+ *   scans a bounded, labelled block window only while the Sponsor Intelligence
  *   Intelligence screens are open — singleton paymaster plus the
  *   per-policy unit and ScopedAuthorization proof paymasters when
  *   configured, registry, defender, EntryPoint — and reports UNKNOWN
