@@ -231,3 +231,66 @@ gating. Full guide, programmatic API
 (`diagnoseNativeSponsorship` / `fetchNativeDoctorReads` /
 `verifyNativeSponsoredTx`) and stated limits: `sdk/NATIVE_DOCTOR.md`.
 Repo-only until the next publish, like the flags above.
+
+## Audit subcommand (sponsor-level, address alone)
+
+The same bin carries `gaspass-sdk audit --sponsor <0x-address>`:
+a one-command, read-only sponsor-level audit from the sponsor
+address alone — no sender, target, gas limit or fee. Doctor
+(above) answers for one intended call; audit answers whether the
+sponsor itself looks funded, capped and unhalted.
+
+```bash
+npx gaspass-sdk audit --sponsor 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3
+npx gaspass-sdk audit --sponsor 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3 --json
+# READ-ONLY: eth_chainId/eth_getCode/eth_call only, every state
+# read pinned to one fetched block. No signing, no transaction,
+# no quota consumed, no config changed.
+```
+
+Checks, each `pass` / `warn` / `fail` / `unknown` with a fix when
+it does not pass: chain (688689), sponsor code present, locked
+balance, registry cap, vault exit state, frozen, paused, and
+target-allowlist enabled. The report also states the locked
+balance and registry cap in wei and PROS/gwei, the pending-exit
+amount, owner, SponsorRegistry address and per-tx reserve cap
+when those reads succeed. A failed, malformed or timed-out read
+(`--timeout-ms`, default 30 s total) is `unknown`, never a pass;
+if the block number itself cannot be read, state reads are
+skipped rather than assembled unpinned.
+
+Two warnings are deliberate and never silent passes:
+
+- **Water level unknown.** The SponsorRegistry interface exposes
+  no water-level view, so without a caller-supplied level the
+  locked-balance check is `warn` with a structured warning: a
+  positive lock alone does not prove it stays above the registry
+  water level for its cap. No figure is hardcoded. Supply
+  `--water-level-wei` / `--water-level-pros` (at most one) when
+  you know the level: then the check passes only when the lock
+  stays strictly above it and fails by name otherwise (equality
+  included).
+- **Paused unknown on the native sponsor.** The native sponsor
+  halts via `frozen` and exposes no `paused()` view, so an
+  unreadable `paused()` is reported as UNKNOWN (`paused: null`
+  in JSON) with a warning, never assumed `false`. A sponsor that
+  does expose `paused()` fails by name when it reads `true`.
+
+Verdict and exit codes mirror doctor: `healthy` /
+`healthy-with-warnings` exit 0 (a `warn` alone neither blocks
+nor unknowns, but stays visible in the checks, the `warnings`
+array and the human report), `blocked` exit 2 (named check +
+fix), `unknown` exit 3, usage error exit 1. `--json` emits the
+report with bigints as strings for CI gating. `--rpc-url`
+overrides the Atlantic public RPC; only its host is ever
+recorded in output.
+
+Limits, stated plainly: sponsor-level only — no sender budget,
+target or `checkPayment` preview is audited (use doctor for one
+intended call); a healthy verdict is a point-in-time read at the
+reported block, not a reservation, and final approval is the
+protocol `willPay` at inclusion. Repo-only until the next
+publish, like the doctor subcommand above: the published npm
+`gaspass-sdk` v0.1.31 does not carry `audit` yet. Run it from a
+clone: `npm --prefix sdk run build`, then
+`node sdk/bin/preflight.js audit --sponsor <0x-address>`.

@@ -42,7 +42,7 @@ import { createHash } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { createPublicClient, http } from 'viem';
-import { diagnoseNativeSponsorship, explainSimulation, fetchNativeDoctorReads, formatNativeDoctorReport, formatQuotaExplanation, PHAROS_ATLANTIC_RPC_URL, simulatePolicy, } from '../dist/index.js';
+import { diagnoseNativeSponsorship, explainSimulation, fetchNativeDoctorReads, formatNativeDoctorReport, formatQuotaExplanation, PHAROS_ATLANTIC_CHAIN_ID, PHAROS_ATLANTIC_RPC_URL, simulatePolicy, } from '../dist/index.js';
 export const PREFLIGHT_EXIT = Object.freeze({ accept: 0, usage: 1, reject: 2, limited: 3 });
 const DEFAULT_WALLET = '0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54'; // evidence wallet A
 const DEFAULT_TARGET = '0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983'; // ReferenceApp
@@ -106,7 +106,16 @@ Verdict: accept / reject / limited, with the Decision code
 (0 Approved, 8 GasLimitTooHigh, 9 InsufficientBudget) when a recorded
 checkPayment boundary decides. Exit codes: 0 accept, 2 reject,
 3 limited, 1 usage error. No network, no wallet, no signing, no
-transaction sent, no quota consumed.`;
+transaction sent, no quota consumed.
+
+Subcommands (live read-only, same bin):
+  gaspass-sdk doctor --sender <0x-address> --gas-limit <gas> \\
+      (--fee-gwei <gwei> | --max-fee-per-gas-wei <wei>) [options]
+      Diagnose one intended native sponsored call (doctor --help).
+  gaspass-sdk audit --sponsor <0x-address> [--json]
+      Sponsor-level audit from the sponsor address alone: locked
+      balance, registry cap, frozen/paused, vault exit, water-level
+      warning and verdict (audit --help).`;
 /**
  * Thousands separators are accepted only in correct grouping
  * (`150,000`, `1_000_000`). Stripping every `,`/`_` unconditionally
@@ -738,6 +747,26 @@ const DOCTOR_VALUE_FLAGS = new Set([
     '--max-fee-per-gas-wei', '--rpc-url', '--nonce', '--value-wei',
     '--tx-data', '--priority-fee-gwei',
 ]);
+/**
+ * Validate an RPC URL without ever echoing it (A-Z S1): a malformed
+ * or wrong-scheme URL can still carry userinfo/path/query
+ * credentials, and usage errors end up in scrollback and CI logs.
+ * Shared by the doctor and audit subcommands; only the host is ever
+ * recorded in provenance/output.
+ */
+export function parseRpcUrl(raw) {
+    let parsed;
+    try {
+        parsed = new URL(raw);
+    }
+    catch {
+        throw new PreflightUsageError('--rpc-url expects an http(s) URL.');
+    }
+    if (parsed.host === '' || (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')) {
+        throw new PreflightUsageError('--rpc-url expects an http(s) URL.');
+    }
+    return raw;
+}
 export function parseDoctorArgs(argv) {
     const values = new Map();
     let json = false;
@@ -815,21 +844,7 @@ export function parseDoctorArgs(argv) {
         : parseInteger(feeWei, '--max-fee-per-gas-wei');
     if (maxFeePerGasWei === 0n)
         throw new PreflightUsageError('max fee per gas must be > 0.');
-    const rpcUrl = values.get('--rpc-url') ?? PHAROS_ATLANTIC_RPC_URL;
-    // Never echo the raw value (A-Z S1): a malformed or wrong-scheme
-    // RPC URL can still carry userinfo/path/query credentials, and
-    // usage errors end up in terminal scrollback and CI logs.
-    let parsedRpcUrl;
-    try {
-        parsedRpcUrl = new URL(rpcUrl);
-    }
-    catch {
-        throw new PreflightUsageError('--rpc-url expects an http(s) URL.');
-    }
-    if (parsedRpcUrl.host === '' ||
-        (parsedRpcUrl.protocol !== 'http:' && parsedRpcUrl.protocol !== 'https:')) {
-        throw new PreflightUsageError('--rpc-url expects an http(s) URL.');
-    }
+    const rpcUrl = parseRpcUrl(values.get('--rpc-url') ?? PHAROS_ATLANTIC_RPC_URL);
     const nonceRaw = values.get('--nonce');
     const valueRaw = values.get('--value-wei');
     const priorityRaw = values.get('--priority-fee-gwei');
@@ -931,13 +946,614 @@ export async function mainDoctor(argv, io = {
         return DOCTOR_EXIT.usage;
     }
 }
+export const AUDIT_EXIT = Object.freeze({ healthy: 0, usage: 1, blocked: 2, unknown: 3 });
+export const AUDIT_HELP = `GasPass sponsor audit — READ-ONLY, no transaction sent.
+
+Usage:
+  npx gaspass-sdk audit --sponsor <0x-address> [options]
+
+Required:
+  --sponsor <0x-address>         Native sponsor contract to audit.
+                                 That address alone is enough: no
+                                 sender, target, gas limit or fee.
+
+Options:
+  --rpc-url <url>                RPC endpoint (default: Atlantic
+                                 public RPC). Reads only.
+  --water-level-wei <wei>        Caller-known SponsorRegistry water
+  --water-level-pros <PROS>      level for the sponsor's registry
+                                 cap (give at most one). The registry
+                                 exposes no water-level view, so
+                                 without this the audit warns that
+                                 the water level is UNKNOWN — it is
+                                 never guessed, hardcoded or silently
+                                 passed. With it, the lock must stay
+                                 strictly above the level.
+  --timeout-ms <ms>              Total budget for the live reads
+                                 (default 30000). A read that
+                                 outlives it stays unknown.
+  --json                         Machine-readable report (bigints as
+                                 strings), for CI gating.
+  --help                         This text.
+
+Checks: chain, sponsor code, locked balance (with the water-level
+warning above), registry cap, vault exit state, frozen, paused,
+target-allowlist enabled. The native sponsor halts via frozen and
+exposes no paused() view, so an unreadable paused() is reported as
+UNKNOWN with a warning, never assumed false; a sponsor that does
+expose paused() is failed by name when it reads true. A failed,
+malformed or timed-out read is unknown, never a pass, and every
+state read is pinned to one fetched block number.
+
+Verdict: healthy / healthy-with-warnings (exit 0), blocked (exit 2,
+named check + fix), unknown (exit 3), usage error (exit 1).
+Sponsor-level only: it does not check any sender budget, target or
+checkPayment preview — use doctor for one intended call. Read-only:
+eth_chainId/eth_getCode/eth_call only — no signing, no transaction,
+no quota consumed, no config changed. A healthy verdict is a
+point-in-time read, not a reservation; final approval is the
+protocol willPay at inclusion.`;
+const MAX_UINT256_AUDIT = (1n << 256n) - 1n;
+const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
+function auditUint(value, name) {
+    if (value === undefined)
+        return undefined;
+    if (typeof value !== 'bigint' || value < 0n || value > MAX_UINT256_AUDIT) {
+        throw new PreflightUsageError(`${name} must be a uint256 bigint when supplied.`);
+    }
+    return value;
+}
+function auditBool(value, name) {
+    if (value === undefined)
+        return undefined;
+    if (typeof value !== 'boolean') {
+        throw new PreflightUsageError(`${name} must be a boolean when supplied.`);
+    }
+    return value;
+}
+function auditAddress(value, name) {
+    return value === undefined ? undefined : parseAddress(value, name);
+}
+/** Exact gwei rendering of a wei amount (no floats). */
+export function formatGwei(wei) {
+    const sign = wei < 0n ? '-' : '';
+    const abs = wei < 0n ? -wei : wei;
+    const whole = abs / 1000000000n;
+    const frac = (abs % 1000000000n).toString().padStart(9, '0').replace(/0+$/, '');
+    return `${sign}${whole.toString()}${frac === '' ? '' : `.${frac}`}`;
+}
+/**
+ * Evaluate a sponsor-level audit from supplied reads. Pure and
+ * offline; missing reads are `unknown`, never an assumed pass. This
+ * is the sponsor-level counterpart of the doctor: doctor answers
+ * for one intended call (sender/target/gas/fee), audit answers
+ * whether the sponsor itself looks funded, capped and unhalted.
+ */
+export function evaluateSponsorAudit(sponsor, reads) {
+    parseAddress(sponsor, '--sponsor');
+    if (sponsor.toLowerCase() === ZERO_ADDRESS) {
+        throw new PreflightUsageError('--sponsor must not be the zero address.');
+    }
+    if (reads === null || typeof reads !== 'object' || Array.isArray(reads)) {
+        throw new PreflightUsageError('evaluateSponsorAudit reads must be an object.');
+    }
+    const chainId = reads.chainId;
+    if (chainId !== undefined && (!Number.isSafeInteger(chainId) || chainId <= 0)) {
+        throw new PreflightUsageError('reads.chainId must be a positive integer when supplied.');
+    }
+    const sponsorHasCode = auditBool(reads.sponsorHasCode, 'reads.sponsorHasCode');
+    const lockedBalanceWei = auditUint(reads.lockedBalanceWei, 'reads.lockedBalanceWei');
+    const registryCapWei = auditUint(reads.registryCapWei, 'reads.registryCapWei');
+    const pendingExitWei = auditUint(reads.pendingExitWei, 'reads.pendingExitWei');
+    const exitReadyBlock = auditUint(reads.exitReadyBlock, 'reads.exitReadyBlock');
+    const withdrawDelayBlocks = auditUint(reads.withdrawDelayBlocks, 'reads.withdrawDelayBlocks');
+    const frozen = auditBool(reads.frozen, 'reads.frozen');
+    const paused = auditBool(reads.paused, 'reads.paused');
+    const targetAllowlistEnabled = auditBool(reads.targetAllowlistEnabled, 'reads.targetAllowlistEnabled');
+    const owner = auditAddress(reads.owner, 'reads.owner');
+    const sponsorRegistry = auditAddress(reads.sponsorRegistry, 'reads.sponsorRegistry');
+    const perTxReserveCapWei = auditUint(reads.perTxReserveCapWei, 'reads.perTxReserveCapWei');
+    const waterLevelWei = auditUint(reads.waterLevelWei, 'reads.waterLevelWei');
+    const checks = [];
+    const add = (id, status, detail, fix, warning) => {
+        checks.push({
+            id,
+            status,
+            detail,
+            ...(status === 'pass' || fix === undefined ? {} : { fix }),
+            ...(warning === undefined ? {} : { warning }),
+        });
+    };
+    add('chain', chainId === undefined ? 'unknown' : chainId === PHAROS_ATLANTIC_CHAIN_ID ? 'pass' : 'fail', chainId === undefined
+        ? 'chain id not read'
+        : `chainId=${chainId} (Pharos Atlantic=${PHAROS_ATLANTIC_CHAIN_ID})`, 'Point the RPC at Pharos Atlantic (688689); never audit against another chain.');
+    add('sponsor-code', sponsorHasCode === undefined ? 'unknown' : sponsorHasCode ? 'pass' : 'fail', sponsorHasCode === undefined
+        ? 'code presence at sponsor not read'
+        : sponsorHasCode
+            ? 'sponsor contract has code'
+            : 'no code at sponsor address', 'Check the sponsor address; a codeless address can never willPay.');
+    // Water level, doctor parity: the registry exposes no getter, so
+    // an unsupplied level is a warn with a structured warning, never
+    // a silent pass and never a hardcoded figure. A supplied level
+    // must be strictly exceeded (equality fails).
+    const waterLevelWarning = lockedBalanceWei === undefined || lockedBalanceWei === 0n || waterLevelWei !== undefined
+        ? undefined
+        : 'water level unknown/not checked: SponsorRegistry exposes no water-level view, so ' +
+            'a positive locked balance alone does not prove the lock stays above the registry ' +
+            'water level' +
+            (registryCapWei === undefined
+                ? ' for the sponsor registry cap'
+                : ` for registry cap=${registryCapWei} wei (${formatGwei(registryCapWei)} gwei)`) +
+            '; keep the lock above that cap\'s water level, or supply ' +
+            '--water-level-wei/--water-level-pros to verify it.';
+    add('locked-balance', lockedBalanceWei === undefined
+        ? 'unknown'
+        : lockedBalanceWei === 0n ||
+            (waterLevelWei !== undefined && lockedBalanceWei <= waterLevelWei)
+            ? 'fail'
+            : waterLevelWei === undefined
+                ? 'warn'
+                : 'pass', lockedBalanceWei === undefined
+        ? 'lockedBalanceOf not read; registry water level not checked (no water-level getter in the registry interface)'
+        : `locked=${lockedBalanceWei} wei (${formatPros(lockedBalanceWei)} PROS)` +
+            (lockedBalanceWei === 0n
+                ? '; nothing is locked, so this sponsor sponsors nothing'
+                : waterLevelWei === undefined
+                    ? `; registry water level not checked (no water-level getter in the registry interface)${registryCapWei === undefined ? '' : ` — the lock must also stay above the registry water level for registry cap=${registryCapWei} wei (${formatGwei(registryCapWei)} gwei)`}`
+                    : `, waterLevel=${waterLevelWei} wei (${formatPros(waterLevelWei)} PROS)` +
+                        (lockedBalanceWei > waterLevelWei
+                            ? ' (locked above water level)'
+                            : '; locked is not above the registry water level')), waterLevelWei !== undefined &&
+        lockedBalanceWei !== undefined &&
+        lockedBalanceWei > 0n &&
+        lockedBalanceWei <= waterLevelWei
+        ? 'Lock more PROS for the sponsor in SponsorRegistry so locked stays above the water level for its registry cap; raising the cap raises the water level, so set the cap before locking.'
+        : lockedBalanceWei !== undefined && lockedBalanceWei > 0n
+            ? 'Confirm with the registry/organizer that the locked balance stays above the registry water level for its cap, or supply --water-level-wei/--water-level-pros; this audit cannot read that level.'
+            : 'Lock PROS for the sponsor in SponsorRegistry before relying on it.', waterLevelWarning);
+    add('registry-cap', registryCapWei === undefined ? 'unknown' : registryCapWei === 0n ? 'fail' : 'pass', registryCapWei === undefined
+        ? 'maxGasPriceOf not read'
+        : `registry cap=${registryCapWei} wei (${formatGwei(registryCapWei)} gwei)` +
+            (registryCapWei === 0n
+                ? '; a zero cap sponsors no positive fee'
+                : '; fees above the cap are never sponsored'), 'Set a positive registry max gas price cap for the sponsor; above-cap fees are never sponsored.');
+    add('vault-not-exiting', pendingExitWei === undefined ? 'unknown' : pendingExitWei === 0n ? 'pass' : 'fail', pendingExitWei === undefined
+        ? 'pending-exit state not read'
+        : pendingExitWei === 0n
+            ? 'no pending vault exit'
+            : `pending exit=${pendingExitWei} wei (${formatPros(pendingExitWei)} PROS)` +
+                (exitReadyBlock === undefined ? '' : `, exitReadyBlock=${exitReadyBlock}`) +
+                (withdrawDelayBlocks === undefined
+                    ? ''
+                    : `, withdrawDelayBlocks=${withdrawDelayBlocks}`) +
+                '; sponsor is exiting and sponsors nothing new', 'Wait for the exit to claim and re-lock, or use a sponsor that is not exiting.');
+    add('not-frozen', frozen === undefined ? 'unknown' : frozen ? 'fail' : 'pass', frozen === undefined ? 'frozen flag not read' : frozen ? 'sponsor is frozen' : 'sponsor not frozen', 'Guardian/owner must unfreeze; do not retry until then.');
+    // Paused: the native sponsor halts via frozen and exposes no
+    // paused() view. An unreadable paused() is therefore UNKNOWN
+    // with a warning — never assumed false, and never allowed to
+    // mask the frozen read beside it. A sponsor that does expose
+    // paused() fails by name when it reads true.
+    add('not-paused', paused === undefined ? 'warn' : paused ? 'fail' : 'pass', paused === undefined
+        ? 'paused() not readable/not exposed; paused state UNKNOWN (not assumed false) — the native sponsor halts via frozen, checked above'
+        : paused
+            ? 'sponsor is paused'
+            : 'sponsor not paused', paused === undefined
+        ? 'Rely on the frozen check for the native sponsor; for a sponsor that exposes paused(), investigate why it could not be read.'
+        : 'Owner/guardian must unpause; do not retry until then.', paused === undefined
+        ? 'paused state unknown/not checked: paused() could not be read (the native sponsor exposes no paused view and halts via frozen); this audit does not assume paused=false.'
+        : undefined);
+    add('target-allowlist', targetAllowlistEnabled === undefined
+        ? 'unknown'
+        : targetAllowlistEnabled
+            ? 'pass'
+            : 'warn', targetAllowlistEnabled === undefined
+        ? 'target allowlist state not read'
+        : targetAllowlistEnabled
+            ? 'target allowlist enabled (deny-by-default)'
+            : 'target allowlist disabled; any target may be sponsored subject to the other checks', 'Owner enables the target allowlist if deny-by-default is intended.', targetAllowlistEnabled === false
+        ? 'target allowlist disabled: sponsorship is not restricted to allowlisted targets.'
+        : undefined);
+    const verdict = checks.some((c) => c.status === 'fail')
+        ? 'blocked'
+        : checks.some((c) => c.status === 'unknown')
+            ? 'unknown'
+            : checks.some((c) => c.status === 'warn')
+                ? 'healthy-with-warnings'
+                : 'healthy';
+    const blockNumber = auditUint(reads.provenance?.blockNumber, 'reads.provenance.blockNumber');
+    const rpcHost = reads.provenance?.rpcHost;
+    if (rpcHost !== undefined &&
+        (typeof rpcHost !== 'string' || /[\s/@?#]/.test(rpcHost) || rpcHost.includes('://'))) {
+        throw new PreflightUsageError('reads.provenance.rpcHost must be a bare host[:port] label (no scheme, credentials, path, or query).');
+    }
+    return {
+        sponsor,
+        verdict,
+        checks,
+        warnings: checks.flatMap((c) => (c.warning === undefined ? [] : [c.warning])),
+        chainId: chainId ?? null,
+        lockedBalanceWei: lockedBalanceWei ?? null,
+        registryCapWei: registryCapWei ?? null,
+        pendingExitWei: pendingExitWei ?? null,
+        frozen: frozen ?? null,
+        paused: paused ?? null,
+        targetAllowlistEnabled: targetAllowlistEnabled ?? null,
+        owner: owner ?? null,
+        sponsorRegistry: sponsorRegistry ?? null,
+        perTxReserveCapWei: perTxReserveCapWei ?? null,
+        waterLevel: {
+            status: waterLevelWei === undefined || lockedBalanceWei === undefined
+                ? 'unknown'
+                : lockedBalanceWei > waterLevelWei
+                    ? 'verified-above'
+                    : 'not-above',
+            suppliedWei: waterLevelWei ?? null,
+            warning: waterLevelWarning ?? null,
+        },
+        provenance: {
+            source: blockNumber === undefined ? 'supplied' : 'live-read',
+            ...(blockNumber === undefined ? {} : { blockNumber }),
+            ...(rpcHost === undefined ? {} : { rpcHost }),
+        },
+    };
+}
+const AUDIT_VALUE_FLAGS = new Set([
+    '--sponsor', '--rpc-url', '--water-level-wei', '--water-level-pros', '--timeout-ms',
+]);
+export function parseAuditArgs(argv) {
+    const values = new Map();
+    let json = false;
+    let help = false;
+    if (argv.includes('--help') || argv.includes('-h'))
+        help = true;
+    for (let i = 0; i < argv.length && !help; i += 1) {
+        const arg = argv[i];
+        if (arg === '--json') {
+            json = true;
+        }
+        else if (AUDIT_VALUE_FLAGS.has(arg)) {
+            const value = argv[i + 1];
+            if (value === undefined || value.startsWith('--')) {
+                throw new PreflightUsageError(`${arg} needs a value.`);
+            }
+            if (values.has(arg))
+                throw new PreflightUsageError(`${arg} given more than once.`);
+            values.set(arg, value);
+            i += 1;
+        }
+        else if (arg.startsWith('--') && arg.includes('=')) {
+            const eq = arg.indexOf('=');
+            const name = arg.slice(0, eq);
+            const value = arg.slice(eq + 1);
+            if (name === '--json' || name === '--help') {
+                throw new PreflightUsageError(`${name} takes no value.`);
+            }
+            if (!AUDIT_VALUE_FLAGS.has(name)) {
+                throw new PreflightUsageError(`Unknown argument: ${name} (try audit --help)`);
+            }
+            if (value === '')
+                throw new PreflightUsageError(`${name} needs a value.`);
+            if (values.has(name))
+                throw new PreflightUsageError(`${name} given more than once.`);
+            values.set(name, value);
+        }
+        else {
+            throw new PreflightUsageError(`Unknown argument: ${arg} (try audit --help)`);
+        }
+    }
+    const base = {
+        sponsor: DEFAULT_SPONSOR,
+        rpcUrl: PHAROS_ATLANTIC_RPC_URL,
+        waterLevelWei: undefined,
+        timeoutMs: 30_000,
+        json,
+        help,
+    };
+    if (help)
+        return base;
+    const sponsorRaw = values.get('--sponsor');
+    if (sponsorRaw === undefined) {
+        throw new PreflightUsageError('--sponsor is required (try audit --help).');
+    }
+    const sponsor = parseAddress(sponsorRaw, '--sponsor');
+    if (sponsor.toLowerCase() === ZERO_ADDRESS) {
+        throw new PreflightUsageError('--sponsor must not be the zero address.');
+    }
+    const waterWeiRaw = values.get('--water-level-wei');
+    const waterProsRaw = values.get('--water-level-pros');
+    if (waterWeiRaw !== undefined && waterProsRaw !== undefined) {
+        throw new PreflightUsageError('Give at most one of --water-level-wei / --water-level-pros.');
+    }
+    const waterLevelWei = waterWeiRaw !== undefined
+        ? parseInteger(waterWeiRaw, '--water-level-wei')
+        : waterProsRaw !== undefined
+            ? parseDecimalScaled(waterProsRaw, 18, '--water-level-pros')
+            : undefined;
+    if (waterLevelWei !== undefined && waterLevelWei > MAX_UINT256_AUDIT) {
+        throw new PreflightUsageError('water level exceeds uint256.');
+    }
+    const timeoutRaw = values.get('--timeout-ms');
+    let timeoutMs = 30_000;
+    if (timeoutRaw !== undefined) {
+        const parsed = parseInteger(timeoutRaw, '--timeout-ms');
+        if (parsed === 0n || parsed > 2147483647n) {
+            throw new PreflightUsageError('--timeout-ms must be between 1 and 2147483647.');
+        }
+        timeoutMs = Number(parsed);
+    }
+    return {
+        sponsor,
+        rpcUrl: parseRpcUrl(values.get('--rpc-url') ?? PHAROS_ATLANTIC_RPC_URL),
+        waterLevelWei,
+        timeoutMs,
+        json,
+        help,
+    };
+}
+const AUDIT_SPONSOR_ABI = [
+    {
+        type: 'function', name: 'vaultStatus', stateMutability: 'view', inputs: [],
+        outputs: [
+            { name: 'lockedWei', type: 'uint256' },
+            { name: 'maxGasPriceWei', type: 'uint256' },
+            { name: 'pendingExitWei', type: 'uint256' },
+            { name: 'exitReadyBlock', type: 'uint256' },
+            { name: 'withdrawDelayBlocks', type: 'uint256' },
+        ],
+    },
+    {
+        type: 'function', name: 'frozen', stateMutability: 'view', inputs: [],
+        outputs: [{ name: '', type: 'bool' }],
+    },
+    {
+        type: 'function', name: 'paused', stateMutability: 'view', inputs: [],
+        outputs: [{ name: '', type: 'bool' }],
+    },
+    {
+        type: 'function', name: 'targetAllowlistEnabled', stateMutability: 'view', inputs: [],
+        outputs: [{ name: '', type: 'bool' }],
+    },
+    {
+        type: 'function', name: 'owner', stateMutability: 'view', inputs: [],
+        outputs: [{ name: '', type: 'address' }],
+    },
+    {
+        type: 'function', name: 'sponsorRegistry', stateMutability: 'view', inputs: [],
+        outputs: [{ name: '', type: 'address' }],
+    },
+    {
+        type: 'function', name: 'perTxReserveCap', stateMutability: 'view', inputs: [],
+        outputs: [{ name: '', type: 'uint256' }],
+    },
+];
+/**
+ * Fetch sponsor audit reads live with view calls only, mirroring
+ * fetchNativeDoctorReads: every state read pinned to one fetched
+ * block number, a failed/malformed/timed-out read stays absent
+ * (`unknown`), and an unreadable block number skips state reads
+ * entirely rather than mixing state from two blocks.
+ */
+export async function fetchSponsorAuditReads(options, client) {
+    const sponsor = options.sponsor;
+    const deadlineMs = Date.now() + options.timeoutMs;
+    const tryRead = async (read, accept) => {
+        const remainingMs = deadlineMs - Date.now();
+        if (remainingMs <= 0)
+            return undefined;
+        let timer;
+        try {
+            const value = await Promise.race([
+                read(),
+                new Promise((resolve) => {
+                    timer = setTimeout(() => resolve(undefined), remainingMs);
+                }),
+            ]);
+            return value === undefined ? undefined : accept(value);
+        }
+        catch {
+            return undefined;
+        }
+        finally {
+            if (timer !== undefined)
+                clearTimeout(timer);
+        }
+    };
+    const asUint = (value) => typeof value === 'bigint' && value >= 0n && value <= MAX_UINT256_AUDIT ? value : undefined;
+    const asBool = (value) => typeof value === 'boolean' ? value : undefined;
+    const asAddress = (value) => typeof value === 'string' && ADDRESS_RE.test(value) ? value : undefined;
+    const readView = (functionName, blockNumber) => client.readContract({
+        address: sponsor,
+        abi: AUDIT_SPONSOR_ABI,
+        functionName: functionName,
+        blockNumber,
+    });
+    const [chainId, blockNumber] = await Promise.all([
+        tryRead(() => client.getChainId(), (value) => typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : undefined),
+        tryRead(() => client.getBlockNumber(), asUint),
+    ]);
+    let code;
+    let vault;
+    let frozen;
+    let paused;
+    let targetAllowlistEnabled;
+    let owner;
+    let sponsorRegistry;
+    let perTxReserveCapWei;
+    if (blockNumber !== undefined) {
+        [code, vault, frozen, paused, targetAllowlistEnabled, owner, sponsorRegistry, perTxReserveCapWei] =
+            await Promise.all([
+                tryRead(async () => (await client.getCode({ address: sponsor, blockNumber })) ?? '0x', (value) => typeof value === 'string' && /^0x(?:[0-9a-fA-F]{2})*$/.test(value)
+                    ? value
+                    : undefined),
+                tryRead(() => readView('vaultStatus', blockNumber), (value) => Array.isArray(value) && value.length === 5 && value.every((v) => asUint(v) !== undefined)
+                    ? value
+                    : undefined),
+                tryRead(() => readView('frozen', blockNumber), asBool),
+                tryRead(() => readView('paused', blockNumber), asBool),
+                tryRead(() => readView('targetAllowlistEnabled', blockNumber), asBool),
+                tryRead(() => readView('owner', blockNumber), asAddress),
+                tryRead(() => readView('sponsorRegistry', blockNumber), asAddress),
+                tryRead(() => readView('perTxReserveCap', blockNumber), asUint),
+            ]);
+    }
+    return {
+        ...(chainId === undefined ? {} : { chainId }),
+        ...(code === undefined ? {} : { sponsorHasCode: code !== '0x' }),
+        ...(vault === undefined
+            ? {}
+            : {
+                lockedBalanceWei: vault[0],
+                registryCapWei: vault[1],
+                pendingExitWei: vault[2],
+                exitReadyBlock: vault[3],
+                withdrawDelayBlocks: vault[4],
+            }),
+        ...(frozen === undefined ? {} : { frozen }),
+        ...(paused === undefined ? {} : { paused }),
+        ...(targetAllowlistEnabled === undefined ? {} : { targetAllowlistEnabled }),
+        ...(owner === undefined ? {} : { owner }),
+        ...(sponsorRegistry === undefined ? {} : { sponsorRegistry }),
+        ...(perTxReserveCapWei === undefined ? {} : { perTxReserveCapWei }),
+        ...(options.waterLevelWei === undefined ? {} : { waterLevelWei: options.waterLevelWei }),
+        provenance: {
+            ...(blockNumber === undefined ? {} : { blockNumber }),
+            rpcHost: new URL(options.rpcUrl).host,
+        },
+    };
+}
+/** Run the sponsor audit against a read client. Sends nothing. */
+export async function runAudit(options, client) {
+    const readClient = client ?? createPublicClient({ transport: http(options.rpcUrl) });
+    const reads = await fetchSponsorAuditReads(options, readClient);
+    const report = evaluateSponsorAudit(options.sponsor, reads);
+    const exitCode = report.verdict === 'healthy' || report.verdict === 'healthy-with-warnings'
+        ? AUDIT_EXIT.healthy
+        : report.verdict === 'blocked'
+            ? AUDIT_EXIT.blocked
+            : AUDIT_EXIT.unknown;
+    return { options, report, exitCode };
+}
+/** Render a sponsor audit report as plain text for terminals/logs. */
+export function formatSponsorAuditReport(report) {
+    const locked = report.lockedBalanceWei === null
+        ? 'UNKNOWN (not read)'
+        : `${report.lockedBalanceWei} wei (${formatPros(report.lockedBalanceWei)} PROS)`;
+    const cap = report.registryCapWei === null
+        ? 'UNKNOWN (not read)'
+        : `${report.registryCapWei} wei (${formatGwei(report.registryCapWei)} gwei)`;
+    const lines = [
+        'GasPass sponsor audit — READ-ONLY, no transaction sent.',
+        `Sponsor: ${report.sponsor}`,
+        `Verdict: ${report.verdict}`,
+        ...(report.provenance.blockNumber === undefined
+            ? []
+            : [`Read at block ${report.provenance.blockNumber}${report.provenance.rpcHost ? ` via ${report.provenance.rpcHost}` : ''} — point-in-time audit, not a reservation.`]),
+        `Locked balance: ${locked}`,
+        `Registry cap: ${cap}`,
+        `Frozen: ${report.frozen === null ? 'UNKNOWN (not read)' : String(report.frozen)}` +
+            `  Paused: ${report.paused === null ? 'UNKNOWN (paused() not readable/not exposed; not assumed false)' : String(report.paused)}`,
+        `Pending exit: ${report.pendingExitWei === null ? 'UNKNOWN (not read)' : `${report.pendingExitWei} wei (${formatPros(report.pendingExitWei)} PROS)`}` +
+            `  Target allowlist enabled: ${report.targetAllowlistEnabled === null ? 'UNKNOWN (not read)' : String(report.targetAllowlistEnabled)}`,
+        ...(report.owner === null ? [] : [`Owner: ${report.owner}`]),
+        ...(report.sponsorRegistry === null ? [] : [`SponsorRegistry: ${report.sponsorRegistry}`]),
+        ...(report.perTxReserveCapWei === null
+            ? []
+            : [`Per-tx reserve cap: ${report.perTxReserveCapWei} wei (${formatPros(report.perTxReserveCapWei)} PROS)${report.perTxReserveCapWei === 0n ? ' (0 = no cap beyond the gas bound and sender budget)' : ''}`]),
+        report.waterLevel.status === 'unknown'
+            ? 'Water level: UNKNOWN/not checked — SponsorRegistry exposes no water-level view; supply --water-level-wei/--water-level-pros to verify the lock stays above it. This is a warning, never a silent pass.'
+            : `Water level: supplied ${report.waterLevel.suppliedWei} wei (${formatPros(report.waterLevel.suppliedWei ?? 0n)} PROS), status ${report.waterLevel.status}.`,
+        '',
+        ...report.checks.map((c) => `[${c.status}] ${c.id}: ${c.detail}` +
+            (c.warning === undefined ? '' : `\n  warning: ${c.warning}`) +
+            (c.fix === undefined ? '' : `\n  fix: ${c.fix}`)),
+        '',
+        'Sponsor-level only: no sender budget, target or checkPayment preview was audited — use `gaspass-sdk doctor` for one intended call. A warn check is not a silent pass: it names what was not checked. Final approval is the protocol willPay at inclusion.',
+    ];
+    return lines.join('\n');
+}
+export function auditToJson(outcome) {
+    const { options, report, exitCode } = outcome;
+    return JSON.stringify({
+        tool: 'gaspass-audit',
+        readOnly: true,
+        transactionSent: false,
+        sponsor: report.sponsor,
+        verdict: report.verdict,
+        exitCode,
+        input: {
+            sponsor: options.sponsor,
+            rpcHost: new URL(options.rpcUrl).host,
+            waterLevelWei: options.waterLevelWei?.toString() ?? null,
+        },
+        chainId: report.chainId,
+        lockedBalanceWei: report.lockedBalanceWei?.toString() ?? null,
+        lockedBalancePros: report.lockedBalanceWei === null ? null : formatPros(report.lockedBalanceWei),
+        registryCapWei: report.registryCapWei?.toString() ?? null,
+        registryCapGwei: report.registryCapWei === null ? null : formatGwei(report.registryCapWei),
+        pendingExitWei: report.pendingExitWei?.toString() ?? null,
+        frozen: report.frozen,
+        paused: report.paused,
+        pausedNote: report.paused === null
+            ? 'UNKNOWN: paused() not readable/not exposed (native sponsor halts via frozen); not assumed false'
+            : null,
+        targetAllowlistEnabled: report.targetAllowlistEnabled,
+        owner: report.owner,
+        sponsorRegistry: report.sponsorRegistry,
+        perTxReserveCapWei: report.perTxReserveCapWei?.toString() ?? null,
+        waterLevel: {
+            status: report.waterLevel.status,
+            suppliedWei: report.waterLevel.suppliedWei?.toString() ?? null,
+            warning: report.waterLevel.warning,
+        },
+        warnings: report.warnings,
+        checks: report.checks,
+        provenance: {
+            source: report.provenance.source,
+            blockNumber: report.provenance.blockNumber?.toString() ?? null,
+            rpcHost: report.provenance.rpcHost ?? null,
+        },
+    }, null, 2);
+}
+/** Audit CLI entry: returns the exit code instead of process.exit. */
+export async function mainAudit(argv, io = {
+    out: (t) => console.log(t),
+    err: (t) => console.error(t),
+}, client) {
+    let options;
+    try {
+        options = parseAuditArgs(argv);
+    }
+    catch (error) {
+        io.err(`audit: ${error instanceof Error ? error.message : String(error)}`);
+        return AUDIT_EXIT.usage;
+    }
+    if (options.help) {
+        io.out(AUDIT_HELP);
+        return AUDIT_EXIT.healthy;
+    }
+    try {
+        const outcome = await runAudit(options, client);
+        io.out(options.json ? auditToJson(outcome) : formatSponsorAuditReport(outcome.report));
+        return outcome.exitCode;
+    }
+    catch (error) {
+        io.err(`audit: ${error instanceof Error ? error.message : String(error)}`);
+        return AUDIT_EXIT.usage;
+    }
+}
 // Resolve symlinks: npm installs bins as node_modules/.bin symlinks, so
 // argv[1] is the link path while import.meta.url is the real path.
 const invokedAsScript = process.argv[1] !== undefined &&
     import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
 if (invokedAsScript) {
     const argv = process.argv.slice(2);
-    if (argv[0] === 'doctor') {
+    if (argv[0] === 'audit') {
+        mainAudit(argv.slice(1)).then((code) => { process.exitCode = code; }, (error) => {
+            console.error(`audit: ${error instanceof Error ? error.message : String(error)}`);
+            process.exitCode = AUDIT_EXIT.usage;
+        });
+    }
+    else if (argv[0] === 'doctor') {
         mainDoctor(argv.slice(1)).then((code) => { process.exitCode = code; }, (error) => {
             console.error(`doctor: ${error instanceof Error ? error.message : String(error)}`);
             process.exitCode = DOCTOR_EXIT.usage;
