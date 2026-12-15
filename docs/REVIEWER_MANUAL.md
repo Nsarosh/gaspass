@@ -59,9 +59,11 @@ settlement in `docs/BOUNDARY_PROOF.md` §1/§3).
 
 **What it is not.** Not production-ready, not externally audited, not
 a bundler. Live native (type `0x53`) sponsorship is proven only as
-the 2-transaction boundary/control pair below — not as a long live
+the 8 sponsored transactions below (boundary/control pair plus
+6 more on 2026-12-15; declines preview-only) — not as a long live
 sequence. The native sponsor is deployed and organizer-funded
-2026-12-13 (205 PROS locked; 204.999772581 PROS after proof fees);
+2026-12-13 (205 PROS locked; 204.999166489 PROS after cumulative
+proof fees);
 no public ERC-4337 bundler exists for Atlantic — op1–op5 used
 direct `EntryPoint.handleOps`, op6 proved the self-hosted bundler
 path live (bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool). QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13; legacy/dashboard-read units unchanged, maximal config advisory-only there; full record: `../evidence/quota-redeploy/RESULT.md`). These are stated up front in
@@ -96,8 +98,8 @@ npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0
    `lockedBalanceOf(0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3)` —
    exact `cast`/`curl` commands in `docs/EVALUATOR_CHECKLIST.md`
    §"5-minute judge path" step 2. Expected
-   `204999772581000000000` wei (204.999772581 PROS = 205 locked
-   minus proof fees); 0 would falsify the funding claim. Spot-check
+   `204999166489000000000` wei (204.999166489 PROS = 205 locked
+   minus 0.000833511 PROS cumulative proof fees, 8 sponsored txs); 0 would falsify the funding claim. Spot-check
    one native proof hash while there: boundary `run(0)`
    `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`
    (status 0) or control `run(1)`
@@ -187,17 +189,22 @@ recount), the
 | Six live UserOps (op1–op5 direct `handleOps`, I1 wei-exact on the four successes; op6 via self-hosted bundler) + quota-unit proof op | README §"Deployment and live proof"; `evidence/full-stack-redeploy/HANDLEOPS_S2.md` (op5); `evidence/bundler-live/RESULT.md` (op6); `evidence/quota-redeploy/RESULT.md` | Validation → allowlist → reservation → real target execution → wei-exact settlement; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13; legacy/dashboard-read units unchanged, maximal config advisory-only there; full record: `../evidence/quota-redeploy/RESULT.md`) | Public bundler availability; ERC-7562 safe-mode; maximal enforcement on legacy units |
 | Scoped-authorization target/selector enforcement | `evidence/scoped-authorization-deploy/RESULT.md`; full-stack grant + op5 | A grant for target A does not authorize target B, live, on proof + full-stack units | Singleton/unit paymasters remain scope-blind (disclosed) |
 | R-23 stream bounds | `evidence/r23-closure/RESULT.md` | Closed on the latched closure unit only (streams ON there; op1 stream-settled I1, op2 pause-fallback debit exact) | Legacy/unlatched units retain the residual; streams stay OFF there |
-| Native willPay parity + lifecycle sponsor | `evidence/native-willpay-adapter/`; `evidence/native-sponsor-deploy/RESULT.md` | Decision 0/8/9 parity of the policy ledger; sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` deployed, registry cap 10 gwei, source verified | Live native sponsorship — organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof, sender delta 0 both; locked 204.999772581 PROS after proof fees, wei-exact); lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), boundary [`0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992), control [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) |
+| Native willPay parity + lifecycle sponsor | `evidence/native-willpay-adapter/`; `evidence/native-sponsor-deploy/RESULT.md` | Decision 0/8/9 parity of the policy ledger; sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` deployed, registry cap 10 gwei, source verified | Live native sponsorship — organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` proof, 8 sponsored txs, sender delta 0 on all 8; locked 204.999166489 PROS after cumulative proof fees, wei-exact); lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), boundary [`0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992), control [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) |
 | Test suites + CI | `docs/QUICKSTART.md` §3; CI badge | The stated counts re-run green offline | Absence of bugs; no external audit exists |
 
-### Verification density — scoring the 2-transaction native proof
+### Verification density — scoring the 8-transaction native proof
 
 **Verification density, honestly:** the live native proof is
-exactly **2 transactions** — boundary `run(0)` (status 0) and
-control `run(1)` (status 1), sender delta 0 wei on both — and it is
-not presented as a long live sequence. A longer multi-step live run
-exercises more distinct live transitions than 2 transactions do;
-that gap is conceded, not relabelled. Around those 2 transactions
+**8 sponsored transactions** — boundary `run(0)` (status 0) and
+control `run(1)` (status 1) on 2026-12-13, plus 6 more on
+2026-12-15 — sender delta 0 wei on all 8, decline cases
+preview-only (not broadcast), settle operator = wallet A (weak
+role separation, accounting-only). It is still not presented as a
+long live sequence: a longer multi-step live run — e.g. a
+competitor's claimed 15-step, later claimed 46-step, native run
+(not rerun by us) — may exercise more distinct live transitions
+than 8 transactions do; that gap is conceded, not relabelled.
+Around those 8 transactions
 sits verification a judge can re-run without trusting this page:
 the 4 zero-spend edges (exact-edge approve, +1-wei reject, gas-cap
 reject, zero-quota reject), the 6-case kata pack (2 broadcast +
@@ -296,7 +303,7 @@ submission to:
    no public bundler exists for Atlantic.
 5. **Native sponsorship live-funded (Track 1), bounded.** Sponsor
    deployed, cap 10 gwei, 205 PROS locked 2026-12-13, live
-   boundary+control proof sender-delta 0, locked 204.999772581 PROS
+   native proof, 8 sponsored txs, sender-delta 0 on all 8, locked 204.999166489 PROS
    wei-exact; budgets back to 0 (fail-closed), single-operator owner
    key, vault remainder returns to Event Treasury after judging.
    Parity ledger remains parity evidence only. Proof:
@@ -340,7 +347,7 @@ owner final go + live-form screenshot remain hard gates. Deadline
   and parity-proven only (holds no funds); live native sponsorship
   runs through the separate organizer-funded sponsor
   `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (205 PROS locked
-  2026-12-13, boundary + control proof, sender delta 0).
+  2026-12-13, boundary + control proof; extended to 8 sponsored txs 2026-12-15, sender delta 0 on all 8).
 - **"The dashboard is a health guarantee."** It is a read-only view;
   UNKNOWN means unknown, and the hosted page's state depends on the
   RPC it can reach.
