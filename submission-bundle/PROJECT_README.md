@@ -50,6 +50,8 @@ Full list: [`docs/LIMITATIONS.md`](https://github.com/Nsarosh/gaspass/blob/main/
 
 Starter-kit interface crosscheck: [`docs/NATIVE_WILLPAY_ADAPTER.md`](https://github.com/Nsarosh/gaspass/blob/main/docs/NATIVE_WILLPAY_ADAPTER.md) · Native doctor water-level warning: [`sdk/NATIVE_DOCTOR.md`](https://github.com/Nsarosh/gaspass/blob/main/sdk/NATIVE_DOCTOR.md)
 
+Audit your sponsor in 60 seconds: [`docs/AUDIT_YOUR_SPONSOR_60_SECONDS.md`](https://github.com/Nsarosh/gaspass/blob/main/docs/AUDIT_YOUR_SPONSOR_60_SECONDS.md) — offline preflight, read-only doctor, verify-after; no wallet, no transaction.
+
 ---
 
 ## Full submission record

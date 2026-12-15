@@ -1,0 +1,187 @@
+# Audit your sponsor in 60 seconds
+
+A short, read-only path for a judge or developer who wants to check a
+GasPass sponsor before trusting it — and to re-check afterwards that
+the sender really paid nothing. Nothing on this page signs, sends, or
+spends: no wallet, no keys, no transaction, no quota consumed.
+
+This is a self-check guide, **not an external audit**. No external
+audit of GasPass has been performed; the standing limits at the end
+of this page apply to everything above them.
+
+The loop is the same one the SDK is built around:
+
+1. **Preflight** (offline) — would this call fit the budget at all?
+2. **Doctor** (read-only chain reads) — is the live sponsor ready for
+   this sender, right now?
+3. **Verify** (offline, after the fact) — did the sender delta really
+   come out at exactly 0 wei?
+4. **Claims gate** — do the numbers in the docs still re-derive?
+
+Clone/install time is not part of the 60 seconds; the commands below
+assume a clone with dependencies present (see "Before you start").
+
+## Before you start
+
+```bash
+git clone https://github.com/Nsarosh/gaspass && cd gaspass
+npm --prefix sdk ci          # once; may need network
+npm --prefix sdk run build   # once; the bin imports sdk/dist/
+```
+
+Node >= 20.19. The published npm package `gaspass-sdk` v0.1.31
+carries the basic offline preflight; the native doctor/verify tools
+below are in the repository source and are **repo-only until the
+next publish** — from a clone, after the build above, use the SDK
+or `node sdk/bin/preflight.js doctor ...`. Full reference:
+[`../sdk/NATIVE_DOCTOR.md`](../sdk/NATIVE_DOCTOR.md) ·
+[`../sdk/PREFLIGHT_CLI.md`](../sdk/PREFLIGHT_CLI.md).
+
+## 1. Preflight: would it fit? (offline, ~15 seconds)
+
+```bash
+node sdk/bin/preflight.js --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02
+# expect: accept, Decision 0 (Approved), exit 0
+node sdk/bin/preflight.js --gas-limit 150000 --fee-gwei 1 --quota-pros 0
+# expect: reject, Decision 9 (InsufficientBudget), exit 2, with the
+# exact shortfall and what would fix it
+```
+
+What you are checking: the reserve is exact —
+`gasLimit × maxFeePerGas`, no buffer, no rounding — and a reject
+names the boundary that decided (budget, gas-limit cap, allowlist,
+stale snapshot) instead of failing silently. Exit codes are part of
+the contract: `0` accept, `2` reject, `3` limited (stale/partial
+snapshot), `1` usage error. A reject is the guard working, not a
+crash. The snapshot is exactly what you pass on the command line;
+preflight predicts against those values and does not prove they are
+current chain state.
+
+## 2. Doctor: is the live sponsor ready? (read-only, ~20 seconds)
+
+```bash
+node sdk/bin/preflight.js doctor \
+  --sender 0xYourWallet \
+  --gas-limit 150000 --fee-gwei 1
+# READ-ONLY: eth_chainId / eth_getCode / eth_call only.
+# exit 0 = ready, 2 = blocked (named check + fix),
+# 3 = unknown (a read failed), 1 = usage error.
+```
+
+Defaults are the recorded Atlantic deployment (native sponsor
+`0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, ReferenceApp target,
+Atlantic public RPC, chain 688689); `--sponsor`, `--target` and
+`--rpc-url` point the same checks at your own deployment, and
+`--json` emits the report for CI gating.
+
+Nine named checks, each `pass` / `warn` / `fail` / `unknown` with a
+fix when it does not pass: chain, sponsor code present, locked
+balance against the exact reserve, fee against the registry cap
+(10 gwei on the recorded deployment), vault not exiting, not frozen
+(global or per-sender), sender budget against the reserve, target
+allowlist, and the sponsor's own `checkPayment` preview. Two honesty
+rules to look for in the output:
+
+- A failed, malformed, or timed-out read is `unknown`, never an
+  assumed pass, and every state read is pinned to one fetched block
+  number, so a verdict never mixes state from two blocks.
+- The registry exposes no water-level getter, so when the lock
+  covers the reserve and no water level is supplied, the
+  locked-balance check reports `warn` — visible, not silent. Supply
+  `waterLevelWei` programmatically and the check passes only when
+  the lock stays above it.
+
+A `ready` verdict is a point-in-time diagnosis, not a reservation:
+budget and lock can change before inclusion, and final approval is
+the protocol's `willPay` at inclusion. Doctor never claims
+otherwise.
+
+Current recorded state to compare against (2026-12-15): 13 sponsored
+native transactions, sender delta 0 wei on all 13, cumulative fees
+0.001333252 PROS, 204.998666748 PROS still locked, sender budgets
+0/0 and fail-closed. Attempts are disclosed as 20 attempted /
+18 landed; the two that never landed and the one runner crash are
+recorded, not hidden — see [`BOUNDARY_PROOF.md`](BOUNDARY_PROOF.md).
+
+## 3. Verify: did the sender really pay 0? (offline, ~15 seconds)
+
+After a sponsored transaction, re-derive the headline claim from
+evidence instead of trusting a table:
+
+```ts
+import { verifyNativeSponsoredTx } from 'gaspass-sdk';
+
+const result = verifyNativeSponsoredTx({
+  txType: '0x53',
+  txSponsor, expectedSponsor,
+  status: '0x0', // a reverted target call can still be sponsored
+  valueWei: 0n,
+  senderBalanceBeforeWei, senderBalanceAfterWei,
+  reserveWei, gasLimit, maxFeePerGasWei,
+  willPayApproved: true, // WillPayApproved log or Decision 0 preview
+});
+// result.verdict: 'verified' | 'mismatch' | 'inconclusive'
+// result.senderDeltaWei: exact value-adjusted delta (0 = no gas paid)
+```
+
+Checks: transaction type `0x53`, sponsor match, value-adjusted
+sender delta **exactly 0 wei**, exact reserve arithmetic, and
+approval evidence. Execution status is reported, never required to
+be success — the recorded boundary transaction reverts yet is
+correctly sponsored, so status 0 is not a sponsorship failure.
+Missing evidence is `inconclusive`, never `verified`; and if the
+sender had other activity in the same block, the balance delta is
+contaminated and cannot prove the claim from balances alone.
+
+## 4. Claims gate: do the docs still add up? (~10 seconds)
+
+```bash
+node scripts/verify-claims.mjs   # expect 99/99
+./judge-repro.sh                 # fuller offline path, expect 7/7
+```
+
+`verify-claims` re-derives the documented numbers (wei identities,
+counts, hashes) from the evidence files and fails if a doc figure
+drifts. `judge-repro.sh` is the longer version of this page:
+environment, one-time install if needed, offline quickstart,
+curated tests, preflight evidence parity, claims, and boundary
+pins — every step reported PASS/FAIL, nothing skipped silently.
+
+## What is not in this guide yet
+
+<!-- Integrator note: a dedicated audit subcommand is being prepared
+     separately (Sergeant 1). Until it is merged and its gates pass,
+     this guide deliberately does not name or claim it. When it
+     lands, add it as step 0 above (one command, its exact exit
+     codes), state whether it is repo-only or in the published npm
+     package, and delete this note. -->
+
+There is no single `audit` command today; the four steps above are
+the audit path, using the preflight, doctor, and verify tools that
+already exist in the repository. If a future version adds one
+command that runs them together, this page will say so — until
+then, any page claiming a one-command GasPass audit is ahead of
+the code.
+
+## Limits, stated plainly
+
+- **Single operator key.** No multisig, no timelock. Owner-key
+  compromise is the largest standing risk, and no tool on this page
+  changes that.
+- **No external audit.** This guide, the internal reviews, and the
+  static-analysis triage are self-checks, labelled as such.
+- **No public ERC-4337 bundler on Atlantic yet.** That rail is
+  proven live only through a self-hosted loopback bundler; the
+  native rail above is the primary one.
+- **Decline paths are preview-only.** Read-only decline previews
+  are recorded; a broadcast decline transaction is not proven live.
+- **Doctor is a diagnosis, verify needs clean evidence.** Neither
+  reserves budget, and neither replaces reading
+  [`LIMITATIONS.md`](LIMITATIONS.md) and
+  [`THREAT_MODEL.md`](THREAT_MODEL.md) before putting real funds
+  behind a sponsor.
+
+Deeper paths: [`VERIFY_EVERY_CLAIM.md`](VERIFY_EVERY_CLAIM.md)
+(every hash and address on one page) ·
+[`AUDIT_READY_PACK.md`](AUDIT_READY_PACK.md) (reviewer scope) ·
+[`QUICKSTART.md`](QUICKSTART.md) (full-suite commands).

@@ -50,6 +50,8 @@ Full list: [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) · [`docs/THREAT_MODEL.m
 
 Starter-kit interface crosscheck: [`docs/NATIVE_WILLPAY_ADAPTER.md`](docs/NATIVE_WILLPAY_ADAPTER.md) · Native doctor water-level warning: [`sdk/NATIVE_DOCTOR.md`](sdk/NATIVE_DOCTOR.md)
 
+Audit your sponsor in 60 seconds: [`docs/AUDIT_YOUR_SPONSOR_60_SECONDS.md`](docs/AUDIT_YOUR_SPONSOR_60_SECONDS.md) — offline preflight, read-only doctor, verify-after; no wallet, no transaction.
+
 ---
 
 ## Full submission record
