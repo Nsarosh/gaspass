@@ -302,11 +302,11 @@ const containsCount = (text, count) =>
   new RegExp(`(?<![0-9,])${escapeRe(count)}(?![0-9])`).test(text);
 const judgeText = JUDGE_DOCS.map(read).join('\n');
 const hashes = [...new Set(
-  [...judgeText.matchAll(/0x[0-9a-fA-F]{64}/g)].map((m) => m[0].toLowerCase()))];
+  [...judgeText.matchAll(/(?<![0-9a-fA-F])0x[0-9a-fA-F]{64}(?![0-9a-fA-F])/g)].map((m) => m[0].toLowerCase()))];
 for (const c of claims.claims)
   if (c.receipt?.tx && !hashes.includes(c.receipt.tx)) hashes.push(c.receipt.tx);
 const addresses = [...new Set(
-  [...judgeText.matchAll(/0x[0-9a-fA-F]{40}(?![0-9a-fA-F])/g)]
+  [...judgeText.matchAll(/(?<![0-9a-fA-F])0x[0-9a-fA-F]{40}(?![0-9a-fA-F])/g)]
     .map((m) => m[0].toLowerCase()))];
 const missingHash = hashes.filter((h) => !containsHexToken(corpus, h));
 check(`all ${hashes.length} judge-facing hashes recorded in evidence corpus` +
@@ -344,8 +344,13 @@ check('README judge box links demo, repo, npm, demo video, verify page',
    'https://www.npmjs.com/package/gaspass-sdk',
    'https://github.com/Nsarosh/gaspass/releases/tag/demo-v13',
    'docs/VERIFY_EVERY_CLAIM.md'].every((u) => judgeBox.includes(u)));
-const routes = [...read('app/src/App.tsx')
-  .matchAll(/'([a-z-]+)'/g)].map((m) => m[1]);
+// Routes are the ROUTE_IDS table in routeHash.ts (plus its inspector
+// alias), not any string literal that happens to appear in App.tsx.
+const routeBlock = read('app/src/routeHash.ts')
+  .match(/export const ROUTE_IDS = \[([\s\S]*?)\] as const;/);
+const routes = routeBlock
+  ? [...routeBlock[1].matchAll(/'([a-z-]+)'/g)].map((m) => m[1]).concat('inspector')
+  : [];
 const deepLinks = [...new Set(
   [...(read('README.md') + verifyPage).matchAll(/gaspass\/#\/([a-z-]+)/g)]
     .map((m) => m[1]))];

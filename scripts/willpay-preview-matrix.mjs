@@ -19,9 +19,48 @@ const ADAPTER = '0x044636D5c9C8c1d8061FACBBa4722183f3242DfA';
 const SELECTOR = '8786e1f4';
 const ev = JSON.parse(readFileSync(join(root, 'evidence/native-willpay-adapter/results.json'), 'utf8'));
 const pad = (hex) => hex.replace(/^0x/, '').padStart(64, '0');
+const MAX_UINT256 = (1n << 256n) - 1n;
+function wordAddress(value, name) {
+  if (typeof value !== 'string' || !/^0x[0-9a-fA-F]{40}$/.test(value)) {
+    throw new Error(`${name} must be a 0x address (40 hex chars)`);
+  }
+  return pad(value);
+}
+function wordUint256(value, name) {
+  const v = typeof value === 'bigint' ? value
+    : typeof value === 'string' && /^\d+$/.test(value) ? BigInt(value)
+    : typeof value === 'number' && Number.isSafeInteger(value) ? BigInt(value)
+    : null;
+  if (v === null || v < 0n || v > MAX_UINT256) {
+    throw new Error(`${name} must be a uint256 integer`);
+  }
+  return pad(v.toString(16));
+}
 export function encodeCheckPayment(user, target, selector, gasLimit, maxFee) {
-  return '0x' + SELECTOR + pad(user) + pad(target) + selector.replace(/^0x/,'').padEnd(64,'0') +
-    pad(BigInt(gasLimit).toString(16)) + pad(BigInt(maxFee).toString(16));
+  if (typeof selector !== 'string' || !/^0x[0-9a-fA-F]{8}$/.test(selector)) {
+    throw new Error('selector must be 0x + 4 bytes');
+  }
+  return '0x' + SELECTOR + wordAddress(user, 'user') + wordAddress(target, 'target') +
+    selector.slice(2).toLowerCase().padEnd(64, '0') +
+    wordUint256(gasLimit, 'gasLimit') + wordUint256(maxFee, 'maxFee');
+}
+export function evidenceProblems(evidence) {
+  const checks = evidence?.boundaryChecks;
+  if (!Array.isArray(checks) || checks.length === 0) {
+    return ['boundaryChecks must be a non-empty array'];
+  }
+  const problems = [];
+  const names = new Set();
+  for (const c of checks) {
+    if (!c || typeof c.name !== 'string' || c.name === '' || names.has(c.name)) {
+      problems.push('boundaryChecks names must be non-empty and unique');
+    } else names.add(c.name);
+    if (!c?.decision || typeof c.decision !== 'object' ||
+        typeof c.calldata !== 'string' || typeof c.returnData !== 'string') {
+      problems.push(`boundaryCheck ${c?.name ?? '?'} is missing decision/calldata/returnData`);
+    }
+  }
+  return problems;
 }
 export function decodeDecision(returnData) {
   // Shape-check first (bughunt-s1): short/non-hex returnData crashed
@@ -78,8 +117,11 @@ async function main() {
   // back to offline/env mode, and unknown flags were ignored — the
   // operator believed a live re-read happened when it had not.
   const argv = process.argv.slice(2);
+  let seenRpc = false;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--rpc') {
+      if (seenRpc) { console.error('usage: node scripts/willpay-preview-matrix.mjs [--rpc <url>]'); process.exit(2); }
+      seenRpc = true;
       if (!argv[i + 1] || argv[i + 1].startsWith('--')) {
         console.error('usage: node scripts/willpay-preview-matrix.mjs [--rpc <url>]');
         process.exit(2);
@@ -92,6 +134,11 @@ async function main() {
   }
   const rpcIdx = process.argv.indexOf('--rpc');
   const rpc = rpcIdx >= 0 ? process.argv[rpcIdx + 1] : process.env.PHAROS_RPC_URL;
+  const problems = evidenceProblems(ev);
+  if (problems.length > 0) {
+    console.error(`preview-matrix FAIL: recorded evidence is unusable: ${problems.join('; ')}`);
+    process.exit(1);
+  }
   let pass = 0, fail = 0, livePass = 0, liveFail = 0;
   for (const row of matrix) {
     const data = encodeCheckPayment(row.user, row.target, row.selector, row.gasLimit, row.maxFeePerGasWei);
@@ -110,8 +157,12 @@ async function main() {
         const res = await fetch(rpc, { method: 'POST', signal: AbortSignal.timeout(15_000), headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call',
             params: [{ to: ADAPTER, data }, 'latest'] }) });
-        const j = await res.json();
-        if (!j.result) throw new Error(JSON.stringify(j.error ?? j));
+        if (!res.ok) throw new Error(`RPC HTTP ${res.status}`);
+        const j = await res.json().catch(() => null);
+        if (!j || j.id !== 1 || typeof j.result !== 'string') {
+          const code = Number.isInteger(j?.error?.code) ? j.error.code : 'malformed';
+          throw new Error(`RPC error (${code}); response body not echoed`);
+        }
         const d = decodeDecision(j.result);
         const verdict = compareLiveDecision(row, d);
         verdict.ok ? livePass++ : liveFail++;
@@ -124,6 +175,7 @@ async function main() {
   }
   console.log(rpc ? 'live mode: eth_call only, nothing broadcast'
     : 'offline mode: recorded evidence re-derived; live state NOT re-read (use --rpc <url>)');
+  if (pass === 0) fail++;
   console.log(`preview-matrix offline: ${pass} pass, ${fail} fail`);
   if (rpc) console.log(`preview-matrix live: ${livePass} match, ${liveFail} mismatch/unknown`);
   process.exit(fail || liveFail ? 1 : 0);

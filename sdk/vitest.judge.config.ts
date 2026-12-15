@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import { fileURLToPath } from 'node:url';
 
 /**
  * Judge-repro offline subset (Phase 8.5.97).
@@ -15,7 +16,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   // Templates import the published package name (they ship in the
   // npm tarball, which has no src/); in-repo tests resolve it to src.
-  resolve: { alias: { 'gaspass-sdk': new URL('./src/index.ts', import.meta.url).pathname } },
+  resolve: { alias: { 'gaspass-sdk': fileURLToPath(new URL('./src/index.ts', import.meta.url)) } },
   test: {
     include: ['test/**/*.test.ts'],
     testTimeout: 60_000,

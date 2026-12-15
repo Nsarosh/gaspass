@@ -442,7 +442,7 @@ def _heading_anchors(rel):
     Markdown file. Fenced code blocks are not headings."""
     anchors, seen, in_fence = set(), {}, False
     for line in read(rel).splitlines():
-        if line.strip().startswith("```"):
+        if line.strip().startswith(("```", "~~~")):
             in_fence = not in_fence
             continue
         if in_fence:
@@ -451,7 +451,8 @@ def _heading_anchors(rel):
         if m:
             slug = m.group(1).rstrip("#").strip().lower()
             slug = re.sub(r"<[^>]+>", "", slug)
-            slug = re.sub(r"[`*_~]", "", slug)
+            slug = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", slug)
+            slug = re.sub(r"[`*~]", "", slug)
             slug = re.sub(r"[^\w\- ]", "", slug, flags=re.UNICODE)
             slug = slug.replace(" ", "-")
             n = seen.get(slug, 0)
@@ -488,6 +489,41 @@ def main():
                     anchor_cache[target] = _heading_anchors(target)
                 if urllib.parse.unquote(anchor).lower() not in anchor_cache[target]:
                     failures.append(f"broken anchor: {rel} -> {url}")
+
+    # Reference-style links ([text][label] + [label]: dest) were
+    # invisible to LINK_RE, so a broken or undefined reference passed
+    # while GitHub rendered it as literal bracket text. Fenced and
+    # inline code are stripped first so examples are not judged.
+    for rel in JUDGE_DOCS + bundle_md():
+        if not os.path.exists(os.path.join(ROOT, rel)):
+            continue
+        text = re.sub(r"```.*?```|~~~.*?~~~", "", read(rel), flags=re.S)
+        text = re.sub(r"`[^`\n]*`", "", text)
+        definitions = {}
+        for m in re.finditer(r"^\[([^\]]+)\]:\s*(\S+)", text, re.M):
+            label = " ".join(m.group(1).lower().split())
+            if not label.startswith("^"):
+                definitions[label] = m.group(2).strip("<>")
+        for label, url in definitions.items():
+            if url.startswith(("http://", "https://", "mailto:", "data:")):
+                continue
+            path, _, anchor = url.partition("#")
+            target = rel if not path else os.path.normpath(
+                os.path.join(os.path.dirname(rel), urllib.parse.unquote(path)))
+            if not os.path.exists(os.path.join(ROOT, target)):
+                failures.append(
+                    f"broken reference link: {rel} -> [{label}]: {url}")
+            elif anchor and target.endswith(".md"):
+                if target not in anchor_cache:
+                    anchor_cache[target] = _heading_anchors(target)
+                if urllib.parse.unquote(anchor).lower() not in anchor_cache[target]:
+                    failures.append(
+                        f"broken reference anchor: {rel} -> [{label}]: {url}")
+        for m in re.finditer(r"!?\[([^\]]+)\]\[([^\]]*)\]", text):
+            label = " ".join((m.group(2) or m.group(1)).lower().split())
+            if label not in definitions:
+                failures.append(
+                    f"undefined reference link: {rel} -> [{label}]")
 
     # Bundle mirrors are current-facing too, except the manifest's
     # dated history paragraphs and audit/ (dated reports/changelog).

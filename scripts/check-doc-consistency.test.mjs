@@ -80,3 +80,26 @@ test('historical pre-funding mention is allowed', () => {
   };
   assert.deepEqual(checkDocs(ok), []);
 });
+
+test('funded figures inside larger numbers do not pass', () => {
+  const bad = {
+    ...good,
+    limitations: good.limitations
+      .replace('205 PROS', '1205 PROS')
+      .replace('204.998666748', '1204.9986667489')
+      .replace('0xf074', 'a0xf074'),
+  };
+  const problems = checkDocs(bad);
+  assert.ok(problems.some((p) => p.includes('funded state')));
+  assert.ok(problems.some((p) => p.includes('lock tx')));
+});
+
+test('stale sdk version in install-pin form fails', () => {
+  const bad = { ...good, readme: good.readme + '\nnpm install gaspass-sdk@0.1.28' };
+  assert.ok(checkDocs(bad).some((p) => p.includes('v0.1.28')));
+});
+
+test('second unlabelled screenshot caption fails', () => {
+  const bad = { ...good, readme: good.readme + '\n*Dashboard capture above:*' };
+  assert.ok(checkDocs(bad).some((p) => p.includes('HISTORICAL/DEMO')));
+});

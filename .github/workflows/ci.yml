@@ -322,6 +322,7 @@ jobs:
         run: |
           node scripts/check-doc-consistency.mjs
           node --test scripts/check-doc-consistency.test.mjs
+          node --test scripts/willpay-preview-matrix.test.mjs
 
       - name: Detector tests
         run: python3 -m unittest discover -s detector/tests

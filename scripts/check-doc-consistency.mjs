@@ -58,7 +58,7 @@ export function checkDocs({ readme, limitations, sdkVersion }) {
       problems.push(`${name}: current sdk version v${sdkVersion} not cited`);
     }
     for (const line of text.split('\n')) {
-      for (const m of line.matchAll(/gaspass-sdk`?(?:\]\([^)]*\))?\s+v(\d+\.\d+\.\d+)/g)) {
+      for (const m of line.matchAll(/gaspass-sdk`?(?:\]\([^)]*\))?(?:\s+v|@v?)(\d+\.\d+\.\d+)/g)) {
         if (m[1] !== sdkVersion && !HISTORICAL_LINE.test(line)) {
           problems.push(
             `${name}: stale gaspass-sdk v${m[1]} (current v${sdkVersion}) ` +
@@ -67,8 +67,8 @@ export function checkDocs({ readme, limitations, sdkVersion }) {
         }
       }
       // Bare "npm published vX.Y.Z" style mentions are current claims too.
-      for (const m of line.matchAll(/npm published v(\d+\.\d+\.\d+)/g)) {
-        if (m[1] !== sdkVersion) {
+      for (const m of line.matchAll(/(?:npm published|published on npm(?: as)?(?: `?gaspass-sdk`?)?)\s+v?(\d+\.\d+\.\d+)/gi)) {
+        if (m[1] !== sdkVersion && !HISTORICAL_LINE.test(line)) {
           problems.push(`${name}: "npm published v${m[1]}" != current v${sdkVersion}`);
         }
       }
@@ -90,13 +90,13 @@ export function checkDocs({ readme, limitations, sdkVersion }) {
         }
       }
     }
-    if (!text.includes(SPONSOR)) {
+    if (!new RegExp(`(?<![0-9a-fA-F])${SPONSOR}(?![0-9a-fA-F])`).test(text)) {
       problems.push(`${name}: native sponsor ${SPONSOR} not cited`);
     }
-    if (!text.includes('205 PROS') || !text.includes('204.998666748')) {
+    if (!/(?<![0-9,.])205 PROS(?![0-9])/.test(text) || !/(?<![0-9])204\.998666748(?![0-9])/.test(text)) {
       problems.push(`${name}: funded state (205 PROS locked / 204.998666748 after proof) missing`);
     }
-    if (!lower.includes(LOCK_TX)) {
+    if (!new RegExp(`(?<![0-9a-f])${LOCK_TX}(?![0-9a-f])`).test(lower)) {
       problems.push(`${name}: native lock tx ${LOCK_TX} missing`);
     }
     if (!/organizer reply received 2026-12-12/i.test(text)) {
@@ -106,14 +106,13 @@ export function checkDocs({ readme, limitations, sdkVersion }) {
   if (!readme.includes('60-second judge box')) {
     problems.push('README.md: 60-second judge box missing');
   }
-  const caption = readme
-    .split('\n')
-    .find((l) => l.includes('Dashboard capture above') || l.includes('dashboard capture above'));
-  const captionAt = readme.toLowerCase().indexOf('dashboard capture above');
-  const captionBlock = captionAt >= 0 ? readme.slice(captionAt, captionAt + 600) : '';
-  const labelled = caption && (caption.includes('HISTORICAL') || caption.includes('DEMO'));
-  const dated = /\d{4}-\d{2}-\d{2}/.test(captionBlock) || captionBlock.includes('predates op6');
-  if (!labelled || !dated) {
+  const captionMatches = [...readme.matchAll(/^.*dashboard capture above.*$/gim)];
+  const captionOk = captionMatches.length > 0 && captionMatches.every((m) => {
+    const block = readme.slice(m.index, m.index + 600);
+    return (m[0].includes('HISTORICAL') || m[0].includes('DEMO')) &&
+      (/\d{4}-\d{2}-\d{2}/.test(block) || block.includes('predates op6'));
+  });
+  if (!captionOk) {
     problems.push('README.md: screenshot caption must be HISTORICAL/DEMO-labelled with a capture date or predates marker');
   }
   return problems;
