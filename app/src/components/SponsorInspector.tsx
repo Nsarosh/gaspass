@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { config } from '../config';
 import { Badge, Card, CardHead } from './ui';
+import { copyText } from '../clipboard';
 import {
   evaluateInspector,
   fetchInspectorReads,
@@ -100,6 +101,14 @@ export function SponsorInspector({
         verdict: evaluateInspector(reads, input),
         checkedAt: new Date(),
       });
+    } catch {
+      // fetchInspectorReads never throws for RPC problems, but an
+      // unexpected throw must not leave the previous verdict on
+      // screen as if it were the new read (stale-verdict honesty).
+      if (runSeq.current === seq) {
+        setInputError('Inspector read failed unexpectedly — previous verdict cleared, press Inspect sponsor to retry.');
+        setResult(null);
+      }
     } finally {
       if (runSeq.current === seq) setLoading(false);
     }
@@ -140,11 +149,14 @@ export function SponsorInspector({
 
   // A verdict belongs to the exact inputs that produced it. If the
   // judge edits a field afterwards, say so on the hero instead of
-  // letting the old verdict be read as the new sponsor's.
+  // letting the old verdict be read as the new sponsor's. Address
+  // identity is case-insensitive: re-checksumming the same address
+  // is not an input change.
+  const sameAddress = (a: string, b: string) => a.trim().toLowerCase() === b.toLowerCase();
   const stale = result !== null && (
-    sponsor.trim() !== result.input.sponsor
-    || sender.trim() !== result.input.sender
-    || target.trim() !== result.input.target
+    !sameAddress(sponsor, result.input.sponsor)
+    || !sameAddress(sender, result.input.sender)
+    || !sameAddress(target, result.input.target)
     || parseGasLimit(gasLimit) !== result.input.gasLimit
     || parseGweiToWei(feeGwei) !== result.input.maxFeeWei
   );
@@ -186,12 +198,9 @@ export function SponsorInspector({
         + 'read-only preview, not a reservation; final approval is the '
         + 'protocol willPay at inclusion.',
     ];
-    try {
-      await navigator.clipboard.writeText(lines.join('\n'));
-      setCopied('done');
-    } catch {
-      setCopied('failed');
-    }
+    // copyText never throws synchronously (clipboard.ts): outside a
+    // secure context navigator.clipboard is undefined.
+    setCopied(await copyText(lines.join('\n')) ? 'done' : 'failed');
   };
 
   return (
@@ -202,7 +211,11 @@ export function SponsorInspector({
           <div style={{ flex: '1 1 520px', minWidth: 0 }}>
             <div className="stat-label">Sponsor Inspector verdict</div>
             <div className="stat-value hero" role="status" aria-live="polite">
-              {loading && !result ? 'Reading…' : verdict ? verdict.overall : 'UNKNOWN'}
+              {/* While re-reading (Refresh / RPC or source switch) the
+                  previous READY/BLOCKED must not sit in the hero as
+                  the current verdict; its timestamped detail stays
+                  in the sub-line below. */}
+              {loading ? 'Reading…' : verdict ? verdict.overall : 'UNKNOWN'}
             </div>
             <div className="stat-sub">
               {verdict?.decline
@@ -251,20 +264,20 @@ export function SponsorInspector({
         <div className="field">
           <label className="field-label" htmlFor="insp-sponsor">Sponsor address</label>
           <input id="insp-sponsor" className="input mono" value={sponsor}
-            onChange={(e) => setSponsor(e.target.value)} spellCheck={false}
+            onChange={(e) => { setSponsor(e.target.value); setInputError(null); }} spellCheck={false}
             autoComplete="off" placeholder="0x…" {...inputA11y} />
         </div>
         <div className="field-row">
           <div className="field">
             <label className="field-label" htmlFor="insp-sender">Sender address</label>
             <input id="insp-sender" className="input mono" value={sender}
-              onChange={(e) => setSender(e.target.value)} spellCheck={false}
+              onChange={(e) => { setSender(e.target.value); setInputError(null); }} spellCheck={false}
               autoComplete="off" placeholder="0x…" {...inputA11y} />
           </div>
           <div className="field">
             <label className="field-label" htmlFor="insp-target">Call target</label>
             <input id="insp-target" className="input mono" value={target}
-              onChange={(e) => setTarget(e.target.value)} spellCheck={false}
+              onChange={(e) => { setTarget(e.target.value); setInputError(null); }} spellCheck={false}
               autoComplete="off" placeholder="0x…" {...inputA11y} />
           </div>
         </div>
@@ -272,13 +285,13 @@ export function SponsorInspector({
           <div className="field">
             <label className="field-label" htmlFor="insp-gas">Gas limit</label>
             <input id="insp-gas" className="input mono" value={gasLimit}
-              onChange={(e) => setGasLimit(e.target.value)} inputMode="numeric"
+              onChange={(e) => { setGasLimit(e.target.value); setInputError(null); }} inputMode="numeric"
               spellCheck={false} autoComplete="off" {...inputA11y} />
           </div>
           <div className="field">
             <label className="field-label" htmlFor="insp-fee">Max fee (gwei)</label>
             <input id="insp-fee" className="input mono" value={feeGwei}
-              onChange={(e) => setFeeGwei(e.target.value)} inputMode="decimal"
+              onChange={(e) => { setFeeGwei(e.target.value); setInputError(null); }} inputMode="decimal"
               spellCheck={false} autoComplete="off" {...inputA11y} />
           </div>
           <div className="field" style={{ flex: '0 1 auto', alignSelf: 'flex-end' }}>

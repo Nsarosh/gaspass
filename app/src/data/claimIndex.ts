@@ -126,7 +126,10 @@ export function buildClaimIndex(): ClaimRow[] {
       source: 'app/src/data/proofEvidence.ts TEST_EVIDENCE.app',
       verify: 'npm --prefix app test',
       state: 'verified',
-      keywords: '2071 app tests dashboard suites',
+      // Derived, never retyped: the hard-coded 2071 keyword went
+      // stale at the 2,078 recount, so searching the current count
+      // (2078, no comma) missed this row while the old count hit it.
+      keywords: `${appTestTotal()} ${appTestTotal().replace(/,/g, '')} app tests dashboard suites`,
     },
     {
       id: 'foundry-tests',
@@ -135,7 +138,7 @@ export function buildClaimIndex(): ClaimRow[] {
       source: 'app/src/data/proofEvidence.ts TEST_EVIDENCE.foundry',
       verify: 'forge test in the repo',
       state: 'verified',
-      keywords: '1954 foundry contract tests',
+      keywords: `${TEST_EVIDENCE.foundry.passed} foundry contract tests`,
     },
     {
       id: 'sdk',

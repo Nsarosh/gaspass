@@ -216,10 +216,13 @@ function Shell() {
         const ours = el.dataset.gaspassScrollable === '1';
         if (scrollable) {
           el.tabIndex = 0;
+          el.dataset.gaspassScrollable = '1';
           if (!el.getAttribute('role')) el.setAttribute('role', 'region');
           if (!el.getAttribute('aria-label') || ours) {
             // Unique per region (axe landmark-unique): prefer the
-            // enclosing card's heading, fall back to position.
+            // enclosing card's heading, fall back to position, and
+            // always suffix the position — two tables under one
+            // heading otherwise share one landmark label.
             const heading = el
               .closest('.card, section')
               ?.querySelector('h2, h3')
@@ -227,15 +230,21 @@ function Shell() {
             el.setAttribute(
               'aria-label',
               heading
-                ? `Scrollable table: ${heading}`
+                ? `Scrollable table: ${heading} (${i + 1})`
                 : `Scrollable table ${i + 1}`,
             );
-            el.dataset.gaspassScrollable = '1';
+            el.dataset.gaspassLabel = '1';
           }
         } else if (ours) {
+          // Remove only what the scan added: a pre-labelled region
+          // (PolicySimulator) keeps its own role/label, and no
+          // region keeps a tab stop after it stops overflowing.
           el.removeAttribute('tabindex');
-          el.removeAttribute('role');
-          el.removeAttribute('aria-label');
+          if (el.dataset.gaspassLabel === '1') {
+            el.removeAttribute('role');
+            el.removeAttribute('aria-label');
+            delete el.dataset.gaspassLabel;
+          }
           delete el.dataset.gaspassScrollable;
         }
       });
