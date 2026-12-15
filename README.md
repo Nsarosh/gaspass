@@ -9,7 +9,7 @@
 - **Native first, portable second (innovation).** Live proof on Pharos native sponsored txs (type `0x53`); same policy/quota/accounting on ERC-4337 EntryPoint v0.7.0.
 - **Worst-case reserve, actual settle.** Reserve `gasLimit × maxFeePerGas`; settle only `gasUsed × fee` — a large limit never overcharges the sponsor.
 - **Verified, not trusted.** Verify-All **17 PASS / 0 FAIL / 1 N/A** (N/A = historical failed Op1); +1 gwei tamper flips exactly 3 checks to FAIL; verify-claims passes **99/99**.
-- **Counts:** Foundry **1,954** · SDK **884/884** repo vs npm v0.1.31 **866** (+18 repo-only) · app **2,002/2,002 (34 suites)** · detector 420/420 · intelligence 59/59 · monitor 72/72.
+- **Counts:** Foundry **1,954** · SDK **911/911** repo vs npm v0.1.31 **866** (+45 repo-only) · app **2,002/2,002 (34 suites)** · detector 420/420 · intelligence 59/59 · monitor 72/72.
 
 ## Verify in 60 seconds (no wallet, no keys, no transaction)
 
@@ -120,8 +120,8 @@ postOp accounting (wei-exact, offline).
   Op1); **+1 gwei tamper flips exactly 3 checks to FAIL**;
   `node scripts/verify-claims.mjs` **99/99**; offline
   `./judge-repro.sh` (`docs/VERIFY_EVERY_CLAIM.md`).
-- **Counts:** Foundry **1,954** · SDK **884/884** repo vs published
-  npm v0.1.31 **866** (+18 repo-only) · app **2,002/2,002
+- **Counts:** Foundry **1,954** · SDK **911/911** repo vs published
+  npm v0.1.31 **866** (+45 repo-only) · app **2,002/2,002
   (34 suites)**.
 - **Limits:** native proof **8 sponsored transactions**
   (boundary + control on 2026-12-13, 6 more on 2026-12-15;
@@ -165,7 +165,7 @@ cases, not live production users; proof below.)
 > (23:59 UTC+8); owner go + live-form screenshot first.
 > **More current counts:** detector 420/420 · intelligence 59/59 ·
 > monitor 72/72 · claims 99/99 · npm `gaspass-sdk` v0.1.31
-> (published suite 866; repo SDK 884/884, +18 repo-only until the
+> (published suite 866; repo SDK 911/911, +45 repo-only until the
 > next publish) · demo v13. Foundry/app counts above.
 > Node floors: judge-repro/SDK ≥ 20.19, dashboard app ≥ 22.18.
 > Any different count in this repo is labelled **historical**
@@ -186,7 +186,7 @@ cases, not live production users; proof below.)
 > shows the same proof in its first 30 seconds, and
 > `npm install gaspass-sdk` (v0.1.31) gives the offline preflight.
 > Dual-rail (native `0x53` first, ERC-4337 EntryPoint v0.7 fallback)
-> + published SDK + live dashboard + 1,954 Foundry / 884 SDK (repo)
+> + published SDK + live dashboard + 1,954 Foundry / 911 SDK (repo)
 > / 2,002 app tests, **99/99** claims machine-checked — details and
 > honest limits in the bullets below.
 >
@@ -281,7 +281,7 @@ cases, not live production users; proof below.)
 ### Track 1 native proof — hashes
 
 **Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both; locked then 204.999772581 PROS. **Extension (2026-12-15):** 6 further sponsored txs (18-step sequence, all PASS; hashes in `docs/BOUNDARY_PROOF.md` §3 and `docs/VERIFY_EVERY_CLAIM.md`), sender delta 0 wei on each, new fees 0.000606092 PROS, cumulative 0.000833511 PROS, locked now 204.999166489 PROS, cap 10 gwei, budgets 0/0, config restored. Evidence `evidence/native-sponsor-live/RESULT.md`. Demo v9 predates this (historical recording); the current demo is v13 (judge box above).
-**Foundry 1,954 · SDK 884/884 in repo (published npm v0.1.31 suite: 866 tests) · app 2,002/2,002 (34 suites) · detector 420 · intelligence 59 · monitor 72** (all green; docs-only commits do not move these counts) ·
+**Foundry 1,954 · SDK 911/911 in repo (published npm v0.1.31 suite: 866 tests) · app 2,002/2,002 (34 suites) · detector 420 · intelligence 59 · monitor 72** (all green; docs-only commits do not move these counts) ·
 **[Demo video v13 (2:51, English voiceover + captions)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v13)**
 (current demo; superseded v9 stated recording-time counts claims 77/77, SDK 856/856, app 1,744/1,744 — historical, predates native funding) · **npm `gaspass-sdk` v0.1.31**.
 
@@ -474,7 +474,7 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 |---|---|---|
 | Practical usefulness | Preflight CLI + SDK simulate/explain/reconcile; hosted LIVE dashboard with water-level/runway panel; demo v13 | `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`; https://nsarosh.github.io/gaspass/ |
 | Boundary verification | ChallengeSponsor A/B + exact/+1-wei edges; op2–op5 I1 wei-exact; willPay preview matrix | `SUBMISSION_PROOF.md` (claim → evidence map); `evidence/claims.json` + `node scripts/verify-claims.mjs`; `docs/WILLPAY_PREVIEW_MATRIX.md` |
-| Independent reproducibility | One-command judge repro (incl. claims step), CI 7 jobs (6 gating + 1 report-only), Foundry 1,954 / SDK 884 / app 2,002 | `./judge-repro.sh`; CI badge above |
+| Independent reproducibility | One-command judge repro (incl. claims step), CI 7 jobs (6 gating + 1 report-only), Foundry 1,954 / SDK 911 / app 2,002 | `./judge-repro.sh`; CI badge above |
 | Honest limits | Native 0x53 own-sponsor live-funded Track 1 (sponsor deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, registry cap 10 gwei, organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` proof, 8 sponsored txs (2 on 2026-12-13 + 6 on 2026-12-15), sender delta 0 on all 8; locked 204.999166489 PROS after cumulative proof fees, wei-exact); budgets 0 fail-closed, vault remainder returns to Event Treasury after judging; the older parity ledger remains parity-only); R-23 closed on the latched closure unit only (residual on legacy units); bundler proven via self-hosted loopback only (no public Atlantic bundler, no ERC-7562/mempool); QuotaEngine maximal on the quota unit only (advisory-only on legacy units) — full scoped statements in Limitations below and `docs/LIMITATIONS.md` | `docs/LIMITATIONS.md`; `docs/FAIRNESS_PARALLEL_SAFETY.md` |
 
 ## Evaluator paths — pick your time budget
@@ -483,7 +483,7 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 |---|---|---|
 | **5 min** | `docs/EVALUATOR_CHECKLIST.md` §"5-minute judge path": boundary table below → `./judge-repro.sh` → spot-check one tx hash → `docs/LIMITATIONS.md` | Exact-edge / +1-wei boundary behaviour, wei-exact reconciliation (and 1-wei tamper → `mismatch`), and the disclosed limits (R-23 / bundler / quota scopes — Limitations below) |
 | **15 min** | 5-min path + hosted demo https://nsarosh.github.io/gaspass/ (read-only, LIVE-default, UNKNOWN on RPC failure) + `docs/ARCHITECTURE_OVERVIEW.md` + "Deployment and live proof" and "AI Sponsorship Intelligence Suite" below | Live-read trust labelling, singleton/unit/proof/full-stack/quota topologies, op1–op6 accounting, deterministic AI suite (no LLM) |
-| **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,954/0/0, SDK 884/884, app 2,002/2,002, detector 420/420, intelligence 59/59, monitor 72/72) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
+| **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,954/0/0, SDK 911/911, app 2,002/2,002, detector 420/420, intelligence 59/59, monitor 72/72) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
 **Demo video currency, stated plainly:** the public demo is v13
 (2:51, 171 s, English voiceover + captions, linked above) — current
 royal blue + white UI, 205 PROS locked, sender delta 0 wei on
@@ -525,9 +525,9 @@ dashboard. Where GasPass is limited, the table says so.
 | willPay determinism / parallel-safety | Native `willPay` decision reads no block timestamp/number, makes no external calls, and writes only per-sender slots (no global counter); source-verifiable, **no throughput benchmark claimed** | Can you verify the decision path in source — block-env reads, external calls, shared hot slots? |
 | Judge self-verification | Verify-All **17 PASS / 0 FAIL / 1 N/A**, +1 gwei tamper → exactly **3 FAIL**; `./judge-repro.sh` **7/7** from a fresh clone | Can a judge re-check the claims without trusting the README? |
 | Claims discipline | **99/99** documented claims machine-checked (`node scripts/verify-claims.mjs`) | Are the numbers in the docs checked by a gate, or hand-typed? |
-| Published SDK | `gaspass-sdk@0.1.31` on npm (published suite 866 tests; repo SDK at 884 — the 18-test gap is disclosed, not hidden) | Can a developer `npm install` it today? |
+| Published SDK | `gaspass-sdk@0.1.31` on npm (published suite 866 tests; repo SDK at 911 — the 45-test gap is disclosed, not hidden) | Can a developer `npm install` it today? |
 | Live dashboard | [nsarosh.github.io/gaspass](https://nsarosh.github.io/gaspass/) with live Atlantic reads; unavailable data shows UNKNOWN, never fabricated | Is there a live surface, and does it admit what it cannot read? |
-| Test surface | 1,954 Foundry + 884 SDK (repo) + 2,002/2,002 app tests | How deep is the test surface behind the claims? |
+| Test surface | 1,954 Foundry + 911 SDK (repo) + 2,002/2,002 app tests | How deep is the test surface behind the claims? |
 | Demo | [2:51 video](https://github.com/Nsarosh/gaspass/releases/tag/demo-v13), proof shown in the first 30 seconds | Does the demo show proof early, or only slides? |
 
 ## Problem
@@ -1013,7 +1013,7 @@ the badge above reflects the latest `main` run.
 
 | Suite | Result |
 |---|---|
-| SDK (vitest) | **884/884** (48 files, 2026-12-14 azfix recount: 866 + 13 preflight-allowlist/tx-data/proof-bundle + 5 slim-example drift-guard; published npm v0.1.31 suite was 866, the +18 are repo-only until the next publish; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck, typecheck:examples, build exit 0 |
+| SDK (vitest) | **911/911** (50 files, 2026-12-15 doctor/verify recount: 884 + 27 native doctor/verify tests in 2 new files; published npm v0.1.31 suite was 866, the +45 are repo-only until the next publish; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck, typecheck:examples, build exit 0 |
 | Dashboard app | **2,002/2,002** (34 suites, 2026-12-14 merge recount: 1,958 + 33 reservationLive + 5 topology/analytics + 6 liveFreshness RPC-recovery checks; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
 | Foundry | **1,954 passed / 0 failed / 0 skipped** (1,954 total, 124 suites, exit 0 — fully green, +34 Gap 4 GasPassNativeSponsor tests and +48 Gap 2 R-23/streams hardening tests 2026-12-12, +35 native-adapter tests, +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11, +26 Round 4 contracts-deepening tests incl. 4 willPay/native invariants, +13 Round 6 quota-retroactive, +22 Round 8 defender/allowlist/timelock-readiness tests 2026-12-12 (`docs/ROUND4_CONTRACTS_SECURITY.md`, `docs/ROUND8_S1_CONTRACTS.md`); the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`). The slim example in `examples/pharos-gaspass-0x53/` carries its own **6 Foundry boundary tests, counted separately and NOT included in this root 1,954** (`cd examples/pharos-gaspass-0x53 && forge test`) |
 | Detector (Python) | 420/420 (395 + 15 risk-predictor + 10 score-transparency), intelligence correlation 59/59 (40 + 19 Round 7 adversarial), monitor 72/72 (Candidate B cursor pipeline, 2026-12-11; +2 Day-1 hardening, +11 Round 7 alert-dedupe); adversarial 83/85 with 2 documented expected-fail findings (F3, F7) |

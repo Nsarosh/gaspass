@@ -172,7 +172,7 @@ STALE = [
     "1,727/1,727",                    # app is 1,900/1,900 (30 suites, manual-review recount)
     "app 1,727",                      # ditto, slashless form
     "docs now cite 1,727",            # docs cite 1,744 (manual-review recount)
-    "334 exports",                    # API reference is 341 exports (topology matrix + RPC fallback, Sergeant 2)
+    "334 exports",                    # API reference is 357 exports (native doctor/verify, 2026-12-15)
     "current demo is v8",             # current demo is v13 (2026-12-14)
     "Demo video v8",                  # label must say v13; v8 is superseded history
     "demo video v8",                  # ditto
@@ -215,15 +215,15 @@ STALE = [
     "CI 6 jobs",                   # CI is 7 jobs: 6 gating + 1 report-only
     "6 jobs:",                     # ditto, list form
     "6 jobs incl",                 # ditto, clone-smoke form
-    "866/866",                     # SDK is 884/884 (azfix preflight/example +18, 2026-12-14)
+    "866/866",                     # SDK is 911/911 (doctor/verify recount, 2026-12-15)
     "1,900/1,900",                 # app is 2,002/2,002 (merge recount, 2026-12-14)
-    "SDK 866 / app 1,900 are",     # current headline is SDK 884 / app 2,002 (merge recount)
+    "SDK 866 / app 1,900 are",     # current headline is SDK 911 / app 2,002 (doctor/verify recount)
     "docs now cite 1,900",         # docs cite 2,002 (merge recount)
     "1,905/1,905",                 # app is 2,002/2,002 (merge recount, 2026-12-14); plain 1,905 stays legitimate as labelled history
-    "SDK 884 / app 1,905 are",     # current headline is SDK 884 / app 2,002 (merge recount)
+    "SDK 884 / app 1,905 are",     # current headline is SDK 911 / app 2,002 (doctor/verify recount)
     "docs now cite 1,905",         # docs cite 2,002 (merge recount)
     "1,958/1,958",                 # app is 2,002/2,002 (reservation +33, topology/analytics +5, 2026-12-14); plain 1,958 stays legitimate as labelled recount history
-    "SDK 884 / app 1,958 are",     # current headline is SDK 884 / app 2,002 (merge recount)
+    "SDK 884 / app 1,958 are",     # current headline is SDK 911 / app 2,002 (doctor/verify recount)
     "docs now cite 1,958",         # docs cite 2,002 (merge recount)
     "884/884** (2026-12-13 manual-review",  # SDK 884 is 2026-12-14 azfix (866+18); manual-review was 866
     "boundary A reserved 0.00015 PROS (150,000 × 1 gwei) yet the vault was charged exactly the 34,233",  # ambiguous: 34,233 is ChallengeSponsor kata §1, Track 1 §3 settled 113,693/113,726
@@ -233,7 +233,7 @@ STALE = [
     "6-job",                       # CI is 7 jobs: 6 gating + 1 report-only
     "app count 1,958",             # current app is 2,002/2,002 (34 suites); plain 1,958 stays legitimate only as labelled recount history
     "1,996/1,996",                 # app is 2,002/2,002 (integration merge, liveFreshness +6, 2026-12-14); plain 1,996 stays legitimate as labelled recount history
-    "SDK 884 / app 1,996 are",     # current headline is SDK 884 / app 2,002 (integration merge recount)
+    "SDK 884 / app 1,996 are",     # current headline is SDK 911 / app 2,002 (doctor/verify recount)
     "docs now cite 1,996",         # docs cite 2,002 (integration merge recount)
     "app count 1,996",             # current app is 2,002/2,002 (34 suites); plain 1,996 stays legitimate only as labelled recount history
     "match the Frost Blue UI",     # current UI is royal blue + white; Frost Blue captures are historical (docs/SCREENSHOTS.md)
@@ -249,6 +249,10 @@ STALE = [
     "fee is charged by declared gas_limit", # ditto, form-draft form
     "four topologies",             # six topologies incl. R-23 closure + quota units (integration merge, 2026-12-14)
     "@pharos-gaspass/sdk",         # published package name is gaspass-sdk (A-Z S1)
+    "884/884",                     # SDK is 911/911 (doctor/verify +27, 2026-12-15); plain 884 stays legitimate as labelled recount history
+    "SDK 884 / app 2,002 are",     # current headline is SDK 911 / app 2,002 (doctor/verify recount)
+    "+18 repo-only",               # gap vs published 866 is +45 (doctor/verify recount)
+    "341 exports",                 # API reference is 357 exports (native doctor/verify)
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately

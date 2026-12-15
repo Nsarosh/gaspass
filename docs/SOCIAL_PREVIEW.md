@@ -9,12 +9,12 @@ to prepare it at the right size, and the exact steps.
 
 - **Size:** 1280 × 640 px (GitHub's recommended social preview size;
   PNG/JPG/GIF, under 1 MB).
-- **Prepared asset (regenerated 2026-12-14): `docs/social-preview.png`** — a
+- **Prepared asset (regenerated 2026-12-15): `docs/social-preview.png`** — a
   1280 × 640 royal blue + white card generated locally (~64 KB, under
   GitHub's 1 MB limit; verified 1280×640 PNG).
   It is a text/stat card, **not** a dashboard screenshot, so it makes
   no live-state claim; the counts on it (Foundry 1,954/0/0, SDK
-  884/884, app 2,002/2,002, detector 420/420) plus the
+  911/911, app 2,002/2,002, detector 420/420) plus the
   "npm: gaspass-sdk v0.1.31 — 6 live UserOps (op1-op6), I1 wei-exact"
   line are current at regeneration. (The previous card, regenerated
   2026-12-12 in the Frost Blue identity, showed Foundry 1,856/0/0,
@@ -47,8 +47,8 @@ to prepare it at the right size, and the exact steps.
 
 ## Status
 
-Asset regenerated 2026-12-14 (`docs/social-preview.png`, 1280×640,
-~64 KB, royal blue + white, counts Foundry 1,954/0/0, SDK 884/884, app
+Asset regenerated 2026-12-15 (`docs/social-preview.png`, 1280×640,
+~64 KB, royal blue + white, counts Foundry 1,954/0/0, SDK 911/911, app
 2,002/2,002, detector 420/420, 6 live UserOps, npm
 `gaspass-sdk` v0.1.31); **not
 uploaded**. Uploading it is a pending **owner-only** action in the
