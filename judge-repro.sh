@@ -32,7 +32,10 @@
 #                               (otherwise the step is recorded
 #                               SKIP — never folded into PASS —
 #                               and the verdict says PASS WITH
-#                               SKIP, not 7/7)
+#                               SKIP, not 7/7; that python3-missing
+#                               case is the ONLY documented skip —
+#                               an unexpected exit 3 from any step
+#                               is recorded FAIL, not SKIP)
 #
 # JUDGE_REPRO_OFFLINE=1 makes step 2 fail fast with a clear message
 # instead of attempting a network install when SDK dependencies are
@@ -58,6 +61,14 @@ STEP_NAMES=()
 STEP_RESULTS=()
 FAILURES=0
 SKIPS=0
+# The ONLY documented skip in this script: step 7's doc-claims gate
+# needs python3, and QUICKSTART promises the judge path works without
+# it — so run_boundary_pins sets SKIP_REASON to that exact reason and
+# returns 3. step() honours exit 3 as SKIP only when SKIP_REASON was
+# set by the step itself; an exit 3 from any other step (or without
+# the documented reason) is an unexpected failure, recorded FAIL —
+# never a silent PASS WITH SKIP.
+SKIP_REASON=''
 
 step() {
   # step <name> <command...> — run, record PASS/FAIL, keep going so the
@@ -67,20 +78,23 @@ step() {
   echo
   echo "=== ${name} ==="
   echo "\$ $*"
+  SKIP_REASON=''
   "$@"
   local code=$?
   STEP_NAMES+=("$name")
   if [ "$code" -eq 0 ]; then
     STEP_RESULTS+=("PASS")
     echo "--- PASS: ${name}"
-  elif [ "$code" -eq 3 ]; then
-    # Exit 3 = a sub-check was explicitly skipped (audit-fix S3):
-    # recorded as SKIP, never folded into PASS — the summary and
-    # verdict must not claim 7/7 when a gate did not run.
-    STEP_RESULTS+=("SKIP (a sub-check did not run; see above)")
+  elif [ "$code" -eq 3 ] && [ -n "$SKIP_REASON" ]; then
+    # Documented skip (audit-fix S3): recorded as SKIP, never folded
+    # into PASS — the summary and verdict must not claim 7/7 when a
+    # gate did not run.
+    STEP_RESULTS+=("SKIP (${SKIP_REASON})")
     SKIPS=$((SKIPS + 1))
-    echo "--- SKIP: ${name} (a sub-check did not run)"
+    echo "--- SKIP: ${name} (${SKIP_REASON})"
   else
+    # Includes exit 3 without the documented SKIP_REASON: an
+    # unexpected exit code is a failure, not a skip.
     STEP_RESULTS+=("FAIL (exit ${code})")
     FAILURES=$((FAILURES + 1))
     echo "--- FAIL: ${name} (exit ${code})"
@@ -245,9 +259,13 @@ run_boundary_pins() {
   else
     echo "SKIP doc-claims gate: python3 not on PATH (explicit skip; run"
     echo "     python3 scripts/check_doc_claims.py where python3 exists)."
-    # Pins passed but the gate did not run: report SKIP (exit 3),
-    # not PASS. A pin failure still wins (exit 1).
-    [ "$ok" -eq 0 ] && return 3
+    # Pins passed but the gate did not run: report SKIP (exit 3 +
+    # the documented SKIP_REASON step() requires), not PASS. A pin
+    # failure still wins (exit 1).
+    if [ "$ok" -eq 0 ]; then
+      SKIP_REASON='doc-claims gate did not run: python3 not on PATH'
+      return 3
+    fi
   fi
   return "$ok"
 }

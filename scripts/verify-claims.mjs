@@ -2,14 +2,41 @@
 // Offline verifier for evidence/claims.json — recomputes wei identities,
 // cross-checks kata claims against evidence/challenge-sponsor/results.json.
 // No network, wallet, signing, or transaction. Exit 1 on any mismatch.
+//
+// Verdict discipline: a missing/malformed claim is a FAIL, never a
+// crash. Checks that dereference a named claim pass a thunk to
+// check(), which catches a throw and records that check as FAIL
+// (the remaining checks still run, so the summary count stays
+// meaningful); anything that still throws outside a check (missing
+// or unparseable evidence file, ...) is caught by the handler below
+// and reported as a FAIL verdict with exit 1 — no stack trace, no
+// ambiguous exit for a caller checking only the code.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+let pass = 0, fail = 0, claimCount = 0;
+process.on('uncaughtException', (err) => {
+  fail++;
+  console.log(`FAIL verify-claims aborted: ${err?.message ?? err}`);
+  console.log(`claims: ${pass} pass, ${fail} fail (${claimCount} claims)`);
+  process.exit(1);
+});
+const check = (name, okOrFn) => {
+  let ok;
+  try {
+    ok = typeof okOrFn === 'function' ? okOrFn() : okOrFn;
+  } catch (err) {
+    fail++;
+    console.log(`FAIL ${name} — check could not run: ${err?.message ?? err}`);
+    return;
+  }
+  ok ? pass++ : fail++;
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`);
+};
 const claims = JSON.parse(readFileSync(join(root, 'evidence/claims.json'), 'utf8'));
+claimCount = Array.isArray(claims.claims) ? claims.claims.length : 0;
 const kata = JSON.parse(readFileSync(join(root, 'evidence/challenge-sponsor/results.json'), 'utf8'));
-let pass = 0, fail = 0;
-const check = (name, ok) => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`); };
 check('schema gaspass-claims/1', claims.schema === 'gaspass-claims/1');
 check('honest native boundary stated (funded+live+extended claimed, registration NOT claimed)',
   /205 PROS locked/.test(claims.note) && /204\.998666748 PROS/.test(claims.note) &&
@@ -21,46 +48,46 @@ for (const c of claims.claims) {
   if (c.receipt?.tx) check(`${c.id}: tx hash shape`, /^0x[0-9a-f]{64}$/.test(c.receipt.tx));
   const w = c.wei ?? {};
   if (w.realisedGwei) {
-    check(`${c.id}: I1 realised+unspent=settled (gwei)`,
+    check(`${c.id}: I1 realised+unspent=settled (gwei)`, () =>
       BigInt(w.realisedGwei) + BigInt(w.unspentGwei) === BigInt(w.settledGwei));
-    check(`${c.id}: EP deposit delta = realised wei`,
+    check(`${c.id}: EP deposit delta = realised wei`, () =>
       BigInt(w.depositBeforeWei) - BigInt(w.depositAfterWei) === BigInt(w.realisedGwei) * 1_000_000_000n);
   }
   if (c.prediction?.gasLimit)
-    check(`${c.id}: reserve = gasLimit*maxFeePerGas`,
+    check(`${c.id}: reserve = gasLimit*maxFeePerGas`, () =>
       BigInt(c.prediction.gasLimit) * BigInt(c.prediction.maxFeePerGasWei) === BigInt(c.prediction.reserveWei));
-  if (w.feeWei) check(`${c.id}: sender delta 0, vault delta = -fee`,
+  if (w.feeWei) check(`${c.id}: sender delta 0, vault delta = -fee`, () =>
     w.senderDeltaWei === '0' && BigInt(w.vaultLockedDeltaWei) === -BigInt(w.feeWei));
 }
 // Cross-check kata receipts against the source evidence file (not self-asserted).
 for (const [id, label] of [['kata-boundary-A-run0','boundary1-A-run0'],['kata-control-B-run1','control-B-run1']]) {
   const c = claims.claims.find(x => x.id === id);
   const t = kata.txs.find(x => x.label === label);
-  check(`${id}: matches results.json tx/block/fee/quota`,
+  check(`${id}: matches results.json tx/block/fee/quota`, () =>
     !!t && c.receipt.tx === t.tx_hash && c.receipt.block === t.block &&
     c.wei.feeWei === t.fee_wei && c.wei.quotaDeltaWei === t.quota_delta_wei);
 }
-check('op1 failure disclosed, not success',
+check('op1 failure disclosed, not success', () =>
   /FAILED/.test(claims.claims.find(c => c.id === 'op1-singleton-failed').outcome));
-check('willPay ledger itself holds 0 wei (live native claimed only for GasPassNativeSponsor)',
+check('willPay ledger itself holds 0 wei (live native claimed only for GasPassNativeSponsor)', () =>
   claims.claims.find(c => c.id === 'willpay-adapter-ledger').wei.fundsHeldWei === '0');
 // S3b expansion: npm package claim vs sdk/package.json (offline; no registry fetch).
 const pkg = JSON.parse(readFileSync(join(root, 'sdk/package.json'), 'utf8'));
 const npmClaim = claims.claims.find(c => c.id === 'npm-gaspass-sdk');
-check('npm claim matches sdk/package.json name/bin; published 0.1.32, repo prep = package.json, prep-published flag consistent',
+check('npm claim matches sdk/package.json name/bin; published 0.1.32, repo prep = package.json, prep-published flag consistent', () =>
   !!npmClaim && npmClaim.package.name === pkg.name &&
   npmClaim.package.publishedVersion === '0.1.32' &&
   npmClaim.package.repoPrepVersion === pkg.version &&
   npmClaim.package.repoPrepPublished ===
     (npmClaim.package.repoPrepVersion === npmClaim.package.publishedVersion) &&
   !!pkg.bin?.[npmClaim.package.bin]);
-check('npm claim states offline-only verification',
+check('npm claim states offline-only verification', () =>
   /does not fetch registry/.test(npmClaim.outcome));
 // Organizer-email status must stay honest: reply received, sponsor deployed
 // + cap set, funding landed on-chain 2026-12-13 (205 PROS locked), but
 // registration completion NOT claimed.
 const emailClaim = claims.claims.find(c => c.id === 'organizer-email-willpay');
-check('organizer email: sent 2026-12-12, reply received, sponsor deployed+cap set, address/funding reply sent 22:42 Dhaka, funding landed 205 PROS lock tx/block, registration not claimed',
+check('organizer email: sent 2026-12-12, reply received, sponsor deployed+cap set, address/funding reply sent 22:42 Dhaka, funding landed 205 PROS lock tx/block, registration not claimed', () =>
   !!emailClaim && emailClaim.email.to === 'code@pharos.xyz' &&
   emailClaim.email.sent === '2026-12-12' &&
   emailClaim.email.replyReceived === true &&
@@ -83,7 +110,7 @@ const native = JSON.parse(readFileSync(
 const nativeVerify = JSON.parse(readFileSync(
   join(root, 'evidence/native-funding-live/verification.json'), 'utf8'));
 const lock = claims.claims.find(c => c.id === 'native-funding-lock');
-check('native funding lock: 205 PROS, cap 10 gwei, lock tx/block/funder, preflight locked+cap match',
+check('native funding lock: 205 PROS, cap 10 gwei, lock tx/block/funder, preflight locked+cap match', () =>
   !!lock && lock.receipt.tx === native.lockTx &&
   lock.receipt.block === native.stages.preflight.lockTxBlock &&
   lock.receipt.status === 1 &&
@@ -99,7 +126,7 @@ for (const [id, stage, label, status] of [
   const c = claims.claims.find(x => x.id === id);
   const s = native.stages[stage];
   const v = nativeVerify.cases.find(x => x.label === label);
-  check(`${id}: matches results.json tx/block/status/gasUsed/fee/budget/locked-delta, verdict true`,
+  check(`${id}: matches results.json tx/block/status/gasUsed/fee/budget/locked-delta, verdict true`, () =>
     !!c && c.receipt.tx === s.txHash && c.receipt.block === s.receiptBlock &&
     c.receipt.status === status && c.receipt.gasUsed === s.gasUsed &&
     c.wei.feeWei === s.feeWei &&
@@ -109,7 +136,7 @@ for (const [id, stage, label, status] of [
     BigInt(c.wei.vaultLockedDeltaWei) === BigInt(s.lockedDeltaWei) &&
     s.checkPaymentPre.decision === 0 &&
     native.verdict[stage === 'boundaryA_run0' ? 'boundaryStatus0' : 'controlStatus1'] === true);
-  check(`${id}: independent verification type 0x53, payer=sponsor, sender delta 0`,
+  check(`${id}: independent verification type 0x53, payer=sponsor, sender delta 0`, () =>
     !!v && v.hash === c.receipt.tx && v.type === '0x53' && v.typeOk && v.payerOk &&
     v.statusOk && v.payer.toLowerCase() === native.sponsor.toLowerCase() &&
     v.senderBalanceDeltaReceiptBlockWei === '0');
@@ -134,7 +161,7 @@ const recon = claims.claims.find(c => c.id === 'native-live-locked-reconciliatio
 const fSponsored = fProof.entries.filter(e => e.kind === 'sponsored');
 const fConfigLanded = fProof.entries.filter(e => e.kind === 'config' && e.verdict === 'PASS');
 const fRejected = fProof.entries.filter(e => e.verdict === 'REJECTED_NOT_LANDED');
-check('native locked reconciliation wei-exact cumulative: 205 PROS - (Dec-13 0.000227419 + M 0.000606092 + F 0.000499741) = 204.998666748 PROS over 13 sponsored, M 18/18 + F 18 landed/20 attempts PASS, budgets 0/0, config restored, cap 10 gwei, deployment matches',
+check('native locked reconciliation wei-exact cumulative: 205 PROS - (Dec-13 0.000227419 + M 0.000606092 + F 0.000499741) = 204.998666748 PROS over 13 sponsored, M 18/18 + F 18 landed/20 attempts PASS, budgets 0/0, config restored, cap 10 gwei, deployment matches', () =>
   !!recon &&
   BigInt(recon.wei.lockedBeforeWei) - BigInt(recon.wei.totalSponsoredFeesWei) ===
     BigInt(recon.wei.lockedAfterWei) &&
@@ -220,7 +247,7 @@ check('native locked reconciliation wei-exact cumulative: 205 PROS - (Dec-13 0.0
 // Demo v13 (171s/2:51) is the current recording; v9 stays pinned
 // under demo.historical so the superseded record cannot drift.
 const demoClaim = claims.claims.find(c => c.id === 'demo-v13-current');
-check('demo v13 uploaded (171s, voiceover+captions, release/asset/bytes/sha256), current counts disclosed, v9 historical pin intact',
+check('demo v13 uploaded (171s, voiceover+captions, release/asset/bytes/sha256), current counts disclosed, v9 historical pin intact', () =>
   !!demoClaim && demoClaim.demo.v13Uploaded === true &&
   demoClaim.demo.voiceover === true &&
   demoClaim.demo.release === 'https://github.com/Nsarosh/gaspass/releases/tag/demo-v13' &&
@@ -241,17 +268,17 @@ check('demo v13 uploaded (171s, voiceover+captions, release/asset/bytes/sha256),
   demoClaim.demo.historical.sha256 === '0d222f438614bbdcc79c8b0619474242fca7c66e70b67675720ec9927602eb22');
 // 2026-12-13: op6 self-hosted bundler + quota-unit maximal (scoped claims).
 const op6 = claims.claims.find(c => c.id === 'op6-live-bundler');
-check('op6 outcome states self-hosted + no public bundler scope',
+check('op6 outcome states self-hosted + no public bundler scope', () =>
   !!op6 && /self-hosted/.test(op6.outcome) && /no public bundler/.test(op6.outcome) &&
   /no ERC-7562/.test(op6.outcome));
-check('op6 wei: deposit delta = actualGasCost, sender delta 0',
+check('op6 wei: deposit delta = actualGasCost, sender delta 0', () =>
   !!op6 && BigInt(op6.wei.depositBeforeWei) - BigInt(op6.wei.depositAfterWei) ===
     BigInt(op6.wei.actualGasCostWei) && op6.wei.senderDeltaWei === '0');
 const quota = claims.claims.find(c => c.id === 'quota-unit-maximal-live');
-check('quota outcome states quota-unit-only + legacy advisory scope',
+check('quota outcome states quota-unit-only + legacy advisory scope', () =>
   !!quota && /quota unit only/.test(quota.outcome) && /Legacy units unchanged/.test(quota.outcome) &&
   /advisory-only there/.test(quota.outcome) && /streams OFF/.test(quota.outcome));
-check('quota wei: deposit delta = actualGasCost, consumed > actualGasCost (settled incl. reserve)',
+check('quota wei: deposit delta = actualGasCost, consumed > actualGasCost (settled incl. reserve)', () =>
   !!quota && BigInt(quota.wei.depositBeforeWei) - BigInt(quota.wei.depositAfterWei) ===
     BigInt(quota.wei.actualGasCostWei) &&
   BigInt(quota.wei.consumedWei) > BigInt(quota.wei.actualGasCostWei));
@@ -275,9 +302,10 @@ const JUDGE_DOCS = [
 ];
 const read = (rel) => readFileSync(join(root, rel), 'utf8');
 for (const c of claims.claims) {
-  const paths = c.source.split(' + ').map((s) => s.split(' ')[0]);
+  const paths = typeof c.source === 'string'
+    ? c.source.split(' + ').map((s) => s.split(' ')[0]) : [];
   check(`${c.id}: source path(s) exist (${paths.join(', ')})`,
-    paths.every((p) => existsSync(join(root, p))));
+    paths.length > 0 && paths.every((p) => existsSync(join(root, p))));
 }
 const corpusFiles = [];
 const walk = (dir) => {
@@ -370,10 +398,10 @@ if (process.argv.includes('--list')) {
 const i1Ops = ['op2-unit', 'op3-singleton', 'op4-unit-real-target', 'op5-full-stack-real-target']
   .map(id => claims.claims.find(c => c.id === id));
 const sum = key => i1Ops.reduce((acc, c) => acc + BigInt(c?.wei?.[key] ?? -1n), 0n);
-check('I1 aggregate op2-op5: realised 2536130 + unspent 1119249 = settled 3655379 gwei',
+check('I1 aggregate op2-op5: realised 2536130 + unspent 1119249 = settled 3655379 gwei', () =>
   i1Ops.every(c => !!c?.wei?.realisedGwei) &&
   sum('realisedGwei') === 2536130n && sum('unspentGwei') === 1119249n &&
   sum('settledGwei') === 3655379n &&
   sum('realisedGwei') + sum('unspentGwei') === sum('settledGwei'));
-console.log(`claims: ${pass} pass, ${fail} fail (${claims.claims.length} claims)`);
+console.log(`claims: ${pass} pass, ${fail} fail (${claimCount} claims)`);
 process.exit(fail ? 1 : 0);

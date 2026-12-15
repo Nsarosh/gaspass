@@ -3,7 +3,12 @@
 // ledger (0x044636D5c9C8c1d8061FACBBa4722183f3242DfA, Atlantic 688689).
 // READ-ONLY: eth_call only, never broadcasts, no keys. Default mode is
 // offline self-test against the recorded boundaryChecks in
-// evidence/native-willpay-adapter/results.json. With --rpc <url> it
+// evidence/native-willpay-adapter/results.json — and offline means
+// offline: ambient environment (e.g. PHAROS_RPC_URL exported for the
+// deployment tooling) is deliberately ignored, so a caller that asked
+// for the offline re-derivation (judge-repro.sh step 6) can never be
+// silently taken live by its shell environment. Only an explicit
+// --rpc <url> argument enables the network. With --rpc <url> it
 // re-runs checkPayment live via eth_call at the latest block and reports
 // match/mismatch honestly (state may have moved since recording; a
 // mismatch is reported, not hidden — and exits non-zero, as does a
@@ -112,28 +117,42 @@ export function compareLiveDecision(row, live) {
     ? { ok: true, detail: `matches predicted code ${row.expectCode}` }
     : { ok: false, detail: `MISMATCH vs prediction: code live=${live.code} expected=${row.expectCode}` };
 }
+/**
+ * The ONLY way to enable live mode: an explicit `--rpc <url>`
+ * argument. Environment variables are never consulted — an ambient
+ * PHAROS_RPC_URL must not turn the documented offline default (or
+ * judge-repro.sh step 6, which passes no --rpc) into a live run.
+ * Returns the URL, or null for offline. Throws on malformed argv;
+ * main() turns that into the usage exit code.
+ */
+export function resolveRpcUrl(argv) {
+  let rpc = null;
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--rpc') {
+      if (rpc !== null) throw new Error('usage: node scripts/willpay-preview-matrix.mjs [--rpc <url>]');
+      if (!argv[i + 1] || argv[i + 1].startsWith('--')) {
+        throw new Error('usage: node scripts/willpay-preview-matrix.mjs [--rpc <url>]');
+      }
+      rpc = argv[i + 1];
+      i++;
+      continue;
+    }
+    throw new Error(`unknown argument ${argv[i]} (only --rpc <url>)`);
+  }
+  return rpc;
+}
+
 async function main() {
   // Arg validation (bughunt-s1): `--rpc` with no value silently fell
   // back to offline/env mode, and unknown flags were ignored — the
   // operator believed a live re-read happened when it had not.
-  const argv = process.argv.slice(2);
-  let seenRpc = false;
-  for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === '--rpc') {
-      if (seenRpc) { console.error('usage: node scripts/willpay-preview-matrix.mjs [--rpc <url>]'); process.exit(2); }
-      seenRpc = true;
-      if (!argv[i + 1] || argv[i + 1].startsWith('--')) {
-        console.error('usage: node scripts/willpay-preview-matrix.mjs [--rpc <url>]');
-        process.exit(2);
-      }
-      i++;
-      continue;
-    }
-    console.error(`unknown argument ${argv[i]} (only --rpc <url>)`);
+  let rpc;
+  try {
+    rpc = resolveRpcUrl(process.argv.slice(2));
+  } catch (e) {
+    console.error(e.message);
     process.exit(2);
   }
-  const rpcIdx = process.argv.indexOf('--rpc');
-  const rpc = rpcIdx >= 0 ? process.argv[rpcIdx + 1] : process.env.PHAROS_RPC_URL;
   const problems = evidenceProblems(ev);
   if (problems.length > 0) {
     console.error(`preview-matrix FAIL: recorded evidence is unusable: ${problems.join('; ')}`);
@@ -174,7 +193,7 @@ async function main() {
     }
   }
   console.log(rpc ? 'live mode: eth_call only, nothing broadcast'
-    : 'offline mode: recorded evidence re-derived; live state NOT re-read (use --rpc <url>)');
+    : 'offline mode: recorded evidence re-derived; live state NOT re-read, no network used (ambient PHAROS_RPC_URL ignored; use --rpc <url> for live)');
   if (pass === 0) fail++;
   console.log(`preview-matrix offline: ${pass} pass, ${fail} fail`);
   if (rpc) console.log(`preview-matrix live: ${livePass} match, ${liveFail} mismatch/unknown`);
