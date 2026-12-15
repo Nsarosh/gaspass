@@ -27,6 +27,26 @@ may need network, everything after runs offline. Cold run measured
 Then spot-check either hash below on the explorer — status and quota
 movement must match this page exactly.
 
+**What each check costs you** — the native live proof is short
+(2 transactions, §3; conceded in full under "Boundary density"
+below), so the design goal is that falsifying it is cheap. Every
+row needs no wallet, no signing, and sends no transaction:
+
+| Check | Cost | Network | What a failure would falsify |
+|---|---|---|---|
+| Judge Verify-All + tamper test (§"Boundary density") | ~1 min, browser only | Hosted page | Recorded values disagree wei-exactly; tamper not flipping exactly 3 checks would mean the PASSes are decorative |
+| `lockedBalanceOf` read (`EVALUATOR_CHECKLIST.md` 5-minute path, step 2) | ~1 min, one `eth_call` | Any Atlantic RPC | The 205 PROS lock / 204.999772581 PROS remainder claim |
+| Explorer spot-check of §1 or §3 hash | ~1 min | Explorer | Status, quota movement, or sender delta ≠ 0 |
+| `./judge-repro.sh` (7/7) | 29 s cold measured; budget < 5 min | Once, for the SDK install; then offline | Exact-edge / +1-wei Decision behaviour, boundary reconciliation, 1-wei tamper → `mismatch` |
+| `node scripts/verify-claims.mjs` (99/99) | Seconds | Offline | Any headline value recomputed from `../evidence/claims.json`, incl. the op2–op5 I1 aggregate (§2) |
+
+What this does **not** do: offline and read-only checks verify that
+recorded values agree and that the guard behaves at the edges — they
+do not add live transitions that never happened. A judge who weights
+distinct live native transitions above re-runnable verification will
+find GasPass thinner on that axis; "Boundary density" below says so
+plainly.
+
 ## 1. ChallengeSponsor boundary A vs control B (native type `0x53`)
 
 Both transactions were predicted before broadcast

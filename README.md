@@ -90,6 +90,16 @@ https://github.com/Nsarosh/gaspass (`main`, MIT).
 [![License: MIT](https://img.shields.io/github/license/Nsarosh/gaspass)](LICENSE)
 [![Pharos Atlantic chain 688689](https://img.shields.io/badge/Pharos%20Atlantic-chain%20688689-blue)](docs/PHAROS_COMPATIBILITY.md)
 
+**The human version.** A new user arrives with an empty wallet —
+no PROS, no way to pay a first fee — and that is where most apps
+lose them: "come back after you buy gas." With GasPass the app
+that invited them sponsors that first action instead, inside
+limits it sets itself: this user, this contract, this much per
+day, no more — and can prove afterwards, to the wei, what it
+paid for. Same shape: a team paying members, a game admitting first
+players, an agent with no gas balance. (Illustrative testnet use
+cases, not live production users; proof below.)
+
 > **Submission status (2026-12-14): NOT submitted yet** — final
 > proof-pack form due before 19 Dec 2026, 21:59 Asia/Dhaka
 > (23:59 UTC+8); owner go + live-form screenshot first.
@@ -201,6 +211,27 @@ failure, never fake live). Earlier identities (Carbon Mint DEMO set,
 Frost Blue live capture 2026-12-12) are kept as HISTORICAL records in
 `docs/SCREENSHOTS.md`.*
 
+## Named decisions and sponsor intelligence
+
+- **Every documented decline has a name and a next step.**
+  Sponsorship is a decision, not a silent yes/no: the offline
+  preflight preview (`npx gaspass-sdk`, below) answers before
+  anything is sent — Decision 0 accept, Decision 9 quota
+  shortfall — and the SDK's explainability layer
+  (`explainGasPassRejection`, `explainChallengeSponsorDecision`,
+  `sdk/EXPLAINABILITY.md`) maps each documented rejection to its
+  boundary and a concrete remediation (the exact `maxGasLimit` /
+  `maxFeePerGasWei` that would pass, when the inputs are
+  supplied), so a sponsor or user fixes the cause instead of
+  guessing.
+- **Sponsor intelligence, advisory-only.** A deterministic
+  risk/attack-pattern suite over observed sponsorship events
+  (burn-rate exhaustion projection, quota proximity,
+  repeated-attempt correlation; section below) explains *why*
+  spend is moving and what to review — it never signs, freezes or
+  overrides policy, and missing data reports UNKNOWN, never a
+  fabricated zero.
+
 ## Try it — no clone, no keys, no transaction (30 seconds)
 
 ```bash
@@ -307,6 +338,16 @@ points. Start from this README, `docs/REVIEWER_MANUAL.md`,
 `docs/REPORT_ARCHIVE_INDEX.md` indexes the archived dated reports.
 
 ## Problem
+
+Picture the first minute of a Pharos app (an example scenario, not a
+claimed deployment): a new user arrives with no PROS, so their very
+first action — the one that decides whether they stay — cannot pay
+its own gas. The app wants to cover that first action, and the next
+few, without handing an open-ended budget to anyone who shows up.
+That is the gap GasPass fills: the sponsor pre-funds a bounded
+budget, each user action is checked against policy/quota/caps
+before it is paid for, and the sponsor can afterwards prove, to the
+wei, what was spent and why anything else was declined.
 
 Sponsoring another user's gas means underwriting whatever their
 transaction declares. On Pharos this is sharper than on stock EVM
@@ -849,6 +890,26 @@ Reproduce: `python3 -m unittest discover -s detector/tests`,
 `python3 -m unittest discover -s detector/intelligence/tests`,
 `python3 -m unittest discover -s detector/monitor/tests`,
 `npm --prefix app test`.
+
+## Complete today — the full loop, end to end
+
+Each stage of the sponsorship loop exists today as a shipped,
+checkable artifact (not a roadmap item):
+
+| Stage | Shipped artifact | Check it |
+|---|---|---|
+| Sponsor funds a bounded budget | Native sponsor, 205 PROS locked, 10 gwei cap | Judge box above; `docs/BOUNDARY_PROOF.md` §3 |
+| Policy decides per transaction | Registry/policy/QuotaEngine, scoped EIP-712 grants, freeze controls | Security mechanism section above |
+| Preview before sending | Offline preflight + named decisions with remediation | `npx gaspass-sdk` (Developer section); `sdk/EXPLAINABILITY.md` |
+| User transacts paying 0 | Native boundary + control, sender delta 0 wei both; ERC-4337 UserOps via direct `handleOps` and self-hosted bundler | Judge box; Deployment and live proof above |
+| Settle only actual gas | Reserve worst case, settle `gasUsed × fee` | `docs/VERIFY_EVERY_CLAIM.md` |
+| Re-verify afterwards | Verify-All, claims check, judge-repro, `reconcileReceipt` | Try it / Evaluator paths above |
+| Watch spend and abuse | Dashboard (LIVE reads, UNKNOWN on failure) + deterministic intelligence suite | Live demo; AI section above |
+| Integrate as a developer | Published `gaspass-sdk` on npm, examples, templates, integration guide | Developer section; `sdk/INTEGRATION_GUIDE.md` |
+
+What is deliberately *not* claimed is listed next, with impact and
+mitigation — the boundary of the submission, stated up front rather
+than discovered later.
 
 ## Limitations (disclosed, not hidden)
 

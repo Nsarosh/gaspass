@@ -9,10 +9,38 @@
 ## 0. Run a self-hosted bundler — one command
 
 **There is no public ERC-4337 bundler for Pharos Atlantic** (§1–§2);
-`execute()` needs a bundler you run yourself. The repo ships the
-Rundler setup as real files (`examples/bundler/`), so starting one is
-a single command from the repo root once you supply the two values
-only you can supply:
+`execute()` needs a bundler you run yourself. Which path is yours —
+stated before the commands, so the documented-but-unrun path is never
+mistaken for the live-proven one:
+
+- **Judge / reviewer:** run nothing. The live-proven transport is the
+  self-hosted loopback shim, op6 (§11,
+  `../evidence/bundler-live/RESULT.md`, sender spent 0) — no mempool,
+  no ERC-7562 simulation, not a public bundler.
+- **Developer on Atlantic testnet:** the Rundler setup below
+  (`examples/bundler/`, landing page `../examples/bundler/README.md`).
+  Documented and adapted to Atlantic's measured values, **not yet run
+  against Atlantic** (§5, §7 open items).
+- **Production / third-party ops:** not available today — safe mode
+  needs a Debug-API RPC the public endpoint lacks (§3.1).
+
+First, the read-only preflight — it catches the two failures that
+otherwise surface only in container logs (wrong chain, no
+`debug_traceCall`), in seconds, with no key and no transaction:
+
+```bash
+NODE_HTTP='https://<pharos-atlantic-with-debug-api>/<key>' \
+  sh examples/bundler/preflight.sh
+# checks eth_chainId = 0xa8231, EntryPoint code, debug_traceCall
+# (callTracer), Docker presence (warning only, never a failure);
+# NODE_HTTP is never printed.
+```
+
+A preflight PASS means only that the endpoint answered those
+read-only checks; it does not by itself prove Rundler's simulation
+tracer works on that endpoint (§3.1 caveat) — confirm in the first
+smoke test. Then starting Rundler is a single command from the repo
+root once you supply the two values only you can supply:
 
 ```bash
 NODE_HTTP='https://<pharos-atlantic-with-debug-api>/<key>' \

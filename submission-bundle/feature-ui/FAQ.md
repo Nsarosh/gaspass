@@ -10,6 +10,20 @@ deep-linkable as `#/overview?guide=faq&q=bundler`), next to the
 (`#/overview?guide=architecture`); each in-app answer names the
 document below that carries the full answer.
 
+## Who is this for, in plain terms?
+
+Someone whose users should not need gas before their first
+action: an app onboarding a new user with an empty wallet, a
+team paying its members, a game admitting its first players, or
+an agent acting without a gas balance. The sponsor — the app,
+team, or operator — sets the policy (who, which contract, how
+much per day) and GasPass enforces it at validation time and
+accounts for settlement to the wei afterwards. That is the use
+case the infrastructure is built for; it is an illustration of
+intent on testnet, not a claim of live production users — the
+live evidence is the boundary/control proof in `README.md`, and
+the limits are in `docs/LIMITATIONS.md`.
+
 ## Hard questions, direct answers
 
 The four weaknesses a judge should weigh first, answered in one
