@@ -41,7 +41,8 @@ def main() -> int:
         # as `detector/tests`, which the extension rule alone missed.
         known_top = (
             ".github/", "app/", "contracts/", "deployments/", "detector/",
-            "docs/", "evidence/", "reports/", "scripts/", "sdk/", "tests/",
+            "docs/", "evidence/", "reports/", "scripts/", "sdk/",
+            "submission-bundle/", "tests/",
         )
         if (
             not re.search(r"\.(md|json|ts|tsx|sol|sh|py|yml|toml|mjs)$", tok)
@@ -53,6 +54,11 @@ def main() -> int:
         if not os.path.exists(os.path.join(ROOT, tok.rstrip("/"))):
             missing.append(tok)
     print(f"Evidence index: {checked} repo paths checked, {external} external/URL tokens skipped")
+    if checked == 0:
+        # An index that cites nothing checkable must not pass on no
+        # evidence (audit-fix S3) — same rule as the forge-lint gate.
+        print("Evidence index gate: FAIL — zero repo paths checked (empty or unparseable index)")
+        return 1
     if missing:
         print("Evidence index gate: FAIL — cited paths missing from tree:")
         for tok in missing:

@@ -11,7 +11,7 @@
  * app/docs/DESIGN_SYSTEM.md. The identity does not imitate Pharos
  * logos or imply official endorsement. */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { config, parseEnvRpcUrl, type DataSource } from './config';
+import { config, isPersistableRpcUrl, parseEnvRpcUrl, type DataSource } from './config';
 
 export type Theme = 'light';
 
@@ -89,7 +89,16 @@ export function loadRpcOverride(): string | null {
     // Validate on load too (8.5.84, S3): Settings validates on save,
     // but a hand-edited/corrupted stored value previously flowed
     // straight into the live adapter as the RPC endpoint.
-    return parseEnvRpcUrl(localStorage.getItem(RPC_KEY) ?? undefined);
+    const stored = parseEnvRpcUrl(localStorage.getItem(RPC_KEY) ?? undefined);
+    // Audit-fix S3: a stored URL with a key-bearing path/query (saved
+    // by an older build) is purged, not honoured — API keys are
+    // never persisted. The user re-enters it for a session-only
+    // override; bare-origin overrides keep persisting as before.
+    if (stored && !isPersistableRpcUrl(stored)) {
+      localStorage.removeItem(RPC_KEY);
+      return null;
+    }
+    return stored;
   } catch {
     return null;
   }
@@ -140,7 +149,10 @@ export function useDashboardSettings() {
   const setRpcOverride = useCallback((url: string | null) => {
     setRpcOverrideState(url);
     try {
-      if (url) localStorage.setItem(RPC_KEY, url);
+      // Session-only for key-bearing URLs (audit-fix S3): applied
+      // in memory, never written to localStorage. Bare origins
+      // persist across visits as before.
+      if (url && isPersistableRpcUrl(url)) localStorage.setItem(RPC_KEY, url);
       else localStorage.removeItem(RPC_KEY);
     } catch {
       /* ignore */

@@ -50,7 +50,7 @@ would create a misleading "deployed" claim.
 
 ## 2. Why cheaper options are impossible (live state, read-only)
 
-Read-only Atlantic state at planning (block ~34,431,767; base fee 1 gwei;
+Read-only Atlantic state at planning (block ~34,431,761; base fee 1 gwei;
 proven tx shape type-2, maxFee 2 gwei, priority 1 wei — `eth_gasPrice`'s
 10 gwei suggestion must not be used):
 

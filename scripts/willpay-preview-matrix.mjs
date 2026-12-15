@@ -6,7 +6,10 @@
 // evidence/native-willpay-adapter/results.json. With --rpc <url> it
 // re-runs checkPayment live via eth_call at the latest block and reports
 // match/mismatch honestly (state may have moved since recording; a
-// mismatch is reported, not hidden). Selector 0x8786e1f4 is taken from
+// mismatch is reported, not hidden — and exits non-zero, as does a
+// live UNKNOWN: a live run that did not reproduce the recorded /
+// predicted decision must never read as a pass to a caller checking
+// only the exit code). Selector 0x8786e1f4 is taken from
 // the recorded calldata in that evidence file.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -48,6 +51,28 @@ const matrix = [
     target: T, selector: '0xa444f5e9', gasLimit: '150000', maxFeePerGasWei: '1000000000',
     expectCode: 9 },
 ];
+/**
+ * Live verdict for one row (audit-fix S3): a recorded row must
+ * reproduce its recorded decision field-for-field; a derived row
+ * must land on its predicted code. Anything else is a mismatch —
+ * state may legitimately have moved since recording, but then the
+ * live run has NOT re-verified the evidence and must say so in its
+ * exit code, not only in prose.
+ */
+export function compareLiveDecision(row, live) {
+  if (row.recorded) {
+    const fields = ['code', 'reserveWei', 'shortfallWei', 'userRemainingWei',
+      'globalRemainingWei', 'effectiveCapWei'];
+    const drift = fields.filter((f) => String(live[f]) !== String(row.recorded[f]));
+    return drift.length === 0
+      ? { ok: true, detail: 'matches recorded decision' }
+      : { ok: false, detail: `MISMATCH vs recorded@${row.recordedBlock}: ` +
+          drift.map((f) => `${f} live=${live[f]} recorded=${row.recorded[f]}`).join(', ') };
+  }
+  return live.code === row.expectCode
+    ? { ok: true, detail: `matches predicted code ${row.expectCode}` }
+    : { ok: false, detail: `MISMATCH vs prediction: code live=${live.code} expected=${row.expectCode}` };
+}
 async function main() {
   // Arg validation (bughunt-s1): `--rpc` with no value silently fell
   // back to offline/env mode, and unknown flags were ignored — the
@@ -67,7 +92,7 @@ async function main() {
   }
   const rpcIdx = process.argv.indexOf('--rpc');
   const rpc = rpcIdx >= 0 ? process.argv[rpcIdx + 1] : process.env.PHAROS_RPC_URL;
-  let pass = 0, fail = 0;
+  let pass = 0, fail = 0, livePass = 0, liveFail = 0;
   for (const row of matrix) {
     const data = encodeCheckPayment(row.user, row.target, row.selector, row.gasLimit, row.maxFeePerGasWei);
     // Offline: encoder must reproduce recorded calldata byte-for-byte.
@@ -88,13 +113,19 @@ async function main() {
         const j = await res.json();
         if (!j.result) throw new Error(JSON.stringify(j.error ?? j));
         const d = decodeDecision(j.result);
-        console.log(`  LIVE eth_call ${row.name}: code=${d.code} reserve=${d.reserveWei} shortfall=${d.shortfallWei} userRemaining=${d.userRemainingWei}`);
-      } catch (e) { console.log(`  LIVE eth_call ${row.name}: UNKNOWN (${e.message})`); }
+        const verdict = compareLiveDecision(row, d);
+        verdict.ok ? livePass++ : liveFail++;
+        console.log(`  LIVE eth_call ${row.name}: code=${d.code} reserve=${d.reserveWei} shortfall=${d.shortfallWei} userRemaining=${d.userRemainingWei} — ${verdict.ok ? 'MATCH' : verdict.detail}`);
+      } catch (e) {
+        liveFail++;
+        console.log(`  LIVE eth_call ${row.name}: UNKNOWN (${e.message}) — counts as live FAIL, not a pass`);
+      }
     }
   }
   console.log(rpc ? 'live mode: eth_call only, nothing broadcast'
     : 'offline mode: recorded evidence re-derived; live state NOT re-read (use --rpc <url>)');
   console.log(`preview-matrix offline: ${pass} pass, ${fail} fail`);
-  process.exit(fail ? 1 : 0);
+  if (rpc) console.log(`preview-matrix live: ${livePass} match, ${liveFail} mismatch/unknown`);
+  process.exit(fail || liveFail ? 1 : 0);
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();

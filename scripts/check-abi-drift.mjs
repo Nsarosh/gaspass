@@ -197,7 +197,8 @@ const ABI_EXEMPT_SOURCES = {
   'native/IGasPassWillPayPolicy.sol': 'interface only',
   'native/ISponsor.sol': 'interface only (Gap 4 registration-ready willPay shape)',
   'native/GasPassNativeSponsor.sol':
-    'registration-ready native sponsor, undeployed; no generated ABI yet',
+    'deployed + organizer-funded native sponsor (2026-12-12/13, 13 sponsored txs); ' +
+    'no generated ABI yet — evidence scripts and app proof data carry its interface inline',
 };
 for (const dir of ['contracts', 'contracts/native']) {
   for (const file of readdirSync(join(root, dir))) {
