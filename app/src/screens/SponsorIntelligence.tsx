@@ -28,7 +28,7 @@
  *   a halt status never blocks anything on-chain — this dashboard is
  *   read-only and a dashboard failure must never compromise on-chain
  *   security. */
-import { useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { config } from '../config';
 import {
   deriveFeedAlerts,
@@ -38,11 +38,28 @@ import {
 } from '../detectorFeed';
 import { NoQueryError, useLoad } from '../hooks';
 import { formatTimestamp, formatWei, formatWeiShort } from '../format';
-import { Badge, Card, CardHead, EmptyState, ErrorCard, ProgressBar, SkeletonCard } from '../components/ui';
+import { Badge, Card, CardHead, EmptyState, ErrorCard, ProgressBar, SkeletonCard, Tabs } from '../components/ui';
+import { parseTabParam, tabHash } from '../tabDeepLink';
 import { BudgetDonut } from '../components/charts';
 import { ProvenanceLine } from '../components/TrustStatus';
 import type { Provenance } from '../trust';
 import type { ScreenProps } from './common';
+
+/* Sponsor Inspector is a second-level lazy chunk inside this lazy
+ * route: visitors who never open the tab never download it, and the
+ * eager index chunk / stylesheet carry none of it (bundle budget). */
+const SponsorInspector = lazy(() =>
+  import('../components/SponsorInspector').then((m) => ({ default: m.SponsorInspector })),
+);
+
+const INTELLIGENCE_TABS = ['overview', 'inspector'] as const;
+type IntelligenceTab = (typeof INTELLIGENCE_TABS)[number];
+
+function tabFromHash(): IntelligenceTab {
+  // #/inspector is the shareable alias for this tab (routeHash.ts).
+  if (/^#\/+inspector\/?(\?|$)/i.test(window.location.hash)) return 'inspector';
+  return parseTabParam(window.location.hash, INTELLIGENCE_TABS, 'overview');
+}
 
 function formatResidueGwei(residueWei: bigint): string {
   const gwei = residueWei / 1_000_000_000n;
@@ -78,6 +95,16 @@ function FeedEventRows({ events }: { events: FeedEvent[] }) {
 }
 
 export function SponsorIntelligence({ adapter, query, refreshTick }: ScreenProps) {
+  const [tab, setTab] = useState<IntelligenceTab>(tabFromHash);
+  useEffect(() => {
+    const onHash = () => setTab(tabFromHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  const selectTab = (next: IntelligenceTab) => {
+    setTab(next);
+    window.history.replaceState(null, '', tabHash('intelligence', next));
+  };
   const [historyFilter, setHistoryFilter] = useState<'all' | 'included' | 'rejected'>('all');
   const sessionProv: Provenance =
     adapter.source === 'demo'
@@ -85,10 +112,10 @@ export function SponsorIntelligence({ adapter, query, refreshTick }: ScreenProps
       : { kind: 'onchain', detail: 'adapter reads this refresh' };
   const intel = useLoad(
     () =>
-      query.policyId && query.user
+      tab === 'overview' && query.policyId && query.user
         ? adapter.getSponsorIntelligence(query.policyId, query.user)
         : Promise.reject(new NoQueryError('Enter a valid policy ID and user address above.')),
-    [adapter, query.policyId, query.user, refreshTick],
+    [adapter, query.policyId, query.user, refreshTick, tab],
   );
 
   // Live detector feed — shared with AI Intelligence (same
@@ -98,7 +125,7 @@ export function SponsorIntelligence({ adapter, query, refreshTick }: ScreenProps
   // an idle screen issues no RPC; demo never touches the network.
   // Feed state is independent: a feed failure must not blank the
   // budget/I1 panels, and vice versa.
-  const hasQuery = Boolean(query.policyId && query.user);
+  const hasQuery = tab === 'overview' && Boolean(query.policyId && query.user);
   const feed = useLoad<DetectorFeedResult | null>(
     () =>
       adapter.source === 'live' && hasQuery
@@ -159,9 +186,31 @@ export function SponsorIntelligence({ adapter, query, refreshTick }: ScreenProps
   return (
     <div className="route-screen">
       <div className="page-head">
-        <h1>Sponsor Intelligence</h1>
-        <p>Budget, utilization, history, rejections, streams, and I1 accounting — read-only.</p>
+        <h1>{tab === 'inspector' ? 'Sponsor Inspector' : 'Sponsor Intelligence'}</h1>
+        <p>{tab === 'inspector'
+          ? 'Paste a native sponsor address: live verdict, named decline, or honest UNKNOWN — read-only.'
+          : 'Budget, utilization, history, rejections, streams, and I1 accounting — read-only.'}</p>
       </div>
+
+      <Tabs
+        tabs={[
+          { id: 'overview', label: 'Sponsor Intelligence' },
+          { id: 'inspector', label: 'Sponsor Inspector' },
+        ]}
+        value={tab}
+        onChange={selectTab}
+        ariaLabel="Sponsor Intelligence sections"
+        idPrefix="intelligence"
+      />
+
+      {tab === 'inspector' ? (
+        <div role="tabpanel" id="intelligence-panel-inspector" aria-labelledby="intelligence-tab-inspector" tabIndex={0}>
+          <Suspense fallback={<SkeletonCard />}>
+            <SponsorInspector source={adapter.source} rpcUrl={adapter.rpcUrl} refreshTick={refreshTick} />
+          </Suspense>
+        </div>
+      ) : (
+      <div role="tabpanel" id="intelligence-panel-overview" aria-labelledby="intelligence-tab-overview" tabIndex={0}>
 
       {intel.loading ? (
         <div className="grid cols-4">
@@ -543,6 +592,8 @@ export function SponsorIntelligence({ adapter, query, refreshTick }: ScreenProps
           </p>
         </>
       ) : null}
+      </div>
+      )}
     </div>
   );
 }
