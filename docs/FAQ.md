@@ -304,12 +304,20 @@ Node ≥ 22.18 for the dashboard app, Python 3 for the detector.
 They are gone. The Foundry suite is now **fully green: 1,954 passed /
 0 failed / 0 skipped** (124 suites; 1,527 after Phase 8.5.96, +35
 native-adapter tests Phase 8.5.97, +37 ScopedAuthorization
-scope-enforcement tests, +29 Day 1 S1-02/03/04 security-fix tests,
-+34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams
-hardening tests, +26 Round 4 contracts-deepening tests incl. 4
-willPay/native invariants (`docs/ROUND4_CONTRACTS_SECURITY.md`), +13 Round 6
-quota-retroactive, +22 Round 8 defender/allowlist/timelock-readiness
-2026-12-12, `forge test` exits 0), and CI
+scope-enforcement tests, +29 Day 1 S1-02/03/04 security-fix tests
+= 1,628, then +52 to the 1,680 recorded in `docs/CI.md` before the
+2026-12-12 gap work — that +52 step is not itemised in `docs/CI.md`,
+so it is not itemised here either. From 1,680 the `docs/CI.md` chain
+is: +34 Gap 4 GasPassNativeSponsor tests + 48 Gap 2 R-23/streams
+hardening tests = 1,762, +68 R-23 closure tests = 1,830, +26 Round 4
+contracts-deepening tests incl. 4 willPay/native invariants
+(`docs/ROUND4_CONTRACTS_SECURITY.md`) = 1,856, +13 Round 6
+quota-retroactive = 1,869, +22 Round 8
+defender/allowlist/timelock-readiness = 1,891, +5 net A-Z audit S1
+= 1,896, +12 improve2 native-prep = 1,908, +4 bug-hunt = 1,912,
++30 native-sponsor lifecycle = 1,942 (2026-12-12), +12
+QuotaMaximalConfig maximal-configuration tests = 1,954 (2026-12-13);
+`forge test` exits 0), and CI
 gates on exactly that — any failure, skip, or lost passing test fails
 the build (`docs/CI.md`).
 
@@ -377,9 +385,15 @@ for that pair, 0.001333252 PROS cumulative across all 13
 sponsored txs, leaving 204.998666748 PROS locked for return to
 the Event
 Treasury after judging.
-The one deliberate exception is accounting, not payment: an
-approved-then-reverted native transaction keeps its *quota* reserve
-consumed (fail-closed), while the fee stays `gasUsed × fee`.
+Two layers, kept separate. (1) Sender quota ledger: *every*
+approved native transaction — success or revert — consumes the full
+quota reserve `gasLimit × maxFeePerGas`, with no refund of the
+unused part; that is the documented fail-closed design, not a
+revert-only exception. (2) Locked balance: the protocol deducts
+only the actual fee `gasUsed × fee` from the 205 PROS lock
+(205 − 0.001333252 = 204.998666748 PROS, wei-exact), so the sponsor
+is not overcharged for unused declared gas. The quota burn is
+accounting; it is not an extra payment from the lock.
 
 ## Why is Op1 a failure / 1 N/A in Verify-All — is something hidden?
 

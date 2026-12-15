@@ -90,9 +90,13 @@ against remaining quota — hence the exact-edge / +1-wei Decision
 behaviour. The *fee settled* is `gasUsed × fee` only (34,233 and
 34,266 gas above): the sponsor vault's locked balance fell by the
 fee exactly, not by the reserve, so the sponsor is **not**
-overcharged for unused declared gas. What is kept on revert is
-the *quota accounting* (0.02 → 0.01985 PROS), a fail-closed budget
-rule — not an extra payment. The same split holds on GasPass's
+overcharged for unused declared gas. The *quota accounting* is
+kept on *every* approved transaction, success or revert: the sender
+budget ledger deducts the full reserve `gasLimit × maxFeePerGas`
+and never refunds the unused part (here 0.02 → 0.01985 PROS), a
+documented fail-closed budget rule — not an extra payment, and not
+a revert-only exception. Only the locked balance settles at
+`gasUsed × fee`. The same split holds on GasPass's
 own sponsor in §3 (reserve 0.00015 PROS at the exact budget edge;
 locked balance fell by the 113,693 / 113,726-gas fees only).
 GasPass's ERC-4337 rail (§2) mirrors it: worst-case
@@ -167,7 +171,7 @@ Live native proof through GasPass's own sponsor (type `0x53`, payer =
 | Block / receipt status | 34,575,495 / **0** (approved, then reverted) | 34,575,506 / **1** |
 | gasUsed / fee | 113,693 / 113,693,000,000,000 wei | 113,726 / 113,726,000,000,000 wei |
 | Sender balance delta | **0 wei** | **0 wei** |
-| Locked-balance delta | −fee exactly (reserve kept on revert) | −fee exactly |
+| Locked-balance delta | −fee exactly (sender quota reserve consumed in full, no refund — as on success) | −fee exactly (sender quota reserve consumed in full, no refund) |
 
 Budget-grant tx (owner config, normal type-2, paid by wallet A):
 [`0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`](https://atlantic.pharosscan.xyz/tx/0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740) (block 34,575,484, status 1). After the proof the locked

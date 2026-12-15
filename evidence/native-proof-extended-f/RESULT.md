@@ -112,7 +112,11 @@ for config rows (wei).
   per gas). The two rejected FC10 attempts cost nothing.
 - Reserve is `gasLimit × maxFeePerGas`; settlement charges only
   `gasUsed × effectiveGasPrice` — the sponsor is not overcharged
-  for unused gas.
+  for unused gas. Honest split: the sender quota ledger burns the
+  full reserve on every approved transaction, success or revert,
+  with no refund of the unused part (documented fail-closed
+  design); only the locked balance is charged the actual fee, as
+  reconciled above.
 
 ## Final state (block 34,688,509)
 
