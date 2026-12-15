@@ -11,7 +11,7 @@ UTC+8 (21:59 Asia/Dhaka) via https://forms.gle/MZh3wVj4VYKg8qb36;
 plan ready Tue 15 Dec, submit Fri 18 Dec with Sat 19 Dec buffer.
 Registration/track unconfirmed. See
 `SUBMISSION_ROUTE_AND_READINESS.md` and `SUBMISSION_CHECKLIST.md`.
-The submission form has not been submitted; organizer reply received 2026-12-12 and 205 PROS organizer funding locked 2026-12-13 (lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), live native proof extended 2026-12-15 to 8 sponsored txs, sender delta 0 wei on all 8, locked 204.999166489 PROS. The public repo
+The submission form has not been submitted; organizer reply received 2026-12-12 and 205 PROS organizer funding locked 2026-12-13 (lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), live native proof extended 2026-12-15 (M + F sequences) to 13 sponsored txs, sender delta 0 wei on all 13, cumulative fees 0.001333252 PROS, locked 204.998666748 PROS, budgets 0/0 fail-closed, declines preview-only (F: 18 landed of 20 attempts; two FC10 pre-landing rejects and an FC3 post-verify runner crash disclosed in submission/FINAL_FORM_DRAFT.md §9). The public repo
 (https://github.com/Nsarosh/gaspass, `main`, MIT), hosted read-only
 demo (https://nsarosh.github.io/gaspass/), demo v13 (2:51/171 s, English voiceover + captions)
 and npm `gaspass-sdk` v0.1.31 are live (owner-approved). Current
@@ -77,7 +77,7 @@ counts: Foundry 1,954/0/0, SDK 911/911, app 2,002/2,002, detector420/420, intell
 - `deployment/` — byte-identical copies of all five repo-root
   `deployments/` records (singleton `atlantic-testnet.json`,
   scoped-proof, full-stack, R-23 closure units, and
-  `native-sponsor.json` — sponsor deployed 2026-12-12, 205 PROS locked 2026-12-13, live proof (8 sponsored txs), locked 204.999166489 PROS) plus `DEPLOYMENT_RECORD_NOTE.md`.
+  `native-sponsor.json` — sponsor deployed 2026-12-12, 205 PROS locked 2026-12-13, live proof (13 sponsored txs), locked 204.998666748 PROS) plus `DEPLOYMENT_RECORD_NOTE.md`.
 - `screenshots/` — the full current set of 23 dashboard screenshots
   (dark / light / mobile, numbered 01–23), the 6 final review shots
   (`final-live-overview.png`, `final-live-security-center.png`,
