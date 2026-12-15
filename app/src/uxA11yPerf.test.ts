@@ -191,8 +191,8 @@ check('static snapshot is dated and labelled not-live, present-day UNKNOWN',
 check('static snapshot pins sponsor, 205 PROS lock and post-proof balance',
   indexHtml.includes('0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3') &&
   indexHtml.includes('205 PROS locked') &&
-  indexHtml.includes('204.999166489 PROS') &&
-  indexHtml.includes('0.000833511 PROS') &&
+  indexHtml.includes('204.998666748 PROS') &&
+  indexHtml.includes('0.001333252 PROS') &&
   indexHtml.includes('budgets 0/0 fail-closed'));
 check('static snapshot pins boundary/control txs with status and 0 wei delta',
   indexHtml.includes('0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992') &&
@@ -211,7 +211,7 @@ check('noscript explains the snapshot instead of a blank shell',
   indexHtml.includes('What ships') &&
   indexHtml.includes('gaspass-sdk</code> v0.1.31') &&
   indexHtml.includes('Limitations — frequently asked, answered plainly') &&
-  indexHtml.includes('exactly <strong>8') &&
+  indexHtml.includes('exactly <strong>13') &&
   indexHtml.includes('single operator key') &&
   indexHtml.includes('no external audit yet') &&
   indexHtml.includes('no public ERC-4337 bundler on Atlantic') &&

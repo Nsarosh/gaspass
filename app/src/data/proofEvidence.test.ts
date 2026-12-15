@@ -158,9 +158,9 @@ check(
       (r) => r.contract === 'GasPassNativeSponsor (Track 1)');
     return row?.address === '0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3'
       && row.note.includes('205 PROS')
-      && row.note.includes('204.999166489 PROS')
-      && row.note.includes('8 type-0x53 sponsored cumulative')
-      && row.note.includes('0.000833511 PROS')
+      && row.note.includes('204.998666748 PROS')
+      && row.note.includes('13 type-0x53 sponsored cumulative')
+      && row.note.includes('0.001333252 PROS')
       && row.note.includes('budgets 0/0 fail-closed')
       && row.note.includes('10 gwei')
       && row.note.includes('sender delta 0 wei')

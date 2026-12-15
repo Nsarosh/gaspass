@@ -169,19 +169,19 @@ check('external demo/github/npm links labelled, demo current v13, homepage quick
   && heroV3.includes('repo SDK is at 911')
   && indexHtml.includes('<code>npm install gaspass-sdk</code>')
   && overview.includes('opens in a new tab'));
-check('native sponsor card funded: 205 locked, 204.999166489 after 8 sponsored, cap 10',
+check('native sponsor card funded: 205 locked, 204.998666748 after 13 sponsored, cap 10',
   overview.includes('0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3')
   && overview.includes('10 gwei')
   && overview.includes('<dt>Locked by organizer</dt><dd>205 PROS</dd>')
-  && overview.includes('<dt>Locked after proof</dt><dd>204.999166489 PROS</dd>')
-  && overview.includes('8 (2 Dec-13 + 6 Dec-15)')
-  && overview.includes('fees 0.000833511 PROS')
-  && overview.includes('Funded · 8 sponsored proven'));
+  && overview.includes('<dt>Locked after proof</dt><dd>204.998666748 PROS</dd>')
+  && overview.includes('13 (2 Dec-13 + 11 Dec-15)')
+  && overview.includes('fees 0.001333252 PROS')
+  && overview.includes('Funded · 13 sponsored proven'));
 check('native sponsor card pins boundary/control/lock txs and sender delta 0',
   overview.includes('https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992')
   && overview.includes('https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af')
   && overview.includes('https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8')
-  && overview.includes('<dt>Sender delta (all 8)</dt><dd>0 wei</dd>')
+  && overview.includes('<dt>Sender delta (all 13)</dt><dd>0 wei</dd>')
   && overview.includes('<dt>Budgets A/B</dt><dd>0/0 fail-closed</dd>')
   && overview.includes('Boundary run(0) · status 0')
   && overview.includes('Control run(1) · status 1'));

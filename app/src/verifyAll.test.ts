@@ -60,38 +60,38 @@ check('I1 totals exact values',
   && (byId.get('i1-totals')?.expected ?? '').includes('3,655,379 gwei'));
 check('settlement/reserve splits pass', byId.get('settlement-splits')?.status === 'pass');
 check('deposit deltas pass', byId.get('deposit-deltas')?.status === 'pass');
-check('native locked arithmetic wei-exact cumulative over all 8 timeline rows',
+check('native locked arithmetic wei-exact cumulative over all 13 timeline rows',
   NATIVE_SPONSOR_PROOF.lockedWei - NATIVE_SPONSOR_PROOF.feesWei === NATIVE_SPONSOR_PROOF.remainingWei
-  && NATIVE_SPONSOR_PROOF.feesWei === 833_511_000_000_000n
+  && NATIVE_SPONSOR_PROOF.feesWei === 1_333_252_000_000_000n
   && NATIVE_SPONSOR_PROOF.historicalFeesWei + NATIVE_SPONSOR_PROOF.extendedFeesWei === NATIVE_SPONSOR_PROOF.feesWei
-  && NATIVE_SPONSOR_PROOF.remainingWei === 204_999_166_489_000_000_000n
+  && NATIVE_SPONSOR_PROOF.remainingWei === 204_998_666_748_000_000_000n
   && byId.get('native-locked')?.status === 'pass'
-  && (byId.get('native-locked')?.computed ?? '').includes('0.000833511 PROS = 204.999166489 PROS')
-  && NATIVE_PROOF_TXS.length === 8
-  && new Set(NATIVE_PROOF_TXS.map((tx) => tx.hash)).size === 8
+  && (byId.get('native-locked')?.computed ?? '').includes('0.001333252 PROS = 204.998666748 PROS')
+  && NATIVE_PROOF_TXS.length === 13
+  && new Set(NATIVE_PROOF_TXS.map((tx) => tx.hash)).size === 13
   && NATIVE_PROOF_TXS.every((tx) => /^0x[0-9a-f]{64}$/.test(tx.hash))
-  && nativeTotalFeesWei() === 833_511_000_000_000n
-  && formatPros(nativeTotalFeesWei()) === '0.000833511'
-  && nativeRemainingWei() === 204_999_166_489_000_000_000n
-  && formatPros(nativeRemainingWei()) === '204.999166489'
+  && nativeTotalFeesWei() === 1_333_252_000_000_000n
+  && formatPros(nativeTotalFeesWei()) === '0.001333252'
+  && nativeRemainingWei() === 204_998_666_748_000_000_000n
+  && formatPros(nativeRemainingWei()) === '204.998666748'
   && nativeLockedAfterWei().every((v, i, arr) => v > 0n && (i === 0 || v < arr[i - 1]))
-  && nativeLockedAfterWei()[7] === nativeRemainingWei());
-check('native sender delta 0 on all 8, statuses 0/1 + as expected (6 success / 2 revert), budgets 0/0',
+  && nativeLockedAfterWei()[12] === nativeRemainingWei());
+check('native sender delta 0 on all 13, statuses 0/1 + as expected (11 success / 2 revert), budgets 0/0',
   byId.get('native-sender-delta')?.status === 'pass'
-  && NATIVE_SPONSOR_PROOF.sponsoredCount === 8
+  && NATIVE_SPONSOR_PROOF.sponsoredCount === 13
   && NATIVE_SPONSOR_PROOF.historicalCount === 2
-  && NATIVE_SPONSOR_PROOF.extendedCount === 6
+  && NATIVE_SPONSOR_PROOF.extendedCount === 11
   && NATIVE_SPONSOR_PROOF.budgetAWei === 0n && NATIVE_SPONSOR_PROOF.budgetBWei === 0n
   && NATIVE_PROOF_TXS.every((tx) => tx.senderDeltaWei === 0n && tx.status === tx.expectedStatus)
-  && NATIVE_PROOF_TXS.filter((tx) => tx.status === 1).length === 6
+  && NATIVE_PROOF_TXS.filter((tx) => tx.status === 1).length === 11
   && NATIVE_PROOF_TXS.filter((tx) => tx.status === 0).length === 2
   && NATIVE_LOCK.registryCapGwei === 10);
 check('native values agree with proofEvidence sponsor row; claim index traces headline numbers',
   (DEPLOYMENT_CONTRACTS.find((r) => r.contract.includes('GasPassNativeSponsor'))?.note ?? '')
-    .includes('204.999166489 PROS')
+    .includes('204.998666748 PROS')
   && formatPros(NATIVE_LOCK.lockedWei - NATIVE_PROOF_TXS[0].feeWei - NATIVE_PROOF_TXS[1].feeWei) === '204.999772581'
   && buildClaimIndex().length >= 12
-  && buildClaimIndex().find((r) => r.id === 'locked-remaining')?.value === '204.999166489 PROS'
+  && buildClaimIndex().find((r) => r.id === 'locked-remaining')?.value === '204.998666748 PROS'
   && buildClaimIndex().find((r) => r.id === 'present-locked')?.value === 'UNKNOWN'
   && filterClaimIndex(buildClaimIndex(), '205').some((r) => r.id === 'locked-205')
   && filterClaimIndex(buildClaimIndex(), 'no-such-claim-xyz').length === 0);

@@ -85,7 +85,7 @@ const TABS: { id: TabId; label: string }[] = [
  * reader never has to infer provenance from a badge. */
 const TAB_INTRO: Record<TabId, string> = {
   deployment: 'What is actually deployed on Atlantic — and, just as explicitly, what is implemented but NOT deployed. Every 20-byte address links to the explorer; ids that are not addresses say so and carry no explorer link.',
-  userops: 'The op1–op5 I1 ledger and its reserve transactions, with the I1 identity computed from the values — plus the Dec-13 live proofs (op6 bundler, quota unit) and the 8-transaction native proof timeline outside that ledger. The monitor snapshot at the end is historical (pinned block), not a live feed.',
+  userops: 'The op1–op5 I1 ledger and its reserve transactions, with the I1 identity computed from the values — plus the Dec-13 live proofs (op6 bundler, quota unit) and the 13-transaction native proof timeline outside that ledger. The monitor snapshot at the end is historical (pinned block), not a live feed.',
   verification: 'Independent checks of the deployment record: deployment verification, provenance re-derivation, and the D-1–D-10 decision ledger — including REFUTED and NOT PROVEN rows, shown unsoftened.',
   tests: 'Measured results: contract/SDK/app test counts, gas benchmarks, and contract sizes. Local-build figures are labelled as such and are not deployment claims.',
   limitations: 'What is limited, accepted as a bound, unavailable, or simply not proven. Read this tab before scoring any other claim on this page.',
@@ -513,11 +513,12 @@ export function ProofVerification() {
               deployed as a parity-only policy ledger (holds no funds, pays no gas). Live native
               type-0x53 sponsorship was proven separately by GasPassNativeSponsor
               0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3 after the organizer locked 205 PROS
-              (cap 10 gwei): 8 sponsored cumulative — Dec-13 boundary run(0) status 0 +
-              control run(1) status 1, then 6 more Dec-15 — sender delta 0 wei on all 8,
-              cumulative fees 0.000833511 PROS, 204.999166489 PROS locked after, budgets
-              0/0 fail-closed (see the native proof timeline above). Full detail:
-              evidence/native-funding-live/ + evidence/native-proof-extended/.
+              (cap 10 gwei): 13 sponsored cumulative — Dec-13 boundary run(0) status 0 +
+              control run(1) status 1, then 6 M + 5 F more Dec-15 — sender delta 0 wei
+              on all 13, cumulative fees 0.001333252 PROS, 204.998666748 PROS locked
+              after, budgets 0/0 fail-closed (see the native proof timeline above).
+              Full detail: evidence/native-funding-live/ +
+              evidence/native-proof-extended/ + F sequence journal record (steps 9–13).
             </p>
           </Card>
 

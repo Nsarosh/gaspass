@@ -20,7 +20,7 @@
     <meta property="og:title" content="GasPass Dashboard — Pharos Atlantic" />
     <meta
       property="og:description"
-      content="GasPass — capped gas sponsorship on Pharos Atlantic. Empty wallet? The sponsor pays gas, within a cap set in advance. Track 1: 205 PROS locked, 8 native sponsored, sender paid 0 wei on every one. Re-runnable Verify-All proof; unreachable RPC shows UNKNOWN, never invented data."
+      content="GasPass — capped gas sponsorship on Pharos Atlantic. Empty wallet? The sponsor pays gas, within a cap set in advance. Track 1: 205 PROS locked, 13 native sponsored, sender paid 0 wei on every one. Re-runnable Verify-All proof; unreachable RPC shows UNKNOWN, never invented data."
     />
     <meta property="og:url" content="https://nsarosh.github.io/gaspass/" />
     <meta property="og:image" content="https://nsarosh.github.io/gaspass/og-image.png" />
@@ -28,18 +28,18 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="GasPass — capped gas sponsorship for Pharos Atlantic. 205 PROS locked (Track 1), 8 native sponsored, re-runnable Verify-All proof, UNKNOWN when the RPC is unreachable."
+      content="GasPass — capped gas sponsorship for Pharos Atlantic. 205 PROS locked (Track 1), 13 native sponsored, re-runnable Verify-All proof, UNKNOWN when the RPC is unreachable."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="GasPass Dashboard — Pharos Atlantic" />
     <meta
       name="twitter:description"
-      content="GasPass — capped gas sponsorship on Pharos Atlantic. Empty wallet? The sponsor pays gas, within a cap set in advance. Track 1: 205 PROS locked, 8 native sponsored, sender paid 0 wei on every one. Re-runnable Verify-All proof; unreachable RPC shows UNKNOWN, never invented data."
+      content="GasPass — capped gas sponsorship on Pharos Atlantic. Empty wallet? The sponsor pays gas, within a cap set in advance. Track 1: 205 PROS locked, 13 native sponsored, sender paid 0 wei on every one. Re-runnable Verify-All proof; unreachable RPC shows UNKNOWN, never invented data."
     />
     <meta name="twitter:image" content="https://nsarosh.github.io/gaspass/og-image.png" />
     <meta
       name="twitter:image:alt"
-      content="GasPass — capped gas sponsorship for Pharos Atlantic. 205 PROS locked (Track 1), 8 native sponsored, re-runnable Verify-All proof, UNKNOWN when the RPC is unreachable."
+      content="GasPass — capped gas sponsorship for Pharos Atlantic. 205 PROS locked (Track 1), 13 native sponsored, re-runnable Verify-All proof, UNKNOWN when the RPC is unreachable."
     />
     <!-- Royal-blue + white only (owner, 2026-12-14): browser chrome
          stays white even when the OS prefers dark. -->
@@ -136,10 +136,10 @@
     >
       <h1 style="font-size:20px;margin:0 0 4px">GasPass — static proof snapshot</h1>
       <p style="margin:0 0 12px">
-        In plain terms: a sponsor locked funds to pay users&rsquo; gas, eight
+        In plain terms: a sponsor locked funds to pay users&rsquo; gas, thirteen
         sponsored test transactions ran (two on 2026-12-13 — one designed to
-        fail, one to succeed — then six more on 2026-12-15) and
-        the user paid <strong>0 wei (nothing)</strong> in all eight. Judges: when
+        fail, one to succeed — then eleven more on 2026-12-15) and
+        the user paid <strong>0 wei (nothing)</strong> in all thirteen. Judges: when
         the dashboard loads, open <strong>Proof</strong> and click
         <strong>&ldquo;Run verify-all&rdquo;</strong> to recompute these
         checks in your browser; tick the tamper test to watch it fail.
@@ -190,7 +190,7 @@
           approved-then-reverted transaction keeps its reserve
           consumed (fail-closed), while ERC-4337 postOp accounting
           returns the unspent part. In the recorded proof below the
-          sender paid 0 wei on all eight sponsored transactions, and every headline
+          sender paid 0 wei on all thirteen sponsored transactions, and every headline
           number can be re-derived wei-exactly (Verify-All in the
           dashboard, <code>node scripts/verify-claims.mjs</code> from
           a clone).
@@ -241,9 +241,9 @@
           <a href="https://atlantic.pharosscan.xyz/address/0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3" style="color:#2b4bff">0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3</a>:
           <strong>205 PROS locked</strong> in SponsorRegistry on 2026-12-13
           (registry cap 10 gwei — the highest gas price the sponsor agreed to pay); after
-          8 sponsored transactions cumulative (2 on 2026-12-13 + 6 on 2026-12-15,
-          cumulative fees 0.000833511 PROS) the recorded
-          locked balance was <strong>204.999166489 PROS</strong>, budgets 0/0 fail-closed.
+          13 sponsored transactions cumulative (2 on 2026-12-13 + 6 M + 5 F on
+          2026-12-15, cumulative fees 0.001333252 PROS) the recorded
+          locked balance was <strong>204.998666748 PROS</strong>, budgets 0/0 fail-closed.
         </li>
         <li>
           Boundary A <code>run(0)</code> — approved, then the target failed as
@@ -261,11 +261,22 @@
           Extended native proof (2026-12-15): 6 new sponsored transactions in an
           18-broadcast M sequence (12 owner config + 6 sponsored, 18/18 PASS) —
           partial budget consumption, approved-then-revert at 2 gwei, gas-bound
-          exact edge, allowlist-on success, freeze recovery, and a final
-          transaction taking a budget to exactly 0; sender delta
-          <strong>0 wei</strong> on all 6, sequence fees 0.000606092 PROS.
-          Decline paths were read-only <code>checkPayment</code> previews, not
-          broadcasts. Evidence: <code>evidence/native-proof-extended/</code>.
+          exact edge, allowlist-on success, freeze recovery, and a transaction
+          taking a budget to exactly 0; sender delta
+          <strong>0 wei</strong> on all 6, sequence fees 0.000606092 PROS
+          (historical subtotal then: 8 sponsored). Decline paths were read-only
+          <code>checkPayment</code> previews, not broadcasts.
+          Evidence: <code>evidence/native-proof-extended/</code>.
+        </li>
+        <li>
+          F-sequence native proof (2026-12-15): 5 more sponsored transactions —
+          registry-cap exact edge (maxFee 10 gwei = cap), selector-cap exact
+          edge, per-tx reserve-cap exact edge, per-sender freeze isolation
+          (one sender succeeds while the other is frozen) and freeze recovery
+          taking the last budget to exactly 0; sender delta
+          <strong>0 wei</strong> on all 5, sequence fees 0.000499741 PROS,
+          budgets 0/0 fail-closed. That makes <strong>13 sponsored</strong>
+          cumulative.
         </li>
         <li>
           ERC-4337 settlement identity (op2–op5; the account-abstraction
@@ -279,10 +290,9 @@
       <ul style="margin:0 0 12px;padding-left:20px">
         <li>
           <strong>Is the native proof a long live sequence?</strong>
-          It is exactly <strong>8 sponsored transactions</strong> — the
-          Dec-13 boundary and control runs above plus 6 more on Dec-15
-          (in an 18-broadcast sequence with 12 owner config transactions;
-          decline paths were previews, not broadcasts) — and ERC-4337
+          It is exactly <strong>13 sponsored transactions</strong> — the
+          Dec-13 boundary and control runs above plus 6 M and 5 F more on
+          Dec-15 (decline paths were previews, not broadcasts) — and ERC-4337
           operations are not counted as native proof. It is supported by
           the re-runnable checks, not presented as more than it is.
         </li>

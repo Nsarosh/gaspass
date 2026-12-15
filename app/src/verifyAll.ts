@@ -15,7 +15,7 @@
  * - op1 is N/A, never PASS: its bundle reverted (status 0, AA95)
  *   and there is no settlement to reconcile.
  * - Dec-13 proofs (op6 bundler, quota unit) and the Dec-13/15 native
- *   sponsor proof (8 sponsored cumulative) sit OUTSIDE the op1–op5
+ *   sponsor proof (13 sponsored cumulative) sit OUTSIDE the op1–op5
  *   I1 ledger and its totals; the native checks are labelled as such.
  * - Nothing is a hardcoded PASS: every verdict is computed from the
  *   values, and the tamper mode (+1 gwei to op2's realised cost, in
@@ -47,16 +47,16 @@ import {
   nativeTotalFeesWei,
 } from './data/nativeProof.ts';
 
-/** Track 1 native-sponsor proof, cumulative over all 8 sponsored
- *  transactions (2026-12-13 boundary/control + 2026-12-15 M
- *  sequence), derived from data/nativeProof.ts — the same record
+/** Track 1 native-sponsor proof, cumulative over all 13 sponsored
+ *  transactions (2026-12-13 boundary/control + 2026-12-15 M and F
+ *  sequences), derived from data/nativeProof.ts — the same record
  *  the Native Proof Timeline renders, so the two can never disagree.
  *  Organizer locked 205 PROS (lock tx 0xf0743e58…e850a8, block
  *  34,574,573); Dec-13 fees 0.000227419 PROS (historical;
- *  204.999772581 PROS locked then), Dec-15 fees 0.000606092 PROS —
- *  cumulative 0.000833511 PROS leaving 204.999166489 PROS, sender
- *  delta 0 wei on all 8, budgets 0/0 fail-closed (end state from
- *  evidence/native-proof-extended/). Wei-exact bigints; present-day
+ *  204.999772581 PROS locked then), Dec-15 M fees 0.000606092 PROS
+ *  and F fees 0.000499741 PROS — cumulative 0.001333252 PROS leaving
+ *  204.998666748 PROS, sender delta 0 wei on all 13, budgets 0/0
+ *  fail-closed. Wei-exact bigints; present-day
  *  locked balance is UNKNOWN (no live registry read). */
 const historicalTxs = NATIVE_PROOF_TXS.filter((tx) => tx.date === '2026-12-13');
 const extendedTxs = NATIVE_PROOF_TXS.filter((tx) => tx.date !== '2026-12-13');
@@ -215,14 +215,14 @@ export function runVerifyAll(options: { tamper?: boolean } = {}): VerifyAllResul
   const native = NATIVE_SPONSOR_PROOF;
   checks.push(check(
     'native-locked',
-    'Track 1 native sponsor — locked − cumulative fees = remaining (8 sponsored, outside I1 ledger)',
+    'Track 1 native sponsor — locked − cumulative fees = remaining (13 sponsored, outside I1 ledger)',
     eq(native.lockedWei - native.feesWei, native.remainingWei)
       && eq(native.historicalFeesWei + native.extendedFeesWei, native.feesWei)
       && native.historicalCount + native.extendedCount === native.sponsoredCount
       && native.budgetAWei === 0n && native.budgetBWei === 0n,
     `${formatPros(native.lockedWei)} PROS − ${formatPros(native.feesWei)} PROS = ${formatPros(native.remainingWei)} PROS`,
-    '204.999166489 PROS locked after 8 sponsored (2 Dec-13 + 6 Dec-15); budgets 0/0 fail-closed',
-    'Dec-15 sequence fees 0.000606092 PROS on top of the historical Dec-13 0.000227419 PROS. Dated record only — present-day locked balance is UNKNOWN here.',
+    '204.998666748 PROS locked after 13 sponsored (2 Dec-13 + 6 M + 5 F Dec-15); budgets 0/0 fail-closed',
+    'Dec-15 M fees 0.000606092 PROS + F fees 0.000499741 PROS on top of the historical Dec-13 0.000227419 PROS. Dated record only — present-day locked balance is UNKNOWN here.',
   ));
   checks.push(check(
     'native-sender-delta',
@@ -234,7 +234,7 @@ export function runVerifyAll(options: { tamper?: boolean } = {}): VerifyAllResul
       && native.boundaryStatus === 0
       && native.controlStatus === 1,
     `${native.txCount}/${native.txCount} sender delta 0 wei · boundary run(0) status 0 · control run(1) status 1 · every status as expected (incl. 2 approved-then-revert)`,
-    'sender delta 0 wei and expected status on all 8 sponsored transactions',
+    'sender delta 0 wei and expected status on all 13 sponsored transactions',
     'The reverting boundary calls were sponsored too — the sender paid nothing either way.',
   ));
   checks.push(check(
@@ -243,7 +243,7 @@ export function runVerifyAll(options: { tamper?: boolean } = {}): VerifyAllResul
     LIVE_OPS.length === 5
       && DEC13_LIVE_PROOFS.op6Bundler.senderSpentWei === 0n
       && DEC13_LIVE_PROOFS.quotaUnit.consumedWei > 0n,
-    'ledger = op1–op5 · op6 sender spent 0 wei · quota unit consumed 1,018,738,000,000,000 wei · 8 native sponsored outside it',
+    'ledger = op1–op5 · op6 sender spent 0 wei · quota unit consumed 1,018,738,000,000,000 wei · 13 native sponsored outside it',
     'I1 totals unchanged by op6 / quota-unit / native proofs',
     'op6 ran through our own self-hosted bundler shim — no public bundler is claimed.',
   ));
