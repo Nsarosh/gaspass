@@ -9,6 +9,8 @@ submission. Longer form with sources: `SUBMISSION_README.md`
 §"Honest limitations"; audit detail: `docs/archive/FINAL_AUDIT_REPORT.md`,
 `docs/archive/SECURITY_REPORT.md`, `docs/archive/SUBMISSION_READINESS.md`.
 
+Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 2,090/2,090; npm `gaspass-sdk` v0.1.32, published suite 981/981, same as the repo); the 2026-12-15 date above is the native-proof/status date, not the count-sync date, and the "counts/demo synced 2026-12-14" wording in the header line above is superseded for counts by this note (demo v13 is unchanged).
+
 ## The 2-minute version (detail table below)
 
 | # | Not claimed / bounded | One line |

@@ -18,8 +18,7 @@ from `sdk/`).
 | Step | Who | How often | What it costs |
 |---|---|---|---|
 | Activation (`activateSponsorshipOnce`) | Sponsor | Once per policy | One-time gas fees for the setup transactions (paid by the sponsor wallet) + the funded deposit (see below) |
-| Funding the deposit | Sponsor | Once (top up later if needed) | **NOT a cost**: the sponsor's own funds moved into the EntryPoint deposit. Still the sponsor's, backing future sponsorship, withdrawable by the owner (timelock is **not deployed** and has no
-signers yet — single-operator interim; see `../SUBMISSION_README.md`). |
+| Funding the deposit | Sponsor | Once (top up later if needed) | **NOT a cost**: the sponsor's own funds moved into the EntryPoint deposit. Still the sponsor's, backing future sponsorship, withdrawable by the owner (timelock is **not deployed** and has no signers yet — single-operator interim; see `../SUBMISSION_README.md`). |
 | Integration (`GasPass.init` + `registerApplication`) | Developer | Once per app | Reads only (no transactions) |
 | Sponsored transaction (`requestSponsorship` → `execute`) | User | Repeated | **Zero gas to the user.** The sponsor's deposit is charged the settled cost at settlement. |
 | `reserve()` / `markValidated()` / `markFailed()` | Reserver | Per UserOp (mandatory-reservation policies) | Gas for these small transactions, paid by the **reserver** role-holder — in production the sponsor/operator, not the user. |

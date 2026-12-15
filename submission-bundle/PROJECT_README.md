@@ -48,6 +48,10 @@ Spent **0.001333252 PROS** cumulative over **13 sponsored txs** (2 on 2026-12-13
 
 Full list: [`docs/LIMITATIONS.md`](https://github.com/Nsarosh/gaspass/blob/main/docs/LIMITATIONS.md) · [`docs/THREAT_MODEL.md`](https://github.com/Nsarosh/gaspass/blob/main/docs/THREAT_MODEL.md)
 
+[![GasPass Overview — current royal blue (#2b4bff) + white full website, LIVE Pharos Atlantic read-only capture 2026-12-14, 205 PROS locked hero with HISTORICAL boundary/control proof card (sender delta 0 wei)](https://github.com/Nsarosh/gaspass/blob/main/docs/screenshots/royal-2026-12-14/overview-desktop-royal-live.png)](https://nsarosh.github.io/gaspass/)
+
+*Dashboard capture above: HISTORICAL dated capture (2026-12-14) of the royal blue + white UI — a dated record, not a live-state claim; open https://nsarosh.github.io/gaspass/ for current read-only reads. Full capture context: `docs/SCREENSHOTS.md`.*
+
 Starter-kit interface crosscheck: [`docs/NATIVE_WILLPAY_ADAPTER.md`](https://github.com/Nsarosh/gaspass/blob/main/docs/NATIVE_WILLPAY_ADAPTER.md) · Native doctor water-level warning: [`sdk/NATIVE_DOCTOR.md`](https://github.com/Nsarosh/gaspass/blob/main/sdk/NATIVE_DOCTOR.md)
 
 Audit your sponsor in 60 seconds: [`docs/AUDIT_YOUR_SPONSOR_60_SECONDS.md`](https://github.com/Nsarosh/gaspass/blob/main/docs/AUDIT_YOUR_SPONSOR_60_SECONDS.md) — offline preflight, read-only doctor, verify-after; no wallet, no transaction. Sponsor-level audit CLI (step 0) and the dashboard Sponsor Inspector tab (`#/inspector`) are covered in the guide.

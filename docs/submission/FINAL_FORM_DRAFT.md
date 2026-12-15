@@ -146,25 +146,19 @@ supporting components, not the selected track.]
 ## 4. Short description (~120 words)
 
 ```
-GasPass is reusable gas-sponsorship infrastructure for the Pharos Atlantic
-testnet (chain ID 688689), built on the canonical ERC-4337 EntryPoint
-v0.7.0. Quota is reserved by declared gasLimit x maxFeePerGas while
-settlement charges gasUsed x fee only (sponsor not overcharged for
-unused declared gas; approved-then-reverted native txs keep the
-quota reserve consumed, fail-closed), so a sponsor needs
-validation-time bounds on declared gas and spend,
-quota accounting that cannot be raced, and proof afterwards that
-settlement happened exactly as claimed. GasPass provides that layer:
-policy contracts with per-policy caps, 15-dimension quotas, reservations
-and a self-defending controller; a TypeScript SDK with offline policy
-simulation, quota explainability and wei-exact receipt reconciliation;
-and a read-only dashboard whose trust model never renders unverified
-state as healthy. Boundary behaviour is proven on-chain against the
-challenge ChallengeSponsor and re-presented per-case in a kata-format
-evidence pack; a preflight-guard CLI predicts accept/reject (with the
-exact boundary and remediation) before any transaction is sent, and
-`./judge-repro.sh` reproduces the core claims from a fresh clone in one
-command. Every claim is reproducible from the public repo.
+GasPass is native-first gas-sponsorship policy infrastructure for
+Pharos Atlantic (chain ID 688689), entered as a Custom willPay Policy
+Contract: GasPassNativeSponsor enforces per-sender caps,
+deny-by-default target/selector allowlists, replay protection and
+freeze on Pharos native sponsored transactions (type 0x53), with
+reserve-kept-on-revert quota settlement. The organizer locked 205 PROS
+for it, and the live proof is 13 sponsored transactions with sender
+delta 0 wei on every one, 204.998666748 PROS still locked wei-exact
+and budgets 0/0 fail-closed. The same policy layer also runs as an
+ERC-4337 paymaster system with a TypeScript SDK (npm gaspass-sdk
+v0.1.32) for offline policy simulation, preflight prediction and
+wei-exact receipt reconciliation, reproducible from the public repo
+with ./judge-repro.sh (7/7) and claims 99/99.
 ```
 
 ## 5. Long description
