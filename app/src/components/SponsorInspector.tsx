@@ -62,6 +62,7 @@ export function SponsorInspector({
   const [loading, setLoading] = useState(false);
   const [inputError, setInputError] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
+  const [copied, setCopied] = useState<'idle' | 'done' | 'failed'>('idle');
   const runSeq = useRef(0);
 
   const inspect = useCallback(async () => {
@@ -84,6 +85,7 @@ export function SponsorInspector({
       return;
     }
     setInputError(null);
+    setCopied('idle');
     const input: InspectorInput = {
       sponsor: sponsor.trim(), sender: sender.trim(), target: target.trim(),
       gasLimit: gas, maxFeeWei: fee,
@@ -136,10 +138,67 @@ export function SponsorInspector({
     : verdict?.overall === 'BLOCKED' ? 'danger' as const
       : 'neutral' as const;
 
+  // A verdict belongs to the exact inputs that produced it. If the
+  // judge edits a field afterwards, say so on the hero instead of
+  // letting the old verdict be read as the new sponsor's.
+  const stale = result !== null && (
+    sponsor.trim() !== result.input.sponsor
+    || sender.trim() !== result.input.sender
+    || target.trim() !== result.input.target
+    || parseGasLimit(gasLimit) !== result.input.gasLimit
+    || parseGweiToWei(feeGwei) !== result.input.maxFeeWei
+  );
+
+  const resetDefaults = () => {
+    setSponsor(DEFAULT_SPONSOR);
+    setSender(config.defaultUserAddress ?? '');
+    setTarget(DEFAULT_TARGET);
+    setGasLimit('150000');
+    setFeeGwei('1');
+    setInputError(null);
+    setCopied('idle');
+  };
+
+  const onEnter = (e: { key: string }) => {
+    if (e.key === 'Enter' && !loading) void inspect();
+  };
+  const inputA11y = {
+    onKeyDown: onEnter,
+    'aria-describedby': inputError ? 'insp-error' : undefined,
+  };
+
+  const copySummary = async () => {
+    if (!result || !verdict) return;
+    const lines = [
+      `GasPass Sponsor Inspector: ${verdict.overall}`
+        + (verdict.decline ? ` — decline: ${verdict.decline}` : ''),
+      `Sponsor ${result.input.sponsor}`,
+      `Sender ${result.input.sender} · Target ${result.input.target}`,
+      `Call ${result.input.gasLimit.toString()} gas × max fee `
+        + `${formatGweiExact(result.input.maxFeeWei)}`
+        + ` · reserve ${formatProsExact(verdict.reserveWei)}`,
+      `Locked ${result.reads.lockedWei !== undefined
+        ? formatProsExact(result.reads.lockedWei) : 'UNKNOWN'}`,
+      result.reads.blockNumber !== undefined
+        ? `Read at block ${result.reads.blockNumber.toString()}`
+        : 'No pinned block (RPC unreachable) — verdict UNKNOWN, not guessed',
+      `Checked ${result.checkedAt.toLocaleString()}. Point-in-time `
+        + 'read-only preview, not a reservation; final approval is the '
+        + 'protocol willPay at inclusion.',
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      setCopied('done');
+    } catch {
+      setCopied('failed');
+    }
+  };
+
   return (
     <>
       <Card hero>
-        <div className="row-flex" style={{ alignItems: 'flex-start' }}>
+        {/* aria-busy on inner div: Card (ui.tsx) takes no aria props */}
+        <div className="row-flex" aria-busy={loading} style={{ alignItems: 'flex-start' }}>
           <div style={{ flex: '1 1 520px', minWidth: 0 }}>
             <div className="stat-label">Sponsor Inspector verdict</div>
             <div className="stat-value hero" role="status" aria-live="polite">
@@ -158,15 +217,24 @@ export function SponsorInspector({
                     {result.reads.blockNumber !== undefined
                       ? `block ${result.reads.blockNumber.toString()}`
                       : 'no pinned block (RPC unreachable)'}{' '}
-                    · {result.checkedAt.toLocaleTimeString()}. Point-in-time
+                    · {result.checkedAt.toLocaleString()}. Point-in-time
                     preview, not a reservation: budget and lock can change
                     before inclusion.
                   </>
                 : 'Reading the sponsor over read-only RPC…'}
             </div>
           </div>
-          <Badge tone={verdictTone}>{loading ? 'READING' : verdict ? verdict.overall : 'UNKNOWN'}</Badge>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-end' }}>
+            <Badge tone={verdictTone}>{loading ? 'READING' : verdict ? verdict.overall : 'UNKNOWN'}</Badge>
+            {stale ? <Badge tone="warning">INPUTS CHANGED — RE-INSPECT</Badge> : null}
+          </div>
         </div>
+        {stale ? (
+          <p className="secondary" role="status" style={{ fontSize: 12.5, marginTop: 10 }}>
+            The verdict above is for the previous inputs, not the fields
+            now shown. Press Inspect sponsor to read the edited call.
+          </p>
+        ) : null}
         {result && result.failures.length > 0 ? (
           <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
             Reads that failed and stay UNKNOWN (never filled in):{' '}
@@ -184,20 +252,20 @@ export function SponsorInspector({
           <label className="field-label" htmlFor="insp-sponsor">Sponsor address</label>
           <input id="insp-sponsor" className="input mono" value={sponsor}
             onChange={(e) => setSponsor(e.target.value)} spellCheck={false}
-            autoComplete="off" placeholder="0x…" />
+            autoComplete="off" placeholder="0x…" {...inputA11y} />
         </div>
         <div className="field-row">
           <div className="field">
             <label className="field-label" htmlFor="insp-sender">Sender address</label>
             <input id="insp-sender" className="input mono" value={sender}
               onChange={(e) => setSender(e.target.value)} spellCheck={false}
-              autoComplete="off" placeholder="0x…" />
+              autoComplete="off" placeholder="0x…" {...inputA11y} />
           </div>
           <div className="field">
             <label className="field-label" htmlFor="insp-target">Call target</label>
             <input id="insp-target" className="input mono" value={target}
               onChange={(e) => setTarget(e.target.value)} spellCheck={false}
-              autoComplete="off" placeholder="0x…" />
+              autoComplete="off" placeholder="0x…" {...inputA11y} />
           </div>
         </div>
         <div className="field-row">
@@ -205,13 +273,13 @@ export function SponsorInspector({
             <label className="field-label" htmlFor="insp-gas">Gas limit</label>
             <input id="insp-gas" className="input mono" value={gasLimit}
               onChange={(e) => setGasLimit(e.target.value)} inputMode="numeric"
-              spellCheck={false} autoComplete="off" />
+              spellCheck={false} autoComplete="off" {...inputA11y} />
           </div>
           <div className="field">
             <label className="field-label" htmlFor="insp-fee">Max fee (gwei)</label>
             <input id="insp-fee" className="input mono" value={feeGwei}
               onChange={(e) => setFeeGwei(e.target.value)} inputMode="decimal"
-              spellCheck={false} autoComplete="off" />
+              spellCheck={false} autoComplete="off" {...inputA11y} />
           </div>
           <div className="field" style={{ flex: '0 1 auto', alignSelf: 'flex-end' }}>
             <button type="button" className="btn primary" disabled={loading}
@@ -219,8 +287,24 @@ export function SponsorInspector({
               {loading ? 'Inspecting…' : 'Inspect sponsor'}
             </button>
           </div>
+          <div className="field" style={{ flex: '0 1 auto', alignSelf: 'flex-end' }}>
+            <button type="button" className="btn" disabled={loading}
+              onClick={resetDefaults}>
+              Reset to deployed sponsor
+            </button>
+          </div>
+          {result ? (
+            <div className="field" style={{ flex: '0 1 auto', alignSelf: 'flex-end' }}>
+              <button type="button" className="btn" disabled={stale}
+                onClick={() => void copySummary()}>
+                {copied === 'done' ? 'Summary copied'
+                  : copied === 'failed' ? 'Copy failed — select text manually'
+                    : 'Copy verdict summary'}
+              </button>
+            </div>
+          ) : null}
         </div>
-        {inputError ? <div className="inline-error" role="alert">{inputError}</div> : null}
+        {inputError ? <div className="inline-error" role="alert" id="insp-error">{inputError}</div> : null}
         <p className="secondary" style={{ fontSize: 12.5 }}>
           Prefilled with the deployed GasPass native sponsor, the public
           operator sender, and the proof ReferenceApp target — edit any
