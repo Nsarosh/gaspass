@@ -29,6 +29,11 @@ export function parseRouteHash(hash: string): AppRouteId | 'notfound' {
     .replace(/\/+$/, '')
     .toLowerCase();
   if (raw === '') return 'overview';
+  // Sponsor Inspector lives as a tab on the lazy Sponsor
+  // Intelligence route; #/inspector is its shareable alias (the
+  // screen reads the alias and opens the Inspector tab). An alias,
+  // not an 18th route: nav, titles, and the eager bundle stay put.
+  if (raw === 'inspector') return 'intelligence';
   return (ROUTE_IDS as readonly string[]).includes(raw)
     ? (raw as AppRouteId)
     : 'notfound';
