@@ -38,7 +38,44 @@ describe('diagnoseNativeSponsorship', () => {
     const report = diagnoseNativeSponsorship(readyReads);
     expect(report.overall).toBe('ready');
     expect(report.reserveWei).toBe(150_000_000_000_000n);
-    expect(report.checks.every((c) => c.status === 'pass')).toBe(true);
+    // Locked balance is warn, not a silent pass: the registry
+    // water level cannot be read (no getter), so it is not checked.
+    // Warn alone does not flip ready -> unknown/blocked.
+    expect(report.checks.filter((c) => c.id !== 'locked-balance').every((c) => c.status === 'pass')).toBe(true);
+    const locked = report.checks.find((c) => c.id === 'locked-balance');
+    expect(locked?.status).toBe('warn');
+    expect(locked?.detail).toContain('water level not checked');
+    expect(locked?.detail).toContain('registry cap=10000000000 wei');
+  });
+
+  it('locked >= reserve with unknown water level warns, never silently passes', () => {
+    const report = diagnoseNativeSponsorship(readyReads);
+    const locked = report.checks.find((c) => c.id === 'locked-balance');
+    expect(locked?.status).toBe('warn');
+    expect(locked?.detail).toMatch(/water level not checked/);
+    expect(locked?.detail).toMatch(/stay above the registry water level/);
+    expect(locked?.fix).toMatch(/water level/);
+    // Documented semantics: warn alone keeps overall ready (existing
+    // ready/blocked/unknown behaviour for tested cases is preserved).
+    expect(report.overall).toBe('ready');
+    expect(formatNativeDoctorReport(report)).toContain('[warn] locked-balance');
+  });
+
+  it('locked >= reserve without a known registry cap still warns about the water level', () => {
+    const { registryCapWei: _cap, ...rest } = readyReads;
+    const report = diagnoseNativeSponsorship(rest);
+    const locked = report.checks.find((c) => c.id === 'locked-balance');
+    expect(locked?.status).toBe('warn');
+    expect(locked?.detail).toContain('water level not checked');
+    expect(locked?.detail).not.toContain('registry cap=');
+    // Registry-cap check itself is unknown, so overall stays unknown.
+    expect(report.overall).toBe('unknown');
+  });
+
+  it('locked below reserve still fails (warn does not soften a short lock)', () => {
+    const report = diagnoseNativeSponsorship({ ...readyReads, lockedBalanceWei: 1n });
+    expect(report.checks.find((c) => c.id === 'locked-balance')?.status).toBe('fail');
+    expect(report.overall).toBe('blocked');
   });
 
   it('exact budget edge passes; 1 wei over blocks with a fix', () => {

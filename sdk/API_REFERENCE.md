@@ -379,7 +379,7 @@ reference describes the repository source it was generated from.
 | `NativeDoctorCheck` | type | A single named doctor check with remediation when not passing. |
 | `NativeDoctorCheckId` | type | Stable identifiers for the doctor checks. |
 | `NativeDoctorCheckStatus` | type | One named doctor check outcome. |
-| `NativeDoctorOverall` | type | Overall doctor verdict: any fail blocks, any unknown stays unknown. |
+| `NativeDoctorOverall` | type | Overall doctor verdict: any fail blocks, any unknown stays unknown; a warn alone leaves the verdict ready. |
 | `NativeDoctorReads` | type | Reads a doctor diagnosis is evaluated from; absent = unknown. |
 | `NativeDoctorReport` | type | Doctor report: verdict, exact reserve, named checks, provenance. |
 

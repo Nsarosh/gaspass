@@ -10,7 +10,13 @@
  * no transaction, no quota consumed.
  *
  * Honesty rules, same as the rest of the SDK: a missing or failed read
- * is `unknown`, never an assumed pass; `ready` is a point-in-time
+ * is `unknown`, never an assumed pass. The locked-balance check is a
+ * `warn`, never a silent `pass`, when the lock covers the reserve:
+ * the registry interface exposes no water-level getter, so whether
+ * the lock also stays above the registry water level for its cap is
+ * not checked here. A `warn` alone does not change the overall
+ * verdict (it neither blocks nor makes it `unknown`); it stays
+ * visible in the checks and formatted report. `ready` is a point-in-time
  * diagnosis at the read block, not a reservation; the `checkPayment`
  * preview is the sponsor's own view function — final approval is the
  * protocol's `willPay` at inclusion.
@@ -56,7 +62,7 @@ export interface NativeDoctorReads {
 }
 
 /** One named doctor check outcome. */
-export type NativeDoctorCheckStatus = 'pass' | 'fail' | 'unknown';
+export type NativeDoctorCheckStatus = 'pass' | 'warn' | 'fail' | 'unknown';
 
 /** Stable identifiers for the doctor checks. */
 export type NativeDoctorCheckId =
@@ -78,7 +84,7 @@ export interface NativeDoctorCheck {
   fix?: string;
 }
 
-/** Overall doctor verdict: any fail blocks, any unknown stays unknown. */
+/** Overall doctor verdict: any fail blocks, any unknown stays unknown; a warn alone leaves the verdict ready. */
 export type NativeDoctorOverall = 'ready' | 'blocked' | 'unknown';
 
 /** Doctor report: verdict, exact reserve, named checks, provenance. */
@@ -235,11 +241,15 @@ export function diagnoseNativeSponsorship(reads: NativeDoctorReads): NativeDocto
   );
   add(
     'locked-balance',
-    lockedBalanceWei === undefined ? 'unknown' : lockedBalanceWei >= reserveWei ? 'pass' : 'fail',
+    lockedBalanceWei === undefined ? 'unknown' : lockedBalanceWei >= reserveWei ? 'warn' : 'fail',
     lockedBalanceWei === undefined
-      ? 'lockedBalanceOf not read'
-      : `locked=${lockedBalanceWei} wei, reserve=${reserveWei} wei`,
-    'Lock more PROS for the sponsor in SponsorRegistry, or lower gasLimit x maxFeePerGas.',
+      ? 'lockedBalanceOf not read; registry water level not checked (no water-level getter in the registry interface)'
+      : lockedBalanceWei >= reserveWei
+        ? `locked=${lockedBalanceWei} wei, reserve=${reserveWei} wei; registry water level not checked (no water-level getter in the registry interface)${registryCapWei === undefined ? '' : ` — the lock must also stay above the registry water level for registry cap=${registryCapWei} wei`}`
+        : `locked=${lockedBalanceWei} wei, reserve=${reserveWei} wei`,
+    lockedBalanceWei !== undefined && lockedBalanceWei >= reserveWei
+      ? 'Confirm with the registry/organizer that the locked balance stays above the registry water level for its cap; this doctor cannot read that level.'
+      : 'Lock more PROS for the sponsor in SponsorRegistry, or lower gasLimit x maxFeePerGas.',
   );
   add(
     'registry-cap',
@@ -330,7 +340,7 @@ export function formatNativeDoctorReport(report: NativeDoctorReport): string {
       (c) => `[${c.status}] ${c.id}: ${c.detail}${c.fix === undefined ? '' : `\n  fix: ${c.fix}`}`,
     ),
     '',
-    'A ready verdict is a point-in-time read; budget/lock can change before inclusion. Final approval is the protocol willPay at inclusion.',
+    'A warn check is not a silent pass: it names what was not checked and does not by itself change the verdict. A ready verdict is a point-in-time read; budget/lock can change before inclusion. Final approval is the protocol willPay at inclusion.',
   ];
   return lines.join('\n');
 }

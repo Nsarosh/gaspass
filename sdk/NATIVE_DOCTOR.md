@@ -32,9 +32,10 @@ them. `--json` emits the report for CI gating ("fail the deploy if
 sponsorship is blocked"). See `doctor --help` for every flag
 (`--nonce`, `--value-wei`, `--tx-data`, `--priority-fee-gwei`).
 
-Nine named checks, each `pass` / `fail` / `unknown` with a fix when it
-does not pass: chain (688689), sponsor code present, locked balance ≥
-exact reserve, fee ≤ registry cap, vault not exiting, not frozen
+Nine named checks, each `pass` / `warn` / `fail` / `unknown` with a fix
+when it does not pass: chain (688689), sponsor code present, locked
+balance ≥ exact reserve (reported as `warn`, never a silent `pass` —
+see the water-level limit below), fee ≤ registry cap, vault not exiting, not frozen
 (global or per-sender), sender budget ≥ reserve, target allowlist,
 and the sponsor's own `checkPayment` preview (Decision 0 = Approved;
 8 = GasLimitTooHigh; 9 = InsufficientBudget; other codes are
@@ -77,6 +78,15 @@ unreadable) never flatters into a pass.
   instead of being assembled unpinned. Failed, malformed, or
   timed-out reads (`timeoutMs`, default 30 s total) are likewise
   `unknown`, never an assumed pass.
+- **Registry water level is not checked.** The registry interface
+  exposes no water-level getter, so when the locked balance covers
+  the exact reserve the `locked-balance` check reports `warn` (not a
+  silent `pass`) and, when the registry cap is known, states that the
+  lock must also stay above the registry water level for that cap.
+  A `warn` alone does not change the overall verdict — it neither
+  blocks nor makes it `unknown` — but it stays visible in the checks
+  and the formatted report. Confirm the water level with the
+  registry/organizer; no water-level figure is hardcoded here.
 - The `checkPayment` preview is the sponsor's own view function;
   final approval is the protocol's `willPay` at inclusion. Doctor
   never claims otherwise.
