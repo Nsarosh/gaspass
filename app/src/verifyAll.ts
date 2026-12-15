@@ -39,24 +39,29 @@ import {
   TEST_EVIDENCE,
   VERIFY_DEPLOYMENT,
 } from './data/proofEvidence.ts';
+import {
+  NATIVE_LOCK,
+  NATIVE_PROOF_TXS,
+  formatPros,
+  nativeRemainingWei,
+  nativeTotalFeesWei,
+} from './data/nativeProof.ts';
 
-/** Track 1 native-sponsor proof (2026-12-13), structured form of the
- *  values stated in proofEvidence.ts (GasPassNativeSponsor row),
- *  judgeGuide.ts and the Overview native card: organizer locked
- *  205 PROS (lock tx 0xf0743e58…e850a8, block 34,574,573), boundary
- *  run(0) status 0 + control run(1) status 1, sender delta 0 wei on
- *  both, 0.000227419 PROS of sponsored fees from the locked balance
- *  leaving 204.999772581 PROS. Wei-exact bigints; the present-day
- *  locked balance is UNKNOWN (no live registry read). */
+/** Track 1 native-sponsor proof, cumulative over all 8 sponsored
+ *  transactions (2026-12-13 boundary/control + 2026-12-15 M
+ *  sequence), derived from data/nativeProof.ts — the same record
+ *  the Native Proof Timeline renders, so the two can never disagree.
+ *  Organizer locked 205 PROS (lock tx 0xf0743e58…e850a8, block
+ *  34,574,573); sender delta 0 wei on all 8; wei-exact fees from the
+ *  locked balance. Present-day locked balance is UNKNOWN. */
 export const NATIVE_SPONSOR_PROOF = {
-  lockedWei: 205_000_000_000_000_000_000n,
-  feesWei: 227_419_000_000_000n,
-  remainingWei: 204_999_772_581_000_000_000n,
-  boundarySenderDeltaWei: 0n,
-  controlSenderDeltaWei: 0n,
-  boundaryStatus: 0,
-  controlStatus: 1,
-  registryCapGwei: 10,
+  lockedWei: NATIVE_LOCK.lockedWei,
+  feesWei: nativeTotalFeesWei(),
+  remainingWei: nativeRemainingWei(),
+  txCount: NATIVE_PROOF_TXS.length,
+  allSenderDeltaZero: NATIVE_PROOF_TXS.every((tx) => tx.senderDeltaWei === 0n),
+  allStatusesExpected: NATIVE_PROOF_TXS.every((tx) => tx.status === tx.expectedStatus),
+  registryCapGwei: NATIVE_LOCK.registryCapGwei,
 } as const;
 
 export type VerifyStatus = 'pass' | 'fail' | 'na';
@@ -194,20 +199,17 @@ export function runVerifyAll(options: { tamper?: boolean } = {}): VerifyAllResul
     'native-locked',
     'Track 1 native sponsor — locked − fees = remaining (outside I1 ledger)',
     eq(native.lockedWei - native.feesWei, native.remainingWei),
-    '205 PROS − 0.000227419 PROS = 204.999772581 PROS',
-    '204.999772581 PROS locked after the proof (2026-12-13)',
+    `${formatPros(native.lockedWei)} PROS − ${formatPros(native.feesWei)} PROS = ${formatPros(native.remainingWei)} PROS`,
+    `${formatPros(native.remainingWei)} PROS locked after all ${native.txCount} sponsored txs (2026-12-13 + 2026-12-15)`,
     'Dated record only — present-day locked balance is UNKNOWN here.',
   ));
   checks.push(check(
     'native-sender-delta',
-    'Track 1 boundary/control — sender delta 0 wei on both',
-    native.boundarySenderDeltaWei === 0n
-      && native.controlSenderDeltaWei === 0n
-      && native.boundaryStatus === 0
-      && native.controlStatus === 1,
-    'boundary run(0) status 0, Δ 0 wei · control run(1) status 1, Δ 0 wei',
-    'status 0 / status 1 with sender delta 0 wei on both',
-    'The reverting boundary call was sponsored too — the sender paid nothing either way.',
+    `Track 1 native — sender delta 0 wei on all ${native.txCount} sponsored txs`,
+    native.allSenderDeltaZero && native.allStatusesExpected,
+    `${native.txCount}/${native.txCount} sender delta 0 wei · every status as expected (incl. 2 approved-then-revert)`,
+    `sender delta 0 wei and expected status on all ${native.txCount}`,
+    'The reverting boundary calls were sponsored too — the sender paid nothing either way.',
   ));
   checks.push(check(
     'dec13-outside-ledger',
