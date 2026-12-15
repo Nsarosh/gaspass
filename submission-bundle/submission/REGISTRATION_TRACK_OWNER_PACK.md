@@ -106,8 +106,11 @@ What is true today, stated plainly:
   `docs/NATIVE_WILLPAY_ADAPTER.md`). It is live: organizer review
   passed (funding review, not an external audit), 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), cap
   10 gwei), boundary `run(0)` [`0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) status 0 + control `run(1)`
-  [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) status 1, sender delta 0 both, locked 204.999166489 PROS after the 2026-12-15 extension (8 sponsored txs)
-  wei-exact, budgets 0 fail-closed. The `willPay` ABI provenance is
+  [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) status 1, sender delta 0 both (locked then 204.999772581 PROS
+  wei-exact on 2026-12-13), extended 2026-12-15 to 8 sponsored
+  cumulative (sender delta 0 wei on all 8, cumulative fees
+  0.000833511 PROS, locked now 204.999166489 PROS wei-exact,
+  budgets 0/0 fail-closed, declines preview-only). The `willPay` ABI provenance is
   repo research + evidenced PaymentContext tuple, not a primary
   Pharos source in this repo — keep that disclosure verbatim.
 - Track 1 is the honest primary label. Conditions: final proof-pack

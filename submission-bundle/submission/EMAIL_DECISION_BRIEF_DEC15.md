@@ -1,5 +1,25 @@
 # GasPass — Dec 15 Email Decision Brief (UNSENT — do not send without owner approval)
 
+> **SUPERSEDED 2026-12-13 evening:** funding landed 2026-12-13; no Dec 15 clarification email needed on funding (205 PROS locked, live native proof executed, locked then 204.999772581 PROS; extended 2026-12-15 to 8 sponsored cumulative, locked now 204.999166489 PROS wei-exact, Track 1 primary). Body kept as historical record.
+
+
+> ## ⛔ DEACTIVATED 2026-12-13 — DO NOT SEND
+>
+> This draft is **superseded and must not be sent**. It was written
+> before the organizers replied. Facts that contradict it now:
+> organizer reply **received 2026-12-12** (cohort_50 active, Track 1
+> path given, deadline 19 Dec 23:59 UTC+8); native sponsor
+> `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` **deployed** 2026-12-12
+> with SponsorRegistry cap 10 gwei, locked balance was zero; address +
+> 210–220 PROS funding-request email **already sent** 2026-12-12
+> 22:42 Asia/Dhaka on owner approval; organizer funding/activation
+> reply pending. This draft's statements that no funding is being
+> requested, that the adapter is undeployed/unregistered, and that
+> deadline/track are unasked are therefore false today. Kept only as
+> a dated record. Any further organizer email needs a fresh draft
+> and fresh explicit owner approval.
+>
+
 Phase 8.5.98 (Sergeant 2), 2026-12-11 — final ready-to-send update of
 the Phase 8.5.94 Session 9 brief. **Status: UNSENT.** The draft below
 is clarification-only (deadline / registration / track); it requests

@@ -18,7 +18,7 @@ with Sat 19 Dec buffer**, after final go + live-form screenshot.
 Cohort_50 confirmed active 2026-12-12; **Track 1 funded 2026-12-13 (205 PROS locked, live native proof executed)**; final proof-pack form not yet submitted (due before Dec 19 23:59 UTC+8). Guide:
 https://daffy-helicona-72b.notion.site/Build-Gasless-on-Pharos-Developer-Challenge-42be6346f1e880538bc4d1da4389ca72?pvs=73.
 The form has not been
-submitted/registered. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed (funding review, not an external audit) and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native boundary+control proof executed, sender delta 0 both, locked 204.999772581 PROS wei-exact, budgets 0 fail-closed (Track 1 live-funded). The owner-approved hosted demo
+submitted/registered. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed (funding review, not an external audit) and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native boundary+control proof executed 2026-12-13 (sender delta 0 both, locked then 204.999772581 PROS wei-exact), extended 2026-12-15 to 8 sponsored cumulative (sender delta 0 wei on all 8, cumulative fees 0.000833511 PROS, locked now 204.999166489 PROS wei-exact, budgets 0/0 fail-closed, declines preview-only; Track 1 live-funded). The owner-approved hosted demo
 is live at https://nsarosh.github.io/gaspass/ (read-only, LIVE
 read-only default — see Live demo URL row); the
 owner-approved public push was completed and verified in Session 8
@@ -74,12 +74,15 @@ wording; nothing here asserts eligibility.
 - **Track:** `Custom willPay Policy Contract` (Track 1 primary;
   preflight guard/monitor and the ERC-4337 paymaster are supporting
   components, not the selected track).
-- **Tagline:** Reusable gas sponsorship for Pharos Atlantic: per-policy caps, reservations, a self-defending controller, and wei-exact settlement you can verify offline.
+- **Tagline:** Native Pharos gas sponsorship with policy caps and wei-exact settlement: 205 PROS locked, 8 sponsored transactions, sender paid 0 wei on every one.
 - **Short description (summary; paste the frozen block):** native
   `GasPassNativeSponsor` willPay policy contract, organizer-funded
-  205 PROS locked 2026-12-13, live boundary/control proof with
-  sender delta 0 wei on both, locked 204.999166489 PROS after cumulative proof
-  fees; same policy engine as an ERC-4337 paymaster system (six
+  205 PROS locked 2026-12-13, live native proof of 8 sponsored
+  transactions (2 on 2026-12-13 + 6 on 2026-12-15, declines
+  preview-only) with sender delta 0 wei on all 8, cumulative fees
+  0.000833511 PROS, locked now 204.999166489 PROS wei-exact
+  (≈99.99959% returnable), budgets 0/0 fail-closed; demo v13
+  predates the 2026-12-15 extension (recording-time counts); same policy engine as an ERC-4337 paymaster system (six
   live UserOps op1–op6, I1 wei-exact on the successes); SDK
   `gaspass-sdk` v0.1.31 with offline simulation, preflight CLI and
   wei-exact reconciliation; `./judge-repro.sh` reproduces the core

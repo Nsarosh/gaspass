@@ -124,7 +124,7 @@ GasPass
 ## 2. Tagline (one line)
 
 ```
-Reusable gas sponsorship for Pharos Atlantic: per-policy caps, reservations, a self-defending controller, and wei-exact settlement you can verify offline.
+Native Pharos gas sponsorship with policy caps and wei-exact settlement: 205 PROS locked, 8 sponsored transactions, sender paid 0 wei on every one.
 ```
 
 Short variant (≤100 chars):

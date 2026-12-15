@@ -1,6 +1,6 @@
 # Demo v9 — upload plan + link-update inventory (Sergeant 3, 2026-12-13)
 
-> **SUPERSEDED 2026-12-13 evening:** demo v9 uploaded; its funding-pending disclosure is recording-time historical, superseded 2026-12-13 evening (205 PROS locked, live native proof executed, locked 204.999772581 PROS). Body kept as historical record.
+> **SUPERSEDED 2026-12-13 evening:** demo v9 uploaded; its funding-pending disclosure is recording-time historical, superseded 2026-12-13 evening (205 PROS locked, live native proof executed, locked then 204.999772581 PROS; current demo is v13, itself recorded before the 2026-12-15 extension to 8 sponsored cumulative, locked now 204.999166489 PROS wei-exact — do not use any v9 link or count as current). Body kept as historical record.
 
 
 **Status: PREPARED ONLY. NOT uploaded, NOT pushed, NOT merged.**
