@@ -111,7 +111,7 @@ What is true today, stated plainly:
   cumulative (2 + 6 M + 5 F; sender delta 0 wei on all 13,
   cumulative fees 0.001333252 PROS, locked now 204.998666748 PROS
   wei-exact,
-  budgets 0/0 fail-closed, declines preview-only). The `willPay` ABI provenance is
+  budgets 0/0 fail-closed, 6 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1; 4/7 preview-only)). The `willPay` ABI provenance is
   repo research + evidenced PaymentContext tuple, not a primary
   Pharos source in this repo — keep that disclosure verbatim.
 - Track 1 is the honest primary label. Conditions: final proof-pack

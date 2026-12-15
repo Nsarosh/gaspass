@@ -153,6 +153,8 @@ const extendedVerify = JSON.parse(readFileSync(
   join(root, 'evidence/native-proof-extended/verification.json'), 'utf8'));
 const fProof = JSON.parse(readFileSync(
   join(root, 'evidence/native-proof-extended-f/results.json'), 'utf8'));
+const declineProof = JSON.parse(readFileSync(
+  join(root, 'evidence/native-decline-broadcasts/results.json'), 'utf8'));
 const nativeDeployment = JSON.parse(readFileSync(
   join(root, 'deployments/native-sponsor.json'), 'utf8'));
 const extSponsored = extended.entries.filter(e => e.kind === 'sponsored');
@@ -161,7 +163,7 @@ const recon = claims.claims.find(c => c.id === 'native-live-locked-reconciliatio
 const fSponsored = fProof.entries.filter(e => e.kind === 'sponsored');
 const fConfigLanded = fProof.entries.filter(e => e.kind === 'config' && e.verdict === 'PASS');
 const fRejected = fProof.entries.filter(e => e.verdict === 'REJECTED_NOT_LANDED');
-check('native locked reconciliation wei-exact cumulative: 205 PROS - (Dec-13 0.000227419 + M 0.000606092 + F 0.000499741) = 204.998666748 PROS over 13 sponsored, M 18/18 + F 18 landed/20 attempts PASS, budgets 0/0, config restored, cap 10 gwei, deployment matches', () =>
+check('native locked reconciliation wei-exact cumulative: 205 PROS - (Dec-13 0.000227419 + M 0.000606092 + F 0.000499741) = 204.998666748 PROS over 13 sponsored, M 18/18 + F 18 landed/20 attempts PASS, budgets 0/0, config restored, cap 10 gwei, deployment matches, decline 6/6 landed 2026-12-16 sender-paid locked-delta-0 + 6 config, Decisions 4/7 preview-only (folded into this check, count unchanged)', () =>
   !!recon &&
   BigInt(recon.wei.lockedBeforeWei) - BigInt(recon.wei.totalSponsoredFeesWei) ===
     BigInt(recon.wei.lockedAfterWei) &&
@@ -243,7 +245,43 @@ check('native locked reconciliation wei-exact cumulative: 205 PROS - (Dec-13 0.0
   native.stages.final.snapshotA.remainingBudgetWei === '0' &&
   native.stages.final.snapshotB.remainingBudgetWei === '0' &&
   recon.receipt.tx === native.stages.grant.txHash &&
-  recon.wei.grantConfigCostWei === native.stages.grant.costWei);
+  recon.wei.grantConfigCostWei === native.stages.grant.costWei &&
+  // Decline broadcasts 2026-12-16 folded into this same check:
+  // cross-checked against evidence/native-decline-broadcasts/
+  // results.json + deployments/native-sponsor.json, not asserted
+  // in claims.json alone. Declines are not sponsored (13 stays),
+  // locked unchanged, extended 38/36 historical separate.
+  declineProof.summary.declinesLanded === 6 &&
+  declineProof.summary.configBroadcasts === 6 &&
+  declineProof.declines.length === 6 && declineProof.config.length === 6 &&
+  declineProof.declines.every(d => d.type === '0x53' && d.status === 0 &&
+    d.lockedDeltaWei === '0' &&
+    BigInt(d.gasUsed) * BigInt(d.effectiveGasPriceWei) === BigInt(d.senderPaidWei)) &&
+  declineProof.declines.reduce((a, d) => a + BigInt(d.senderPaidWei), 0n) ===
+    BigInt(recon.declineProof.declineSenderPaidWei) &&
+  declineProof.config.every(c => c.status === 1) &&
+  declineProof.config.reduce((a, c) => a + BigInt(c.ownerPaidWei), 0n) ===
+    BigInt(recon.declineProof.configOwnerPaidWei) &&
+  JSON.stringify(declineProof.summary.decisionsBroadcast) === '[9,6,8,3,2,1]' &&
+  JSON.stringify(declineProof.summary.decisionsPreviewOnly) === '[4,7]' &&
+  JSON.stringify(recon.declineProof.decisionsBroadcast) === '[9,6,8,3,2,1]' &&
+  JSON.stringify(recon.declineProof.decisionsPreviewOnly) === '[4,7]' &&
+  recon.declineProof.sponsoredCountUnchanged === 13 &&
+  recon.declineProof.extendedHistorical.attempts === 38 &&
+  recon.declineProof.extendedHistorical.landed === 36 &&
+  declineProof.summary.lockedWei === recon.wei.lockedAfterWei &&
+  declineProof.summary.budgetsAfter === '0/0' &&
+  declineProof.summary.restoreVerified.frozen === false &&
+  declineProof.summary.restoreVerified.targetAllowlistEnabled === false &&
+  declineProof.summary.restoreVerified.selectorCapSet === false &&
+  recon.declineProof.declineTxs.every((d, i) =>
+    d.tx === declineProof.declines[i].txHash &&
+    d.decision === declineProof.declines[i].decision) &&
+  recon.declineProof.configTxs.every((c, i) =>
+    c.tx === declineProof.config[i].txHash) &&
+  nativeDeployment.declineProof.landed === 6 &&
+  nativeDeployment.declineProof.declineSenderPaidWei ===
+    recon.declineProof.declineSenderPaidWei);
 // Demo v13 (171s/2:51) is the current recording; v9 stays pinned
 // under demo.historical so the superseded record cannot drift.
 const demoClaim = claims.claims.find(c => c.id === 'demo-v13-current');

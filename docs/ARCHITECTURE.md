@@ -16,7 +16,7 @@ charge-by-`gas_limit` reasoning still explains the implemented bounds.
 > gasUsed fee, not the reserve — across 13 sponsored transactions
 > (boundary/control on 2026-12-13 + 6 M + 5 F on 2026-12-15; cumulative
 > fees 0.001333252 PROS, locked 204.998666748 PROS, budgets 0/0,
-> config restored; decline cases preview-only, settle
+> config restored; 6 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1, type 0x53, status 0, sender paid, locked delta 0; Decisions 4/7 remain preview-only), settle
 > accounting-only with operator = wallet A —
 > `docs/BOUNDARY_PROOF.md` section 1/3),
 > and ERC-4337 postOp settles on realised `actualGasCost`. Reserve

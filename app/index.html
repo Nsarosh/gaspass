@@ -266,8 +266,7 @@
           exact edge, allowlist-on success, freeze recovery, and a transaction
           taking a budget to exactly 0; sender delta
           <strong>0 wei</strong> on all 6, sequence fees 0.000606092 PROS
-          (historical subtotal then: 8 sponsored). Decline paths were read-only
-          <code>checkPayment</code> previews, not broadcasts.
+          (historical subtotal then: 8 sponsored).
           Evidence: <code>evidence/native-proof-extended/</code>.
         </li>
         <li>
@@ -295,7 +294,9 @@
           <strong>Is the native proof a long live sequence?</strong>
           It is exactly <strong>13 sponsored transactions</strong> — the
           Dec-13 boundary and control runs above plus 6 M and 5 F more on
-          Dec-15 (decline paths were previews, not broadcasts) — and ERC-4337
+          Dec-15, plus 6 decline broadcasts landed 2026-12-16 (Decisions
+          9/6/8/3/2/1, status 0, sender paid, locked delta 0; Decisions
+          4/7 remain preview-only) — and ERC-4337
           operations are not counted as native proof. It is supported by
           the re-runnable checks, not presented as more than it is.
         </li>

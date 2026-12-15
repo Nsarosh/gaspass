@@ -140,8 +140,7 @@ needs a wallet, signing, secrets, or a transaction.
 **Verification density, honestly:** the live native proof is
 **13 sponsored transactions** — boundary `run(0)` (status 0) and
 control `run(1)` (status 1) on 2026-12-13, plus 6 M-sequence and 5 F-sequence more on
-2026-12-15 — sender delta 0 wei on all 13, decline cases
-preview-only (not broadcast), settle operator = wallet A (weak
+2026-12-15 — sender delta 0 wei on all 13, 6 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1, type 0x53, status 0, sender paid, locked delta 0; Decisions 4/7 remain preview-only), settle operator = wallet A (weak
 role separation, accounting-only). It is still not presented as a
 long live sequence: a longer multi-step live run — e.g. a
 competitor's claimed 15-step, later claimed 46-step, native run
@@ -250,7 +249,7 @@ receipt source the evaluator trusts (`sdk/RECONCILE.md`).
   demonstrating exactly the guard behaviour (exact-edge approve,
   +1-wei reject, gas-limit reject, zero-quota reject,
   approved-then-revert reserve accounting).
-- Track confirmation: Track 1 funded 2026-12-13 (205 PROS locked); final proof-pack form due before Dec 19 23:59 UTC+8 — Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed (funding review, not an external audit) and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native proof executed (13 sponsored txs: boundary+control + 6 M + 5 F on 2026-12-15, declines preview-only), sender delta 0 on all 13, locked 204.998666748 PROS wei-exact, budgets 0/0 fail-closed, config restored (Track 1 live-funded)
+- Track confirmation: Track 1 funded 2026-12-13 (205 PROS locked); final proof-pack form due before Dec 19 23:59 UTC+8 — Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed (funding review, not an external audit) and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native proof executed (13 sponsored txs: boundary+control + 6 M + 5 F on 2026-12-15, 6 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1; 4/7 preview-only)), sender delta 0 on all 13, locked 204.998666748 PROS wei-exact, budgets 0/0 fail-closed, config restored (Track 1 live-funded)
   (`docs/submission/FINAL_FORM_DRAFT.md` track note). If
   directed to another track, the mechanism description above does not
   change.

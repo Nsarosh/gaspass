@@ -10,7 +10,7 @@
 > (2 + 6 M + 5 F), sender delta 0 wei on all 13, cumulative fees
 > 0.001333252 PROS (204.998666748 locked now, wei-exact, budgets
 > 0/0 fail-closed,
-> declines preview-only). R-23 is CLOSED on the latched
+> 6 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1; 4/7 preview-only)). R-23 is CLOSED on the latched
 > closure unit only (residual on legacy units). Start from
 > `README.md` (first 2 minutes), `docs/BOUNDARY_PROOF.md`,
 > `docs/LIMITATIONS.md`; reproduce with `./judge-repro.sh`.

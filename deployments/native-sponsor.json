@@ -15,7 +15,7 @@
   "lockedBalanceWei": "204998666748000000000",
   "explorerVerified": true,
   "evidence": "evidence/native-funding-live/RESULT.md",
-  "note": "Deployed + registry cap 10 gwei set 2026-12-12; organizer review passed, 205 PROS locked 2026-12-13; live native type-0x53 boundary+control proof executed 2026-12-13, sender delta 0 both, locked 204.999772581 PROS wei-exact; extended M-sequence proof 2026-12-15: 18/18 PASS (12 owner config + 6 new sponsored, 8 native sponsored cumulative), sender delta 0 on all 6, new locked fees 0.000606092 PROS, cumulative sponsored fees 0.000833511 PROS, locked 204.999166489 PROS wei-exact, budgets 0/0 fail-closed, config restored to original, cap 10 gwei; vault active until judging ends, remainder returns to Event Treasury; final proof-pack form due before Dec 19 23:59 UTC+8. F-sequence proof 2026-12-15: 18 landed PASS of 20 attempts (13 owner config + 5 new sponsored, 13 native sponsored cumulative), sender delta 0 on all 5, new locked fees 0.000499741 PROS, cumulative sponsored fees 0.001333252 PROS, locked 204.998666748 PROS wei-exact, budgets 0/0 fail-closed, config restored to original, cap 10 gwei, declines preview-only; incidents: two FC10 TX_OVER_SIZE rejections never landed, FC3 runner crash after broadcast reconciled read-only not retried; evidence evidence/native-proof-extended-f/RESULT.md.",
+  "note": "Deployed + registry cap 10 gwei set 2026-12-12; organizer review passed, 205 PROS locked 2026-12-13; live native type-0x53 boundary+control proof executed 2026-12-13, sender delta 0 both, locked 204.999772581 PROS wei-exact; extended M-sequence proof 2026-12-15: 18/18 PASS (12 owner config + 6 new sponsored, 8 native sponsored cumulative), sender delta 0 on all 6, new locked fees 0.000606092 PROS, cumulative sponsored fees 0.000833511 PROS, locked 204.999166489 PROS wei-exact, budgets 0/0 fail-closed, config restored to original, cap 10 gwei; vault active until judging ends, remainder returns to Event Treasury; final proof-pack form due before Dec 19 23:59 UTC+8. F-sequence proof 2026-12-15: 18 landed PASS of 20 attempts (13 owner config + 5 new sponsored, 13 native sponsored cumulative), sender delta 0 on all 5, new locked fees 0.000499741 PROS, cumulative sponsored fees 0.001333252 PROS, locked 204.998666748 PROS wei-exact, budgets 0/0 fail-closed, config restored to original, cap 10 gwei, declines preview-only in that Dec-15 F sequence; incidents: two FC10 TX_OVER_SIZE rejections never landed, FC3 runner crash after broadcast reconciled read-only not retried; evidence evidence/native-proof-extended-f/RESULT.md. Decline broadcasts 2026-12-16: 6/6 landed (Decisions 9/6/8/3/2/1, type 0x53, status 0, sender paid 0.000264732 PROS, locked delta 0 each, locked unchanged 204.998666748 PROS, budgets 0/0) + 6 config set/restore (0.000228423000228423 PROS owner-paid, restore verified); Decisions 4/7 remain preview-only; sponsored count stays 13; evidence evidence/native-decline-broadcasts/RESULT.md.",
   "lockedBalancePros": "204.998666748",
   "organizerFundedPros": "205",
   "lockTx": "0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8",
@@ -401,6 +401,45 @@
         "gasUsed": "25968",
         "ownerCostWei": "25968000025968"
       }
+    ]
+  },
+  "declineProof": {
+    "date": "2026-12-16",
+    "evidence": "evidence/native-decline-broadcasts/RESULT.md",
+    "landed": 6,
+    "configBroadcasts": 6,
+    "decisionsBroadcast": [
+      9,
+      6,
+      8,
+      3,
+      2,
+      1
+    ],
+    "decisionsPreviewOnly": [
+      4,
+      7
+    ],
+    "declineSenderPaidWei": "264732000000000",
+    "configOwnerPaidWei": "228423000228423",
+    "lockedWei": "204998666748000000000",
+    "budgetsAfter": "0/0",
+    "sponsoredCountUnchanged": 13,
+    "declineTxs": [
+      "0x1fc260d99ddabc077700195cce05ce2132e6584e5ab73e19d8fe99fd341f5091",
+      "0xec8f310887f7b981795c13c48d68cc65fbb17e21b1b52ef09ae82403399c33d0",
+      "0x9b16f42a2a930040e18b8607507e331c79fc16ccf46e968dda2725cc8e7e790a",
+      "0x427012598fcbcb03b4d487e02fd9ebabddcc3d8d995bce790986fbdbc6914701",
+      "0xf4469d8928e79572272e4663d2f0d160cd2fc491e684bc7a6c8f4131e43a864d",
+      "0x5013ef16530b6231cf886ea6188cca6a90a7d8b48802cc66c1a3e7883bd68ef5"
+    ],
+    "configTxs": [
+      "0x5ca9242f90b6f4fec58eeb6e3b34f6304e51c0bce222974fc06be66c710a1fe1",
+      "0x97b40450dc3632315f13d22066961ae29cc99826ec67cd86aec428ede34b0076",
+      "0x02be9a701db2673d4f7238cc67d75f36125ccc88153735f105348544f7f6a4e0",
+      "0x3c841f9acd4e1028fd10ceedcfcbfc640a090f4bb978af648dc70ddb607e3124",
+      "0xd487cdb7c4dcfe8f44330dc15245430345fd776a3df344a053c57b96840b1c6e",
+      "0xfaa32ecfd71f745f9375cd1f8382cce48ded0d24094259821324b1b1e3a7b8dd"
     ]
   }
 }

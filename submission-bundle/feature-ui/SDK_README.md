@@ -46,11 +46,14 @@ paid exactly 0 wei; a status-0 boundary tx can still verify), plus the
 > 2026-12-15; F: 18 landed of 20 attempts — two FC10 pre-landing
 > TX_OVER_SIZE rejects and an FC3 post-verify runner crash, disclosed),
 > sender delta 0 wei on all 13, cumulative fees 0.001333252 PROS,
-> 204.998666748 PROS still locked, budgets 0/0 fail-closed, decline
-> cases read-only previews (not broadcast). Evidence:
+> 204.998666748 PROS still locked, budgets 0/0 fail-closed; 6 decline
+> broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1, status 0,
+> sender paid, locked delta 0; Decisions 4/7 remain preview-only).
+> Evidence:
 > `../../evidence/native-sponsor-live/`,
 > `../../evidence/native-proof-extended/`,
-> `../../evidence/native-proof-extended-f/`; hashes in
+> `../../evidence/native-proof-extended-f/`,
+> `../../evidence/native-decline-broadcasts/`; hashes in
 > `../../docs/BOUNDARY_PROOF.md` §3. See
 > [Limitations](#limitations--what-is-unverified).
 

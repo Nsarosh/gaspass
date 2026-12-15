@@ -63,7 +63,9 @@ export const NATIVE_PROOF_TXS: readonly NativeProofTx[] = [
  * `incidents`: 20 attempts, 18 landed (13 config + 5 sponsored);
  * the 2 rejected-not-landed FC10 attempts (TX_OVER_SIZE, nonce
  * unchanged) are disclosed, not counted as landed. Decline paths
- * were checkPayment previews only — 0 decline broadcasts. This is
+ * were checkPayment previews only in that Dec-15 F sequence — 0
+ * decline broadcasts there (superseded 2026-12-16, see
+ * NATIVE_DECLINE_BROADCASTS below). This is
  * the structured source the proof-report export derives from, so
  * the export never retypes these counts.
  */
@@ -76,6 +78,53 @@ export const NATIVE_F_SEQUENCE_DISCLOSURE = {
   declinesBroadcast: 0,
   declinesPreviewOnly: true,
   source: 'evidence/native-proof-extended-f/results.json (summary + incidents)',
+} as const;
+
+
+/**
+ * Decline broadcasts 2026-12-16 (separate from the 13 sponsored
+ * transactions above — declines are NOT sponsored and are not
+ * counted in NATIVE_PROOF_TXS): 6/6 landed, type 0x53, status 0,
+ * sender paid each fee, locked delta 0 on all six, budgets 0/0.
+ * Decisions 4/7 remain preview-only. Source:
+ * evidence/native-decline-broadcasts/RESULT.md + results.json.
+ * Extended sequences 38 attempts / 36 landed (2026-12-15) are a
+ * separate historical line from decline 6/6 + 6 config.
+ */
+export interface NativeDeclineTx {
+  decision: number;
+  name: string;
+  date: string;
+  hash: string;
+  block: number | null;
+  status: 0;
+  gasUsed: number;
+  senderPaidWei: bigint;
+  lockedDeltaWei: bigint;
+}
+
+export const NATIVE_DECLINE_BROADCASTS: readonly NativeDeclineTx[] = [
+  { decision: 9, name: 'InsufficientBudget', date: '2026-12-16', hash: '0x1fc260d99ddabc077700195cce05ce2132e6584e5ab73e19d8fe99fd341f5091', block: null, status: 0, gasUsed: 49_145, senderPaidWei: 49145000000000n, lockedDeltaWei: 0n },
+  { decision: 6, name: 'InvalidRequest', date: '2026-12-16', hash: '0xec8f310887f7b981795c13c48d68cc65fbb17e21b1b52ef09ae82403399c33d0', block: 34734315, status: 0, gasUsed: 38_210, senderPaidWei: 38210000000000n, lockedDeltaWei: 0n },
+  { decision: 8, name: 'GasLimitTooHigh', date: '2026-12-16', hash: '0x9b16f42a2a930040e18b8607507e331c79fc16ccf46e968dda2725cc8e7e790a', block: 34734354, status: 0, gasUsed: 40_952, senderPaidWei: 40952000000000n, lockedDeltaWei: 0n },
+  { decision: 3, name: 'SelectorCapExceeded', date: '2026-12-16', hash: '0x427012598fcbcb03b4d487e02fd9ebabddcc3d8d995bce790986fbdbc6914701', block: 34734414, status: 0, gasUsed: 49_124, senderPaidWei: 49124000000000n, lockedDeltaWei: 0n },
+  { decision: 2, name: 'TargetNotAllowed', date: '2026-12-16', hash: '0xf4469d8928e79572272e4663d2f0d160cd2fc491e684bc7a6c8f4131e43a864d', block: 34734477, status: 0, gasUsed: 46_560, senderPaidWei: 46560000000000n, lockedDeltaWei: 0n },
+  { decision: 1, name: 'Frozen', date: '2026-12-16', hash: '0x5013ef16530b6231cf886ea6188cca6a90a7d8b48802cc66c1a3e7883bd68ef5', block: 34734537, status: 0, gasUsed: 40_741, senderPaidWei: 40741000000000n, lockedDeltaWei: 0n },
+] as const;
+
+export const NATIVE_DECLINE_DISCLOSURE = {
+  date: '2026-12-16',
+  landed: 6,
+  configBroadcasts: 6,
+  decisionsBroadcast: [9, 6, 8, 3, 2, 1],
+  decisionsPreviewOnly: [4, 7],
+  senderPaidWei: 264_732_000_000_000n,
+  configOwnerPaidWei: 228_423_000_228_423n,
+  lockedDeltaWeiEach: 0n,
+  sponsoredCountUnchanged: 13,
+  extendedAttemptsHistorical: 38,
+  extendedLandedHistorical: 36,
+  source: 'evidence/native-decline-broadcasts/results.json',
 } as const;
 
 /** Exact PROS decimal for a wei amount (no rounding, trailing zeros trimmed). */

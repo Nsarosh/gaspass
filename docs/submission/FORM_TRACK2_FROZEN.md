@@ -4,8 +4,8 @@
 > `GasPassNativeSponsor`, cap 10 gwei, live native boundary+control proof
 > executed 2026-12-13, locked then 204.999772581 PROS wei-exact;
 > extended 2026-12-15 to 13 sponsored cumulative (2 + 6 M + 5 F),
-> locked now 204.998666748 PROS wei-exact, budgets 0/0 fail-closed, declines
-> preview-only). The primary variant is
+> locked now 204.998666748 PROS wei-exact, budgets 0/0 fail-closed;
+> 6 decline broadcasts landed 2026-12-16, Decisions 4/7 preview-only). The primary variant is
 > now `FORM_TRACK1_FROZEN.md`. This Track 2 text is kept unchanged below
 > as the pre-funding historical variant; its "locked balance was zero / funding
 > pending" statements describe that earlier state, not current state.

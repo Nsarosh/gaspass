@@ -13,7 +13,7 @@ phase/audit reports were archived under `archive/` in the
 2. [`EVIDENCE_MAP.md`](EVIDENCE_MAP.md) — one-page claim →
    evidence → re-check table (native proof: 13 sponsored
    transactions, sender delta 0 wei on all 13, locked
-   204.998666748 PROS wei-exact; declines preview-only).
+   204.998666748 PROS wei-exact; 6 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1; 4/7 preview-only)).
 3. [`../README.md`](../README.md) — problem, solution, boundary
    evidence, deployment/live proof, test counts, limitations.
    Includes 5/15/60-minute evaluator paths.

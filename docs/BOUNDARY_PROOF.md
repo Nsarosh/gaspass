@@ -3,10 +3,12 @@
 The on-chain boundary transactions, the wei-exact settlement
 identity, and the native-sponsor status — exact values, direct
 explorer links, what each item proves and what it does **not** prove.
-State as of 2026-12-15, Pharos Atlantic testnet (chain ID 688689).
+State as of 2026-12-16, Pharos Atlantic testnet (chain ID 688689).
 Organizer funding landed 2026-12-13 (205 PROS locked); the live
 native proof is **13 sponsored transactions** (2 on 2026-12-13 +
-6 M-sequence + 5 F-sequence on 2026-12-15, §3); present-day locked balance beyond the last
+6 M-sequence + 5 F-sequence on 2026-12-15, §3), plus **6 decline
+broadcasts landed 2026-12-16** (Decisions 9/6/8/3/2/1, status 0,
+sender paid, locked delta 0; Decisions 4/7 remain preview-only, §3); present-day locked balance beyond the last
 recorded proof block is UNKNOWN without a fresh RPC read — never
 restated as live.
 This page is a reading guide, not new evidence: if it ever disagrees
@@ -208,12 +210,14 @@ disabled and cleared the allowlist, froze and unfroze globally,
 revoked A's leftover 0.00015 PROS budget, settled the two
 2026-12-13 consumptions, and removed the operator.
 
-**Declines were preview-only.** The decline cases — target not
-allowlisted (Decision 2), frozen (Decision 1 for both senders),
-revoked/zero budget (Decision 9), and gasLimit 300,001
-(Decision 8) — were read-only `checkPayment` previews. **None was
-broadcast** as a sponsored transaction, so they prove preview
-behaviour, not on-chain decline inclusion.
+**Declines were preview-only in that Dec-15 M sequence.** The
+decline cases — target not allowlisted (Decision 2), frozen
+(Decision 1 for both senders), revoked/zero budget (Decision 9),
+and gasLimit 300,001 (Decision 8) — were read-only `checkPayment`
+previews there. **None was broadcast in that sequence**; six
+decline broadcasts later landed 2026-12-16 (decline subsection
+below), proving on-chain decline inclusion for Decisions
+9/6/8/3/2/1.
 
 **Settle honesty.** The two settle calls (C9/C10) recorded the
 2026-12-13 boundary/control consumptions; settle is
@@ -255,9 +259,12 @@ consumptions (accounting-only, operator = wallet A, weak role
 separation disclosed), and removed the operator. Full hashes:
 `../evidence/native-proof-extended-f/RESULT.md`.
 
-**Declines were preview-only.** Selector-cap Decision 3, per-tx-cap
-Decision 4, frozen-sender Decision 1, and zero-budget Decision 9
-were read-only `checkPayment` previews. **None was broadcast.**
+**Declines were preview-only in that Dec-15 F sequence.**
+Selector-cap Decision 3, per-tx-cap Decision 4, frozen-sender
+Decision 1, and zero-budget Decision 9 were read-only
+`checkPayment` previews there. **None was broadcast in that
+sequence**; Decisions 3/1/9 (with 6/8/2) were broadcast
+2026-12-16 (below), while Decision 4 remains preview-only.
 Disclosed gap: a cap+1-wei preview still returns Decision 0 — the
 sponsor itself does not enforce the registry cap (preview only,
 never broadcast).
@@ -270,13 +277,48 @@ broadcast had landed; FC3 was not retried and its PASS was
 recovered read-only from receipt + post-state (reconcile PASS).
 Neither incident is counted as a landed transaction.
 
-**F end state (current).** New sponsored fees **0.000499741 PROS**;
+**F end state (2026-12-15).** New sponsored fees **0.000499741 PROS**;
 cumulative sponsored fees **0.001333252 PROS**
 (0.000227419 + 0.000606092 + 0.000499741); locked balance
 **204.998666748 PROS** (= 205 − 0.001333252, wei-exact); sender
 budgets **0/0 (fail-closed)**; registry cap 10 gwei; sponsor config
 restored to its exact original. No residual sponsored-spend
 exposure is left open.
+
+### Decline broadcasts, 2026-12-16 — 6/6 landed (not sponsored)
+
+Six decline transactions were predicted (`checkPayment` preview
+first), broadcast as type `0x53`, and included with **status 0**:
+the sponsor declined, the **sender paid** each fee, **locked delta
+0 wei on all six**, budgets stayed **0/0**, no consumption was
+recorded. Total decline cost **0.000264732 PROS** (sender-paid, not
+from the lock); locked balance unchanged at **204.998666748 PROS**.
+Declines are **not** sponsored transactions — the sponsored count
+stays **13**.
+
+| Decision | Tx | Block | Status | gasUsed | Sender paid (PROS) |
+|---|---|---:|---:|---:|---:|
+| 9 `InsufficientBudget` | [`0x1fc260d99ddabc077700195cce05ce2132e6584e5ab73e19d8fe99fd341f5091`](https://atlantic.pharosscan.xyz/tx/0x1fc260d99ddabc077700195cce05ce2132e6584e5ab73e19d8fe99fd341f5091) | — (not in journal summary) | 0 | 49,145 | 0.000049145 |
+| 6 `InvalidRequest` | [`0xec8f310887f7b981795c13c48d68cc65fbb17e21b1b52ef09ae82403399c33d0`](https://atlantic.pharosscan.xyz/tx/0xec8f310887f7b981795c13c48d68cc65fbb17e21b1b52ef09ae82403399c33d0) | 34,734,315 | 0 | 38,210 | 0.000038210 |
+| 8 `GasLimitTooHigh` | [`0x9b16f42a2a930040e18b8607507e331c79fc16ccf46e968dda2725cc8e7e790a`](https://atlantic.pharosscan.xyz/tx/0x9b16f42a2a930040e18b8607507e331c79fc16ccf46e968dda2725cc8e7e790a) | 34,734,354 | 0 | 40,952 | 0.000040952 |
+| 3 `SelectorCapExceeded` | [`0x427012598fcbcb03b4d487e02fd9ebabddcc3d8d995bce790986fbdbc6914701`](https://atlantic.pharosscan.xyz/tx/0x427012598fcbcb03b4d487e02fd9ebabddcc3d8d995bce790986fbdbc6914701) | 34,734,414 | 0 | 49,124 | 0.000049124 |
+| 2 `TargetNotAllowed` | [`0xf4469d8928e79572272e4663d2f0d160cd2fc491e684bc7a6c8f4131e43a864d`](https://atlantic.pharosscan.xyz/tx/0xf4469d8928e79572272e4663d2f0d160cd2fc491e684bc7a6c8f4131e43a864d) | 34,734,477 | 0 | 46,560 | 0.000046560 |
+| 1 `Frozen` | [`0x5013ef16530b6231cf886ea6188cca6a90a7d8b48802cc66c1a3e7883bd68ef5`](https://atlantic.pharosscan.xyz/tx/0x5013ef16530b6231cf886ea6188cca6a90a7d8b48802cc66c1a3e7883bd68ef5) | 34,734,537 | 0 | 40,741 | 0.000040741 |
+
+Decisions **4** (`PerTxCapExceeded`) and **7**
+(`NonceAlreadyConsumed`) were not broadcast and **remain
+preview-only**. Decisions 3/2/1 needed temporary config: 6 owner
+config set/restore broadcasts landed (total
+0.000228423000228423 PROS, owner-paid; D3-set [`0x5ca9242f…`](https://atlantic.pharosscan.xyz/tx/0x5ca9242f90b6f4fec58eeb6e3b34f6304e51c0bce222974fc06be66c710a1fe1), D3-restore [`0x97b40450…`](https://atlantic.pharosscan.xyz/tx/0x97b40450dc3632315f13d22066961ae29cc99826ec67cd86aec428ede34b0076), D2-set [`0x02be9a70…`](https://atlantic.pharosscan.xyz/tx/0x02be9a701db2673d4f7238cc67d75f36125ccc88153735f105348544f7f6a4e0), D2-restore [`0x3c841f9a…`](https://atlantic.pharosscan.xyz/tx/0x3c841f9acd4e1028fd10ceedcfcbfc640a090f4bb978af648dc70ddb607e3124), D1-set [`0xd487cdb7…`](https://atlantic.pharosscan.xyz/tx/0xd487cdb7c4dcfe8f44330dc15245430345fd776a3df344a053c57b96840b1c6e), D1-restore [`0xfaa32ecf…`](https://atlantic.pharosscan.xyz/tx/0xfaa32ecfd71f745f9375cd1f8382cce48ded0d24094259821324b1b1e3a7b8dd)); restore verified —
+frozen false, sender frozen false, allowlist off, selector cap
+cleared, budgets 0/0, locked exactly 204.998666748 PROS. Full
+record: `../evidence/native-decline-broadcasts/RESULT.md` +
+`results.json`.
+
+**Attempts, separate lines:** extended sponsored sequences
+**38 attempts / 36 landed** (2026-12-15 historical: M 18/18, F 18
+landed of 20); decline broadcasts **6/6 landed + 6 config**
+(2026-12-16). The two lines are not merged.
 
 **Why 205 PROS locked — locked is not spent.** 205 PROS was the
 organizer's chosen lock amount after source/bytecode review, not a
@@ -309,8 +351,10 @@ reserve on revert, charges the sender nothing, and — across the
 2026-12-15 extension — consumes partial budgets, honours the exact
 300,000 gas bound and an enabled allowlist, recovers from a global
 freeze, and fails closed at exactly-zero budget.
-**Does not prove:** on-chain decline inclusion (declines were
-preview-only), independent-operator settle (operator = wallet A),
+**Does not prove:** on-chain decline inclusion for Decisions 4/7
+(still preview-only; Decisions 9/6/8/3/2/1 landed 2026-12-16,
+status 0, sender paid, locked delta 0),
+independent-operator settle (operator = wallet A),
 behaviour at other gas prices/targets/budgets beyond those
 exercised, public-bundler availability, or production readiness
 (single-operator owner key, no external audit —
@@ -327,7 +371,8 @@ equal a longer multi-step live sequence: a competitor's reported
 15-step native sequence — later claimed as a 46-step campaign
 (own tracking, competitor claims not rerun by us) — may exercise
 more distinct live state transitions than 13 sponsored
-transactions plus preview-only declines, and on that axis
+transactions plus 6 decline broadcasts (Decisions 4/7 still
+preview-only), and on that axis
 GasPass's native live run is still short. That is a real
 limitation of the native evidence, recorded here rather than
 argued away.
@@ -338,7 +383,8 @@ judge in minutes, none requiring trust in this page:
 
 | Layer | Count | How a judge re-checks it |
 |---|---:|---|
-| Live native sponsored proof (§3) | 13 tx (2 + 6 + 5) | Explorer links above; sender delta 0 on all 13, locked delta = −fee exactly; decline cases preview-only, not broadcast |
+| Live native sponsored proof (§3) | 13 tx (2 + 6 + 5) | Explorer links above; sender delta 0 on all 13, locked delta = −fee exactly |
+| Live native decline broadcasts (§3) | 6 tx (Decisions 9/6/8/3/2/1) | Explorer links above; type `0x53`, status 0, sender paid 0.000264732 PROS total, locked delta 0 on all 6; Decisions 4/7 preview-only; decline 6/6 + 6 config, separate from extended 38/36 |
 | Zero-spend `checkPayment` edges (§1) | 4 cases | Exact-edge Decision 0, +1 wei Decision 9, gasLimit 300,001 Decision 8, zero quota Decision 9 — reproduced offline by `./judge-repro.sh` step 5 and the preflight CLI |
 | Kata evidence pack | 6 cases | `../evidence/challenge-sponsor/KATA_EVIDENCE.md` — prediction → receipt → quota before/after → verdict, per case |
 | Judge Verify-All (proof screen) | 18 checks: 17 PASS / 0 FAIL / 1 N/A | https://nsarosh.github.io/gaspass/#/proof — one click, read-only; the 1 N/A is Op1, the historical failed UserOp, disclosed not hidden |

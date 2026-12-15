@@ -44,6 +44,8 @@ import {
   explorerAddress,
 } from './data/proofEvidence.ts';
 import {
+  NATIVE_DECLINE_BROADCASTS,
+  NATIVE_DECLINE_DISCLOSURE,
   NATIVE_F_SEQUENCE_DISCLOSURE,
   NATIVE_LOCK,
   NATIVE_PROOF_TXS,
@@ -198,6 +200,33 @@ export interface ProofReport {
       declinesPreviewOnly: boolean;
       source: string;
     };
+    declineBroadcasts: {
+      date: string;
+      landed: number;
+      configBroadcasts: number;
+      decisionsBroadcast: readonly number[];
+      decisionsPreviewOnly: readonly number[];
+      senderPaidWei: string;
+      senderPaidPros: string;
+      configOwnerPaidWei: string;
+      lockedDeltaWeiEach: string;
+      sponsoredCountUnchanged: number;
+      extendedAttemptsHistorical: number;
+      extendedLandedHistorical: number;
+      transactions: Array<{
+        decision: number;
+        name: string;
+        date: string;
+        hash: string;
+        block: number | null;
+        status: number;
+        gasUsed: number;
+        senderPaidWei: string;
+        lockedDeltaWei: string;
+        explorerUrl: string;
+      }>;
+      source: string;
+    };
     transactions: Array<{
       step: number;
       label: string;
@@ -274,9 +303,9 @@ const EXPORT_LIMITATIONS: Array<{ id: string; title: string; body: string }> = [
     body: 'No public ERC-4337 bundler exists for Pharos Atlantic. Live ops used direct EntryPoint.handleOps, plus one self-hosted loopback bundler shim proof (op6) — not a hosted or public service.',
   },
   {
-    id: 'decline-preview-only',
-    title: 'Decline paths are preview-only, not broadcast',
-    body: 'Native decline paths were proven with checkPayment previews only; no decline transaction was broadcast and none is claimed (declinesBroadcast 0 in the F-sequence record).',
+    id: 'decline-decisions-4-7-preview-only',
+    title: 'Decline Decisions 4/7 remain preview-only',
+    body: 'Six decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1, type 0x53, status 0, sender paid 0.000264732 PROS, locked delta 0 on all six; + 6 config set/restore). Decisions 4 (PerTxCapExceeded) and 7 (NonceAlreadyConsumed) were not broadcast and remain preview-only. Declines are not sponsored transactions; the sponsored count stays 13.',
   },
   {
     id: 'present-day-balance-unknown',
@@ -441,6 +470,33 @@ export function buildProofReport(generatedAtIso: string): ProofReport {
       revertedAsExpected: NATIVE_PROOF_TXS.length - nativeSucceeded,
       allSenderDeltaZero: NATIVE_PROOF_TXS.every((tx) => tx.senderDeltaWei === 0n),
       fSequenceDisclosure: { ...NATIVE_F_SEQUENCE_DISCLOSURE },
+      declineBroadcasts: {
+        date: NATIVE_DECLINE_DISCLOSURE.date,
+        landed: NATIVE_DECLINE_DISCLOSURE.landed,
+        configBroadcasts: NATIVE_DECLINE_DISCLOSURE.configBroadcasts,
+        decisionsBroadcast: NATIVE_DECLINE_DISCLOSURE.decisionsBroadcast,
+        decisionsPreviewOnly: NATIVE_DECLINE_DISCLOSURE.decisionsPreviewOnly,
+        senderPaidWei: NATIVE_DECLINE_DISCLOSURE.senderPaidWei.toString(),
+        senderPaidPros: formatPros(NATIVE_DECLINE_DISCLOSURE.senderPaidWei),
+        configOwnerPaidWei: NATIVE_DECLINE_DISCLOSURE.configOwnerPaidWei.toString(),
+        lockedDeltaWeiEach: NATIVE_DECLINE_DISCLOSURE.lockedDeltaWeiEach.toString(),
+        sponsoredCountUnchanged: NATIVE_DECLINE_DISCLOSURE.sponsoredCountUnchanged,
+        extendedAttemptsHistorical: NATIVE_DECLINE_DISCLOSURE.extendedAttemptsHistorical,
+        extendedLandedHistorical: NATIVE_DECLINE_DISCLOSURE.extendedLandedHistorical,
+        transactions: NATIVE_DECLINE_BROADCASTS.map((tx) => ({
+          decision: tx.decision,
+          name: tx.name,
+          date: tx.date,
+          hash: tx.hash,
+          block: tx.block,
+          status: tx.status,
+          gasUsed: tx.gasUsed,
+          senderPaidWei: tx.senderPaidWei.toString(),
+          lockedDeltaWei: tx.lockedDeltaWei.toString(),
+          explorerUrl: explorerTxUrl(tx.hash),
+        })),
+        source: NATIVE_DECLINE_DISCLOSURE.source,
+      },
       transactions: NATIVE_PROOF_TXS.map((tx, i) => ({
         step: tx.step,
         label: tx.label,
@@ -458,7 +514,7 @@ export function buildProofReport(generatedAtIso: string): ProofReport {
         explorerUrl: explorerTxUrl(tx.hash),
       })),
       source:
-        'evidence/native-funding-live/ (steps 1–2) + evidence/native-proof-extended/ (steps 3–8) + evidence/native-proof-extended-f/ (steps 9–13), via app/src/data/nativeProof.ts',
+        'evidence/native-funding-live/ (steps 1–2) + evidence/native-proof-extended/ (steps 3–8) + evidence/native-proof-extended-f/ (steps 9–13) + evidence/native-decline-broadcasts/ (decline 6/6, not sponsored), via app/src/data/nativeProof.ts',
     },
     openLimitations: [
       ...Object.entries(OPEN_LIMITATIONS).map(([id, l]) => ({
@@ -477,7 +533,7 @@ export function buildProofReport(generatedAtIso: string): ProofReport {
       'PostOpRevertReason live decoding has no live instance and is not claimed.',
       'This export performs no chain read; verify hashes on the explorer before acting on them.',
       `Native F sequence: ${NATIVE_F_SEQUENCE_DISCLOSURE.attempts} attempts, ${NATIVE_F_SEQUENCE_DISCLOSURE.landed} landed (${NATIVE_F_SEQUENCE_DISCLOSURE.configBroadcasts} config + ${NATIVE_F_SEQUENCE_DISCLOSURE.newSponsored} sponsored), ${NATIVE_F_SEQUENCE_DISCLOSURE.rejectedNotLanded} rejected-not-landed disclosed — not counted as landed.`,
-      'Decline paths are checkPayment previews only (0 decline broadcasts); single operator key, no multisig/timelock, no external audit, no public bundler — see openLimitations.',
+      'Decline broadcasts 2026-12-16: 6/6 landed (Decisions 9/6/8/3/2/1, status 0, sender paid, locked delta 0) + 6 config; Decisions 4/7 remain preview-only; declines not counted in the 13 sponsored, extended 38/36 historical separate; single operator key, no multisig/timelock, no external audit, no public bundler — see openLimitations.',
       'Present-day locked balance is UNKNOWN in this export; remainingAfterRecord is the dated record value only, never a live balance.',
     ],
   };
@@ -529,7 +585,11 @@ export function serializeProofReportMarkdown(generatedAtIso: string): string {
     `- Present-day locked balance: **${np.presentDayLockedBalance}** (no chain read in this export)`,
     `- Budgets: A ${np.budgetsWei.a} wei / B ${np.budgetsWei.b} wei (fail-closed: ${np.budgetsFailClosed ? 'yes' : 'no'})`,
     `- Outcomes: ${np.succeeded} succeeded, ${np.revertedAsExpected} reverted as expected; sender delta 0 wei on all: ${np.allSenderDeltaZero ? 'yes' : 'no'}`,
-    `- F sequence disclosure: ${np.fSequenceDisclosure.attempts} attempts, ${np.fSequenceDisclosure.landed} landed, ${np.fSequenceDisclosure.rejectedNotLanded} rejected-not-landed; declines broadcast ${np.fSequenceDisclosure.declinesBroadcast} (preview-only: ${np.fSequenceDisclosure.declinesPreviewOnly ? 'yes' : 'no'})`,
+    `- F sequence disclosure (2026-12-15): ${np.fSequenceDisclosure.attempts} attempts, ${np.fSequenceDisclosure.landed} landed, ${np.fSequenceDisclosure.rejectedNotLanded} rejected-not-landed; declines broadcast in that sequence ${np.fSequenceDisclosure.declinesBroadcast}`,
+    `- Decline broadcasts (${np.declineBroadcasts.date}): ${np.declineBroadcasts.landed}/6 landed (Decisions ${np.declineBroadcasts.decisionsBroadcast.join('/')}, status 0, sender paid ${np.declineBroadcasts.senderPaidPros} PROS, locked delta 0 each) + ${np.declineBroadcasts.configBroadcasts} config; Decisions ${np.declineBroadcasts.decisionsPreviewOnly.join('/')} preview-only; sponsored count stays ${np.declineBroadcasts.sponsoredCountUnchanged}; extended ${np.declineBroadcasts.extendedAttemptsHistorical} attempts / ${np.declineBroadcasts.extendedLandedHistorical} landed historical, separate line`,
+    ...np.declineBroadcasts.transactions.map(
+      (tx) => `  - Decision ${tx.decision} ${tx.name}: \`${tx.hash}\` status ${tx.status}, gas ${tx.gasUsed}, sender paid ${tx.senderPaidWei} wei, locked delta ${tx.lockedDeltaWei} wei`,
+    ),
     '',
     '| Step | Label | Date | Block | Status | Gas | Sender delta (wei) | Fee (PROS) | Locked after (PROS) | Tx |',
     '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',

@@ -1,0 +1,252 @@
+{
+ "schema": "gaspass-native-decline-broadcasts/1",
+ "date": "2026-12-16",
+ "chainId": 688689,
+ "sponsor": "0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3",
+ "sender": "0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54",
+ "target": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+ "prediction": "Prediction written before broadcast (round 2): each decline previewed with checkPayment immediately before broadcast; expected INCLUDED_SENDER_PAYS (type 0x53, status 0, sender pays fee, locked delta 0, budgets 0/0) or REJECTED_BEFORE_INCLUSION; sponsor-pays or status 1 would be a mismatch stop. Per-decline actual sender-paid cap 0.00015 PROS; total decline cap incl. first 0.0009 PROS; no retries.",
+ "summary": {
+  "declinesAttempted": 6,
+  "declinesLanded": 6,
+  "configBroadcasts": 6,
+  "configLanded": 6,
+  "decisionsBroadcast": [
+   9,
+   6,
+   8,
+   3,
+   2,
+   1
+  ],
+  "decisionsPreviewOnly": [
+   4,
+   7
+  ],
+  "sponsoredCountUnchanged": 13,
+  "declineSenderPaidWei": "264732000000000",
+  "declineSenderPaidPros": "0.000264732",
+  "configOwnerPaidWei": "228423000228423",
+  "configOwnerPaidPros": "0.000228423000228423",
+  "lockedWei": "204998666748000000000",
+  "lockedPros": "204.998666748",
+  "lockedDeltaWeiEach": "0",
+  "budgetsAfter": "0/0",
+  "restoreVerified": {
+   "frozen": false,
+   "senderFrozen": false,
+   "targetAllowlistEnabled": false,
+   "selectorCapSet": false,
+   "selectorCapWei": "0"
+  },
+  "extendedSequencesHistorical": {
+   "attempts": 38,
+   "landed": 36,
+   "note": "M 18/18 + F 18 landed of 20 attempts; historical line unchanged and separate from the decline 6/6 landed + 6 config broadcasts."
+  }
+ },
+ "declines": [
+  {
+   "decision": 9,
+   "name": "InsufficientBudget",
+   "why": "zero budget (budgets 0/0, fail-closed)",
+   "txHash": "0x1fc260d99ddabc077700195cce05ce2132e6584e5ab73e19d8fe99fd341f5091",
+   "type": "0x53",
+   "status": 0,
+   "gasUsed": "49145",
+   "effectiveGasPriceWei": "1000000000",
+   "senderPaidWei": "49145000000000",
+   "lockedDeltaWei": "0",
+   "verdict": "INCLUDED_SENDER_PAYS",
+   "block": null,
+   "note": "First decline, broadcast before round 2 and not repeated; block not recorded in the round-2 journal summary (hash/gasUsed/sender-paid recorded in PREDICTION2.md). Sender nonce 202 after."
+  },
+  {
+   "decision": 6,
+   "name": "InvalidRequest",
+   "why": "value 1 wei > perTxValueCap 0 (check order: 6 first)",
+   "previewDecision": 6,
+   "txHash": "0xec8f310887f7b981795c13c48d68cc65fbb17e21b1b52ef09ae82403399c33d0",
+   "type": "0x53",
+   "status": 0,
+   "block": 34734315,
+   "gasUsed": "38210",
+   "effectiveGasPriceWei": "1000000000",
+   "senderPaidWei": "38210000000000",
+   "senderDeltaWei": "-38210000000000",
+   "lockedDeltaWei": "0",
+   "consumptionRecorded": false,
+   "verdict": "INCLUDED_SENDER_PAYS"
+  },
+  {
+   "decision": 8,
+   "name": "GasLimitTooHigh",
+   "why": "gasLimit 300,001 > MAX_NATIVE_GAS_LIMIT 300,000",
+   "previewDecision": 8,
+   "txHash": "0x9b16f42a2a930040e18b8607507e331c79fc16ccf46e968dda2725cc8e7e790a",
+   "type": "0x53",
+   "status": 0,
+   "block": 34734354,
+   "gasUsed": "40952",
+   "effectiveGasPriceWei": "1000000000",
+   "senderPaidWei": "40952000000000",
+   "senderDeltaWei": "-40952000000000",
+   "lockedDeltaWei": "0",
+   "consumptionRecorded": false,
+   "verdict": "INCLUDED_SENDER_PAYS"
+  },
+  {
+   "decision": 3,
+   "name": "SelectorCapExceeded",
+   "why": "selectorCap[run(1)] = 1 wei < reserve 0.00015 PROS",
+   "previewDecision": 3,
+   "txHash": "0x427012598fcbcb03b4d487e02fd9ebabddcc3d8d995bce790986fbdbc6914701",
+   "type": "0x53",
+   "status": 0,
+   "block": 34734414,
+   "gasUsed": "49124",
+   "effectiveGasPriceWei": "1000000000",
+   "senderPaidWei": "49124000000000",
+   "senderDeltaWei": "-49124000000000",
+   "lockedDeltaWei": "0",
+   "consumptionRecorded": false,
+   "verdict": "INCLUDED_SENDER_PAYS"
+  },
+  {
+   "decision": 2,
+   "name": "TargetNotAllowed",
+   "why": "allowlist enabled, ReferenceApp not allowlisted",
+   "previewDecision": 2,
+   "txHash": "0xf4469d8928e79572272e4663d2f0d160cd2fc491e684bc7a6c8f4131e43a864d",
+   "type": "0x53",
+   "status": 0,
+   "block": 34734477,
+   "gasUsed": "46560",
+   "effectiveGasPriceWei": "1000000000",
+   "senderPaidWei": "46560000000000",
+   "senderDeltaWei": "-46560000000000",
+   "lockedDeltaWei": "0",
+   "consumptionRecorded": false,
+   "verdict": "INCLUDED_SENDER_PAYS"
+  },
+  {
+   "decision": 1,
+   "name": "Frozen",
+   "why": "senderFrozen[A] = true (global frozen stays false)",
+   "previewDecision": 1,
+   "txHash": "0x5013ef16530b6231cf886ea6188cca6a90a7d8b48802cc66c1a3e7883bd68ef5",
+   "type": "0x53",
+   "status": 0,
+   "block": 34734537,
+   "gasUsed": "40741",
+   "effectiveGasPriceWei": "1000000000",
+   "senderPaidWei": "40741000000000",
+   "senderDeltaWei": "-40741000000000",
+   "lockedDeltaWei": "0",
+   "consumptionRecorded": false,
+   "verdict": "INCLUDED_SENDER_PAYS"
+  }
+ ],
+ "config": [
+  {
+   "case": "D3",
+   "phase": "set",
+   "fn": "setSelectorCap",
+   "args": [
+    "0xa444f5e9",
+    "1"
+   ],
+   "txHash": "0x5ca9242f90b6f4fec58eeb6e3b34f6304e51c0bce222974fc06be66c710a1fe1",
+   "type": "0x2",
+   "status": 1,
+   "block": 34734400,
+   "gasUsed": "69810",
+   "effectiveGasPriceWei": "1000000001",
+   "ownerPaidWei": "69810000069810",
+   "verdict": "PASS"
+  },
+  {
+   "case": "D3",
+   "phase": "restore",
+   "fn": "clearSelectorCap",
+   "args": [
+    "0xa444f5e9"
+   ],
+   "txHash": "0x97b40450dc3632315f13d22066961ae29cc99826ec67cd86aec428ede34b0076",
+   "type": "0x2",
+   "status": 1,
+   "block": 34734426,
+   "gasUsed": "28093",
+   "effectiveGasPriceWei": "1000000001",
+   "ownerPaidWei": "28093000028093",
+   "verdict": "PASS"
+  },
+  {
+   "case": "D2",
+   "phase": "set",
+   "fn": "setTargetAllowlistEnabled",
+   "args": [
+    "true"
+   ],
+   "txHash": "0x02be9a701db2673d4f7238cc67d75f36125ccc88153735f105348544f7f6a4e0",
+   "type": "0x2",
+   "status": 1,
+   "block": 34734455,
+   "gasUsed": "27838",
+   "effectiveGasPriceWei": "1000000001",
+   "ownerPaidWei": "27838000027838",
+   "verdict": "PASS"
+  },
+  {
+   "case": "D2",
+   "phase": "restore",
+   "fn": "setTargetAllowlistEnabled",
+   "args": [
+    "false"
+   ],
+   "txHash": "0x3c841f9acd4e1028fd10ceedcfcbfc640a090f4bb978af648dc70ddb607e3124",
+   "type": "0x2",
+   "status": 1,
+   "block": 34734490,
+   "gasUsed": "27826",
+   "effectiveGasPriceWei": "1000000001",
+   "ownerPaidWei": "27826000027826",
+   "verdict": "PASS"
+  },
+  {
+   "case": "D1",
+   "phase": "set",
+   "fn": "setSenderFrozen",
+   "args": [
+    "0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54",
+    "true"
+   ],
+   "txHash": "0xd487cdb7c4dcfe8f44330dc15245430345fd776a3df344a053c57b96840b1c6e",
+   "type": "0x2",
+   "status": 1,
+   "block": 34734519,
+   "gasUsed": "48319",
+   "effectiveGasPriceWei": "1000000001",
+   "ownerPaidWei": "48319000048319",
+   "verdict": "PASS"
+  },
+  {
+   "case": "D1",
+   "phase": "restore",
+   "fn": "setSenderFrozen",
+   "args": [
+    "0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54",
+    "false"
+   ],
+   "txHash": "0xfaa32ecfd71f745f9375cd1f8382cce48ded0d24094259821324b1b1e3a7b8dd",
+   "type": "0x2",
+   "status": 1,
+   "block": 34734553,
+   "gasUsed": "26537",
+   "effectiveGasPriceWei": "1000000001",
+   "ownerPaidWei": "26537000026537",
+   "verdict": "PASS"
+  }
+ ],
+ "source": "Operator journal + pre-broadcast prediction summary transcribed 2026-12-16; hashes/gasUsed/wei values from the journal, no secrets."
+}

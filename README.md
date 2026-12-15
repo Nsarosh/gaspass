@@ -31,18 +31,18 @@ Sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`: **205 PROS locked**, cap 1
 | Boundary A: `run(0)`, approved, target reverts | status 0, gasUsed 113,693: [tx](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) | **0 wei** |
 | Control B: `run(1)`, clean success | status 1, gasUsed 113,726: [tx](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) | **0 wei** |
 
-Spent **0.001333252 PROS** cumulative over **13 sponsored txs** (2 on 2026-12-13 + 6 M-sequence + 5 F-sequence on 2026-12-15); remaining **204.998666748 PROS** locked, budgets 0/0 ([`docs/BOUNDARY_PROOF.md`](docs/BOUNDARY_PROOF.md) §3).
+Spent **0.001333252 PROS** over **13 sponsored txs** (2 on 2026-12-13 + 6 M + 5 F on 2026-12-15); **204.998666748 PROS** locked, budgets 0/0. Declines **6/6 landed** 2026-12-16 (sender paid 0.000264732 PROS, locked delta 0; [`evidence/native-decline-broadcasts/RESULT.md`](evidence/native-decline-broadcasts/RESULT.md)) ([`docs/BOUNDARY_PROOF.md`](docs/BOUNDARY_PROOF.md) §3).
 
 ## How funds are protected (security mechanism)
 
-- **Authorization before payment.** Native budget is consumable only by its sender; allowlist/selector caps check every call; ERC-4337 EIP-712 grants bind sponsor/user/policy/target/selector/`maxCost`/expiry.
-- **Replay cannot re-spend.** Consumed `(sender, nonce)` / scoped-grant `(sponsor, nonce)` pairs are never reusable.
-- **Bounded drain.** Per-sender budgets, per-policy/user quotas, native 300,000 gas bound, 10 gwei registry cap, freeze.
-- **Fail-closed.** No grant, insufficient budget, frozen sender or out-of-scope call = no sponsorship, never partial. Exact edge approves; +1 wei rejects.
+- **Authorization first.** Budget consumable only by its sender; allowlist/selector caps check every call; EIP-712 grants bind sponsor/user/policy/target/selector/`maxCost`/expiry.
+- **No replay.** Consumed `(sender, nonce)` / `(sponsor, nonce)` pairs never reusable.
+- **Bounded drain.** Budgets/quotas, 300,000 gas bound, 10 gwei cap, freeze.
+- **Fail-closed.** No grant/budget, frozen or out-of-scope = no sponsorship. Exact edge approves; +1 wei rejects.
 
 ## Limits, stated first
 
-- Native live proof: **13 sponsored transactions** (2 + 6 + 5) + read-only decline previews (not broadcast) — still not a long sequence; a competitor's claimed 15/46-step run may exercise more transitions.
+- Native proof: **13 sponsored** (2+6+5) + **6 decline broadcasts** (Decisions 9/6/8/3/2/1, status 0, sender paid, locked delta 0; 4/7 preview-only) — still short vs a claimed 15/46-step run.
 - **No public ERC-4337 bundler on Atlantic yet**; that rail is proven live only through a self-hosted loopback bundler.
 - **Single operator key**: no multisig, no timelock, **no external audit yet**. Owner-key compromise is the largest standing risk.
 
@@ -66,9 +66,9 @@ Audit your sponsor in 60 seconds: [`docs/AUDIT_YOUR_SPONSOR_60_SECONDS.md`](docs
 
 Honesty note on timing: the clone-and-repro path (`git clone` + `./judge-repro.sh`, listed in the "Verify in 60 seconds" block above) is not a 60-second path on a cold machine — cloning plus the first SDK install can take a few minutes; the 60-second paths are the no-clone dashboard and, once installed, the npm preflight commands.
 
-The live native proof behind these paths is 13 sponsored transactions with sender delta 0 wei on each, and 204.998666748 PROS still locked. The limits are part of the same picture: a single operator key (no multisig or timelock), no external audit yet, no public ERC-4337 bundler, and decline cases shown as read-only previews rather than broadcast transactions.
+The live native proof behind these paths is 13 sponsored transactions with sender delta 0 wei on each, and 204.998666748 PROS still locked. The limits are part of the same picture: a single operator key (no multisig or timelock), no external audit yet, no public ERC-4337 bundler, and Decisions 4/7 decline cases still preview-only (6 others broadcast 2026-12-16, sender paid, locked delta 0).
 
-Disclosure, up front: the extended native sequences took 38 attempts for 36 landed broadcasts in total (M sequence 18 attempts / 18 landed; F sequence 20 attempts / 18 landed — two FC10 attempts rejected before landing, one FC3 runner crash after broadcast, reconciled read-only and not retried) — full detail in the evidence record below. The SDK surface is 357 exports.
+Disclosure, up front: the extended native sequences took 38 attempts for 36 landed broadcasts in total (M sequence 18 attempts / 18 landed; F sequence 20 attempts / 18 landed — two FC10 attempts rejected before landing, one FC3 runner crash after broadcast, reconciled read-only and not retried) — full detail below. Separately, decline broadcasts 2026-12-16: **6/6 landed + 6 config** set/restore, not counted in the 13 sponsored or the 38/36 line. SDK surface: 357 exports.
 
 **Judge map (read in this order):** [`docs/README.md`](docs/README.md) (docs index) → [`docs/REVIEWER_MANUAL.md`](docs/REVIEWER_MANUAL.md) (5/15/60-minute paths) → [`docs/EVIDENCE_MAP.md`](docs/EVIDENCE_MAP.md) (claim → evidence → re-check) → [`docs/EVALUATOR_CHECKLIST.md`](docs/EVALUATOR_CHECKLIST.md) (criterion → evidence) → [`docs/VERIFY_EVERY_CLAIM.md`](docs/VERIFY_EVERY_CLAIM.md) (hashes + one-command check). Developer entry: [`docs/QUICKSTART.md`](docs/QUICKSTART.md).
 
@@ -164,7 +164,7 @@ postOp accounting (wei-exact, offline).
   (36 suites)**.
 - **Limits:** native proof **13 sponsored transactions**
   (2 on 2026-12-13 + 6 M-sequence + 5 F-sequence on 2026-12-15;
-  decline cases were read-only previews, not broadcast);
+  6 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1, type 0x53, status 0, sender paid, locked delta 0; Decisions 4/7 remain preview-only));
   **no public ERC-4337 bundler on Atlantic yet**
   (self-hosted needed, `docs/BUNDLER.md`); native rail uses
   GasPass's own sponsor, not a public endpoint.
@@ -246,9 +246,11 @@ cases, not live production users; proof below.)
 >   landed of 20 attempts — two FC10 pre-landing TX_OVER_SIZE
 >   rejects and an FC3 post-verify runner crash, disclosed in
 >   `docs/BOUNDARY_PROOF.md` §3), again sender delta 0 wei
->   on each — **13 sponsored txs in total**. Decline cases
->   (allowlist/freeze/revoked-budget/gas-bound) were read-only
->   `checkPayment` previews, **not broadcast**. Cumulative fees
+>   on each — **13 sponsored txs in total**. Separately, **6 decline
+>   broadcasts landed 2026-12-16** (Decisions 9/6/8/3/2/1, type `0x53`,
+>   status 0, sender paid 0.000264732 PROS, locked delta 0; Decisions
+>   4/7 remain preview-only; decline 6/6 + 6 config, not in the 13 or
+>   the extended 38 attempts / 36 landed historical line). Cumulative fees
 >   0.001333252 PROS (0.000227419 + 0.000606092 + 0.000499741);
 >   204.998666748 PROS remains locked, sender budgets 0/0
 >   (fail-closed), sponsor config restored to its pre-sequence
@@ -308,7 +310,8 @@ cases, not live production users; proof below.)
 >   judging (`docs/BOUNDARY_PROOF.md` §3).
 > - **Limits, plainly.** The live native proof is **13 sponsored
 >   transactions** (boundary + control on 2026-12-13; 11 more on
->   2026-12-15: 6 M + 5 F), supported by read-only decline previews and the
+>   2026-12-15: 6 M + 5 F), plus 6 decline broadcasts landed 2026-12-16
+>   (Decisions 9/6/8/3/2/1; 4/7 preview-only) and the
 >   re-runnable checks above — it is still not a long live
 >   sequence, and a competitor's claimed 15-step (later claimed
 >   46-step) native run, not rerun by us, may exercise more
@@ -326,7 +329,7 @@ cases, not live production users; proof below.)
 
 ### Track 1 native proof — hashes
 
-**Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both; locked then 204.999772581 PROS. **Extensions (2026-12-15):** M sequence 6 further sponsored txs (18 landed, all PASS; new fees 0.000606092 PROS; locked then 204.999166489 PROS, historical M end state), then F sequence 5 further sponsored txs (18 landed of 20 attempts — two FC10 broadcasts rejected TX_OVER_SIZE before inclusion, never landed; one FC3 runner crash after broadcast, reconciled read-only, not retried; new fees 0.000499741 PROS, owner config cost 0.000545279 PROS paid separately). Cumulative fees 0.001333252 PROS, locked now 204.998666748 PROS wei-exact, cap 10 gwei, budgets 0/0 fail-closed, config restored, declines preview-only (not broadcast). Evidence `evidence/native-proof-extended/RESULT.md` + `evidence/native-proof-extended-f/RESULT.md`; hashes in `docs/BOUNDARY_PROOF.md` §3. Demo v9 and v13 both predate the F sequence (v13 is the current public recording but stale for native counts — it does not show 13 sponsored txs); no demo v14 is uploaded as current.
+**Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both; locked then 204.999772581 PROS. **Extensions (2026-12-15):** M sequence 6 further sponsored txs (18 landed, all PASS; new fees 0.000606092 PROS; locked then 204.999166489 PROS, historical M end state), then F sequence 5 further sponsored txs (18 landed of 20 attempts — two FC10 broadcasts rejected TX_OVER_SIZE before inclusion, never landed; one FC3 runner crash after broadcast, reconciled read-only, not retried; new fees 0.000499741 PROS, owner config cost 0.000545279 PROS paid separately). Cumulative fees 0.001333252 PROS, locked now 204.998666748 PROS wei-exact, cap 10 gwei, budgets 0/0 fail-closed, config restored, 6 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1, type 0x53, status 0, sender paid, locked delta 0; Decisions 4/7 remain preview-only). Evidence `evidence/native-proof-extended/RESULT.md` + `evidence/native-proof-extended-f/RESULT.md`; hashes in `docs/BOUNDARY_PROOF.md` §3. Demo v9 and v13 both predate the F sequence (v13 is the current public recording but stale for native counts — it does not show 13 sponsored txs); no demo v14 is uploaded as current.
 **Foundry 1,954 · SDK 981/981 (published npm v0.1.32, same suite) · app 2,100/2,100 (36 suites) · detector 420 · intelligence 59 · monitor 72** (all green; docs-only commits do not move these counts) ·
 **[Demo video v13 (2:51, English voiceover + captions)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v13)**
 (current demo; superseded v9 stated recording-time counts claims 77/77, SDK 856/856, app 1,744/1,744 — historical, predates native funding) · **npm `gaspass-sdk` v0.1.32**.
@@ -390,9 +393,9 @@ Frost Blue live capture 2026-12-12) are kept as HISTORICAL records in
   exact 300,000 gas bound, allowlist-on success, freeze recovery,
   budget-exhausting final; sender delta 0 wei on all 13,
   `docs/BOUNDARY_PROOF.md` §3); the decline edges (Decisions
-  1/2/8/9) are read-only `checkPayment` previews, not broadcasts,
-  and the remaining local declines are contract behaviour pinned
-  by the Foundry suite, not additional live transactions.
+  1/2/3/6/8/9) were broadcast 2026-12-16 and landed status 0 with
+  sender paying and locked delta 0 (`evidence/native-decline-broadcasts/`);
+  Decisions 4/7 remain preview-only, pinned by the Foundry suite.
 - **Same menu, ERC-4337 rail.** The paymaster composes the equivalent
   rules as policy: liveness/pause and defender circuit breaker, policy
   active and allowlisted on the paymaster, user authorization
@@ -1168,7 +1171,7 @@ it means approximately total loss of that paymaster's funds
 compromised *sponsor* to that policy's deposit (MED-1); they do not
 confine the owner. Native live proof is 13 sponsored
 transactions (boundary + control, then 11 more on 2026-12-15;
-declines preview-only), there is no public ERC-4337 bundler on
+6 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1; 4/7 preview-only)), there is no public ERC-4337 bundler on
 Atlantic yet (self-hosted transport only), and there has been no
 independent external audit. The two rails also settle differently,
 and the distinction matters: native `willPay` deducts the full

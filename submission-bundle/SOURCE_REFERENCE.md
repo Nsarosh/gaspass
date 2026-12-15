@@ -81,7 +81,7 @@ Detail and sourcing are in `SUBMISSION_README.md` and
   attempts, FC10 pre-landing rejects + FC3 post-verify runner crash
   disclosed), sender delta 0 wei on all 13, cumulative fees
   0.001333252 PROS, locked 204.998666748 PROS, budgets 0/0
-  fail-closed, declines preview-only. Supporting ERC-4337 rail: six
+  fail-closed, 6 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1; 4/7 preview-only). Supporting ERC-4337 rail: six
   UserOps op1-op6 (op5 full-stack unit, direct `handleOps`, I1
   wei-exact; op6 via self-hosted loopback bundler, sender spent 0;
   op2/op3 empty-batch, op4 real target call, op1 AA95 disclosed);

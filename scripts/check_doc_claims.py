@@ -63,6 +63,13 @@ Checks, offline, from the repo root:
     docs/submission/), with MANIFEST rows matching the files
     on disk (size + SHA-256 prefix) and the bundle file count
     cited in its README matching the tree.
+11. Superseded decline claim (2026-12-16): six decline broadcasts
+    landed (Decisions 9/6/8/3/2/1, status 0, sender paid, locked
+    delta 0), so unscoped "declines preview-only" / "preview-only
+    declines" forms fail in judge docs + current bundle mirrors.
+    Historical dated forms stay legitimate ("declines preview-only
+    in that Dec-15 F sequence") and Decisions 4/7 remain
+    preview-only — those scoped forms do not match the ban.
 
 Exit 0 = pass, 1 = fail (each failure printed). No network, no writes.
 """
@@ -594,6 +601,34 @@ def main():
         for token in COUNT_STALE:
             if token in text:
                 failures.append(f"stale claim in {rel}: {token!r}")
+
+    # Superseded decline claim (check 11): unscoped preview-only
+    # decline forms are stale since the 2026-12-16 decline
+    # broadcasts (6/6 landed, Decisions 9/6/8/3/2/1). Scoped
+    # historical forms ("... preview-only in that Dec-15 ...")
+    # and Decisions 4/7 preview-only stay legitimate.
+    DECLINE_STALE_RES = [
+        r"declines preview-only(?!\s+in that)",
+        r"declines were preview-only(?!\s+in that)",
+        r"decline cases preview-only(?!\s+in that)",
+        r"decline paths are preview-only",
+        r"preview-only declines",
+        r"no decline transaction was broadcast",
+        r"decline cases were read-only previews, not broadcast",
+    ]
+    for rel in JUDGE_DOCS + bundle_current:
+        if not os.path.exists(os.path.join(ROOT, rel)):
+            continue
+        text = normalized(rel)
+        for pat in DECLINE_STALE_RES:
+            if re.search(pat, text, re.I):
+                failures.append(
+                    f"superseded decline claim in {rel}: /{pat}/ "
+                    f"(6 decline broadcasts landed 2026-12-16, "
+                    f"Decisions 9/6/8/3/2/1; scope historical forms "
+                    f"to their Dec-15 sequence, Decisions 4/7 "
+                    f"preview-only stays legitimate)"
+                )
 
     # Arithmetic check (wording-independent). Scoped like the stale
     # sweep: judge docs + current bundle mirrors. The manifest's

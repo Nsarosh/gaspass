@@ -937,8 +937,15 @@ export function ProofVerification() {
         {report.nativeProof.cumulativeFeesPros} PROS, remaining after the dated record{' '}
         {report.nativeProof.remainingAfterRecordPros} PROS, budgets {report.nativeProof.budgetsWei.a}/
         {report.nativeProof.budgetsWei.b} wei fail-closed. Present-day locked balance:{' '}
-        {report.nativeProof.presentDayLockedBalance}. F sequence: {report.nativeProof.fSequenceDisclosure.attempts}{' '}
-        attempts / {report.nativeProof.fSequenceDisclosure.landed} landed, declines preview-only.
+        {report.nativeProof.presentDayLockedBalance}. F sequence (2026-12-15):{' '}
+        {report.nativeProof.fSequenceDisclosure.attempts} attempts /{' '}
+        {report.nativeProof.fSequenceDisclosure.landed} landed. Decline broadcasts (
+        {report.nativeProof.declineBroadcasts.date}): {report.nativeProof.declineBroadcasts.landed}/6 landed
+        (Decisions {report.nativeProof.declineBroadcasts.decisionsBroadcast.join('/')}, status 0, sender
+        paid {report.nativeProof.declineBroadcasts.senderPaidPros} PROS, locked delta 0) +{' '}
+        {report.nativeProof.declineBroadcasts.configBroadcasts} config; Decisions{' '}
+        {report.nativeProof.declineBroadcasts.decisionsPreviewOnly.join('/')} remain preview-only.
+        Declines are not counted in the {report.nativeProof.sponsoredCount} sponsored.
       </p>
       <h2>Live UserOps &amp; I1 identity — realised + unspent reserve = settled (gwei)</h2>
       <table>

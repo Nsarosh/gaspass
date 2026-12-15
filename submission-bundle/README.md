@@ -18,7 +18,7 @@ Track 1 is the settled primary track; registration details
 (Discord/Telegram) are still owner-supplied and the final form
 needs the owner's explicit go + screenshot. See
 `SUBMISSION_ROUTE_AND_READINESS.md` and `SUBMISSION_CHECKLIST.md`.
-The submission form has not been submitted; organizer reply received 2026-12-12 and 205 PROS organizer funding locked 2026-12-13 (lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), live native proof extended 2026-12-15 (M + F sequences) to 13 sponsored txs, sender delta 0 wei on all 13, cumulative fees 0.001333252 PROS, locked 204.998666748 PROS, budgets 0/0 fail-closed, declines preview-only (F: 18 landed of 20 attempts; two FC10 pre-landing rejects and an FC3 post-verify runner crash disclosed in submission/FINAL_FORM_DRAFT.md §9). The public repo
+The submission form has not been submitted; organizer reply received 2026-12-12 and 205 PROS organizer funding locked 2026-12-13 (lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), live native proof extended 2026-12-15 (M + F sequences) to 13 sponsored txs, sender delta 0 wei on all 13, cumulative fees 0.001333252 PROS, locked 204.998666748 PROS, budgets 0/0 fail-closed, 6 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1; 4/7 preview-only) (F: 18 landed of 20 attempts; two FC10 pre-landing rejects and an FC3 post-verify runner crash disclosed in submission/FINAL_FORM_DRAFT.md §9). The public repo
 (https://github.com/Nsarosh/gaspass, `main`, MIT), hosted read-only
 demo (https://nsarosh.github.io/gaspass/), demo v13 (2:51/171 s, English voiceover + captions)
 and npm `gaspass-sdk` v0.1.32 are live (owner-approved). Current
@@ -124,7 +124,7 @@ GasPassWillPayPolicy deployed as a parity-only policy ledger;
 `GasPassNativeSponsor` deployed 2026-12-12, organizer-funded
 205 PROS locked 2026-12-13, 13 sponsored native transactions,
 sender delta 0 wei on all 13, locked 204.998666748 PROS,
-budgets 0/0 fail-closed, declines preview-only. R-23 CLOSED on the R-23 closure
+budgets 0/0 fail-closed, 6 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1; 4/7 preview-only). R-23 CLOSED on the R-23 closure
 unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed
 on old units (streams OFF), residual on legacy/unlatched units.
 Bundle: 143 files (see MANIFEST.md). Demo v13 (2:51, 171 s) is the

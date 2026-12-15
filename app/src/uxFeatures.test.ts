@@ -87,7 +87,7 @@ check('open limitations travel with the export (none dropped, operator/audit/dec
   report.openLimitations.length >= Object.keys(OPEN_LIMITATIONS).length &&
   Object.keys(OPEN_LIMITATIONS).every((id) => report.openLimitations.some((l) => l.id === id)) &&
   report.openLimitations.some((l) => /R-23/.test(l.title)) &&
-  ['single-operator-key', 'no-multisig-timelock', 'no-external-audit', 'no-public-bundler', 'decline-preview-only', 'present-day-balance-unknown']
+  ['single-operator-key', 'no-multisig-timelock', 'no-external-audit', 'no-public-bundler', 'decline-decisions-4-7-preview-only', 'present-day-balance-unknown']
     .every((id) => report.openLimitations.some((l) => l.id === id)));
 check('disclosures keep streams OFF / MED-1 / no-bundler / attempts / UNKNOWN honesty',
   report.disclosures.some((d) => /Streams are OFF on the dashboard-read/.test(d)) &&
@@ -126,6 +126,13 @@ check('serialized JSON+Markdown carry Verify-All + 13 native records from the sa
   report.nativeProof.budgetsFailClosed &&
   report.nativeProof.fSequenceDisclosure.attempts === NATIVE_F_SEQUENCE_DISCLOSURE.attempts &&
   report.nativeProof.fSequenceDisclosure.declinesPreviewOnly &&
+  report.nativeProof.declineBroadcasts.landed === 6 &&
+  report.nativeProof.declineBroadcasts.transactions.length === 6 &&
+  report.nativeProof.declineBroadcasts.transactions.every((tx) => tx.status === 0 && tx.lockedDeltaWei === '0') &&
+  report.nativeProof.declineBroadcasts.senderPaidWei === '264732000000000' &&
+  report.nativeProof.declineBroadcasts.decisionsPreviewOnly.join(',') === '4,7' &&
+  report.nativeProof.sponsoredCount === 13 &&
+  markdown.includes('Decline broadcasts (2026-12-16): 6/6 landed') &&
   markdown.includes(`${report.verifyAll.record.passed} pass / ${report.verifyAll.record.failed} fail / ${report.verifyAll.record.notApplicable} N/A`) &&
   markdown.includes(report.nativeProof.remainingAfterRecordPros) &&
   markdown.includes('Present-day locked balance: **UNKNOWN**') &&
