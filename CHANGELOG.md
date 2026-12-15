@@ -1,5 +1,29 @@
 # CHANGELOG — GasPass
 
+## Unreleased — Three-task integration (2026-12-15)
+
+- Task 2: merged native-sponsor known-limitations docs (`b4079b0`:
+  ERC-165 interface ID, sender nonce pre-consume, revoked-budget
+  ledger gap, selector-cap whole-reserve, parity ledger vs live
+  sponsor). Task 1: native doctor locked-balance check now warns
+  instead of silently passing when the lock covers the reserve,
+  because the registry interface exposes no water-level getter;
+  warn alone does not change the overall verdict (+3 tests).
+  Task 3: deployed sponsor bytecode verified against a local
+  recompile — identical after stripping the CBOR metadata trailer
+  and masking the immutable chain-id ranges (see
+  `docs/NATIVE_WILLPAY_ADAPTER.md`). Count-sync: SDK
+  961 -> **964/964** (52 files; chain 884 + 27 + 8 + 20 + 22 + 3 = 964)
+  across docs, app, claims pins, bundle mirrors and preview
+  generators; published npm v0.1.31 suite 866 unchanged, gap
+  +95 -> +98 repo-only; exports 357, app 2,050/2,050 (35 suites),
+  claims 99/99 unchanged; dated historical counts kept as history;
+  doc-claims gate bans the stale 961/961 / +95 forms and requires
+  the +3 recount step. Native proof unchanged: 13 sponsored,
+  sender delta 0 wei on all 13, locked 204.998666748 PROS.
+  No contract edit/redeploy, form submit, email, wallet, live tx,
+  npm publish or demo upload in this pass.
+
 ## Unreleased — Deep bug-hunt integration (2026-12-15)
 
 - Merged deep bug-hunt S1 code/SDK/security (`a884d31`: 20 probed

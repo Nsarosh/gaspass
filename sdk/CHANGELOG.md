@@ -2,6 +2,15 @@
 
 ## Unreleased (repo only, not published)
 
+- Native doctor water-level warning (2026-12-15): the
+  locked-balance check reports `warn` (new check status), never a
+  silent `pass`, when the lock covers the reserve — the registry
+  interface has no water-level getter, so that level is not
+  checked; warn alone leaves the overall verdict unchanged.
+  SDK suite 961 -> **964/964** (52 files, +3 tests; chain
+  884 + 27 + 8 + 20 + 22 + 3 = 964); published v0.1.31 (866)
+  unchanged, gap +98 repo-only; exports 357 unchanged.
+
 - Deep bug-hunt S1 fixes (2026-12-15): false-verified native
   verify (reverted/value add-back), authorize-gate mutation
   bypass, bundler malformed-result handling, secret-redaction
