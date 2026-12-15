@@ -199,7 +199,7 @@ check('preconnect meta is stamped before the bootstrap script runs',
 /* ---- dated static proof snapshot (no JS / no RPC baseline) ---- */
 check('static snapshot is dated and labelled not-live, present-day UNKNOWN',
   indexHtml.includes('Static proof snapshot, recorded baseline, not live') &&
-  indexHtml.includes('Snapshot dated <strong>2026-12-15</strong>') &&
+  indexHtml.includes('Snapshot dated <strong>2026-12-16</strong>') &&
   indexHtml.includes('recorded baseline, not live state') &&
   indexHtml.includes('UNKNOWN</strong> without a fresh chain read'));
 check('static snapshot pins sponsor, 205 PROS lock and post-proof balance',

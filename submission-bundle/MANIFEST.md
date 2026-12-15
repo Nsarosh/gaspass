@@ -1,6 +1,6 @@
 # GasPass Submission Bundle — Manifest
 
-Strengthening merge (2026-12-16, base `1bf542d`, S1 judge-view + S3 consistency merged): sponsored breakdown unified to 21 (2 + 6 M + 5 F + 8 round-3) and declines 8/8 all decision codes on-chain (D4/D7 hashes from evidence/native-round3/RESULT.md) across README, form draft + frozen paste blocks (3-sentence short description), BOUNDARY_PROOF, evidence maps and submission docs; decline date corrected to 2026-12-16; fee breakdown completed with round-3 0.000815944 (cumulative 0.002149196); stale 2,100 app tests corrected to 1,880/1,880; AI-screen/intelligence-59/risk-signals-59 current claims removed (suite removed with the AI Intelligence Suite), Sponsor Intelligence screen naming kept; demo v13 predates-21-tx label on prominent mentions; competitor step-count clause replaced with own bounded-sequence limitation; negative repetition trimmed, limits stated once with mitigation; bundle claims.json/TEST_EVIDENCE/native-sponsor.json re-synced byte-identical to sources; check_doc_claims.py check 12 + extra mirror pairs guard the class. Counts unchanged: Foundry 1,954, SDK 981/981, app 1,880/1,880, claims 99/99, exports 357, npm `gaspass-sdk@0.1.32`; locked 204.997850804 PROS, budgets 0/0. Bundle mirrors re-synced; manifest rows regenerated from disk. Bundle file set unchanged: 143 files. No contract edit, form submit/email/wallet/live tx/npm publish/demo upload in this pass.
+Strengthening merge (2026-12-16, base `1bf542d`, S1 judge-view + S2 website + S3 consistency merged): sponsored breakdown unified to 21 (2 + 6 M + 5 F + 8 round-3) and declines 8/8 all decision codes on-chain (D4/D7 hashes from evidence/native-round3/RESULT.md) across README, form draft + frozen paste blocks (3-sentence short description), BOUNDARY_PROOF, evidence maps and submission docs; decline date corrected to 2026-12-16; fee breakdown completed with round-3 0.000815944 (cumulative 0.002149196); stale 2,100 app tests corrected to 1,880/1,880; AI-screen/intelligence-59/risk-signals-59 current claims removed (suite removed with the AI Intelligence Suite), Sponsor Intelligence screen naming kept; demo v13 predates-21-tx label on prominent mentions; competitor step-count clause replaced with own bounded-sequence limitation; negative repetition trimmed, limits stated once with mitigation; bundle claims.json/TEST_EVIDENCE/native-sponsor.json re-synced byte-identical to sources; check_doc_claims.py check 12 + extra mirror pairs guard the class; website meta/snapshot/Overview/Proof stale counts synced (demo v13 recording-time label, Sponsor Intelligence naming, round-3 fee line in Verify-All). Counts unchanged: Foundry 1,954, SDK 981/981, app 1,880/1,880, claims 99/99, exports 357, npm `gaspass-sdk@0.1.32`; locked 204.997850804 PROS, budgets 0/0. Bundle mirrors re-synced; manifest rows regenerated from disk. Bundle file set unchanged: 143 files. No contract edit, form submit/email/wallet/live tx/npm publish/demo upload in this pass.
 
 RPC banner recovery fix (2026-12-16, base `9a2b0de`): QA screenshot banner was a headless-browser network artifact (RPC alive, CORS open), but probe transport timeout equalled the 6s UI deadline so a slow-but-alive endpoint could never recover in the background; probe transport now 12s, settled results push to the shell and are shared briefly, hung attempts watchdog-dropped, screen connection lines follow shell recovery. App 1,875/1,875 -> 1,880/1,880 (34 suites, +5 rpcProbe regression checks); count-sync across docs/form/app/claims/bundle. Bundle file set unchanged: 143 files.
 
@@ -258,7 +258,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `deployment/atlantic-r23-unit.json` | 6,081 | `ad725d9e798a277b` |
 | `deployment/atlantic-scoped-proof-unit.json` | 2,378 | `586a8d36ed04d88f` |
 | `deployment/atlantic-testnet.json` | 2,029 | `d9cced58cd6094d8` |
-| `deployment/native-sponsor.json` | 16,484 | `62fa4e7a1a810c64` |
+| `deployment/native-sponsor.json` | 16,701 | `d4fc94ac527bbd2e` |
 | `evidence/bundler-live/RESULT.md` | 4,460 | `a68a9c37e68f942a` |
 | `evidence/challenge-sponsor/KATA_EVIDENCE.md` | 15,414 | `c01e22934641276e` |
 | `evidence/challenge-sponsor/README.md` | 3,958 | `6b6211bfcc8d5968` |
@@ -273,7 +273,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `evidence/challenge-sponsor/scripts/verify-receipts.mjs` | 3,764 | `a5114205616740f4` |
 | `evidence/challenge-sponsor/step0-results.json` | 17,428 | `c4da7c15a16e0155` |
 | `evidence/challenge-sponsor/verification.json` | 3,796 | `4e69993f9122c68f` |
-| `evidence/claims.json` | 34,376 | `be48878817a6ea75` |
+| `evidence/claims.json` | 34,563 | `4612e0b45ce3eacc` |
 | `evidence/full-stack-redeploy/GRANT_STEP19_S1.md` | 7,287 | `b2146f0610a2de79` |
 | `evidence/full-stack-redeploy/HANDLEOPS_S2.md` | 4,885 | `9866ac1f54a6a2fc` |
 | `evidence/full-stack-redeploy/PREFLIGHT.md` | 10,186 | `c6febb38d7333716` |

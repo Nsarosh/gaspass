@@ -14,7 +14,7 @@
  *   are never restated here.
  * - op1 is N/A, never PASS: its bundle reverted (status 0, AA95)
  *   and there is no settlement to reconcile.
- * - Dec-13 proofs (op6 bundler, quota unit) and the Dec-13/15 native
+ * - Dec-13 proofs (op6 bundler, quota unit) and the Dec-13/15/16 native
  *   sponsor proof (21 sponsored cumulative) sit OUTSIDE the op1–op5
  *   I1 ledger and its totals; the native checks are labelled as such.
  * - Nothing is a hardcoded PASS: every verdict is computed from the
@@ -49,7 +49,7 @@ import {
 
 /** Track 1 native-sponsor proof, cumulative over all 21 sponsored
  *  transactions (2026-12-13 boundary/control + 2026-12-15 M and F
- *  sequences), derived from data/nativeProof.ts — the same record
+ *  sequences + 2026-12-16 round-3), derived from data/nativeProof.ts — the same record
  *  the Native Proof Timeline renders, so the two can never disagree.
  *  Organizer locked 205 PROS (lock tx 0xf0743e58…e850a8, block
  *  34,574,573); Dec-13 fees 0.000227419 PROS (historical;
@@ -222,7 +222,7 @@ export function runVerifyAll(options: { tamper?: boolean } = {}): VerifyAllResul
       && native.budgetAWei === 0n && native.budgetBWei === 0n,
     `${formatPros(native.lockedWei)} PROS − ${formatPros(native.feesWei)} PROS = ${formatPros(native.remainingWei)} PROS`,
     '204.997850804 PROS locked after 21 sponsored (2 Dec-13 + 6 M + 5 F Dec-15 + 8 round-3 Dec-16); budgets 0/0 fail-closed',
-    'Dec-15 M fees 0.000606092 PROS + F fees 0.000499741 PROS on top of the historical Dec-13 0.000227419 PROS. Dated record only — present-day locked balance is UNKNOWN here.',
+    'Dec-15 M fees 0.000606092 PROS + F fees 0.000499741 PROS + Dec-16 round-3 fees 0.000815944 PROS on top of the historical Dec-13 0.000227419 PROS. Dated record only — present-day locked balance is UNKNOWN here.',
   ));
   checks.push(check(
     'native-sender-delta',
@@ -239,7 +239,7 @@ export function runVerifyAll(options: { tamper?: boolean } = {}): VerifyAllResul
   ));
   checks.push(check(
     'dec13-outside-ledger',
-    'Dec-13/15 proofs stay outside the I1 ledger',
+    'Dec-13/15/16 proofs stay outside the I1 ledger',
     LIVE_OPS.length === 5
       && DEC13_LIVE_PROOFS.op6Bundler.senderSpentWei === 0n
       && DEC13_LIVE_PROOFS.quotaUnit.consumedWei > 0n,
@@ -353,6 +353,6 @@ export function filterVerifyChecks(
 export function verifyAllSummary(result: VerifyAllResult): string {
   return `GasPass Judge Verify-All${result.tampered ? ' (tamper test: op2 realised +1 gwei)' : ''}: `
     + `${result.verdict} — ${result.passed} pass / ${result.failed} fail / ${result.notApplicable} N/A (op1) `
-    + 'recomputed in-browser from the dated verified record (op1–op5 I1 ledger + Dec-13/15 proofs outside it; '
+    + 'recomputed in-browser from the dated verified record (op1–op5 I1 ledger + Dec-13/15/16 proofs outside it; '
     + 'no chain read, present-day balances UNKNOWN).';
 }

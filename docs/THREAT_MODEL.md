@@ -533,7 +533,8 @@ mainnet or streams-on deployment.
 10. **No public ERC-4337 bundler on Atlantic** — bundler transport
     is live-proven only via a self-hosted loopback shim; native
     all 8 decline decision codes broadcast 2026-12-16 (status 0,
-    sender paid, locked delta 0; D4/D7 in evidence/native-round3/)
+    sender paid, locked delta 0; D4/D7 in evidence/native-round3/;
+    none preview-only)
     (`docs/LIMITATIONS.md` items 6 and 11).
 11. **Native reserve is two-layer** — sender quota keeps the full
     worst-case reserve (`gasLimit x maxFeePerGas`, success or
