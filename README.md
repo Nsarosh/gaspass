@@ -64,6 +64,8 @@ The live native proof behind these paths is 13 sponsored transactions with sende
 
 Disclosure, up front: the extended native sequences took 20 attempts for 18 landed broadcasts (two FC10 attempts rejected before landing, one FC3 runner crash after broadcast, reconciled read-only and not retried) — full detail in the evidence record below. The SDK surface is 357 exports.
 
+**Judge map (read in this order):** [`docs/README.md`](docs/README.md) (docs index) → [`docs/REVIEWER_MANUAL.md`](docs/REVIEWER_MANUAL.md) (5/15/60-minute paths) → [`docs/EVIDENCE_MAP.md`](docs/EVIDENCE_MAP.md) (claim → evidence → re-check) → [`docs/EVALUATOR_CHECKLIST.md`](docs/EVALUATOR_CHECKLIST.md) (criterion → evidence) → [`docs/VERIFY_EVERY_CLAIM.md`](docs/VERIFY_EVERY_CLAIM.md) (hashes + one-command check). Developer entry: [`docs/QUICKSTART.md`](docs/QUICKSTART.md).
+
 ---
 
 ## Full submission record
