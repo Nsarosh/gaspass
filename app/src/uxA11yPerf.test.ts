@@ -201,7 +201,22 @@ check('static snapshot sits inside #root so React replaces it on load',
   indexHtml.indexOf('id="root"') < indexHtml.indexOf('static proof snapshot') &&
   indexHtml.indexOf('</section>') < indexHtml.indexOf('<noscript>'));
 check('noscript explains the snapshot instead of a blank shell',
-  indexHtml.includes('dated static proof snapshot above is the verified baseline'));
+  indexHtml.includes('dated static proof snapshot above is the verified baseline') &&
+  indexHtml.includes('How it works — in three steps') &&
+  indexHtml.includes('The sponsor sets the cap in advance') &&
+  indexHtml.includes('reserves the worst') &&
+  indexHtml.includes('settles only the gas actually used') &&
+  indexHtml.includes('What ships') &&
+  indexHtml.includes('gaspass-sdk</code> v0.1.31') &&
+  indexHtml.includes('Limitations — frequently asked, answered plainly') &&
+  indexHtml.includes('exactly <strong>2') &&
+  indexHtml.includes('single operator key') &&
+  indexHtml.includes('no external audit yet') &&
+  indexHtml.includes('no public ERC-4337 bundler on Atlantic') &&
+  indexHtml.includes('https://github.com/Nsarosh/gaspass') &&
+  indexHtml.includes('https://www.npmjs.com/package/gaspass-sdk') &&
+  indexHtml.includes('https://github.com/Nsarosh/gaspass/releases/tag/demo-v13') &&
+  indexHtml.includes('docs/LIMITATIONS.md'));
 
 /* ---- audit coverage locks ---- */
 check('a11y audit covers the 320px reflow width',

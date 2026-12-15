@@ -116,16 +116,19 @@
           Loading… live values appear only after chain reads return; unreachable RPC shows UNKNOWN, never invented data.
         </div>
       </div>
-    <!-- Dated static proof snapshot (2026-12-14): readable with no
-         JavaScript and no RPC, so a reviewer whose browser blocks
-         scripts — or whose network cannot reach Atlantic — still sees
-         the verified proof baseline instead of a blank shell. Every
-         value below is a recorded historical fact with its date; none
-         of it is live state, and present-day values are UNKNOWN
-         without a fresh RPC read. When the JS bundle loads, React
-         replaces #root (including this snapshot) with the dashboard,
-         whose live reads are labelled LIVE / DEMO / UNKNOWN there.
-         Inline style attributes only (production CSP: style-src-attr
+    <!-- Dated static proof snapshot (2026-12-14), expanded with a
+         static product summary (how it works, what ships, FAQ-style
+         limitations, links): readable with no JavaScript and no RPC,
+         so a reviewer whose browser blocks scripts — or whose
+         network cannot reach Atlantic — still sees what GasPass is
+         and the verified proof baseline instead of a blank shell or
+         a proof report alone. Every proof value below is a recorded
+         historical fact with its date; none of it is live state, and
+         present-day values are UNKNOWN without a fresh RPC read.
+         When the JS bundle loads, React replaces #root (including
+         this snapshot) with the dashboard, whose live reads are
+         labelled LIVE / DEMO / UNKNOWN there. Inline style
+         attributes only (production CSP: style-src-attr
          'unsafe-inline', style-src-elem 'self'). -->
     <section
       aria-label="Static proof snapshot, recorded baseline, not live"
@@ -147,6 +150,86 @@
         JavaScript or RPC read produced these values, and present-day
         balances are <strong>UNKNOWN</strong> without a fresh chain read.
       </p>
+      <h2 style="font-size:16px;margin:16px 0 6px">How it works — in three steps</h2>
+      <p style="margin:0 0 8px">
+        GasPass is gas-sponsorship infrastructure for Pharos Atlantic
+        testnet (chain 688689), dual-rail and native first: Pharos
+        native sponsored transactions (type <code>0x53</code>) through
+        GasPass&rsquo;s own sponsor are the primary rail, and the same
+        policy, quota and accounting layer on ERC-4337 EntryPoint
+        v0.7.0 is the fallback for smart-account flows and chains
+        without a native sponsored-transaction type.
+      </p>
+      <ol style="margin:0 0 12px;padding-left:20px">
+        <li>
+          <strong>The sponsor sets the cap in advance.</strong> A
+          sponsor locks a budget (native rail) or funds a paymaster
+          policy (ERC-4337 rail) and defines who may spend it, on
+          which target and selector, under per-transaction and
+          per-user caps, quota and expiry. Default is deny: no grant
+          or no matching policy means no sponsorship, never partial
+          payment.
+        </li>
+        <li>
+          <strong>GasPass checks before paying and reserves the worst
+          case.</strong> Authorization, allowlists, quota and caps are
+          checked first, then the worst case
+          (<code>gasLimit &times; maxFeePerGas</code>) is reserved up
+          front so concurrent operations cannot race past a budget.
+          Consumed sender/nonce and grant/nonce pairs are never
+          reusable, so a replay cannot spend twice. Exhaustion,
+          a frozen sender or policy, or an out-of-scope call declines
+          fail-closed.
+        </li>
+        <li>
+          <strong>It settles only the gas actually used and records
+          the decision.</strong> Settlement is
+          <code>gasUsed &times; fee</code>, so a large declared limit
+          does not overcharge the sponsor; on the native rail an
+          approved-then-reverted transaction keeps its reserve
+          consumed (fail-closed), while ERC-4337 postOp accounting
+          returns the unspent part. In the recorded proof below the
+          sender paid 0 wei on both transactions, and every headline
+          number can be re-derived wei-exactly (Verify-All in the
+          dashboard, <code>node scripts/verify-claims.mjs</code> from
+          a clone).
+        </li>
+      </ol>
+      <h2 style="font-size:16px;margin:16px 0 6px">What ships</h2>
+      <ul style="margin:0 0 12px;padding-left:20px">
+        <li>
+          <strong>Contracts</strong> — the native sponsor, plus the
+          ERC-4337 registry and paymaster, QuotaEngine, scoped
+          EIP-712 authorization, self-defending controller,
+          pre-reservation, and entitlement/stream components where
+          wired on a given unit (streams are OFF on the old live
+          units and ON only on the latched R-23 closure unit).
+        </li>
+        <li>
+          <strong>SDK</strong> — <code>gaspass-sdk</code> v0.1.31 on
+          npm: offline preflight, policy simulation, quota
+          explainability and receipt reconciliation, with no wallet,
+          keys or transaction needed to try it:
+          <code>npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02</code>
+          accepts (Decision 0); <code>--quota-pros 0</code> rejects
+          (Decision 9). It never takes a raw private key.
+        </li>
+        <li>
+          <strong>Read-only dashboard</strong> — this site: live
+          Atlantic chain reads labelled LIVE when JavaScript loads,
+          UNKNOWN (never invented data) when the RPC is unreachable,
+          and a Proof page whose Verify-All recomputes the checks in
+          your browser. No wallet, no signing, no transactions.
+        </li>
+        <li>
+          <strong>Detector, docs and evidence</strong> — a read-only
+          detector/monitor that never transacts, architecture and
+          quickstart docs, dated evidence records, and an offline
+          <code>./judge-repro.sh</code> that re-derives the claims
+          from a fresh clone with no wallet or keys.
+        </li>
+      </ul>
+      <h2 style="font-size:16px;margin:16px 0 6px">Recorded proof snapshot</h2>
       <ul style="margin:0 0 12px;padding-left:20px">
         <li>
           Native sponsor
@@ -175,6 +258,58 @@
           wei-exact; machine-checked claims <strong>99 pass, 0 fail</strong>.
         </li>
       </ul>
+      <h2 style="font-size:16px;margin:16px 0 6px">Limitations — frequently asked, answered plainly</h2>
+      <ul style="margin:0 0 12px;padding-left:20px">
+        <li>
+          <strong>Is the native proof a long live sequence?</strong>
+          No. The live native proof is exactly <strong>2
+          transactions</strong> — the boundary and control runs above
+          — and ERC-4337 operations are not counted as native proof.
+          It is supported by the re-runnable checks, not presented as
+          more than it is.
+        </li>
+        <li>
+          <strong>Who controls the deployed units?</strong> A
+          <strong>single operator key</strong> administers them: no
+          multisig or timelock is deployed and no separate guardian
+          is appointed, although a pause/freeze-only guardian role
+          exists that cannot unfreeze or move funds. Owner-key
+          compromise is the largest standing risk. A compromised
+          sponsor on a per-policy unit is confined to that
+          policy&rsquo;s deposit; the singleton&rsquo;s shared
+          deposit is the disclosed exception.
+        </li>
+        <li>
+          <strong>Has it had an external audit?</strong> No —
+          <strong>no external audit yet</strong>. The organizer&rsquo;s
+          source and deployed-bytecode review before funding was a
+          funding review, not an audit.
+        </li>
+        <li>
+          <strong>Can I call it through a public bundler?</strong>
+          There is <strong>no public ERC-4337 bundler on Atlantic
+          yet</strong>, so a real ERC-4337 call needs your own
+          self-hosted bundler (the self-hosted path was live-proven
+          separately; it is not a public endpoint). The native rail
+          needs no bundler, but it runs via GasPass&rsquo;s own
+          sponsor, not a public endpoint either.
+        </li>
+        <li>
+          <strong>Is this page live?</strong> No. This static text is
+          a dated, recorded baseline; present-day balances are
+          UNKNOWN without a fresh chain read. When JavaScript loads,
+          the dashboard replaces it and labels its reads LIVE, DEMO
+          or UNKNOWN.
+        </li>
+      </ul>
+      <h2 style="font-size:16px;margin:16px 0 6px">Links</h2>
+      <ul style="margin:0 0 12px;padding-left:20px">
+        <li>Repository (MIT): <a href="https://github.com/Nsarosh/gaspass" style="color:#2b4bff">github.com/Nsarosh/gaspass</a></li>
+        <li>SDK on npm: <a href="https://www.npmjs.com/package/gaspass-sdk" style="color:#2b4bff">npmjs.com/package/gaspass-sdk</a> (gaspass-sdk v0.1.31)</li>
+        <li>Demo video v13 (2:51): <a href="https://github.com/Nsarosh/gaspass/releases/tag/demo-v13" style="color:#2b4bff">github.com/Nsarosh/gaspass/releases/tag/demo-v13</a></li>
+        <li>Dashboard: <a href="https://nsarosh.github.io/gaspass/#/overview" style="color:#2b4bff">Overview</a> · <a href="https://nsarosh.github.io/gaspass/#/proof" style="color:#2b4bff">Proof &amp; Verification</a> · <a href="https://nsarosh.github.io/gaspass/#/developer" style="color:#2b4bff">Developer Hub</a></li>
+        <li>Docs: <a href="https://github.com/Nsarosh/gaspass/blob/main/docs/QUICKSTART.md" style="color:#2b4bff">Quickstart</a> · <a href="https://github.com/Nsarosh/gaspass/blob/main/docs/ARCHITECTURE_OVERVIEW.md" style="color:#2b4bff">Architecture overview</a> · <a href="https://github.com/Nsarosh/gaspass/blob/main/docs/BOUNDARY_PROOF.md" style="color:#2b4bff">Boundary proof</a> · <a href="https://github.com/Nsarosh/gaspass/blob/main/docs/LIMITATIONS.md" style="color:#2b4bff">Limitations</a> · <a href="https://github.com/Nsarosh/gaspass/blob/main/docs/REVIEWER_MANUAL.md" style="color:#2b4bff">Reviewer manual</a></li>
+      </ul>
       <p style="margin:0;color:#2A2E38">
         Verify offline from a clone: <code>./judge-repro.sh</code> and
         <code>node scripts/verify-claims.mjs</code>. Full reading guide:
@@ -187,8 +322,10 @@
     <noscript>
       <p style="font-family: sans-serif; padding: 0 24px 24px; max-width: 760px; margin: 0 auto">
         JavaScript is disabled, so the interactive dashboard cannot render —
-        the dated static proof snapshot above is the verified baseline.
-        It is historical, not live.
+        the dated static proof snapshot above is the verified baseline,
+        and the static summary above it explains how GasPass works, what
+        ships, its limitations, and where the repository, SDK, docs and
+        demo live. It is historical, not live.
       </p>
     </noscript>
     <script type="module" src="/src/main.tsx"></script>
