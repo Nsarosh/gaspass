@@ -1,0 +1,283 @@
+/**
+ * native-doctor.test.ts — native (0x53) doctor diagnosis + read wrapper.
+ * Fixtures mirror recorded evidence (evidence/native-sponsor-live/):
+ * sponsor 0x1f875f…2dB3, 205 PROS locked, 10 gwei cap, reserve
+ * 150,000 x 1 gwei = 150,000,000,000,000 wei. No network: the fetch
+ * wrapper is tested against a mocked read-only client.
+ */
+import { describe, expect, it } from 'vitest';
+import type { PublicClient } from 'viem';
+import {
+  diagnoseNativeSponsorship,
+  fetchNativeDoctorReads,
+  formatNativeDoctorReport,
+  type NativeDoctorReads,
+} from '../src/index.js';
+import { mainDoctor, parseDoctorArgs } from '../examples/preflight-cli.js';
+
+const SPONSOR = '0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3' as const;
+const SENDER = '0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54' as const;
+const TARGET = '0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983' as const;
+
+const readyReads: NativeDoctorReads = {
+  chainId: 688689,
+  sponsorHasCode: true,
+  lockedBalanceWei: 205_000_000_000_000_000_000n,
+  registryCapWei: 10_000_000_000n,
+  pendingExitWei: 0n,
+  frozen: false,
+  remainingBudgetWei: 150_000_000_000_000n,
+  targetAllowed: true,
+  previewDecision: 0,
+  gasLimit: 150_000n,
+  maxFeePerGasWei: 1_000_000_000n,
+};
+
+describe('diagnoseNativeSponsorship', () => {
+  it('ready when every read passes, with the exact reserve', () => {
+    const report = diagnoseNativeSponsorship(readyReads);
+    expect(report.overall).toBe('ready');
+    expect(report.reserveWei).toBe(150_000_000_000_000n);
+    expect(report.checks.every((c) => c.status === 'pass')).toBe(true);
+  });
+
+  it('exact budget edge passes; 1 wei over blocks with a fix', () => {
+    const over = diagnoseNativeSponsorship({
+      ...readyReads,
+      remainingBudgetWei: 149_999_999_999_999n,
+    });
+    expect(over.overall).toBe('blocked');
+    const budget = over.checks.find((c) => c.id === 'sender-budget');
+    expect(budget?.status).toBe('fail');
+    expect(budget?.fix).toContain('grantSenderBudget');
+  });
+
+  it('missing reads are unknown, never ready', () => {
+    const report = diagnoseNativeSponsorship({ gasLimit: 150_000n, maxFeePerGasWei: 1_000_000_000n });
+    expect(report.overall).toBe('unknown');
+    expect(report.checks.every((c) => c.status === 'unknown')).toBe(true);
+  });
+
+  it('fee above the 10 gwei registry cap blocks even with budget', () => {
+    const report = diagnoseNativeSponsorship({
+      ...readyReads,
+      maxFeePerGasWei: 10_000_000_001n,
+      remainingBudgetWei: 999_999_999_999_999_999n,
+      lockedBalanceWei: 999_999_999_999_999_999n,
+    });
+    expect(report.overall).toBe('blocked');
+    expect(report.checks.find((c) => c.id === 'registry-cap')?.status).toBe('fail');
+  });
+
+  it('wrong chain, codeless sponsor, frozen, pending exit each block by name', () => {
+    for (const [patch, id] of [
+      [{ chainId: 1 }, 'chain'],
+      [{ sponsorHasCode: false }, 'sponsor-code'],
+      [{ frozen: true }, 'not-frozen'],
+      [{ pendingExitWei: 1n }, 'vault-not-exiting'],
+      [{ targetAllowed: false }, 'target-allowlist'],
+      [{ lockedBalanceWei: 1n }, 'locked-balance'],
+    ] as const) {
+      const report = diagnoseNativeSponsorship({ ...readyReads, ...patch });
+      expect(report.overall).toBe('blocked');
+      expect(report.checks.find((c) => c.id === id)?.status).toBe('fail');
+    }
+  });
+
+  it('non-zero preview Decision blocks and is reported verbatim', () => {
+    const report = diagnoseNativeSponsorship({ ...readyReads, previewDecision: 9 });
+    expect(report.overall).toBe('blocked');
+    expect(report.checks.find((c) => c.id === 'checkpayment-preview')?.detail).toContain('Decision 9');
+  });
+
+  it('a fail outranks an unknown (blocked, not unknown)', () => {
+    const report = diagnoseNativeSponsorship({
+      gasLimit: 150_000n,
+      maxFeePerGasWei: 1_000_000_000n,
+      frozen: true,
+    });
+    expect(report.overall).toBe('blocked');
+  });
+
+  it('rejects typo keys, zero gas, and above-uint256 amounts', () => {
+    expect(() =>
+      diagnoseNativeSponsorship({ ...readyReads, remainingBudget: 1n } as NativeDoctorReads),
+    ).toThrow(/unknown option/);
+    expect(() => diagnoseNativeSponsorship({ ...readyReads, gasLimit: 0n })).toThrow();
+    expect(() =>
+      diagnoseNativeSponsorship({ ...readyReads, lockedBalanceWei: 1n << 256n }),
+    ).toThrow(/uint256/);
+  });
+
+  it('format names the verdict, reserve, and point-in-time limit', () => {
+    const text = formatNativeDoctorReport(
+      diagnoseNativeSponsorship({
+        ...readyReads,
+        provenance: { blockNumber: 34_574_573n, rpcHost: 'atlantic.dplabs-internal.com' },
+      }),
+    );
+    expect(text).toContain('Verdict: ready');
+    expect(text).toContain('150000000000000');
+    expect(text).toContain('not a reservation');
+    expect(text).toContain('no transaction sent');
+  });
+});
+
+function mockClient(overrides: Record<string, unknown> = {}) {
+  const calls: string[] = [];
+  const client = {
+    getChainId: async () => { calls.push('getChainId'); return 688689; },
+    getCode: async () => { calls.push('getCode'); return '0x6000'; },
+    getBlockNumber: async () => { calls.push('getBlockNumber'); return 34_574_573n; },
+    getTransactionCount: async () => { calls.push('getTransactionCount'); return 7; },
+    readContract: async ({ functionName }: { functionName: string }) => {
+      calls.push(`readContract:${functionName}`);
+      switch (functionName) {
+        case 'vaultStatus':
+          return [205_000_000_000_000_000_000n, 10_000_000_000n, 0n, 0n, 256n];
+        case 'remainingBudget':
+          return 150_000_000_000_000n;
+        case 'frozen':
+        case 'senderFrozen':
+          return false;
+        case 'targetAllowlistEnabled':
+        case 'targetAllowed':
+          return true;
+        case 'checkPayment':
+          return [0, 150_000_000_000_000n, 150_000_000_000_000n];
+        default:
+          throw new Error(`unexpected read ${functionName}`);
+      }
+    },
+    ...overrides,
+  };
+  return { client: client as unknown as PublicClient, calls };
+}
+
+describe('fetchNativeDoctorReads', () => {
+  it('fetches live reads (view only) that diagnose ready', async () => {
+    const { client, calls } = mockClient();
+    const reads = await fetchNativeDoctorReads({
+      client, sponsor: SPONSOR, sender: SENDER, target: TARGET,
+      gasLimit: 150_000n, maxFeePerGasWei: 1_000_000_000n,
+    });
+    expect(diagnoseNativeSponsorship(reads).overall).toBe('ready');
+    expect(reads.provenance?.blockNumber).toBe(34_574_573n);
+    // Read-only guarantee: only chain/code/block/nonce reads + view calls.
+    expect(calls.every((c) =>
+      ['getChainId', 'getCode', 'getBlockNumber', 'getTransactionCount'].includes(c) ||
+      c.startsWith('readContract:'),
+    )).toBe(true);
+    expect(calls).toContain('readContract:checkPayment');
+  });
+
+  it('failed reads stay absent and diagnose unknown, never ready', async () => {
+    const { client } = mockClient({
+      readContract: async () => { throw new Error('rpc down'); },
+      getCode: async () => { throw new Error('rpc down'); },
+    });
+    const reads = await fetchNativeDoctorReads({
+      client, sponsor: SPONSOR, sender: SENDER, target: TARGET,
+      gasLimit: 150_000n, maxFeePerGasWei: 1_000_000_000n,
+    });
+    expect(reads.lockedBalanceWei).toBeUndefined();
+    expect(reads.sponsorHasCode).toBeUndefined();
+    expect(diagnoseNativeSponsorship(reads).overall).toBe('unknown');
+  });
+
+  it('codeless sponsor (getCode undefined) is a fail, not unknown', async () => {
+    const { client } = mockClient({ getCode: async () => undefined });
+    const reads = await fetchNativeDoctorReads({
+      client, sponsor: SPONSOR, sender: SENDER, target: TARGET,
+      gasLimit: 150_000n, maxFeePerGasWei: 1_000_000_000n,
+    });
+    expect(reads.sponsorHasCode).toBe(false);
+    expect(diagnoseNativeSponsorship(reads).overall).toBe('blocked');
+  });
+
+  it('partial frozen/allowlist reads never flatter into a pass', async () => {
+    const { client } = mockClient({
+      readContract: async ({ functionName }: { functionName: string }) => {
+        if (functionName === 'senderFrozen' || functionName === 'targetAllowlistEnabled') {
+          throw new Error('rpc down');
+        }
+        if (functionName === 'vaultStatus') return [205_000_000_000_000_000_000n, 10_000_000_000n, 0n, 0n, 256n];
+        if (functionName === 'remainingBudget') return 150_000_000_000_000n;
+        if (functionName === 'checkPayment') return [0, 150_000_000_000_000n, 150_000_000_000_000n];
+        return false; // frozen=false, targetAllowed=false
+      },
+    });
+    const reads = await fetchNativeDoctorReads({
+      client, sponsor: SPONSOR, sender: SENDER, target: TARGET,
+      gasLimit: 150_000n, maxFeePerGasWei: 1_000_000_000n,
+    });
+    // frozen unknown (one read missing), allowlist unknown (enabled
+    // unknown + not allowed): overall unknown, never ready.
+    expect(reads.frozen).toBeUndefined();
+    expect(reads.targetAllowed).toBeUndefined();
+    expect(diagnoseNativeSponsorship(reads).overall).toBe('unknown');
+  });
+
+  it('rejects zero addresses before any read', async () => {
+    const { client, calls } = mockClient();
+    await expect(fetchNativeDoctorReads({
+      client,
+      sponsor: '0x0000000000000000000000000000000000000000',
+      sender: SENDER, target: TARGET,
+      gasLimit: 150_000n, maxFeePerGasWei: 1_000_000_000n,
+    })).rejects.toThrow();
+    expect(calls).toEqual([]);
+  });
+});
+
+describe('gaspass-sdk doctor CLI', () => {
+  const argv = ['--sender', SENDER, '--gas-limit', '150000', '--fee-gwei', '1'];
+
+  it('parses with recorded sponsor/target defaults', () => {
+    const options = parseDoctorArgs(argv);
+    expect(options.sponsor).toBe(SPONSOR);
+    expect(options.target).toBe(TARGET);
+    expect(options.maxFeePerGasWei).toBe(1_000_000_000n);
+  });
+
+  it('ready exits 0, blocked exits 2, unknown exits 3, usage exits 1', async () => {
+    const sink = { out: (_t: string) => {}, err: (_t: string) => {} };
+    const ready = mockClient();
+    await expect(mainDoctor(argv, sink, ready.client)).resolves.toBe(0);
+
+    const blocked = mockClient({
+      readContract: async ({ functionName }: { functionName: string }) => {
+        if (functionName === 'vaultStatus') return [205_000_000_000_000_000_000n, 10_000_000_000n, 0n, 0n, 256n];
+        if (functionName === 'remainingBudget') return 0n;
+        if (functionName === 'checkPayment') return [9, 150_000_000_000_000n, 0n];
+        return functionName === 'targetAllowlistEnabled' || functionName === 'targetAllowed';
+      },
+    });
+    await expect(mainDoctor(argv, sink, blocked.client)).resolves.toBe(2);
+
+    const down = mockClient({
+      getChainId: async () => { throw new Error('rpc down'); },
+      getCode: async () => { throw new Error('rpc down'); },
+      readContract: async () => { throw new Error('rpc down'); },
+    });
+    await expect(mainDoctor(argv, sink, down.client)).resolves.toBe(3);
+
+    await expect(mainDoctor(['--gas-limit', '150000'], sink)).resolves.toBe(1);
+    await expect(mainDoctor(['--help'], sink)).resolves.toBe(0);
+  });
+
+  it('--json emits a machine-readable report with string bigints', async () => {
+    const lines: string[] = [];
+    const { client } = mockClient();
+    const code = await mainDoctor([...argv, '--json'], {
+      out: (t) => lines.push(t),
+      err: (_t) => {},
+    }, client);
+    expect(code).toBe(0);
+    const parsed = JSON.parse(lines.join('\n'));
+    expect(parsed.tool).toBe('gaspass-doctor');
+    expect(parsed.verdict).toBe('ready');
+    expect(parsed.reserveWei).toBe('150000000000000');
+    expect(parsed.transactionSent).toBe(false);
+  });
+});

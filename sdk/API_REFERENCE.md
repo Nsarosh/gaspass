@@ -5,10 +5,10 @@
      Verify freshness:          npm run docs:api:check (CI gate) -->
 
 Every symbol exported from `src/index.ts` (the package entry point),
-grouped by declaring module, in entry-point order. **341 exports**
-(164 values, 177 types). Summaries are the first
+grouped by declaring module, in entry-point order. **357 exports**
+(169 values, 188 types). Summaries are the first
 sentence of each declaration's JSDoc; `—` means the declaration carries
-no JSDoc summary yet (112 of 341). For behaviour,
+no JSDoc summary yet (112 of 357). For behaviour,
 limits, and worked examples see the guides shipped with the package
 (`INTEGRATION_GUIDE.md`, `SIMULATION.md`, `EXPLAINABILITY.md`,
 `RECONCILE.md`, `PREFLIGHT_CLI.md`, `FORECAST.md`,
@@ -367,6 +367,32 @@ reference describes the repository source it was generated from.
 | `ReconcileSuccessInput` | type | Boolean claim as supplied; only a real boolean is valid evidence. |
 | `ReconcileVerdict` | type | — |
 | `ReconcileWeiInput` | type | Wei/gas quantity as supplied by a caller: bigint preferred, raw RPC forms accepted. |
+
+## `src/nativeDoctor.ts`
+
+| Symbol | Kind | Summary |
+|---|---|---|
+| `diagnoseNativeSponsorship` | function | Diagnose whether a native sponsored call is set up to work, from supplied reads. |
+| `fetchNativeDoctorReads` | function | Fetch doctor reads live with view calls only. |
+| `formatNativeDoctorReport` | function | Render a doctor report as plain text for terminals and logs. |
+| `FetchNativeDoctorReadsArgs` | type | Arguments for the live read-only doctor fetch wrapper. |
+| `NativeDoctorCheck` | type | A single named doctor check with remediation when not passing. |
+| `NativeDoctorCheckId` | type | Stable identifiers for the doctor checks. |
+| `NativeDoctorCheckStatus` | type | One named doctor check outcome. |
+| `NativeDoctorOverall` | type | Overall doctor verdict: any fail blocks, any unknown stays unknown. |
+| `NativeDoctorReads` | type | Reads a doctor diagnosis is evaluated from; absent = unknown. |
+| `NativeDoctorReport` | type | Doctor report: verdict, exact reserve, named checks, provenance. |
+
+## `src/nativeVerify.ts`
+
+| Symbol | Kind | Summary |
+|---|---|---|
+| `formatNativeSponsoredTxVerification` | function | Render a native sponsored-tx verification as plain text. |
+| `verifyNativeSponsoredTx` | function | Verify a native sponsored tx from supplied evidence. |
+| `NativeSponsoredTxCheck` | type | One named verification check outcome. |
+| `NativeSponsoredTxEvidence` | type | Evidence supplied for native sponsored-tx verification. |
+| `NativeSponsoredTxVerification` | type | Verification result with per-check detail and the exact sender delta. |
+| `NativeSponsoredTxVerdict` | type | Verification verdict: any fail mismatches, any unknown is inconclusive. |
 
 ## `src/agentSponsorship.ts`
 

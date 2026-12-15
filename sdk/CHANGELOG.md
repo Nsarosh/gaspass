@@ -15,7 +15,16 @@
   `timeoutMs` / `pollMs` above 2,147,483,647 ms throw
   `ConfigurationError` instead of polling toward an effectively
   infinite deadline (breaking only for values over ~24.8 days).
-  Assertions added to existing cases; SDK count stays 884.
+  Assertions added to existing cases (no new cases in that change).
+
+- Native doctor/verify: `diagnoseNativeSponsorship` (pure, nine named
+  checks, missing reads unknown), `fetchNativeDoctorReads` (view-only
+  live reads), `formatNativeDoctorReport`, `verifyNativeSponsoredTx`
+  (pure sender-delta-0 verification; status-0 boundary txs verify),
+  `formatNativeSponsoredTxVerification`, and the `gaspass-sdk doctor`
+  CLI subcommand (exit 0/2/3/1, `--json`). Guide: `NATIVE_DOCTOR.md`.
+  Exports 341 -> 357; SDK suite 884 -> 911/911 (50 files); published
+  v0.1.31 is unchanged.
 
 - Preflight CLI: real target/selector allowlist (`--allow-target` /
   `--allow-selector`, recorded-evidence default labelled, never an

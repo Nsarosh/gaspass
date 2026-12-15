@@ -23,7 +23,7 @@ boundary rejects it and what fixes it?
 > accepting verdict is downgraded to `limited`, never silently passed.
 
 > **Repo vs published:** the allowlist / `--tx-data` / proof-bundle
-> surface described here is in the repository (SDK suite 884/884);
+> surface described here is in the repository (SDK suite 911/911);
 > the published npm `gaspass-sdk` v0.1.31 predates it (its suite was
 > 866) and does not carry these flags until the next publish. Run it
 > from a clone as shown under Usage.
@@ -214,3 +214,20 @@ supply or verify proves nothing about the chain.
   `--allow-target`/`--allow-selector` with your real lists (the output
   labels which source was used, so a default-list verdict can never
   masquerade as a caller-supplied one).
+
+## Doctor subcommand (native rail, live reads)
+
+The same bin carries `gaspass-sdk doctor` for the native type-0x53
+rail. Unlike preflight (offline, supplied snapshot), doctor reads live
+chain state — read-only (`eth_chainId`/`eth_getCode`/`eth_call` view
+calls only; no signing, no transaction, no quota consumed) — and
+answers "will this native sponsored call work, and if not, which exact
+knob is wrong?": chain, sponsor code, locked balance, registry cap,
+vault exit state, frozen, sender budget, target allowlist, and the
+sponsor's `checkPayment` preview. A failed/missing read is `unknown`,
+never a pass. Exit codes mirror preflight: 0 ready, 2 blocked
+(named check + fix), 3 unknown, 1 usage error; `--json` for CI
+gating. Full guide, programmatic API
+(`diagnoseNativeSponsorship` / `fetchNativeDoctorReads` /
+`verifyNativeSponsoredTx`) and stated limits: `sdk/NATIVE_DOCTOR.md`.
+Repo-only until the next publish, like the flags above.

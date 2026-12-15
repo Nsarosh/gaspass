@@ -41,10 +41,16 @@
 import { createHash } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { createPublicClient, http, type Address, type Hex, type PublicClient } from 'viem';
 import {
+  diagnoseNativeSponsorship,
   explainSimulation,
+  fetchNativeDoctorReads,
+  formatNativeDoctorReport,
   formatQuotaExplanation,
+  PHAROS_ATLANTIC_RPC_URL,
   simulatePolicy,
+  type NativeDoctorReport,
   type QuotaExplanation,
   type SimulationResult,
 } from '../src/index.js';
@@ -806,11 +812,282 @@ export function main(
   }
 }
 
+export const DOCTOR_EXIT = { ready: 0, usage: 1, blocked: 2, unknown: 3 } as const;
+
+const DEFAULT_SPONSOR = '0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3'; // recorded Atlantic native sponsor
+
+export const DOCTOR_HELP = `GasPass native doctor — READ-ONLY diagnosis, no transaction sent.
+
+Usage:
+  npx gaspass-sdk doctor --sender <0x-address> --gas-limit <gas> \\
+      (--fee-gwei <gwei> | --max-fee-per-gas-wei <wei>) [options]
+
+Required:
+  --sender <0x-address>          Sender whose sponsor budget is checked.
+  --gas-limit <gas>              Declared gas limit (integer > 0).
+  --fee-gwei <gwei>              Max fee per gas in gwei.
+  --max-fee-per-gas-wei <wei>    Max fee per gas in wei (alternative).
+
+Options:
+  --sponsor <0x-address>         Native sponsor (default: recorded
+                                 Atlantic sponsor ${DEFAULT_SPONSOR}).
+  --target <0x-address>          Call target (default: recorded
+                                 ReferenceApp).
+  --rpc-url <url>                RPC endpoint (default: Atlantic
+                                 public RPC). Reads only.
+  --nonce <n>                    Sender nonce for the checkPayment
+                                 preview (default: read from chain).
+  --value-wei <wei>              Native value the call carries
+                                 (sender-funded; default 0).
+  --tx-data <0x-calldata>        Calldata for the preview call.
+  --priority-fee-gwei <gwei>     Effective priority fee (default 0).
+  --json                         Machine-readable report (bigints as
+                                 strings), for CI gating.
+  --help                         This text.
+
+Checks: chain, sponsor code, locked balance, registry cap, vault
+exit state, frozen, sender budget, target allowlist, checkPayment
+preview. A failed/missing read is unknown, never a pass. Exit codes:
+0 ready, 2 blocked (named check + fix), 3 unknown, 1 usage error.
+Read-only: eth_chainId/eth_getCode/eth_call only — no signing, no
+transaction, no quota consumed. A ready verdict is a point-in-time
+diagnosis, not a reservation; final approval is the protocol
+willPay at inclusion.`;
+
+export interface DoctorOptions {
+  sponsor: string;
+  sender: string;
+  target: string;
+  gasLimit: bigint;
+  maxFeePerGasWei: bigint;
+  rpcUrl: string;
+  nonce: bigint | undefined;
+  valueWei: bigint;
+  txData: string | undefined;
+  priorityFeePerGasWei: bigint;
+  json: boolean;
+  help: boolean;
+}
+
+const DOCTOR_VALUE_FLAGS = new Set([
+  '--sponsor', '--sender', '--target', '--gas-limit', '--fee-gwei',
+  '--max-fee-per-gas-wei', '--rpc-url', '--nonce', '--value-wei',
+  '--tx-data', '--priority-fee-gwei',
+]);
+
+export function parseDoctorArgs(argv: readonly string[]): DoctorOptions {
+  const values = new Map<string, string>();
+  let json = false;
+  let help = false;
+  if (argv.includes('--help') || argv.includes('-h')) help = true;
+  for (let i = 0; i < argv.length && !help; i += 1) {
+    const arg = argv[i] as string;
+    if (arg === '--json') {
+      json = true;
+    } else if (DOCTOR_VALUE_FLAGS.has(arg)) {
+      const value = argv[i + 1];
+      if (value === undefined || value.startsWith('--')) {
+        throw new PreflightUsageError(`${arg} needs a value.`);
+      }
+      if (values.has(arg)) throw new PreflightUsageError(`${arg} given more than once.`);
+      values.set(arg, value);
+      i += 1;
+    } else if (arg.startsWith('--') && arg.includes('=')) {
+      const eq = arg.indexOf('=');
+      const name = arg.slice(0, eq);
+      const value = arg.slice(eq + 1);
+      if (name === '--json' || name === '--help') {
+        throw new PreflightUsageError(`${name} takes no value.`);
+      }
+      if (!DOCTOR_VALUE_FLAGS.has(name)) {
+        throw new PreflightUsageError(`Unknown argument: ${name} (try doctor --help)`);
+      }
+      if (value === '') throw new PreflightUsageError(`${name} needs a value.`);
+      if (values.has(name)) throw new PreflightUsageError(`${name} given more than once.`);
+      values.set(name, value);
+    } else {
+      throw new PreflightUsageError(`Unknown argument: ${arg} (try doctor --help)`);
+    }
+  }
+  const base: DoctorOptions = {
+    sponsor: DEFAULT_SPONSOR,
+    sender: DEFAULT_WALLET,
+    target: DEFAULT_TARGET,
+    gasLimit: 0n,
+    maxFeePerGasWei: 0n,
+    rpcUrl: PHAROS_ATLANTIC_RPC_URL,
+    nonce: undefined,
+    valueWei: 0n,
+    txData: undefined,
+    priorityFeePerGasWei: 0n,
+    json,
+    help,
+  };
+  if (help) return base;
+
+  const senderRaw = values.get('--sender');
+  if (senderRaw === undefined) {
+    throw new PreflightUsageError('--sender is required (try doctor --help).');
+  }
+  const gasRaw = values.get('--gas-limit');
+  if (gasRaw === undefined) throw new PreflightUsageError('--gas-limit is required (try doctor --help).');
+  const gasLimit = parseInteger(gasRaw, '--gas-limit');
+  if (gasLimit === 0n) throw new PreflightUsageError('--gas-limit must be > 0.');
+  const feeGwei = values.get('--fee-gwei');
+  const feeWei = values.get('--max-fee-per-gas-wei');
+  if ((feeGwei === undefined) === (feeWei === undefined)) {
+    throw new PreflightUsageError('Give exactly one of --fee-gwei / --max-fee-per-gas-wei.');
+  }
+  const maxFeePerGasWei = feeGwei !== undefined
+    ? parseDecimalScaled(feeGwei, 9, '--fee-gwei')
+    : parseInteger(feeWei as string, '--max-fee-per-gas-wei');
+  if (maxFeePerGasWei === 0n) throw new PreflightUsageError('max fee per gas must be > 0.');
+  const rpcUrl = values.get('--rpc-url') ?? PHAROS_ATLANTIC_RPC_URL;
+  let rpcHost: string;
+  try {
+    rpcHost = new URL(rpcUrl).host;
+  } catch {
+    throw new PreflightUsageError(`--rpc-url expects an http(s) URL, got: ${rpcUrl}`);
+  }
+  if (rpcHost === '' || !/^https?:\/\//.test(rpcUrl)) {
+    throw new PreflightUsageError(`--rpc-url expects an http(s) URL, got: ${rpcUrl}`);
+  }
+  const nonceRaw = values.get('--nonce');
+  const valueRaw = values.get('--value-wei');
+  const priorityRaw = values.get('--priority-fee-gwei');
+  const txDataRaw = values.get('--tx-data');
+  return {
+    sponsor: values.has('--sponsor')
+      ? parseAddress(values.get('--sponsor') as string, '--sponsor')
+      : DEFAULT_SPONSOR,
+    sender: parseAddress(senderRaw, '--sender'),
+    target: values.has('--target')
+      ? parseAddress(values.get('--target') as string, '--target')
+      : DEFAULT_TARGET,
+    gasLimit,
+    maxFeePerGasWei,
+    rpcUrl,
+    nonce: nonceRaw === undefined ? undefined : parseInteger(nonceRaw, '--nonce'),
+    valueWei: valueRaw === undefined ? 0n : parseInteger(valueRaw, '--value-wei'),
+    txData: txDataRaw === undefined ? undefined : parseTxData(txDataRaw),
+    priorityFeePerGasWei: priorityRaw === undefined
+      ? 0n
+      : parseDecimalScaled(priorityRaw, 9, '--priority-fee-gwei'),
+    json,
+    help,
+  };
+}
+
+export interface DoctorOutcome {
+  options: DoctorOptions;
+  report: NativeDoctorReport;
+  exitCode: number;
+}
+
+/** Run the doctor against a read client. Sends nothing. */
+export async function runDoctor(
+  options: DoctorOptions,
+  client?: PublicClient,
+): Promise<DoctorOutcome> {
+  const readClient = client ?? createPublicClient({ transport: http(options.rpcUrl) });
+  const reads = await fetchNativeDoctorReads({
+    client: readClient,
+    sponsor: options.sponsor as Address,
+    sender: options.sender as Address,
+    target: options.target as Address,
+    gasLimit: options.gasLimit,
+    maxFeePerGasWei: options.maxFeePerGasWei,
+    ...(options.nonce === undefined ? {} : { nonce: options.nonce }),
+    valueWei: options.valueWei,
+    ...(options.txData === undefined ? {} : { data: options.txData as Hex }),
+    effectivePriorityFeePerGasWei: options.priorityFeePerGasWei,
+    rpcHost: new URL(options.rpcUrl).host,
+  });
+  const report = diagnoseNativeSponsorship(reads);
+  const exitCode = report.overall === 'ready'
+    ? DOCTOR_EXIT.ready
+    : report.overall === 'blocked'
+      ? DOCTOR_EXIT.blocked
+      : DOCTOR_EXIT.unknown;
+  return { options, report, exitCode };
+}
+
+export function doctorToJson(outcome: DoctorOutcome): string {
+  const { options, report, exitCode } = outcome;
+  return JSON.stringify(
+    {
+      tool: 'gaspass-doctor',
+      readOnly: true,
+      transactionSent: false,
+      verdict: report.overall,
+      exitCode,
+      input: {
+        sponsor: options.sponsor,
+        sender: options.sender,
+        target: options.target,
+        gasLimit: options.gasLimit.toString(),
+        maxFeePerGasWei: options.maxFeePerGasWei.toString(),
+        rpcHost: new URL(options.rpcUrl).host,
+      },
+      reserveWei: report.reserveWei.toString(),
+      checks: report.checks,
+      provenance: {
+        source: report.provenance.source,
+        blockNumber: report.provenance.blockNumber?.toString() ?? null,
+        rpcHost: report.provenance.rpcHost ?? null,
+      },
+    },
+    null,
+    2,
+  );
+}
+
+/** Doctor CLI entry: returns the exit code instead of process.exit. */
+export async function mainDoctor(
+  argv: readonly string[],
+  io: PreflightIo = {
+    out: (t) => console.log(t),
+    err: (t) => console.error(t),
+  },
+  client?: PublicClient,
+): Promise<number> {
+  let options: DoctorOptions;
+  try {
+    options = parseDoctorArgs(argv);
+  } catch (error) {
+    io.err(`doctor: ${error instanceof Error ? error.message : String(error)}`);
+    return DOCTOR_EXIT.usage;
+  }
+  if (options.help) {
+    io.out(DOCTOR_HELP);
+    return DOCTOR_EXIT.ready;
+  }
+  try {
+    const outcome = await runDoctor(options, client);
+    io.out(options.json ? doctorToJson(outcome) : formatNativeDoctorReport(outcome.report));
+    return outcome.exitCode;
+  } catch (error) {
+    io.err(`doctor: ${error instanceof Error ? error.message : String(error)}`);
+    return DOCTOR_EXIT.usage;
+  }
+}
+
 // Resolve symlinks: npm installs bins as node_modules/.bin symlinks, so
 // argv[1] is the link path while import.meta.url is the real path.
 const invokedAsScript =
   process.argv[1] !== undefined &&
   import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
 if (invokedAsScript) {
-  process.exitCode = main(process.argv.slice(2));
+  const argv = process.argv.slice(2);
+  if (argv[0] === 'doctor') {
+    mainDoctor(argv.slice(1)).then(
+      (code) => { process.exitCode = code; },
+      (error) => {
+        console.error(`doctor: ${error instanceof Error ? error.message : String(error)}`);
+        process.exitCode = DOCTOR_EXIT.usage;
+      },
+    );
+  } else {
+    process.exitCode = main(argv);
+  }
 }

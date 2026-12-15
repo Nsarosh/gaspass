@@ -24,6 +24,13 @@
  *   offline-first verdict (reconciled/mismatch/ambiguous/inconclusive)
  *   across submission, bundler, chain receipt, and accounting/quota
  *   evidence — bundler success alone never reconciles.
+ * - Native rail doctor/verify (`diagnoseNativeSponsorship` +
+ *   `fetchNativeDoctorReads`, `verifyNativeSponsoredTx`,
+ *   sdk/NATIVE_DOCTOR.md): read-only diagnosis of the type-0x53
+ *   sponsored path (locked balance, registry cap, budget, allowlist,
+ *   checkPayment preview — missing reads stay unknown) and pure
+ *   offline verification of a native sponsored tx (sender delta
+ *   exactly 0 wei; status-0 boundary txs can still verify).
  * - Typed errors (`GasPassError` + subclasses, `GasPassErrorCode`) and
  *   `decodeSponsorshipError` for mapping any failure to a typed error.
  * - Agent-scoped sponsorship (`registerAgentIdentity`,
@@ -315,6 +322,30 @@ export type {
   ReconcileVerdict,
   ReconcileWeiInput,
 } from './reconcile.js';
+export {
+  diagnoseNativeSponsorship,
+  fetchNativeDoctorReads,
+  formatNativeDoctorReport,
+} from './nativeDoctor.js';
+export type {
+  FetchNativeDoctorReadsArgs,
+  NativeDoctorCheck,
+  NativeDoctorCheckId,
+  NativeDoctorCheckStatus,
+  NativeDoctorOverall,
+  NativeDoctorReads,
+  NativeDoctorReport,
+} from './nativeDoctor.js';
+export {
+  formatNativeSponsoredTxVerification,
+  verifyNativeSponsoredTx,
+} from './nativeVerify.js';
+export type {
+  NativeSponsoredTxCheck,
+  NativeSponsoredTxEvidence,
+  NativeSponsoredTxVerification,
+  NativeSponsoredTxVerdict,
+} from './nativeVerify.js';
 export type {
   Authorization,
   DefenderStatus,

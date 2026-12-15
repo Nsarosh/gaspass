@@ -1,0 +1,210 @@
+/**
+ * nativeVerify.ts — pure, offline verification of a native (type 0x53)
+ * sponsored transaction from supplied evidence.
+ *
+ * The headline native claim is "sender delta 0 wei": the sponsor, not
+ * the sender, paid the gas. This function lets anyone re-verify that
+ * claim from tx/receipt/balance evidence instead of trusting a table.
+ * Missing evidence is `inconclusive`, never `verified`. Execution
+ * status is reported, never required to be success: a reverted target
+ * call (the boundary run(0) case) can still be a correctly sponsored
+ * transaction whose reserve was kept.
+ */
+import type { Address } from 'viem';
+import { assertAddress, assertNoUnknownKeys, assertUint256Amount } from './validation.js';
+import { ValidationError } from './errors.js';
+
+/** Evidence supplied for native sponsored-tx verification. */
+export interface NativeSponsoredTxEvidence {
+  /** Transaction type as reported by the node, e.g. '0x53'. */
+  txType?: string;
+  /** Sponsor named in the transaction. */
+  txSponsor?: Address;
+  /** Sponsor the verifier expects. */
+  expectedSponsor?: Address;
+  /** Receipt status: '0x1' success or '0x0' reverted target call. */
+  status?: '0x0' | '0x1';
+  /** Native value carried by the call, wei (sender-funded). */
+  valueWei?: bigint;
+  /** Sender balance before the tx block, wei. */
+  senderBalanceBeforeWei?: bigint;
+  /** Sender balance after the tx block, wei. */
+  senderBalanceAfterWei?: bigint;
+  /** Reserve recorded for the tx, wei. */
+  reserveWei?: bigint;
+  /** Declared gas limit of the tx. */
+  gasLimit?: bigint;
+  /** Max fee per gas of the tx, wei. */
+  maxFeePerGasWei?: bigint;
+  /** Sponsor approval evidence (WillPayApproved log or Decision 0). */
+  willPayApproved?: boolean;
+}
+
+/** One named verification check outcome. */
+export interface NativeSponsoredTxCheck {
+  id: 'tx-type' | 'sponsor-match' | 'sender-delta' | 'reserve-arithmetic' | 'approval-evidence';
+  status: 'pass' | 'fail' | 'unknown';
+  detail: string;
+}
+
+/** Verification verdict: any fail mismatches, any unknown is inconclusive. */
+export type NativeSponsoredTxVerdict = 'verified' | 'mismatch' | 'inconclusive';
+
+/** Verification result with per-check detail and the exact sender delta. */
+export interface NativeSponsoredTxVerification {
+  verdict: NativeSponsoredTxVerdict;
+  /** Receipt status as supplied, or null when not supplied. */
+  executionStatus: '0x0' | '0x1' | null;
+  /** Value-adjusted sender gas delta, wei; null when unprovable. */
+  senderDeltaWei: bigint | null;
+  checks: NativeSponsoredTxCheck[];
+}
+
+const EVIDENCE_KEYS = [
+  'txType', 'txSponsor', 'expectedSponsor', 'status', 'valueWei',
+  'senderBalanceBeforeWei', 'senderBalanceAfterWei', 'reserveWei',
+  'gasLimit', 'maxFeePerGasWei', 'willPayApproved',
+] as const;
+
+/**
+ * Verify a native sponsored tx from supplied evidence. Pure and
+ * offline; a status-0 (reverted target) tx can still verify.
+ */
+export function verifyNativeSponsoredTx(
+  evidence: NativeSponsoredTxEvidence,
+): NativeSponsoredTxVerification {
+  if (evidence === null || typeof evidence !== 'object' || Array.isArray(evidence)) {
+    throw new ValidationError('verifyNativeSponsoredTx evidence must be an object.', {
+      details: { evidence: typeof evidence },
+    });
+  }
+  assertNoUnknownKeys(evidence, 'verifyNativeSponsoredTx evidence', EVIDENCE_KEYS);
+  const txSponsor = evidence.txSponsor === undefined
+    ? undefined
+    : assertAddress(evidence.txSponsor, 'evidence.txSponsor');
+  const expectedSponsor = evidence.expectedSponsor === undefined
+    ? undefined
+    : assertAddress(evidence.expectedSponsor, 'evidence.expectedSponsor');
+  if (evidence.status !== undefined && evidence.status !== '0x0' && evidence.status !== '0x1') {
+    throw new ValidationError(
+      `evidence.status must be '0x0' or '0x1', got ${String(evidence.status)}.`,
+      { details: { status: evidence.status } },
+    );
+  }
+  if (evidence.txType !== undefined && typeof evidence.txType !== 'string') {
+    throw new ValidationError(`evidence.txType must be a string, got ${typeof evidence.txType}.`, {
+      details: { txType: evidence.txType },
+    });
+  }
+  if (evidence.willPayApproved !== undefined && typeof evidence.willPayApproved !== 'boolean') {
+    throw new ValidationError(
+      `evidence.willPayApproved must be a boolean, got ${typeof evidence.willPayApproved}.`,
+      { details: { willPayApproved: evidence.willPayApproved } },
+    );
+  }
+  const amount = (value: bigint | undefined, name: string) =>
+    value === undefined ? undefined : assertUint256Amount(value, name);
+  const valueWei = amount(evidence.valueWei, 'evidence.valueWei');
+  const before = amount(evidence.senderBalanceBeforeWei, 'evidence.senderBalanceBeforeWei');
+  const after = amount(evidence.senderBalanceAfterWei, 'evidence.senderBalanceAfterWei');
+  const reserveWei = amount(evidence.reserveWei, 'evidence.reserveWei');
+  const gasLimit = amount(evidence.gasLimit, 'evidence.gasLimit');
+  const maxFeePerGasWei = amount(evidence.maxFeePerGasWei, 'evidence.maxFeePerGasWei');
+
+  const checks: NativeSponsoredTxCheck[] = [];
+  const add = (id: NativeSponsoredTxCheck['id'], status: NativeSponsoredTxCheck['status'], detail: string) =>
+    checks.push({ id, status, detail });
+
+  add(
+    'tx-type',
+    evidence.txType === undefined
+      ? 'unknown'
+      : evidence.txType.toLowerCase() === '0x53'
+        ? 'pass'
+        : 'fail',
+    evidence.txType === undefined
+      ? 'tx type not supplied'
+      : `type=${evidence.txType} (native sponsored=0x53)`,
+  );
+  add(
+    'sponsor-match',
+    txSponsor === undefined || expectedSponsor === undefined
+      ? 'unknown'
+      : txSponsor.toLowerCase() === expectedSponsor.toLowerCase()
+        ? 'pass'
+        : 'fail',
+    txSponsor === undefined || expectedSponsor === undefined
+      ? 'tx sponsor and/or expected sponsor not supplied'
+      : `tx sponsor=${txSponsor}, expected=${expectedSponsor}`,
+  );
+
+  // Value is sender-funded, so it is added back: delta 0 means the
+  // sender paid no gas. Without the value the delta is unprovable —
+  // assuming 0 could flatter a value-carrying tx into a false pass.
+  let senderDeltaWei: bigint | null = null;
+  if (before === undefined || after === undefined || valueWei === undefined) {
+    add(
+      'sender-delta',
+      'unknown',
+      'before/after sender balances and/or call value not supplied — delta cannot be proven',
+    );
+  } else {
+    senderDeltaWei = after - before + valueWei;
+    add(
+      'sender-delta',
+      senderDeltaWei === 0n ? 'pass' : 'fail',
+      `sender gas delta=${senderDeltaWei} wei (value-adjusted; 0 = sender paid no gas)`,
+    );
+  }
+
+  if (reserveWei === undefined || gasLimit === undefined || maxFeePerGasWei === undefined) {
+    add('reserve-arithmetic', 'unknown', 'reserve inputs not supplied');
+  } else {
+    const want = gasLimit * maxFeePerGasWei;
+    add(
+      'reserve-arithmetic',
+      reserveWei === want ? 'pass' : 'fail',
+      `reserve=${reserveWei} wei, gasLimit x maxFeePerGas=${want} wei (exact, no buffer)`,
+    );
+  }
+
+  add(
+    'approval-evidence',
+    evidence.willPayApproved === undefined
+      ? 'unknown'
+      : evidence.willPayApproved
+        ? 'pass'
+        : 'fail',
+    evidence.willPayApproved === undefined
+      ? 'WillPayApproved log / pre-checkPayment Decision 0 not supplied'
+      : evidence.willPayApproved
+        ? 'sponsor approval evidence present'
+        : 'sponsor approval evidence says not approved',
+  );
+
+  const verdict: NativeSponsoredTxVerdict = checks.some((c) => c.status === 'fail')
+    ? 'mismatch'
+    : checks.some((c) => c.status === 'unknown')
+      ? 'inconclusive'
+      : 'verified';
+  return {
+    verdict,
+    executionStatus: evidence.status ?? null,
+    senderDeltaWei,
+    checks,
+  };
+}
+
+/** Render a native sponsored-tx verification as plain text. */
+export function formatNativeSponsoredTxVerification(
+  verification: NativeSponsoredTxVerification,
+): string {
+  const lines = [
+    `Native sponsored tx verification: ${verification.verdict}` +
+      `  executionStatus=${verification.executionStatus ?? 'unknown'}` +
+      `  senderDeltaWei=${verification.senderDeltaWei === null ? 'unknown' : verification.senderDeltaWei.toString()}`,
+    ...verification.checks.map((c) => `[${c.status}] ${c.id}: ${c.detail}`),
+    'Status 0 (reverted target) can still be correctly sponsored; missing evidence is inconclusive, never verified.',
+  ];
+  return lines.join('\n');
+}
