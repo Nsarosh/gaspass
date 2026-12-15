@@ -41,11 +41,12 @@ Status key: **ready** = done/in bundle · **needs-user** = owner decision/action
 | Likely requirement | Status | Where / what remains |
 |---|---|---|
 | Project summary / description | ready | `submission-bundle/SUBMISSION_README.md` (deployment, live proof, features, audit outcome, honest limitations). |
-| Documentation pack | ready | `submission-bundle/EVIDENCE_PACK_INDEX.md`, `PROJECT_README.md`, `feature-ui/` (20 docs: feature expansion, QuotaEngine + Authorization specs, SDK readme + integration guide, simulation, receipt reconciliation, quota explainability, architecture overview, quickstart, demo script, dashboard guides, UI/UX trust overhaul report, UI design system, accessibility, UI tests, frontend architecture, component inventory). |
-| Audit / security evidence | ready | `submission-bundle/audit/` (9 deliverables incl. Phase 8.5.84 elite hardening report: 42 findings, 34 fixed, 0 CRITICAL / 5 HIGH). Audit-time docs are preserved as history; owner decisions of 2026-12-11 supersede MED-1/QuotaEngine statuses. |
+| Documentation pack | ready | `submission-bundle/EVIDENCE_PACK_INDEX.md`, `PROJECT_README.md`, `submission-bundle/feature-ui/` (31 docs: feature expansion, QuotaEngine + Authorization specs, SDK readme + integration guide, simulation, receipt reconciliation, quota explainability, architecture overview, quickstart, demo script, dashboard guides, UI/UX trust overhaul report, UI design system, accessibility, UI tests, frontend architecture, component inventory). |
+| Audit / security evidence | ready | `submission-bundle/audit/` (11 deliverables incl. Phase 8.5.84 elite hardening report: 42 findings, 34 fixed, 0 CRITICAL / 5 HIGH). Audit-time docs are preserved as history; owner decisions of 2026-12-11 supersede MED-1/QuotaEngine statuses. |
 | Screenshots | ready | `submission-bundle/screenshots/` — 23 numbered PNGs (dark/light/mobile) + 6 final live/demo PNGs + 5 Frost Blue live PNGs + `playground-full.png` (35 PNGs) + `screenshot-report.json` (report covers shots 01–21; 22–23 and finals noted in bundle README). |
 | Deployment proof (addresses, chain, verification) | ready | Filled historical record on branch: `deployments/atlantic-testnet.json` (`verified: true`, historical commit `91998ce`, Atlantic 688689, VerifyDeployment 24/0/0) + bundle copy/note; six topologies (singleton, per-policy unit, scoped proof unit, full-stack unit, latched R-23 closure unit, quota unit) and op1-op6 proof (op4 unit + op5 full-stack real target calls, op6 self-hosted bundler) in `SUBMISSION_README.md`. Historical evidence, not current RPC health. |
-| Test evidence | ready | `submission-bundle/audit/TEST_EVIDENCE.md` + 8.5.84 report: current Foundry 1,954/0/0, SDK 919/919, app 2,002/2,002, detector 420/420, intelligence 59/59, monitor 72/72 (8.5.84 report counts are audit-time history), WCAG 2.2 AA. || Source snapshot reference | ready | `submission-bundle/SOURCE_REFERENCE.md` — branch `phase-8577-nemotron-audit`; bundle re-synced Phase 8.5.98 on top of `4e336a7` (= remote `main` at session start; Phase 8.5.98 integration commit pending final — recorded in git log once pushed, final submitted commit recorded at submission). Bundle is 142 files (`submission-bundle/MANIFEST.md`). |
+| Test evidence | ready | `submission-bundle/audit/TEST_EVIDENCE.md` + 8.5.84 report: current Foundry 1,954/0/0, SDK 919/919 in repo (50 files; published npm `gaspass-sdk@0.1.31` suite: 866, +53 repo-only), app 2,002/2,002, detector 420/420, intelligence 59/59, monitor 72/72 (8.5.84 report counts are audit-time history), WCAG 2.2 AA. |
+| Source snapshot reference | ready | `submission-bundle/SOURCE_REFERENCE.md` — bundle copies re-synced 2026-12-15 against `main` (13 sponsored native txs); the final submitted commit is recorded at submission, not pre-claimed here. Bundle is 142 files (`submission-bundle/MANIFEST.md`). |
 | ChallengeSponsor boundary/control evidence | **ready** | ChallengeSponsor `0xfa219F1493D5ee63cEbC266327E40F0A299D431B`, ReferenceApp `0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983`, SponsorRegistry `0x6971878d08a820dcd2ac83a879752788ade4f6c5`; A boundary + zero-spend boundaries + B control executed, receipts independently verified; bundle copy under `evidence/challenge-sponsor/`. |
 | Verification scripts | ready | `scripts/VerifyDeployment.s.sol`, offline `npm --prefix sdk run example:quickstart`, simulation/explainability/reconcile test suites, and receipt checks per `evidence/challenge-sponsor/TX_PLAN.md` + `sdk/RECONCILE.md`. |
 | Repository link | **ready** | https://github.com/Nsarosh/gaspass — public, default branch `main`, MIT license (root `LICENSE`, Copyright (c) 2026 Noman Siddik Arosh), detected as MIT by GitHub. Initial push of integration commit `be75f5c` and logged-out verification (fresh unauthenticated clone, README rendered, offline quickstart exit 0) completed 2026-12-11 (Phase 8.5.93 Session 8); clean-clone gate PASSED Session 7. |
@@ -97,7 +98,8 @@ wording; nothing here asserts eligibility.
 - **Unit paymaster:** `0x0430bd041cFdc7b151b306644afcC7a9AF0af5Fc`
 - **Full address table:** `SUBMISSION_README.md` (registry, defender,
   NFT, reservation, policy IDs for the six topologies) and
-  `deployment/atlantic-testnet.json`.
+  `deployments/atlantic-testnet.json` (repo root; bundle copy:
+  `submission-bundle/deployment/atlantic-testnet.json`).
 - **Repository link:** https://github.com/Nsarosh/gaspass
 - **ChallengeSponsor tx hashes:** boundary A `0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d` (status 0, block 34,405,531); control B `0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61` (status 1, block 34,405,552); zero-spend boundary decisions in `evidence/challenge-sponsor/RESULTS.md`.
 - **GasPass live-proof tx hashes:** native boundary/control + op1–op6 in `SUBMISSION_README.md` (op4 unit + op5 full-stack real target calls via direct handleOps; op6 via self-hosted loopback bundler, sender spent 0; no public Atlantic bundler).
@@ -106,7 +108,7 @@ wording; nothing here asserts eligibility.
   https://nsarosh.github.io/gaspass/ (read-only, LIVE read-only default).
 - **Team / contact / socials:** needs-user (owner supplies; not in the
   bundle).
-- **Tech stack / categories:** Solidity + ERC-4337 paymaster, TypeScript
+- **Tech stack / categories:** Solidity native willPay sponsor (Track 1 primary) + ERC-4337 paymaster (supporting), TypeScript
   SDK, React dashboard — confirm against the form's own categories once
   known (needs-confirmation for the category list).
 
@@ -114,13 +116,23 @@ wording; nothing here asserts eligibility.
 
 Full list with sizes and SHA-256 hashes: `submission-bundle/MANIFEST.md`.
 
-- Top level: README, SUBMISSION_README, EVIDENCE_PACK_INDEX,
-  SUBMISSION_CHECKLIST (copy of this file), SOURCE_REFERENCE,
-  PROJECT_README, MANIFEST
-- `audit/` — 9 audit/hardening deliverables (incl. SUBMISSION_READINESS)
-- `feature-ui/` — 20 feature/UI/SDK/evaluator docs
-- `deployment/` — all six deployment record copies (byte-identical to repo-root `deployments/`, incl. `native-sponsor.json`; `atlantic-testnet.json` covers singleton + per-policy unit) + provenance note
-- `screenshots/` — 23 numbered PNGs + 6 final PNGs + 5 Frost Blue PNGs + playground-full.png + screenshot-report.json
+- Top level (10 files): README, SUBMISSION_PROOF,
+  FINAL_SUBMISSION_SUMMARY, SUBMISSION_README, EVIDENCE_PACK_INDEX,
+  SUBMISSION_CHECKLIST (copy of this file),
+  SUBMISSION_ROUTE_AND_READINESS, SOURCE_REFERENCE, PROJECT_README,
+  MANIFEST
+- `audit/` — 11 audit/hardening deliverables (incl. SUBMISSION_READINESS)
+- `feature-ui/` — 31 feature/UI/SDK/evaluator docs
+- `evidence/` — 36 files: ChallengeSponsor kata pack, claims index,
+  native funding/sponsor, bundler-live, quota-redeploy, R-23 closure,
+  full-stack, live-target-call, scoped-authorization and
+  native-willpay-adapter records (the Dec-15 M/F extended-proof
+  evidence dirs are repo-only; their hashes are in the form draft)
+- `submission/` — 11 submission-preparation files (form draft,
+  checklists, runbook, owner pack; preparation only, form not sent)
+- `deployment/` — all six deployment record copies (byte-identical to repo-root `deployments/`, incl. `native-sponsor.json`; `atlantic-testnet.json` covers singleton + per-policy unit) + provenance note (7 files)
+- `screenshots/` — 35 PNGs (23 numbered + 6 final + 5 Frost Blue + playground-full.png) + screenshot-report.json (36 files)
+- Total: 142 files (141 listed in MANIFEST.md + MANIFEST.md itself)
 
 `docs/archive/SUBMISSION_ROUTE_AND_READINESS.md` (route/deadlines/readiness) is in
 the bundle top level. `FINAL_SUBMISSION_SUMMARY.md` and the 6 `final-*.png` screenshots
@@ -142,8 +154,8 @@ contains only public on-chain addresses/IDs.
 
 ## Coordinator re-sync warning
 
-Bundle files are copies, re-synced in Phase 8.5.91 Session 6
-(license/doc integration; previously Session 4) with
-`MANIFEST.md` regenerated
-(sizes + SHA-256). If any source changes afterwards, re-copy and
-regenerate the manifest again before sending.
+Bundle files are copies, last re-synced 2026-12-15 (A-Z
+docs/proof sync: native-first summary, SDK repo-vs-npm counts,
+checklist/bundle description, evidence-index date) with
+`MANIFEST.md` regenerated (sizes + SHA-256). If any source changes
+afterwards, re-copy and regenerate the manifest again before sending.

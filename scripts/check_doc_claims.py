@@ -256,6 +256,13 @@ STALE = [
     "SDK 911 / app 2,002 are",     # current headline is SDK 919 / app 2,002 (A-Z S1 recount)
     "+45 repo-only",               # gap vs published 866 is +53 (A-Z S1 recount)
     "341 exports",                 # API reference is 357 exports (native doctor/verify)
+    "**8** sponsored transactions (2 + 6 + 5)",  # 2+6+5 = 13 sponsored (F sequence, 2026-12-15)
+    "SDK **911/911** (repo, published",  # repo 911 vs published npm v0.1.31 suite 866 (+45 repo-only)
+    "five live UserOps op1",       # six live UserOps op1-op6 (op6 bundler 2026-12-13)
+    "registration/track unconfirmed",  # Track 1 settled primary; registration Discord/Telegram owner-supplied
+    "Registration/track unconfirmed",  # ditto, sentence-case form
+    "current at **2026-12-14",     # evidence index current at 2026-12-15 (M + F extension)
+    "Headline numbers (current 2026-12-14",  # headline numbers current 2026-12-15
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately

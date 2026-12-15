@@ -39,10 +39,17 @@ Detail: `docs/archive/SUBMISSION_ROUTE_AND_READINESS.md`, `SUBMISSION_README.md`
 
 ## What GasPass is
 
-Reusable ERC-4337 gas-sponsorship infrastructure for the Pharos Atlantic
-testnet (chain ID **688689**), on the canonical EntryPoint v0.7.0
-(`0x0000000071727De22E5E9d8BAf0edAc6f37da032`). A sponsor funds a paymaster
-policy; UserOperations are sponsored under per-policy caps, reservations,
+Native-first gas-sponsorship infrastructure for the Pharos Atlantic
+testnet (chain ID **688689**). **Track 1 `Custom willPay Policy
+Contract` is the primary, live-proven rail:** `GasPassNativeSponsor`,
+organizer-funded with 205 PROS locked, has run **13 sponsored native
+type-`0x53` transactions** (2 on 2026-12-13 + 6 M-sequence + 5
+F-sequence on 2026-12-15), sender delta 0 wei on all 13, locked
+204.998666748 PROS, budgets 0/0 fail-closed. The same
+policy/quota/accounting also runs as a supporting, portable ERC-4337
+paymaster system on the canonical EntryPoint v0.7.0
+(`0x0000000071727De22E5E9d8BAf0edAc6f37da032`), where a sponsor funds a
+paymaster policy and UserOperations are sponsored under per-policy caps, reservations,
 quota dimensions, and a self-defending controller, with exact postOp
 accounting. Six topologies are deployed: singleton, per-policy unit,
 scoped-enforcement proof, full-stack, R-23 closure, and QuotaEngine
@@ -107,11 +114,11 @@ counted as native density, and offline checks do not manufacture
 live transitions that never happened. Full accounting:
 `docs/BOUNDARY_PROOF.md` §"Boundary density".
 
-## Headline numbers (current 2026-12-14; op6 live bundler + QuotaEngine maximal quota unit 2026-12-13; supersedes Session 4 / Round 4 counts)
+## Headline numbers (current 2026-12-15; native proof extended M + F to 13 sponsored; op6 live bundler + QuotaEngine maximal quota unit 2026-12-13; supersedes Session 4 / Round 4 counts)
 
 - Foundry **1,954 passed / 0 failed / 0 skipped** (124 suites, exit 0,
   fully green since Phase 8.5.96).
-- SDK **919/919** (repo, published v0.1.31 on npm), app **2,002/2,002** (typecheck + build exit 0; SDK  typecheck:examples + offline quickstart also exit 0), detector
+- SDK **919/919 in repo** (50 files, 357 exports) vs published npm `gaspass-sdk@0.1.31` suite **866** (+53 repo-only until the next publish), app **2,002/2,002** (typecheck + build exit 0; SDK  typecheck:examples + offline quickstart also exit 0), detector
   **420/420**, intelligence **59/59**, monitor **72/72**.
 - Elite hardening: **42 findings, 34 fixed, 0 CRITICAL / 5 HIGH** remaining
   disclosed. Paymaster runtime at HEAD **24,281 B** (295 B under

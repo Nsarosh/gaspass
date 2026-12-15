@@ -23,7 +23,7 @@ smoothed over. Full limitation list: `docs/LIMITATIONS.md`. Claim
 index with an offline verifier: `evidence/claims.json` +
 `node scripts/verify-claims.mjs`.
 
-Counts on this page: SDK **919/919** (50 files, `npm --prefix sdk test`,
+Counts on this page: SDK **919/919 in repo** (50 files, 357 exports; published npm `gaspass-sdk@0.1.31` suite is 866, +53 repo-only; `npm --prefix sdk test`,
 exit 0), dashboard app **2,002/2,002** (sum of the 34 suites in
 `npm --prefix app test`, exit 0 — see the recount note in §6), Foundry
 **1,954/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
@@ -238,9 +238,9 @@ is mutually consistent, not that a supplied receipt is genuine
 
 ## 6. Count recount note (app 2,002, SDK 919, intelligence 59, monitor 72)
 
-A-Z S1 SDK/security recount (2026-12-15): SDK **919** (50 files)
+A-Z bug-fix recount (2026-12-15): SDK **919** (50 files)
 = 911 + 8 regression tests (native-doctor block pinning / provenance /
-malformed-RPC / timeout / CLI credential-echo, paymaster-template
+malformed-RPC / timeout, CLI credential-echo, paymaster-template
 streaming body cap, colon-no-space secret redaction, polling-timeout
 bound). Published npm v0.1.31 suite was 866, so the +53 are repo-only
 until the next publish. SDK 919 / app 2,002 are the current headline

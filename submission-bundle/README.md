@@ -1,21 +1,28 @@
 # GasPass — Submission Bundle
 
-Send-ready documentation bundle for GasPass, reusable gas-sponsorship
-infrastructure on the Pharos Atlantic testnet (chain ID 688689), built
-on the canonical ERC-4337 EntryPoint v0.7.0.
+Send-ready documentation bundle for GasPass, native-first
+gas-sponsorship infrastructure on the Pharos Atlantic testnet
+(chain ID 688689). Track 1 `Custom willPay Policy Contract`
+(`GasPassNativeSponsor`, organizer-funded 205 PROS locked, 13
+sponsored native type-`0x53` transactions, sender delta 0 wei on
+all 13) is the primary, live-proven rail; the ERC-4337 paymaster
+system on the canonical EntryPoint v0.7.0 is the supporting,
+portable rail.
 
 **Status: route known, binding deadline confirmed, ChallengeSponsor
 boundary/control evidence executed and verified, final owner go required.**
 Owner confirmed 2026-12-11: final submission Sat 19 Dec 2026 23:59
 UTC+8 (21:59 Asia/Dhaka) via https://forms.gle/MZh3wVj4VYKg8qb36;
 plan ready Tue 15 Dec, submit Fri 18 Dec with Sat 19 Dec buffer.
-Registration/track unconfirmed. See
+Track 1 is the settled primary track; registration details
+(Discord/Telegram) are still owner-supplied and the final form
+needs the owner's explicit go + screenshot. See
 `SUBMISSION_ROUTE_AND_READINESS.md` and `SUBMISSION_CHECKLIST.md`.
 The submission form has not been submitted; organizer reply received 2026-12-12 and 205 PROS organizer funding locked 2026-12-13 (lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), live native proof extended 2026-12-15 (M + F sequences) to 13 sponsored txs, sender delta 0 wei on all 13, cumulative fees 0.001333252 PROS, locked 204.998666748 PROS, budgets 0/0 fail-closed, declines preview-only (F: 18 landed of 20 attempts; two FC10 pre-landing rejects and an FC3 post-verify runner crash disclosed in submission/FINAL_FORM_DRAFT.md §9). The public repo
 (https://github.com/Nsarosh/gaspass, `main`, MIT), hosted read-only
 demo (https://nsarosh.github.io/gaspass/), demo v13 (2:51/171 s, English voiceover + captions)
 and npm `gaspass-sdk` v0.1.31 are live (owner-approved). Current
-counts: Foundry 1,954/0/0, SDK 919/919, app 2,002/2,002, detector420/420, intelligence 59/59, monitor 72/72, claims 99/99 (20 claims).
+counts: Foundry 1,954/0/0, SDK 919/919 in repo (50 files, 357 exports; published npm `gaspass-sdk@0.1.31` suite: 866, +53 repo-only), app 2,002/2,002, detector 420/420, intelligence 59/59, monitor 72/72, claims 99/99 (20 claims).
 
 ## Start here
 
@@ -30,9 +37,9 @@ counts: Foundry 1,954/0/0, SDK 919/919, app 2,002/2,002, detector420/420, intell
    formats, with ready / needs-user / needs-confirmation status.
 6. `SUBMISSION_ROUTE_AND_READINESS.md` — deadlines/forms/artifacts/
    judging/ChallengeSponsor + repo/LICENSE/demo/hosted prep.
-7. `SOURCE_REFERENCE.md` — branch `phase-8577-nemotron-audit`,
-   Session 10 start HEAD `9d513e1` (= remote `main` at that point,
-   superseded by the Session 10 commit), public repo
+7. `SOURCE_REFERENCE.md` — bundle copies re-synced 2026-12-15
+   against `main` (final submitted commit recorded at submission),
+   public repo
    https://github.com/Nsarosh/gaspass (MIT, clean-clone gate PASSED
    Session 7, initial push + logged-out verification Session 8).
 8. `MANIFEST.md` — every bundle file with size and SHA-256 hash.
@@ -45,16 +52,17 @@ counts: Foundry 1,954/0/0, SDK 919/919, app 2,002/2,002, detector420/420, intell
   `EVIDENCE_PACK_INDEX.md`, `SUBMISSION_CHECKLIST.md`,
   `SOURCE_REFERENCE.md`, `PROJECT_README.md` (copy of the repo README),
   `MANIFEST.md`.
-- `audit/` — 9 deliverables: `FINAL_AUDIT_REPORT.md`,
+- `audit/` — 11 deliverables: `FINAL_AUDIT_REPORT.md`,
   `SECURITY_REPORT.md`, `BUG_FIX_REPORT.md`, `ARCHITECTURE_REVIEW.md`,
   `TEST_EVIDENCE.md`, `GAS_BENCHMARK_REPORT.md`,
   `PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md`,
-  `SUBMISSION_READINESS.md`, `CHANGELOG.md`. Note: the Phase 8.5.77
+  `SUBMISSION_READINESS.md`, `CHANGELOG.md`,
+  `ROUND4_CONTRACTS_SECURITY.md`, `STATIC_ANALYSIS_REPORT.md`. Note: the Phase 8.5.77
   audit documents record audit-time state; the owner decisions of
   2026-12-11 (MED-1 B-1:1 accepted; QuotaEngine advisory-only) and the
   Phase 8.5.84 hardening supersede those statuses — see
   `SUBMISSION_READINESS.md` and the 8.5.84 report.
-- `feature-ui/` — 28 feature/UI/SDK/evaluator docs (incl. evaluator
+- `feature-ui/` — 31 feature/UI/SDK/evaluator docs (incl. evaluator
   FAQ `FAQ.md`, CI guide `CI.md`, native willPay adapter doc, and
   `R23_STREAMS_HARDENING.md`): policy simulation
   (`SIMULATION.md`), receipt reconciliation (`RECONCILE.md`), quota
@@ -71,36 +79,52 @@ counts: Foundry 1,954/0/0, SDK 919/919, app 2,002/2,002, detector420/420, intell
   plan, submission-day runbook, local rehearsal preview PNG + its
   generator, and index README.
   Preparation only — form not submitted; Track 1 funded 2026-12-13, live native proof in evidence/native-funding-live/.
-- `evidence/challenge-sponsor/` — executed Step 2 evidence: RESULTS,
-  Step 0 gate, boundary/control receipt/state JSON, reproducible
-  read-only/execution/verification scripts (no secrets).
-- `deployment/` — byte-identical copies of all five repo-root
+- `evidence/` — 36 files: `challenge-sponsor/` executed Step 2
+  evidence (RESULTS, Step 0 gate, boundary/control receipt/state
+  JSON, reproducible read-only/execution/verification scripts, no
+  secrets), `claims.json`, and RESULT records for native
+  funding/sponsor, bundler-live (op6), quota-redeploy, R-23 closure,
+  full-stack redeploy, live-target-call, scoped-authorization and
+  native-willpay-adapter. The Dec-15 M/F extended-proof evidence
+  dirs (`evidence/native-proof-extended*/`) are repo-only; their
+  hashes are in `submission/FINAL_FORM_DRAFT.md` §9.
+- `deployment/` — byte-identical copies of all six repo-root
   `deployments/` records (singleton `atlantic-testnet.json`,
-  scoped-proof, full-stack, R-23 closure units, and
+  scoped-proof, full-stack, R-23 closure, quota units, and
   `native-sponsor.json` — sponsor deployed 2026-12-12, 205 PROS locked 2026-12-13, live proof (13 sponsored txs), locked 204.998666748 PROS) plus `DEPLOYMENT_RECORD_NOTE.md`.
-- `screenshots/` — the full current set of 23 dashboard screenshots
-  (dark / light / mobile, numbered 01–23), the 6 final review shots
-  (`final-live-overview.png`, `final-live-security-center.png`,
-  `final-live-proof-verification.png` captured live read-only against
+- `screenshots/` — 35 PNGs: the 23 dashboard screenshots
+  (dark / light / mobile, numbered 01–23), the 6 final review shots,
+  5 Frost Blue live PNGs and `playground-full.png`, plus
+  `screenshot-report.json` (36 files). The final review shots are
+  `final-live-overview.png`, `final-live-security-center.png`,
+  `final-live-proof-verification.png` (captured live read-only against
   Atlantic at block 34,403,936 via a local read-only RPC proxy, plus
   DEMO-labelled `final-overview.png`, `final-security-center.png`,
-  `final-proof-verification.png`), plus `screenshot-report.json`. Note: the JSON report records the capture
+  `final-proof-verification.png`). Note: the JSON report records the capture
   run for shots 01–21; shots 22–23 (security mobile / light) are from
   the same current UI set and are not entries in that report.
 
 ## Current verified numbers
 
-Foundry 1,954 passed / 0 failed / 0 skipped (124 suites, 2026-12-12);
-SDK 919/919 (bundler transport live-proven via self-hosted shim (op6), no public bundler);app 2,002/2,002; detector 420/420; intelligence 59/59; monitor 72/72;
+Foundry 1,954 passed / 0 failed / 0 skipped (124 suites);
+SDK 919/919 in repo (50 files, 357 exports; published npm
+`gaspass-sdk@0.1.31` suite: 866, +53 repo-only; bundler transport
+live-proven via self-hosted shim (op6), no public bundler);
+app 2,002/2,002; detector 420/420; intelligence 59/59; monitor 72/72;
 WCAG 2.2 AA. npm `gaspass-sdk@0.1.31` published (latest).
 Realistic QuotaEngine `check()` 57,109 gas (2,891 margin); paymaster
-23,520 B (1,056 B margin) as deployed. Elite hardening: 42 findings,
+24,281 B at HEAD (295 B margin; 23,520 B is the pre-scope-fix
+historical build). Elite hardening: 42 findings,
 34 fixed, 0 CRITICAL / 5 HIGH. Deployment live on Pharos Atlantic
-(688689): singleton + unit + scoped proof unit + full-stack unit
-(grant registered, op5 sponsored UserOp via direct handleOps, I1
-wei-exact; five live UserOps op1–op5). GasPassWillPayPolicy deployed
-as a parity-only policy ledger; Gap 4 registration-ready native
-sponsor undeployed/organizer-gated. R-23 CLOSED on the R-23 closure
+(688689): six topologies (singleton, per-policy unit, scoped proof
+unit, full-stack unit, R-23 closure unit, quota unit); six live
+UserOps op1–op6 (op5 full-stack via direct handleOps, I1 wei-exact;
+op6 via self-hosted loopback bundler, sender spent 0).
+GasPassWillPayPolicy deployed as a parity-only policy ledger;
+`GasPassNativeSponsor` deployed 2026-12-12, organizer-funded
+205 PROS locked 2026-12-13, 13 sponsored native transactions,
+sender delta 0 wei on all 13, locked 204.998666748 PROS,
+budgets 0/0 fail-closed, declines preview-only. R-23 CLOSED on the R-23 closure
 unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed
 on old units (streams OFF), residual on legacy/unlatched units.
 Bundle: 142 files (see MANIFEST.md). Demo v13 (2:51, 171 s) is the
