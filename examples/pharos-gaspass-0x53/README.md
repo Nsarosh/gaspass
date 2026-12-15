@@ -59,8 +59,8 @@ verdict about that snapshot. Installed from npm, the import is
 ## Doctor + verify (native rail, repo SDK)
 
 Before sending, diagnose the live setup read-only; after, re-verify
-that the sender paid exactly 0 wei. Both are repo-only until the next
-npm publish (`sdk/NATIVE_DOCTOR.md`):
+that the sender paid exactly 0 wei. Both ship in npm
+`gaspass-sdk` v0.1.32 (`sdk/NATIVE_DOCTOR.md`):
 
 ```bash
 node sdk/bin/preflight.js doctor --sender 0xYourWallet \

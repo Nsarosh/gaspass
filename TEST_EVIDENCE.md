@@ -4,7 +4,7 @@
 > historical audit record — its counts (e.g. app 235/235, R-23 OPEN)
 > are **not** current. Current headline set: Foundry 1,954 · SDK 981/981 ·
 > app 2,090/2,090 · detector 420/420 · claims 99/99 · npm
-> `gaspass-sdk` v0.1.31 · demo v13 (2:51, recorded before the
+> `gaspass-sdk` v0.1.32 · demo v13 (2:51, recorded before the
 > 2026-12-15 M/F extensions, stale for native counts; no demo v14
 > uploaded as current) · 205 PROS locked, 13 sponsored cumulative
 > (2 + 6 M + 5 F), sender delta 0 wei on all 13, cumulative fees

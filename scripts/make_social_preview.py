@@ -22,7 +22,7 @@ STATS = [
     ("2,090/2,090", "App"),
     ("420/420", "Detector"),
 ]
-SUBLINE = "npm: gaspass-sdk v0.1.31  -  6 live UserOps (op1-op6), I1 wei-exact"
+SUBLINE = "npm: gaspass-sdk v0.1.32  -  6 live UserOps (op1-op6), I1 wei-exact"
 
 FONT_PATHS = [
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",

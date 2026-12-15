@@ -22,11 +22,9 @@ boundary rejects it and what fixes it?
 > stale snapshot with `--snapshot-age-seconds`: past 60 s an otherwise
 > accepting verdict is downgraded to `limited`, never silently passed.
 
-> **Repo vs published:** the allowlist / `--tx-data` / proof-bundle
-> surface described here is in the repository (SDK suite 981/981);
-> the published npm `gaspass-sdk` v0.1.31 predates it (its suite was
-> 866) and does not carry these flags until the next publish. Run it
-> from a clone as shown under Usage.
+> **Published:** the allowlist / `--tx-data` / proof-bundle surface
+> described here ships in npm `gaspass-sdk` v0.1.32 (SDK suite
+> 981/981, same as the repo; previous v0.1.31 suite was 866).
 
 Source: `sdk/examples/preflight-cli.ts`, wrapping `simulatePolicy`
 (`sdk/SIMULATION.md`) and `explainSimulation` /
@@ -230,7 +228,7 @@ never a pass. Exit codes mirror preflight: 0 ready, 2 blocked
 gating. Full guide, programmatic API
 (`diagnoseNativeSponsorship` / `fetchNativeDoctorReads` /
 `verifyNativeSponsoredTx`) and stated limits: `sdk/NATIVE_DOCTOR.md`.
-Repo-only until the next publish, like the flags above.
+Shipped in npm `gaspass-sdk` v0.1.32, like the flags above.
 
 ## Audit subcommand (sponsor-level, address alone)
 
@@ -289,8 +287,7 @@ Limits, stated plainly: sponsor-level only — no sender budget,
 target or `checkPayment` preview is audited (use doctor for one
 intended call); a healthy verdict is a point-in-time read at the
 reported block, not a reservation, and final approval is the
-protocol `willPay` at inclusion. Repo-only until the next
-publish, like the doctor subcommand above: the published npm
-`gaspass-sdk` v0.1.31 does not carry `audit` yet. Run it from a
-clone: `npm --prefix sdk run build`, then
+protocol `willPay` at inclusion. Shipped in npm `gaspass-sdk`
+v0.1.32, like the doctor subcommand above. From a clone:
+`npm --prefix sdk run build`, then
 `node sdk/bin/preflight.js audit --sponsor <0x-address>`.

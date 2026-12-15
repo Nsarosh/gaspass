@@ -102,7 +102,7 @@ export function HeroV3() {
               tamper with one and watch it fail.
             </p>
             <p className="v3-install">
-              <code>npm install gaspass-sdk@0.1.31</code> · Pharos Atlantic testnet ·{' '}
+              <code>npm install gaspass-sdk@0.1.32</code> · Pharos Atlantic testnet ·{' '}
               <a href="https://github.com/Nsarosh/gaspass" target="_blank" rel="noreferrer">
                 GitHub <span aria-hidden="true">↗</span>
               </a>
@@ -237,8 +237,7 @@ export function HeroV3() {
 
         {/* Developer quickstart: one paste, offline, nothing sent.
             Version/count disclosure matches the README — published
-            v0.1.31 carries 866 tests; the repo SDK is at 981 and the
-            115 newer tests are not on npm yet. */}
+            v0.1.32 carries the same 981-test suite as the repo. */}
         <section
           className="v3-qs"
           id="dev-quickstart"
@@ -251,8 +250,8 @@ export function HeroV3() {
               No wallet, no keys. First it fits the quota; with none, it is refused.
             </p>
             <p className="v3-qs-note">
-              npm: <strong>gaspass-sdk v0.1.31</strong> (866 tests in that
-              release; the repo SDK is at 981 — 115 newer unpublished).{' '}
+              npm: <strong>gaspass-sdk v0.1.32</strong> (981 tests in that
+              release, same suite as the repo).{' '}
               <a href="#/developer?tab=quickstart">Developer Hub →</a>
             </p>
           </div>

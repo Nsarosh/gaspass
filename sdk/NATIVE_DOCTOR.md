@@ -1,10 +1,9 @@
 # Native doctor + verify (type 0x53 rail)
 
-> **Repo-only until the next publish:** `diagnoseNativeSponsorship`,
+> **Shipped in npm `gaspass-sdk` v0.1.32:** `diagnoseNativeSponsorship`,
 > `fetchNativeDoctorReads`, `verifyNativeSponsoredTx` and the
-> `gaspass-sdk doctor` subcommand are in the repository source; the
-> published npm `gaspass-sdk@0.1.31` does not contain them yet. From a
-> clone: `npm --prefix sdk run build`, then use the SDK or
+> `gaspass-sdk doctor` subcommand. From a clone:
+> `npm --prefix sdk run build`, then use the SDK or
 > `node sdk/bin/preflight.js doctor ...`.
 
 GasPass is native first: the primary rail is the Pharos native

@@ -213,9 +213,9 @@ STALE = [
     "1,727/1,727",                     # app is 1,900/1,900, 30 suites (rpcProbe + suite growth missed)
     "app 1,727",                       # ditto
     "Five topologies are deployed",    # six topologies incl. quota unit (2026-12-13)
-    "v0.1.30 repo prep",               # v0.1.31 published 2026-12-14
-    "published latest v0.1.29",        # npm latest is v0.1.31
-    "gaspass-sdk@0.1.29` published",   # npm latest is v0.1.31
+    "v0.1.30 repo prep",               # v0.1.32 published 2026-12-16
+    "published latest v0.1.29",        # npm latest is v0.1.32
+    "gaspass-sdk@0.1.29` published",   # npm latest is v0.1.32
     "814/814",                        # SDK is 866/866 (manual-review recount 2026-12-13)
     "SDK 814",                        # ditto, slashless form
     "1,727/1,727",                    # app is 1,900/1,900 (30 suites, manual-review recount)
@@ -236,8 +236,8 @@ STALE = [
     "public demo is v9",              # ditto, README currency form
     "Demo video v9",                  # label must say v13; v9 is history
     "demo video v9",                  # ditto
-    "published v0.1.29 on npm",       # npm latest is v0.1.31
-    "published latest v0.1.30",        # npm latest is v0.1.31 (2026-12-14)
+    "published v0.1.29 on npm",       # npm latest is v0.1.32
+    "published latest v0.1.30",        # npm latest is v0.1.32 (2026-12-16)
     "extended native sequences took 20 attempts",  # F-only scope; extended total is 38 attempts / 36 landed (M 18/18, F 20/18)
     "Attempts are disclosed as 20 attempted",  # ditto, audit-guide form
     "27 hashes incl",                  # judge-facing hashes are 42 (verify-claims recount 2026-12-15)
@@ -364,9 +364,9 @@ STALE = [
     "docs now cite 2,050",         # docs cite 2,071 (sponsor-inspector recount)
     "976/976",                     # SDK is 981/981 (audit-fix S3 +5, 2026-12-15); plain 976 stays legitimate as labelled recount history
     "SDK 976 / app 2,071 are",     # current headline is SDK 981 / app 2,083 (supplied-brief recount)
-    "+110 repo-only",              # gap vs published 866 is +115 (audit-fix S3 recount); "+110 were repo-only" stays legitimate history
-    "110 newer",                   # 115 newer unpublished vs npm 866 (audit-fix S3 recount)
-    "110-test gap",                # 115-test gap vs npm 866 (audit-fix S3 recount)
+    "+110 repo-only",              # gap vs published 866 was +115, closed by npm v0.1.32; "+110 were repo-only" stays legitimate history
+    "110 newer",                   # gap closed by npm v0.1.32 (981/981 same suite)
+    "110-test gap",                # ditto
     "2,071/2,071",                 # app is 2,083/2,083 (supplied-brief S2 +5, 36 suites, 2026-12-16); plain 2,071 stays legitimate as labelled recount history
     "app count 2,071",             # current app is 2,083/2,083 (36 suites); plain 2,071 stays legitimate only as labelled recount history
     "docs now cite 2,071",         # docs cite 2,083 (supplied-brief recount)
@@ -382,6 +382,23 @@ STALE = [
     "app count 2,083",             # current app is 2,090/2,090 (36 suites); plain 2,083 stays legitimate only as labelled recount history
     "docs now cite 2,083",         # docs cite 2,090 (website-improve recount)
     "app 2,083 ·",                 # bare current-headline form; labelled recount history does not use it
+    "+115 repo-only",               # gap closed by npm v0.1.32 (981/981 same suite, 2026-12-16); "+115 were repo-only" stays legitimate history
+    "+115 are repo-only",           # ditto, present-tense recount form
+    "115 newer",                    # ditto, app form; no gap vs npm v0.1.32
+    "115-test gap",                 # ditto
+    "repo-only until next publish", # ditto; "were repo-only until the next publish" stays legitimate dated recount history
+    "not in npm v0.1.31",           # audit CLI ships in npm v0.1.32
+    "gaspass-sdk@0.1.31",           # npm latest is v0.1.32 (2026-12-16)
+    "published latest v0.1.31",     # ditto
+    "v0.1.31 is the published",     # ditto, FAQ form
+    "published npm v0.1.31 suite is 866",  # published suite is 981/981 (v0.1.32); "suite was 866" stays legitimate history
+    "npm v0.1.31 **866**",          # ditto, headline form
+    "v0.1.31 carries 866",          # ditto, app form
+    "866 tests in that",            # ditto, app release form
+    "published suite 866",          # ditto; "previous v0.1.31 suite was 866" does not match
+    "v0.1.31 does not",             # doctor/audit ship in v0.1.32; dated changelog history is not swept
+    "does not carry `audit` yet",   # ditto
+    "does not contain them yet",    # ditto
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately

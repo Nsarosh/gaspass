@@ -224,7 +224,7 @@ check('noscript explains the snapshot instead of a blank shell',
   indexHtml.includes('reserves the worst') &&
   indexHtml.includes('settles only the gas actually used') &&
   indexHtml.includes('What ships') &&
-  indexHtml.includes('gaspass-sdk</code> v0.1.31') &&
+  indexHtml.includes('gaspass-sdk</code> v0.1.32') &&
   indexHtml.includes('Limitations — frequently asked, answered plainly') &&
   indexHtml.includes('exactly <strong>13') &&
   indexHtml.includes('single operator key') &&

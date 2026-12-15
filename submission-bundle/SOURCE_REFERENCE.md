@@ -89,9 +89,9 @@ Detail and sourcing are in `SUBMISSION_README.md` and
   as a parity-only policy ledger (the funded native sponsor above is
   the live native rail).
 - Foundry 1,954 passed / 0 failed / 0 skipped (124 suites); SDK
-  981/981 in repo (53 files, 357 exports; published npm
-  `gaspass-sdk@0.1.31` suite: 866, +115 repo-only); app 2,090/2,090 (36 suites); detector 420/420,  intelligence 59/59, monitor 72/72; WCAG 2.2 AA (contrast
-  recomputation; no screen-reader session). Bundle: 143 files. npm `gaspass-sdk` v0.1.31 latest (registry-verified, clean-install smoke; preflight CLI `npx gaspass-sdk`); demo v13 public (2:51/171 s, English voiceover + captions; royal blue + white UI, 205 PROS locked, sender 0 wei, Verify-All 17 PASS / 0 FAIL / 1 N/A; superseded demo v9 states recording-time counts claims 77/77, SDK 856/856, app 1,744/1,744, history only).
+  981/981 (53 files, 357 exports; published npm
+  `gaspass-sdk@0.1.32`, same suite); app 2,090/2,090 (36 suites); detector 420/420,  intelligence 59/59, monitor 72/72; WCAG 2.2 AA (contrast
+  recomputation; no screen-reader session). Bundle: 143 files. npm `gaspass-sdk` v0.1.32 latest (published 2026-12-16, same 981/981 suite; preflight CLI `npx gaspass-sdk`); demo v13 public (2:51/171 s, English voiceover + captions; royal blue + white UI, 205 PROS locked, sender 0 wei, Verify-All 17 PASS / 0 FAIL / 1 N/A; superseded demo v9 states recording-time counts claims 77/77, SDK 856/856, app 1,744/1,744, history only).
 - Realistic QuotaEngine `check()`: 57,109 gas (2,891 margin under the
   60,000 stipend). Paymaster size at HEAD 24,281 B (295 B under EIP-170; 23,520 B is the pre-scope-fix build, history).
 - Elite hardening (Phase 8.5.84): 42 findings, 34 fixed,

@@ -23,7 +23,7 @@ smoothed over. Full limitation list: `docs/LIMITATIONS.md`. Claim
 index with an offline verifier: `evidence/claims.json` +
 `node scripts/verify-claims.mjs`.
 
-Counts on this page: SDK **981/981 in repo** (53 files, 357 exports; published npm `gaspass-sdk@0.1.31` suite is 866, +115 repo-only; `npm --prefix sdk test`,
+Counts on this page: SDK **981/981** (53 files, 357 exports; published npm `gaspass-sdk@0.1.32`, same suite; `npm --prefix sdk test`,
 exit 0), dashboard app **2,090/2,090** (sum of the 36 suites in
 `npm --prefix app test`, exit 0 — see the recount note in §6), Foundry
 **1,954/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
@@ -251,6 +251,12 @@ Supplied-brief integration recount (2026-12-16): app **2,083**
 landmarks, health-gauge final-value); SDK **981** (53 files)
 unchanged. The dated recount steps below are history and are not rewritten.
 
+npm 0.1.32 sync (2026-12-16): published npm `gaspass-sdk` v0.1.32
+carries the same SDK suite as the repo, **981/981** (53 files,
+357 exports), closing the +115 gap against v0.1.31 (suite 866).
+No count moved in this sync; the dated recount steps below are
+history and are not rewritten.
+
 Audit-fix S3 recount (2026-12-15): SDK **981**
 (53 files) = 976 + 5 audit-fix S3 gate/script regression tests in
 1 new file (`sdk/test/auditfix-s3-scripts-20261215.test.ts`:
@@ -260,8 +266,8 @@ audit-fix S3 RPC-persistence hardening checks
 (`app/src/hardening.test.ts`: key-bearing RPC URLs session-only,
 never localStorage). Full SDK chain:
 884 + 27 + 8 + 20 + 22 + 7 + 5 + 3 + 5 = 981. Published npm
-v0.1.31 suite was 866, so the +115 are repo-only until the next
-publish.
+v0.1.31 suite was 866, so the +115 were repo-only until the
+v0.1.32 publish (2026-12-16).
 
 Top-1 improvement recount (2026-12-15): SDK **976**
 (52 files) = 968 + 5 sponsor-audit CLI tests + 3 doctor preview-parity tests
@@ -457,8 +463,9 @@ Intelligence 59 = 40 + 19 Round 7 adversarial; monitor 72 = 60
   `docs/DEMO_SCRIPT.md`; the superseded v8 (2:47,
   rendered Foundry 1,942 / SDK 808 / app 1,696 at HEAD `23c0949`)
   and earlier are history. The SDK is
-  published on npm as `gaspass-sdk` v0.1.31 (latest, registry-verified
-  2026-12-14, clean-install smoke pass incl.
+  published on npm as `gaspass-sdk` v0.1.32 (latest, published
+  2026-12-16, same 981/981 suite as the repo; previous v0.1.31
+  registry-verified 2026-12-14 with clean-install smoke pass incl.
   `npx gaspass-sdk` Decision 0 exit 0 — the `.bin` symlink
   no-op in 0.1.0/0.1.1 is fixed in 0.1.2);
   publication is a distribution channel,

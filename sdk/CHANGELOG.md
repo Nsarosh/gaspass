@@ -1,6 +1,15 @@
 # Changelog — `gaspass-sdk`
 
-## Unreleased (repo only, not published)
+## 0.1.32 — 2026-12-16 (published)
+
+- Published on npm 2026-12-16 (owner-approved); published suite
+  **981/981** (53 files), the same suite as the repo, closing the
+  +115 gap against v0.1.31 (866). Exports 357 unchanged. The
+  dated entries below record the progression to this release.
+
+- Audit-fix S3 gate/script regressions (2026-12-15): SDK suite
+  976 -> **981/981** (53 files, +5 tests in 1 new file);
+  exports 357 unchanged.
 
 - Native doctor preview parity (2026-12-15): the `checkPayment`
   preview now cross-checks the contract-returned reserve against

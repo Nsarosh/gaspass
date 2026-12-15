@@ -103,7 +103,7 @@ Boundary transactions and the I1 identity, with explorer links:
   PROS wei-exact, budgets back to 0/0 (fail-closed), config
   restored. Final proof-pack form submission has not been sent
   (due before Dec 19 23:59 UTC+8). SDK is published on npm as
-  `gaspass-sdk` v0.1.31 published (registry latest verified 2026-12-14); publication is a distribution channel, not an
+  `gaspass-sdk` v0.1.32 published 2026-12-16 (same 981/981 suite as the repo); publication is a distribution channel, not an
   audit or endorsement.
 - Hosted demo is live (https://nsarosh.github.io/gaspass/, read-only,
   LIVE read-only Atlantic RPC default; stream/trust UNCONFIGURED,

@@ -1,5 +1,20 @@
 # CHANGELOG — GasPass
 
+## npm 0.1.32 sync (2026-12-16)
+
+- Published npm `gaspass-sdk` v0.1.32 carries the same SDK suite
+  as the repo, **981/981** (53 files, 357 exports), closing the
+  +115 gap against v0.1.31 (published suite 866). Count-sync
+  across judge docs, form draft + frozen forms (version lines
+  only), app surface + pinned tests, claims pins, shipped SDK
+  guides, bundle mirrors and preview generators; doc-claims gate
+  bans the superseded repo-only-gap / v0.1.31-current forms
+  (dated recount history preserved). Foundry 1,954, app
+  2,090/2,090, claims 99/99 unchanged; native proof unchanged:
+  13 sponsored txs, sender delta 0 wei on all 13, locked
+  204.998666748 PROS. No contract edit, form submit/email/wallet/
+  live tx/demo upload in this pass.
+
 ## Unreleased — Website-improve integration (2026-12-16)
 
 - Inspector stale sub-line/failures/copy follow the loading verdict

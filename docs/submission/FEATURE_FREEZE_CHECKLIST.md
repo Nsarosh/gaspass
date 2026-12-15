@@ -50,7 +50,7 @@ not paste around it.
   monitor 72/72 · claims 99/99 (99 checks over 20 claims) ·
   Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1; 18 UI checks —
   a different set from claims 99/99, do not add them together) ·
-  npm `gaspass-sdk` v0.1.31 · demo v13. Any different count must be
+  npm `gaspass-sdk` v0.1.32 · demo v13. Any different count must be
   labelled historical (recording/deployment time) on the same line.
 - **Canonical links:** repo https://github.com/Nsarosh/gaspass ·
   hosted demo https://nsarosh.github.io/gaspass/ · demo video

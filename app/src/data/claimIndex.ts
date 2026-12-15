@@ -147,7 +147,7 @@ export function buildClaimIndex(): ClaimRow[] {
       source: 'npm registry + app/src/data/proofEvidence.ts TEST_EVIDENCE.sdk',
       verify: 'npm view gaspass-sdk',
       state: 'verified',
-      keywords: 'sdk npm gaspass-sdk 0.1.31 981',
+      keywords: 'sdk npm gaspass-sdk 0.1.32 981',
     },
     {
       id: 'deployment-verification',

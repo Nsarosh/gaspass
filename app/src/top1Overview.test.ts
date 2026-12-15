@@ -161,12 +161,12 @@ check('external demo/github/npm links labelled, demo current v13, homepage quick
   && !overview.includes('releases/tag/demo-v9')
   && overview.includes('current recording (v13) · 2:51')
   && heroV3.includes('href="https://github.com/Nsarosh/gaspass"')
-  && heroV3.includes('npm install gaspass-sdk@0.1.31')
+  && heroV3.includes('npm install gaspass-sdk@0.1.32')
   && heroV3.includes('Judge: Run verify-all')
   && heroV3.includes('Developer: 60-second quickstart')
   && heroV3.includes('npm install gaspass-sdk\nnpx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02')
-  && heroV3.includes('866 tests in that')
-  && heroV3.includes('repo SDK is at 981')
+  && heroV3.includes('981 tests in that')
+  && heroV3.includes('same suite as the repo')
   && indexHtml.includes('<code>npm install gaspass-sdk</code>')
   && overview.includes('opens in a new tab'));
 check('native sponsor card funded: 205 locked, 204.998666748 after 13 sponsored, cap 10',
