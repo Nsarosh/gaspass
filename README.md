@@ -1,120 +1,102 @@
 # GasPass — Gas Sponsorship Infrastructure for Pharos Atlantic
 
 **Your users transact. Sponsors cover the gas.** A sponsor locks a
-budget once; GasPass decides — per policy, quota and cap — which user
-transactions it pays for, reserves the worst case up front, settles
-only the gas actually used, and records every decision so anyone can
-re-verify it to the wei. The user never needs native tokens to act.
+budget once; GasPass decides per policy/quota/cap which transactions
+to pay for, reserves the worst case, settles only actual gas, and
+records each decision for wei-exact re-verification. No native
+tokens needed.
 
-Reusable gas-sponsorship infrastructure for the Pharos Atlantic testnet
-(chain ID **688689**), **dual-rail, native first**:
+**Dual-rail, native first** reusable infrastructure (Pharos
+Atlantic testnet, chain **688689**): **(1) Native (Track 1,
+primary)** — sponsored transactions (type `0x53`) via GasPass's
+own organizer-funded sponsor: **205 PROS locked**, live
+boundary + control, **sender delta 0 wei** on both (judge box
+below; `docs/BOUNDARY_PROOF.md` §3). **(2) ERC-4337
+fallback/portability** — same policy/quota/accounting on
+canonical EntryPoint v0.7.0
+`0x0000000071727De22E5E9d8BAf0edAc6f37da032` (smart accounts / chains
+without a native sponsored type): per-policy caps, quota dimensions,
+reservations, self-defending controller, reserve-inclusive
+postOp accounting (wei-exact, offline).
 
-1. **Native rail (Track 1, primary):** Pharos native sponsored
-   transactions (type `0x53`) through GasPass's own organizer-funded
-   sponsor — 205 PROS locked, live boundary + control proof, sender
-   delta 0 wei on both (judge box below, `docs/BOUNDARY_PROOF.md` §3).
-2. **ERC-4337 rail (fallback / portability):** the same policy, quota
-   and accounting layer on the canonical EntryPoint v0.7.0 at
-   `0x0000000071727De22E5E9d8BAf0edAc6f37da032` — for smart-account
-   flows and chains without a native sponsored-transaction type. A
-   sponsor funds a paymaster policy; user operations are sponsored
-   under per-policy caps, quota dimensions, reservations, and a
-   self-defending controller, with reserve-inclusive postOp accounting
-   an evaluator can verify wei-exactly, offline.
+## Security mechanism
 
-## Security mechanism — authorization, replay, drain bounds
+- **Authorization before payment.** Native: owner-granted budget
+  consumable only by its sender (itself or an owner-confirmed
+  protocol caller); enabled allowlist/selector caps check calls.
+  ERC-4337: policy allowlist + registry/scoped grant; EIP-712 grant
+  binds sponsor, user, policy, target, selector, `maxCost`, expiry,
+  EntryPoint, paymaster; proof/full-stack units require decoded
+  calls to match signed target + selector (singleton/unit
+  scope-blind: `docs/LIMITATIONS.md` 13).
+- **Replay cannot re-spend.** Consumed native `(sender, nonce)` /
+  scoped-grant `(sponsor, nonce)` pairs are never reusable; EIP-712
+  domain binds chain ID + verifying contract; ERC-4337 adds account
+  nonce + idempotent `settled[userOpHash]` postOp.
+- **Quota/caps/freeze bound the drain.** Reserve worst case
+  `gasLimit × maxFeePerGas` up front (native deduction kept on
+  revert; ERC-4337 quota reserved); settle actual `gasUsed × fee`.
+  Bounds: per-sender budgets, per-policy/user quotas, per-tx/
+  selector caps where configured, native 300,000 gas bound, 10 gwei
+  registry cap, freeze (native global/per-sender; ERC-4337 global/
+  sponsor/policy + defender pause/circuit breaker where wired;
+  QuotaEngine maximal config on quota unit only, advisory-only on
+  legacy units). A compromised per-policy sponsor is confined to
+  its deposit (MED-1); singleton shared deposit: disclosed exception.
+- **Fail-closed.** No grant, insufficient budget/quota, frozen
+  sender/policy, out-of-scope/undecodable call = no sponsorship,
+  never partial. Exact-edge approves; +1 wei reserve rejects
+  (Decision 9). Sender budgets 0 after the proof.
+- **Trust boundary.** Single operator key administers the units:
+  no multisig/timelock, no separate guardian (guardian = none;
+  pause/freeze-only role exists, cannot unfreeze/move funds).
+  Owner-key compromise = largest standing risk; no external audit
+  yet ([threat model](docs/THREAT_MODEL.md),
+  [limitations](docs/LIMITATIONS.md), [security](SECURITY.md)).
 
-- **Authorization before payment.** Native: only a sender with an
-  owner-granted budget can consume it, only as itself (or via an
-  owner-confirmed protocol caller); enabled allowlist/selector caps
-  check every call. ERC-4337: policy allowlist plus a registry or
-  scoped grant must authorize the user; a scoped EIP-712 grant binds
-  sponsor, user, policy, target, selector, `maxCost`, expiry,
-  EntryPoint and paymaster, and on proof/full-stack units every
-  decoded call must match its signed target + selector
-  (singleton/unit scope-blind — `docs/LIMITATIONS.md` item 13).
-- **Replay cannot re-spend.** Consumed native `(sender, nonce)` and
-  registered scoped-grant `(sponsor, nonce)` pairs are never reusable;
-  the EIP-712 domain binds chain ID + verifying contract. ERC-4337
-  adds account nonce and idempotent `settled[userOpHash]` postOp.
-- **Quota, caps and freeze bound the drain.** Worst case
-  (`gasLimit × maxFeePerGas`) is reserved up front (native budget
-  deduction kept on revert; ERC-4337 quota reserved), then settled
-  on actual `gasUsed × fee`. Per-sender budgets, per-policy/user
-  quotas, per-transaction/selector caps where configured, the native
-  300,000 gas bound, 10 gwei registry cap, and freeze controls
-  (native global/per-sender; ERC-4337 global/sponsor/policy plus
-  defender pause/circuit breaker where wired; QuotaEngine maximal
-  config live on the quota unit only, advisory-only on legacy units)
-  bound abusive spend. A compromised sponsor on a per-policy unit is
-  confined to its own policy's deposit (MED-1); the singleton's
-  shared deposit is the disclosed exception.
-- **Exhaustion declines, fail-closed.** No grant, insufficient
-  budget/quota, a frozen sender/policy, or an out-of-scope/
-  undecodable call means no sponsorship, never partial payment.
-  Exact-edge native budget approves; +1 wei of reserve rejects
-  (Decision 9). Sender budgets are 0 after the live proof.
-- **Trust boundary, plainly.** One operator key administers the
-  deployed units: no multisig/timelock deployed, no separate guardian
-  appointed (guardian = none), although a pause/freeze-only guardian
-  role exists that cannot unfreeze or move funds. Owner-key
-  compromise is the largest standing risk; no external audit yet.
-  [Threat model](docs/THREAT_MODEL.md) ·
-  [limitations](docs/LIMITATIONS.md) · [security policy](SECURITY.md).
+## Proof, counts, limits
 
-Public repo: https://github.com/Nsarosh/gaspass (`main`, MIT).
+- **Innovation:** dual-rail native-first; **worst-case reserve,
+  actual `gasUsed` settle**; **wei-exact re-verification**, not
+  trust: Verify-All **17 PASS / 0 FAIL / 1 N/A** (historical failed
+  Op1); **+1 gwei tamper flips exactly 3 checks to FAIL**;
+  `node scripts/verify-claims.mjs` **99/99**; offline
+  `./judge-repro.sh` (`docs/VERIFY_EVERY_CLAIM.md`).
+- **Counts:** Foundry **1,954** · SDK **884/884** repo vs published
+  npm v0.1.31 **866** (+18 repo-only) · app **2,002/2,002
+  (34 suites)**.
+- **Limits:** native proof **exactly 2 transactions** (boundary +
+  control); **no public ERC-4337 bundler on Atlantic yet**
+  (self-hosted needed, `docs/BUNDLER.md`); native rail uses
+  GasPass's own sponsor, not a public endpoint.
+
+## Developer: 60 seconds, offline
+
+```bash
+npm install gaspass-sdk   # v0.1.31
+npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02  # accept
+npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0     # reject
+```
+
+Accept = Decision 0 (exit 0); reject = Decision 9, quota shortfall
+(exit 2). No wallet/keys/transaction to start. Then: live demo
+https://nsarosh.github.io/gaspass/ · examples `sdk/examples/`,
+templates `sdk/templates/`, guide `sdk/INTEGRATION_GUIDE.md`.
+SDK `reconcileReceipt`: 1-wei tamper → `mismatch`. Public repo:
+https://github.com/Nsarosh/gaspass (`main`, MIT).
 
 [![CI](https://github.com/Nsarosh/gaspass/actions/workflows/ci.yml/badge.svg)](https://github.com/Nsarosh/gaspass/actions/workflows/ci.yml)
 [![npm: gaspass-sdk](https://img.shields.io/npm/v/gaspass-sdk)](https://www.npmjs.com/package/gaspass-sdk)
 [![License: MIT](https://img.shields.io/github/license/Nsarosh/gaspass)](LICENSE)
 [![Pharos Atlantic chain 688689](https://img.shields.io/badge/Pharos%20Atlantic-chain%20688689-blue)](docs/PHAROS_COMPATIBILITY.md)
 
-## What is different
-
-- **Dual-rail, native first.** Native sponsored transactions
-  (type `0x53`, 205 PROS locked; boundary + control live, sender
-  delta 0 wei on both), plus the same policy/quota/accounting layer
-  on ERC-4337 EntryPoint v0.7.0 for smart accounts / chains without
-  a native sponsored-transaction type.
-- **Worst-case reserve, actual settle.** Reserving
-  `gasLimit × maxFeePerGas` before execution stops concurrent ops
-  racing past a budget; settling only `gasUsed × fee` means a large
-  declared limit never overcharges the sponsor.
-- **Wei-exact re-verification, not trust.** Judge Verify-All
-  (17 PASS / 0 FAIL / 1 N/A; +1 gwei tamper flips exactly 3 checks
-  to FAIL), `node scripts/verify-claims.mjs` (99/99), offline
-  `./judge-repro.sh`, and SDK `reconcileReceipt` (1-wei tamper →
-  `mismatch`) re-derive every headline number
-  (`docs/VERIFY_EVERY_CLAIM.md`). Limits stated, not hidden: native
-  proof is exactly 2 transactions (`docs/LIMITATIONS.md`).
-
-## Developer: first 60 seconds
-
-No wallet/keys/transaction to start — offline, sends nothing:
-
-```bash
-npm install gaspass-sdk   # v0.1.31
-npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02
-# Decision 0 (accept), exit 0
-npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0
-# Decision 9 (reject, quota shortfall), exit 2
-```
-
-Then: live demo https://nsarosh.github.io/gaspass/ · examples
-`sdk/examples/`, templates `sdk/templates/`, guide
-`sdk/INTEGRATION_GUIDE.md`. Honest boundary: a real ERC-4337 call
-needs your own self-hosted bundler (no public bundler on Atlantic
-yet, `docs/BUNDLER.md`); the native rail needs none but runs via
-GasPass's own sponsor, not a public endpoint.
-
 > **Submission status (2026-12-14): NOT submitted yet** — final
 > proof-pack form due before 19 Dec 2026, 21:59 Asia/Dhaka
 > (23:59 UTC+8); owner go + live-form screenshot first.
-> **Current counts:** Foundry 1,954 · SDK 884/884 in repo
-> (published npm v0.1.31 suite: 866 tests; +18 repo-only until the
-> next publish) · app 2,002/2,002 (34 suites) · detector 420/420 ·
-> intelligence 59/59 · monitor 72/72 · claims 99/99 ·
-> npm `gaspass-sdk` v0.1.31 · demo v13.
+> **More current counts:** detector 420/420 · intelligence 59/59 ·
+> monitor 72/72 · claims 99/99 · npm `gaspass-sdk` v0.1.31
+> (published suite 866; repo SDK 884/884, +18 repo-only until the
+> next publish) · demo v13. Foundry/app counts above.
 > Node floors: judge-repro/SDK ≥ 20.19, dashboard app ≥ 22.18.
 > Any different count in this repo is labelled **historical**
 > (recording/deployment time) — not current.
