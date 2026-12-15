@@ -207,10 +207,10 @@ pins — every step reported PASS/FAIL, nothing skipped silently.
 - **No public ERC-4337 bundler on Atlantic yet.** That rail is
   proven live only through a self-hosted loopback bundler; the
   native rail above is the primary one.
-- **Declines: 6 broadcast, 2 preview-only.** Decisions 9/6/8/3/2/1/4/7
-  landed 2026-12-16 (type `0x53`, status 0, sender paid, locked
-  delta 0; `evidence/native-decline-broadcasts/RESULT.md`);
-  Decisions 4/7 remain preview-only.
+- **Declines: 8/8 broadcast, all 8 decision codes on-chain.**
+  Decisions 9/6/8/3/2/1/4/7 landed 2026-12-16 (type `0x53`, status 0,
+  sender paid, locked delta 0; `evidence/native-decline-broadcasts/RESULT.md`
+  + D4/D7 in `evidence/native-round3/RESULT.md`).
 - **Doctor is a diagnosis, verify needs clean evidence.** Neither
   reserves budget, and neither replaces reading
   [`LIMITATIONS.md`](LIMITATIONS.md) and

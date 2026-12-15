@@ -1,5 +1,7 @@
 # GasPass Submission Bundle — Manifest
 
+Judge-view contradiction fix S1 (2026-12-16, base `1bf542d`, branch `strengthen-s1-judgeview`): sponsored breakdown unified to 21 (2 + 6 + 5 + 8 round-3) and declines 8/8 all decision codes on-chain (D4/D7 hashes from evidence/native-round3/RESULT.md) across README, form draft + frozen paste blocks (3-sentence short description), BOUNDARY_PROOF, evidence maps and submission docs; decline date corrected to 2026-12-16; fee breakdown completed with round-3 0.000815944 (cumulative 0.002149196); stale 2,100 app tests corrected to 1,880/1,880; intelligence-59 label renamed risk-signals 59; AI-screen wording replaced with Sponsor Intelligence screen; competitor step-count clause replaced with own bounded-sequence limitation; negative repetition trimmed, limits stated once with mitigation. Counts unchanged: Foundry 1,954, SDK 981/981, app 1,880/1,880, claims 99/99, exports 357, npm `gaspass-sdk@0.1.32`; locked 204.997850804 PROS, budgets 0/0. Bundle mirrors re-synced; manifest rows regenerated from disk. Bundle file set unchanged: 143 files. No contract edit, form submit/email/wallet/live tx/npm publish/demo upload in this pass.
+
 RPC banner recovery fix (2026-12-16, base `9a2b0de`): QA screenshot banner was a headless-browser network artifact (RPC alive, CORS open), but probe transport timeout equalled the 6s UI deadline so a slow-but-alive endpoint could never recover in the background; probe transport now 12s, settled results push to the shell and are shared briefly, hung attempts watchdog-dropped, screen connection lines follow shell recovery. App 1,875/1,875 -> 1,880/1,880 (34 suites, +5 rpcProbe regression checks); count-sync across docs/form/app/claims/bundle. Bundle file set unchanged: 143 files.
 
 Round-3 live proof (2026-12-16): sponsored 21 total, declines 8 total (all decision codes), locked 204.997850804 PROS, budgets 0/0; evidence/native-round3/ in repo (bundle file set unchanged 143). Two sponsored attempts rejected TX_OVER_SIZE and S17/S18 repeats after service-restart resume disclosed in evidence.
@@ -230,14 +232,14 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 24,852 | `9b38fcf4b797cb7a` |
-| `FINAL_SUBMISSION_SUMMARY.md` | 18,443 | `90c6468d40a8cc5f` |
-| `PROJECT_README.md` | 89,042 | `282b3d221b3642c1` |
+| `EVIDENCE_PACK_INDEX.md` | 24,989 | `b58e73034d7655d6` |
+| `FINAL_SUBMISSION_SUMMARY.md` | 18,440 | `5d6d954cf8f0d3ca` |
+| `PROJECT_README.md` | 89,493 | `0c82f3bfef7eeb6e` |
 | `README.md` | 8,641 | `b62441d0c5a64f87` |
 | `SOURCE_REFERENCE.md` | 6,174 | `9c970d1bd230034b` |
-| `SUBMISSION_CHECKLIST.md` | 18,612 | `8f7e3bca7c5c1022` |
-| `SUBMISSION_PROOF.md` | 44,682 | `dcbcc9b7495adc96` |
-| `SUBMISSION_README.md` | 34,210 | `b1c3cc94ebf30b25` |
+| `SUBMISSION_CHECKLIST.md` | 18,650 | `e87f3f9fe5414866` |
+| `SUBMISSION_PROOF.md` | 44,730 | `9856fd216566cd99` |
+| `SUBMISSION_README.md` | 34,255 | `d054223fe361cd7e` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,927 | `0b0cad250e3c9829` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
@@ -364,8 +366,8 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 8,697 | `8223018395aa2588` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 8,334 | `cb6b7acb7e5fcd7c` |
 | `submission/EMAIL_FINAL_DRAFT_DEC15.md` | 6,671 | `725e3fbf1ee9ad8e` |
-| `submission/FINAL_FORM_DRAFT.md` | 54,730 | `c4b55cc1f006984d` |
-| `submission/FORM_TRACK1_FROZEN.md` | 15,460 | `8ae4f92a93864d5e` |
+| `submission/FINAL_FORM_DRAFT.md` | 55,735 | `26244ac6a18217da` |
+| `submission/FORM_TRACK1_FROZEN.md` | 16,435 | `b2caccd1422846e8` |
 | `submission/FULL_STACK_REDEPLOY_PLAN.md` | 19,997 | `54401a0c7188899a` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,438 | `027caafed6ab9c52` |
 | `submission/README.md` | 2,971 | `27e8c406663649d5` |

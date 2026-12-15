@@ -290,7 +290,7 @@ mainnet or streams-on deployment.
 - Existing mitigation: detector/monitor filter by configured contract
   addresses + topic signatures, persistent cursor, dedupe, per-alert
   provenance; dashboard detector feed is labelled with its block window.
-  The browser feed (AI screen) scans only the singleton paymaster over
+  The browser feed (Sponsor Intelligence screen) scans only the singleton paymaster over
   the last 10,000 blocks (tiles ≤999, range-error halving to a
   10-block floor), pins its localStorage cursor to
   chain/paymaster/registry, dedupes by `(blockHash, logIndex)`, and
@@ -533,8 +533,8 @@ mainnet or streams-on deployment.
    (`docs/LIMITATIONS.md` item 8).
 10. **No public ERC-4337 bundler on Atlantic** — bundler transport
     is live-proven only via a self-hosted loopback shim; native
-    Decisions 4/7 decline cases remain preview-only (6 others
-    broadcast 2026-12-16, sender paid, locked delta 0)
+    all 8 decline decision codes broadcast 2026-12-16 (status 0,
+    sender paid, locked delta 0; D4/D7 in evidence/native-round3/)
     (`docs/LIMITATIONS.md` items 6 and 11).
 11. **Native reserve is two-layer** — sender quota keeps the full
     worst-case reserve (`gasLimit x maxFeePerGas`, success or

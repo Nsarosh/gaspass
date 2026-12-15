@@ -22,7 +22,7 @@ Repository: https://github.com/Nsarosh/gaspass (`main`, MIT) ·
 Chain: Pharos Atlantic testnet, chain ID **688689** ·
 Hosted read-only demo: https://nsarosh.github.io/gaspass/ ·
 SDK: `gaspass-sdk` on npm (v0.1.32) ·
-Demo video v13 (2:51; predates the 21-tx native proof and the 2026-12-18 decline broadcasts, English voiceover + captions; current demo):
+Demo video v13 (2:51; predates the 21-tx native proof and the 2026-12-16 decline broadcasts, English voiceover + captions; current demo):
 https://github.com/Nsarosh/gaspass/releases/tag/demo-v13
 
 ---
