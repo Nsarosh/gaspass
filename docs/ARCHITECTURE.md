@@ -13,9 +13,9 @@ charge-by-`gas_limit` reasoning still explains the implemented bounds.
 > design conservatively reserves against (`gasLimit x maxFee` quota
 > reserve). Measured sponsored settlement on Atlantic was
 > gasUsed-based: native sponsored vaults fell by the exact
-> gasUsed fee, not the reserve — across 8 sponsored transactions
-> (boundary/control on 2026-12-13 + 6 on 2026-12-15; cumulative
-> fees 0.000833511 PROS, locked 204.999166489 PROS, budgets 0/0,
+> gasUsed fee, not the reserve — across 13 sponsored transactions
+> (boundary/control on 2026-12-13 + 6 M + 5 F on 2026-12-15; cumulative
+> fees 0.001333252 PROS, locked 204.998666748 PROS, budgets 0/0,
 > config restored; decline cases preview-only, settle
 > accounting-only with operator = wallet A —
 > `docs/BOUNDARY_PROOF.md` section 1/3),

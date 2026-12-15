@@ -5,8 +5,8 @@ identity, and the native-sponsor status — exact values, direct
 explorer links, what each item proves and what it does **not** prove.
 State as of 2026-12-15, Pharos Atlantic testnet (chain ID 688689).
 Organizer funding landed 2026-12-13 (205 PROS locked); the live
-native proof is **8 sponsored transactions** (2 on 2026-12-13 +
-6 on 2026-12-15, §3); present-day locked balance beyond the last
+native proof is **13 sponsored transactions** (2 on 2026-12-13 +
+6 M-sequence + 5 F-sequence on 2026-12-15, §3); present-day locked balance beyond the last
 recorded proof block is UNKNOWN without a fresh RPC read — never
 restated as live.
 This page is a reading guide, not new evidence: if it ever disagrees
@@ -30,7 +30,7 @@ Then spot-check either hash below on the explorer — status and quota
 movement must match this page exactly.
 
 **What each check costs you** — the native live proof is still
-short (8 sponsored transactions, §3; conceded in full under
+short (13 sponsored transactions, §3; conceded in full under
 "Boundary density" below), so the design goal is that falsifying
 it is cheap. Every
 row needs no wallet, no signing, and sends no transaction:
@@ -38,7 +38,7 @@ row needs no wallet, no signing, and sends no transaction:
 | Check | Cost | Network | What a failure would falsify |
 |---|---|---|---|
 | Judge Verify-All + tamper test (§"Boundary density") | ~1 min, browser only | Hosted page | Recorded values disagree wei-exactly; tamper not flipping exactly 3 checks would mean the PASSes are decorative |
-| `lockedBalanceOf` read (`EVALUATOR_CHECKLIST.md` 5-minute path, step 2) | ~1 min, one `eth_call` | Any Atlantic RPC | The 205 PROS lock / 204.999166489 PROS remainder claim |
+| `lockedBalanceOf` read (`EVALUATOR_CHECKLIST.md` 5-minute path, step 2) | ~1 min, one `eth_call` | Any Atlantic RPC | The 205 PROS lock / 204.998666748 PROS remainder claim |
 | Explorer spot-check of §1 or §3 hash | ~1 min | Explorer | Status, quota movement, or sender delta ≠ 0 |
 | `./judge-repro.sh` (7/7) | 29 s cold measured; budget < 5 min | Once, for the SDK install; then offline | Exact-edge / +1-wei Decision behaviour, boundary reconciliation, 1-wei tamper → `mismatch` |
 | `node scripts/verify-claims.mjs` (99/99) | Seconds | Offline | Any headline value recomputed from `../evidence/claims.json`, incl. the op2–op5 I1 aggregate (§2) |
@@ -197,7 +197,7 @@ balance delta **0 wei on each**):
 | M6 | B | 1 | 96,626 | final sponsored tx; B budget exactly 0 (fail-closed) | [`0x7d8dc4a3fa5dfbc7ccd2c43e70a367bef6e74da12894750ec212235464a530d9`](https://atlantic.pharosscan.xyz/tx/0x7d8dc4a3fa5dfbc7ccd2c43e70a367bef6e74da12894750ec212235464a530d9) |
 
 Config steps (owner wallet A, normal type-2, paid by A — not
-sponsored, not counted in the 8): C1 [`0x5b09e955…`](https://atlantic.pharosscan.xyz/tx/0x5b09e955c9153ed896351c05645b840a625c3215d82dca4146d84e239c7a4c74), C2 [`0x4ae9b9c6…`](https://atlantic.pharosscan.xyz/tx/0x4ae9b9c6d178e6d9d30d7c7c8386d40830edbd94b48272ed30ff72b4f01ecc9a), C3 [`0x37668b6f…`](https://atlantic.pharosscan.xyz/tx/0x37668b6f7d4f7989f8ec64bbd684a0d0b6462fe4945f2cf46a0db35e4634eebe), C4 [`0x586adada…`](https://atlantic.pharosscan.xyz/tx/0x586adadae0b0fe68bdfa08c4116d26c11e815cfbc41550c70fdb057fab242451), C5 [`0x5cdae467…`](https://atlantic.pharosscan.xyz/tx/0x5cdae467027d84dad8a2f73d5c7bdd8d9fbc3659ec2d2b6419addc8c5ef78858), C5b [`0xe3550321…`](https://atlantic.pharosscan.xyz/tx/0xe355032155e18a36c1a5b252feb101697daab4292e7fbed76501682a7ad116dc), C6 [`0x96bc2fe3…`](https://atlantic.pharosscan.xyz/tx/0x96bc2fe3ef94e46737b8ba3d91a8e04383f1d0a39c59c33f0d090413657f8aeb), C7 [`0xdedd3280…`](https://atlantic.pharosscan.xyz/tx/0xdedd328048dfa83e388f5cf5d9861f927945a6f17e4b607d08c48dd0064db725), C8 [`0xfc1cb8b8…`](https://atlantic.pharosscan.xyz/tx/0xfc1cb8b80a351174a5cb99d1724498ee201c1f64ae3866fb23e0b1dc9d9e0b30), C9 [`0xb361acf4…`](https://atlantic.pharosscan.xyz/tx/0xb361acf49a6463ca4be2d188ba69aef897fe5ea01a651d89a143484ad2f20346), C10 [`0xe7f3c88e…`](https://atlantic.pharosscan.xyz/tx/0xe7f3c88e7c5f2ce747fcbab57df3ddd882e3ed8f131933ecd4cd65552a094024), C11 [`0x8a1908e0…`](https://atlantic.pharosscan.xyz/tx/0x8a1908e003831356c81134bba51b8830e72fa0cfdde1b840e0dedd766ec98069). In order they set
+sponsored, not counted in the 13): C1 [`0x5b09e955…`](https://atlantic.pharosscan.xyz/tx/0x5b09e955c9153ed896351c05645b840a625c3215d82dca4146d84e239c7a4c74), C2 [`0x4ae9b9c6…`](https://atlantic.pharosscan.xyz/tx/0x4ae9b9c6d178e6d9d30d7c7c8386d40830edbd94b48272ed30ff72b4f01ecc9a), C3 [`0x37668b6f…`](https://atlantic.pharosscan.xyz/tx/0x37668b6f7d4f7989f8ec64bbd684a0d0b6462fe4945f2cf46a0db35e4634eebe), C4 [`0x586adada…`](https://atlantic.pharosscan.xyz/tx/0x586adadae0b0fe68bdfa08c4116d26c11e815cfbc41550c70fdb057fab242451), C5 [`0x5cdae467…`](https://atlantic.pharosscan.xyz/tx/0x5cdae467027d84dad8a2f73d5c7bdd8d9fbc3659ec2d2b6419addc8c5ef78858), C5b [`0xe3550321…`](https://atlantic.pharosscan.xyz/tx/0xe355032155e18a36c1a5b252feb101697daab4292e7fbed76501682a7ad116dc), C6 [`0x96bc2fe3…`](https://atlantic.pharosscan.xyz/tx/0x96bc2fe3ef94e46737b8ba3d91a8e04383f1d0a39c59c33f0d090413657f8aeb), C7 [`0xdedd3280…`](https://atlantic.pharosscan.xyz/tx/0xdedd328048dfa83e388f5cf5d9861f927945a6f17e4b607d08c48dd0064db725), C8 [`0xfc1cb8b8…`](https://atlantic.pharosscan.xyz/tx/0xfc1cb8b80a351174a5cb99d1724498ee201c1f64ae3866fb23e0b1dc9d9e0b30), C9 [`0xb361acf4…`](https://atlantic.pharosscan.xyz/tx/0xb361acf49a6463ca4be2d188ba69aef897fe5ea01a651d89a143484ad2f20346), C10 [`0xe7f3c88e…`](https://atlantic.pharosscan.xyz/tx/0xe7f3c88e7c5f2ce747fcbab57df3ddd882e3ed8f131933ecd4cd65552a094024), C11 [`0x8a1908e0…`](https://atlantic.pharosscan.xyz/tx/0x8a1908e003831356c81134bba51b8830e72fa0cfdde1b840e0dedd766ec98069). In order they set
 operator = A, granted budgets (A 0.00075 + B 0.00060 PROS, ledger
 only), enabled the target allowlist, allowed ReferenceApp,
 disabled and cleared the allowlist, froze and unfroze globally,
@@ -218,21 +218,68 @@ operator = wallet A (the owner/sender), so **role separation for
 settle is weak** — disclosed here, not presented as
 independent-operator evidence.
 
-**End state.** New sponsored fees **0.000606092 PROS**;
-cumulative sponsored fees **0.000833511 PROS**
-(0.000227419 + 0.000606092); locked balance
-**204.999166489 PROS** (= 205 − 0.000833511, wei-exact); sender
-budgets **0/0 (fail-closed)**; sponsor config restored to its
-pre-sequence state (allowlist off and cleared, unfrozen,
-operator removed). No residual sponsored-spend exposure is left
-open.
+**M end state (historical, superseded by F below).** New sponsored
+fees **0.000606092 PROS**; cumulative sponsored fees then
+**0.000833511 PROS** (0.000227419 + 0.000606092); locked balance
+then **204.999166489 PROS** (= 205 − 0.000833511, wei-exact);
+sender budgets **0/0 (fail-closed)**; sponsor config restored to
+its pre-sequence state (allowlist off and cleared, unfrozen,
+operator removed).
+
+### Extension, 2026-12-15 — 5 more sponsored transactions (F sequence)
+
+A later live sequence landed 18 transactions (13 owner config +
+5 sponsored type-`0x53`, every landed step PASS), taking the
+cumulative native sponsored count to **13**. Sponsored steps
+(payer = `GasPassNativeSponsor`, sender balance delta **0 wei on
+each**):
+
+| Step | Sender | Status | gasUsed | What it exercised | Tx |
+|---|---|---:|---:|---|---|
+| S4 | B | 1 | 101,426 | registry cap exact edge: maxFee 10 gwei = cap, reserve 0.00150, B budget 12->2 units | [`0xe769e5c9bb186b823ae10228103c7eaef5c3cceb65e99d54d168fbdb42679744`](https://atlantic.pharosscan.xyz/tx/0xe769e5c9bb186b823ae10228103c7eaef5c3cceb65e99d54d168fbdb42679744) |
+| S6 | B | 1 | 103,626 | selector cap exact edge live pass; B budget 2->1 units | [`0xe977233f50cac3ed0c6f57492d20cd4f08cf430f41cd510430b55e17cf226596`](https://atlantic.pharosscan.xyz/tx/0xe977233f50cac3ed0c6f57492d20cd4f08cf430f41cd510430b55e17cf226596) |
+| S7 | A | 1 | 101,437 | per-tx cap exact edge live pass; A budget 2->1 units | [`0xcbad216cc5a299f099b57483110f10cb00ec4026ef9a31a897eea06fc8980ba5`](https://atlantic.pharosscan.xyz/tx/0xcbad216cc5a299f099b57483110f10cb00ec4026ef9a31a897eea06fc8980ba5) |
+| S9 | A | 1 | 96,626 | isolation live: A succeeds while B frozen; A budget exact 0 | [`0xed4161e71e2bc675fe6b3f36f7ea9daadeebc523df421ceb867297f9cc9bbdbd`](https://atlantic.pharosscan.xyz/tx/0xed4161e71e2bc675fe6b3f36f7ea9daadeebc523df421ceb867297f9cc9bbdbd) |
+| S10 | B | 1 | 96,626 | per-sender freeze recovery live; B budget exact 0 (fail-closed) | [`0xec255d6b46a8c60790379ae5781ad3203748690cf8a761bd604d34fc4cef3765`](https://atlantic.pharosscan.xyz/tx/0xec255d6b46a8c60790379ae5781ad3203748690cf8a761bd604d34fc4cef3765) |
+
+Config steps (owner wallet A, normal type-2, paid by A — not
+sponsored, not counted in the 13; owner config cost
+0.000545279000545279 PROS total, not from the locked balance) set
+and cleared the selector cap and per-tx reserve cap at their exact
+edges, froze/unfroze sender B only, settled the M-sequence S2/M6
+consumptions (accounting-only, operator = wallet A, weak role
+separation disclosed), and removed the operator. Full hashes:
+`../evidence/native-proof-extended-f/RESULT.md`.
+
+**Declines were preview-only.** Selector-cap Decision 3, per-tx-cap
+Decision 4, frozen-sender Decision 1, and zero-budget Decision 9
+were read-only `checkPayment` previews. **None was broadcast.**
+Disclosed gap: a cap+1-wei preview still returns Decision 0 — the
+sponsor itself does not enforce the registry cap (preview only,
+never broadcast).
+
+**Incidents, disclosed.** Attempts were 20, landed 18: two FC10
+(unfreeze B) broadcasts were rejected `TX_OVER_SIZE` before
+inclusion — no transaction/receipt on chain, nonce unchanged — and
+a later FC10 landed. The runner also crashed after the FC3
+broadcast had landed; FC3 was not retried and its PASS was
+recovered read-only from receipt + post-state (reconcile PASS).
+Neither incident is counted as a landed transaction.
+
+**F end state (current).** New sponsored fees **0.000499741 PROS**;
+cumulative sponsored fees **0.001333252 PROS**
+(0.000227419 + 0.000606092 + 0.000499741); locked balance
+**204.998666748 PROS** (= 205 − 0.001333252, wei-exact); sender
+budgets **0/0 (fail-closed)**; registry cap 10 gwei; sponsor config
+restored to its exact original. No residual sponsored-spend
+exposure is left open.
 
 **Why 205 PROS locked — locked is not spent.** 205 PROS was the
 organizer's chosen lock amount after source/bytecode review, not a
 GasPass funding requirement and not capital GasPass raised or
-consumed. The proofs spent **0.000833511 PROS** in fees
-cumulatively (0.00041% of the lock); **204.999166489 PROS**
-(99.99959%, wei-exact) stayed
+consumed. The proofs spent **0.001333252 PROS** in fees
+cumulatively (0.00065% of the lock); **204.998666748 PROS**
+(99.99935%, wei-exact) stayed
 locked and returns to the Event Treasury after judging, and both
 sender budgets are back to 0 (fail-closed). Comparable Track 1
 entries cite smaller locks (~45 PROS at a 2 gwei cap); a lock of
@@ -265,29 +312,29 @@ exercised, public-bundler availability, or production readiness
 (single-operator owner key, no external audit —
 [`LIMITATIONS.md`](LIMITATIONS.md)).
 
-## Boundary density — what 8 transactions do and do not cover
+## Boundary density — what 13 transactions do and do not cover
 
 Stated plainly, because a judge comparing entries will count: the
-live native proof in §3 is **8 sponsored transactions**
-(`run(0)` boundary + `run(1)` control on 2026-12-13, then 6 more
-on 2026-12-15), and the ChallengeSponsor proof in §1 is 2
-broadcast transactions. GasPass does not claim that 8 transactions
+live native proof in §3 is **13 sponsored transactions**
+(`run(0)` boundary + `run(1)` control on 2026-12-13, then 6 M-sequence
++ 5 F-sequence more on 2026-12-15), and the ChallengeSponsor proof in §1 is 2
+broadcast transactions. GasPass does not claim that 13 transactions
 equal a longer multi-step live sequence: a competitor's reported
 15-step native sequence — later claimed as a 46-step campaign
 (own tracking, competitor claims not rerun by us) — may exercise
-more distinct live state transitions than 8 sponsored
+more distinct live state transitions than 13 sponsored
 transactions plus preview-only declines, and on that axis
 GasPass's native live run is still short. That is a real
 limitation of the native evidence, recorded here rather than
 argued away.
 
-What the 8 transactions are wrapped in is verification density —
+What the 13 transactions are wrapped in is verification density —
 independent checks around the same boundary, each re-runnable by a
 judge in minutes, none requiring trust in this page:
 
 | Layer | Count | How a judge re-checks it |
 |---|---:|---|
-| Live native sponsored proof (§3) | 8 tx (2 + 6) | Explorer links above; sender delta 0 on all 8, locked delta = −fee exactly; decline cases preview-only, not broadcast |
+| Live native sponsored proof (§3) | 13 tx (2 + 6 + 5) | Explorer links above; sender delta 0 on all 13, locked delta = −fee exactly; decline cases preview-only, not broadcast |
 | Zero-spend `checkPayment` edges (§1) | 4 cases | Exact-edge Decision 0, +1 wei Decision 9, gasLimit 300,001 Decision 8, zero quota Decision 9 — reproduced offline by `./judge-repro.sh` step 5 and the preflight CLI |
 | Kata evidence pack | 6 cases | `../evidence/challenge-sponsor/KATA_EVIDENCE.md` — prediction → receipt → quota before/after → verdict, per case |
 | Judge Verify-All (proof screen) | 18 checks: 17 PASS / 0 FAIL / 1 N/A | https://nsarosh.github.io/gaspass/#/proof — one click, read-only; the 1 N/A is Op1, the historical failed UserOp, disclosed not hidden |
@@ -322,7 +369,7 @@ this myself in minutes", the table above is the answer.
 - `node scripts/verify-claims.mjs` reports any fail — including the
   op2–op5 aggregate above.
 - SponsorRegistry `lockedBalanceOf` for the sponsor reading 0 (or a
-  value inconsistent with 204.999166489 PROS minus any later disclosed
+  value inconsistent with 204.998666748 PROS minus any later disclosed
   sponsored fees), or any §3 sponsored tx showing sender delta ≠ 0.
 - Any surface in this repo claiming a public bundler, an external
   audit, or a screen-reader session: none of those exist

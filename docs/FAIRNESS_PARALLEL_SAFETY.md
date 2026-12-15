@@ -36,10 +36,10 @@ guaranteed-floor + shared-surplus scheduler is roadmap, not shipped
   sender's local budget may exceed what the pool can still pay.
   Keeping total grants within the locked balance is an operator
   duty, checked off-chain, not a contract invariant. (In the live
-  proof — 8 sponsored txs cumulative, 2 on 2026-12-13 + 6 on
-  2026-12-15, sender delta 0 wei on all 8 — sender budgets
-  returned to 0/0 and 204.999166489 PROS remained locked after
-  0.000833511 PROS cumulative fees; that is an operational fact,
+  proof — 13 sponsored txs cumulative, 2 on 2026-12-13 + 6 M +
+  5 F on 2026-12-15, sender delta 0 wei on all 13 — sender budgets
+  returned to 0/0 and 204.998666748 PROS remained locked after
+  0.001333252 PROS cumulative fees; that is an operational fact,
   not a mechanism.)
 - The older parity ledger (`GasPassWillPayPolicy`) does enforce a
   sponsor-wide global budget so grants cannot over-commit it, at
