@@ -124,7 +124,7 @@ export function FirstScreenProof({
                 <span className="muted text-12">{step.budget}</span>
                 <span className="spacer" />
                 {step.external ? (
-                  <a href={step.href} target="_blank" rel="noreferrer">
+                  <a href={step.href} target="_blank" rel="noreferrer" aria-label={`${step.linkLabel} (opens in a new tab)`}>
                     {step.linkLabel}
                   </a>
                 ) : (

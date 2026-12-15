@@ -466,7 +466,7 @@ export function DeveloperHub() {
               </dd>
               <dt>Explorer</dt>
               <dd>
-                <a href={NETWORK_CONFIG.explorerUrl} target="_blank" rel="noreferrer">{NETWORK_CONFIG.explorerUrl}</a>
+                <a href={NETWORK_CONFIG.explorerUrl} target="_blank" rel="noreferrer" aria-label={`Pharos Atlantic explorer ${NETWORK_CONFIG.explorerUrl} (opens in a new tab)`}>{NETWORK_CONFIG.explorerUrl}</a>
               </dd>
               <dt>EntryPoint v0.7.0</dt>
               <dd>

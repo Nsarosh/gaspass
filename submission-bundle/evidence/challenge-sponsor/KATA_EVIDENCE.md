@@ -98,7 +98,7 @@ Two case classes, labelled in every heading:
   Records: `boundary1-a-run0.json`, `verification.json` case
   `boundary1-A-run0`, `RESULTS.md` §Boundary 1. Offline re-check:
   `reconcileReceipt` over this evidence returns `reconciled`,
-  23 pass / 0 fail / 0 unknown (`docs/QUICKSTART.md` step 3).
+  24 pass / 0 fail / 0 unknown (`docs/QUICKSTART.md` step 3).
 
 ## Case 2 — Control B `run(1)`: clean sponsored success (broadcast)
 
@@ -124,7 +124,7 @@ Two case classes, labelled in every heading:
 - **Verdict: PASS.** Records: `control-b-run1.json`,
   `verification.json` case `control-B-run1`, `RESULTS.md` §Control.
   Offline re-check: `reconcileReceipt` returns `reconciled`,
-  21 pass / 0 fail / 0 unknown (`docs/QUICKSTART.md` step 4). Mutating
+  22 pass / 0 fail / 0 unknown (`docs/QUICKSTART.md` step 4). Mutating
   any recorded quota figure by 1 wei flips the verdict to `mismatch`
   (quickstart step 5) — the reconciliation has no tolerances.
 

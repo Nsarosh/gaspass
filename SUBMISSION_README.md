@@ -2,6 +2,8 @@
 
 > **Native-proof update (2026-12-15, M + F sequences):** the live native proof is now **13 sponsored transactions** (2 on 2026-12-13 + 6 Dec-15 M sequence, 18/18 landed + 5 Dec-15 F sequence, 18 landed of 20 attempts), sender delta **0 wei on all 13**, cumulative proof fees **0.001333252 PROS** (0.000227419 + 0.000606092 + 0.000499741), locked **204.998666748 PROS**, budgets **0/0 fail-closed**, declines preview-only. Disclosed F incidents: two FC10 attempts rejected pre-landing (TX_OVER_SIZE, not on-chain, no nonce consumed) and a runner crash in post-verify after FC3 had landed (verdict recovered read-only from receipt + post-state, step not retried); F owner config cost 0.000545279 PROS paid by the owner, not from the lock. F sponsored hashes are listed in `docs/submission/FORM_TRACK1_FROZEN.md` (amendment) and `docs/submission/FINAL_FORM_DRAFT.md` §9. Evidence: `evidence/native-proof-extended/RESULT.md` (M sequence). Figures below dated 2026-12-13 are that day's historical record.
 
+Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 2,090/2,090; npm `gaspass-sdk` v0.1.32, published suite 981/981, same as the repo); the 2026-12-15 date above is the native-proof/status date, not the count-sync date.
+
 **Current state (2026-12-15): Track 1 `Custom willPay Policy
 Contract` is the settled primary track — organizer-funded and
 live-proven.** Organizer reply received 2026-12-12 (cohort_50

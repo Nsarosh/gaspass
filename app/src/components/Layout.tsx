@@ -33,7 +33,7 @@
  *   66-character hex query offers a Transaction Explorer point lookup
  *   for that hash — it navigates there and prefills the lookup field;
  *   it never claims the hash exists until the lookup runs. */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { copyText } from '../clipboard';
 import type { ConnectionState } from '../adapter';
 import { PHAROS_ATLANTIC_CHAIN_ID } from '../config';
@@ -41,7 +41,12 @@ import { Icon, useToast, type IconName } from './ui';
 import { matchShortcut, paletteActionMatches } from '../shortcuts';
 import { JUDGE_GUIDE_EVENT, JUDGE_GUIDE_STORAGE_KEY, requestJudgeChecklist, type JudgeGuideRequest } from '../onboarding';
 import { requestTxLookupPrefill } from '../txLookupPrefill';
-import { ShortcutsDialog } from './ShortcutsDialog';
+/* S2 UX/perf (2026-12-16): the shortcuts dialog is opened on demand
+ * ("?" / overflow menu), so it is a lazy chunk off the initial bundle
+ * and mounts only while open. */
+const ShortcutsDialog = lazy(() =>
+  import('./ShortcutsDialog').then((m) => ({ default: m.ShortcutsDialog })),
+);
 import { lockBodyScroll } from '../scrollLock';
 import gaspassLogo from '../assets/gaspass-logo.png';
 
@@ -255,9 +260,12 @@ export const ROUTE_NEXT: Partial<Record<RouteId, { id: RouteId; why: string }[]>
 export function NextSteps({
   route,
   onNavigate,
+  onPrefetch,
 }: {
   route: RouteId;
   onNavigate: (r: RouteId) => void;
+  /** Warm a lazy route chunk on hover/focus intent (App owns the map). */
+  onPrefetch?: (r: RouteId) => void;
 }) {
   const next = ROUTE_NEXT[route];
   if (!next || next.length === 0) return null;
@@ -272,6 +280,8 @@ export function NextSteps({
               key={n.id}
               type="button"
               className="next-step"
+              onMouseEnter={() => onPrefetch?.(n.id)}
+              onFocus={() => onPrefetch?.(n.id)}
               onClick={() => onNavigate(n.id)}
             >
               <span className="next-step-head">
@@ -317,6 +327,7 @@ const NAV_GROUPS_STORAGE_KEY = 'gaspass-nav-collapsed-groups';
 export function Layout({
   route,
   onNavigate,
+  onPrefetch,
   collapsed,
   onToggleCollapse,
   mobileOpen,
@@ -329,11 +340,12 @@ export function Layout({
   refreshing,
   statusDetail,
   lastRefresh = null,
-  now,
   children,
 }: {
   route: RouteId;
   onNavigate: (r: RouteId) => void;
+  /** Warm a lazy route chunk on hover/focus intent (App owns the map). */
+  onPrefetch?: (r: RouteId) => void;
   collapsed: boolean;
   onToggleCollapse: () => void;
   mobileOpen: boolean;
@@ -351,11 +363,20 @@ export function Layout({
   statusDetail?: ReactNode;
   /** Last manual refresh, for the refresh caption. */
   lastRefresh?: Date | null;
-  /** Freshness clock (App ticks it in live mode). */
-  now?: Date;
   children: ReactNode;
 }) {
   const { push } = useToast();
+  // Freshness clock for the refresh caption, ticked locally: the
+  // children element identity is stable across this tick, so React
+  // bails out of the screen subtree instead of re-rendering it every
+  // 5 s in live mode (the clock used to live in App's Shell).
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    if (source !== 'live') return;
+    setNow(new Date());
+    const id = window.setInterval(() => setNow(new Date()), 5_000);
+    return () => window.clearInterval(id);
+  }, [source, connection?.checkedAt]);
   const [helpOpen, setHelpOpen] = useState(false);
   const helpReturnFocusRef = useRef<HTMLElement | null>(null);
   const [menu, setMenu] = useState<MenuKind>('none');
@@ -820,6 +841,8 @@ export function Layout({
                       className={`nav-item${route === item.id ? ' active' : ''}`}
                       aria-current={route === item.id ? 'page' : undefined}
                       aria-label={item.step ? undefined : item.label}
+                      onMouseEnter={() => onPrefetch?.(item.id)}
+                      onFocus={() => onPrefetch?.(item.id)}
                       onClick={() => {
                         onNavigate(item.id);
                         onCloseMobile();
@@ -952,6 +975,9 @@ export function Layout({
               aria-activedescendant={searchOpen && flatResults.length > 0 ? `global-search-option-${Math.min(searchActive, flatResults.length - 1)}` : undefined}
               aria-autocomplete="list"
               autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               onFocus={() => { setSearchOpen(true); setMenu('none'); }}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -1266,6 +1292,8 @@ export function Layout({
             type="button"
             className={`bottom-nav-item${route === item.id ? ' active' : ''}`}
             aria-current={route === item.id ? 'page' : undefined}
+            onMouseEnter={() => onPrefetch?.(item.id)}
+            onFocus={() => onPrefetch?.(item.id)}
             onClick={() => { onNavigate(item.id); onCloseMobile(); }}
           >
             <Icon name={item.icon} size={19} />
@@ -1285,13 +1313,17 @@ export function Layout({
           <span>More</span>
         </button>
       </nav>
-      <ShortcutsDialog
-        open={helpOpen}
-        onClose={() => {
-          setHelpOpen(false);
-          helpReturnFocusRef.current?.focus();
-        }}
-      />
+      {helpOpen ? (
+        <Suspense fallback={null}>
+          <ShortcutsDialog
+            open={helpOpen}
+            onClose={() => {
+              setHelpOpen(false);
+              helpReturnFocusRef.current?.focus();
+            }}
+          />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

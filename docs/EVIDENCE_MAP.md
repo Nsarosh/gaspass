@@ -5,6 +5,7 @@ State as of 2026-12-15 (native proof extended 2026-12-15). Full index: `EVIDENCE
 boundary proof: `docs/BOUNDARY_PROOF.md`; criterion detail: `docs/EVALUATOR_CHECKLIST.md`; limits:
 `docs/LIMITATIONS.md`. Deployment/live records are historical
 evidence (Atlantic, chain 688689), not current RPC health.
+Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 2,090/2,090; npm `gaspass-sdk` v0.1.32, published suite 981/981, same as the repo); the 2026-12-15 date above is the native-proof/status date, not the count-sync date.
 
 | Claim | Evidence | Re-check |
 |---|---|---|

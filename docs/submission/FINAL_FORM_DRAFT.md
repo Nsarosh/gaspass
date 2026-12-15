@@ -3,6 +3,7 @@
 **Submission status (2026-12-15): NOT submitted yet** — final
 proof-pack form due before 19 Dec 2026, 21:59 Asia/Dhaka
 (23:59 UTC+8); owner go + live-form screenshot first.
+Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 2,090/2,090; npm `gaspass-sdk` v0.1.32, published suite 981/981, same as the repo); the 2026-12-15 date above is the native-proof/status date, not the count-sync date.
 **Current counts:** Foundry 1,954 · SDK 981/981 · app 2,090 ·
 detector 420/420 · intelligence 59/59 · monitor 72/72 ·
 claims 99/99 · npm `gaspass-sdk` v0.1.32 · demo v13.

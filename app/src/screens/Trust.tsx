@@ -365,6 +365,8 @@ export function Trust({ adapter, query, refreshTick }: ScreenProps) {
                   placeholder="0x… (20-byte contract address)"
                   spellCheck={false}
                   autoComplete="off"
+                  autoCapitalize="none"
+                  autoCorrect="off"
                   aria-invalid={newTargetError ? true : undefined}
                   aria-describedby={newTargetError ? 'trust-new-target-error' : undefined}
                   onKeyDown={(e) => {

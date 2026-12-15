@@ -168,7 +168,7 @@ function StreamsOffPanel() {
                     <td><strong>{op.tag}</strong><div className="muted text-12">{op.paymasterKind} paymaster</div></td>
                     <td className="num">{op.handleOpsTx.block}</td>
                     <td className="mono">
-                      <a href={explorerTxUrl(op.handleOpsTx.hash)} target="_blank" rel="noreferrer">
+                      <a href={explorerTxUrl(op.handleOpsTx.hash)} target="_blank" rel="noreferrer" aria-label={`View ${op.tag} handleOps transaction ${op.handleOpsTx.hash} on the Pharos Atlantic explorer (opens in a new tab)`}>
                         {shortAddress(op.handleOpsTx.hash)}
                       </a>
                     </td>

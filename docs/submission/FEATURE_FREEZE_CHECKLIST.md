@@ -52,6 +52,7 @@ not paste around it.
   a different set from claims 99/99, do not add them together) ·
   npm `gaspass-sdk` v0.1.32 · demo v13. Any different count must be
   labelled historical (recording/deployment time) on the same line.
+- Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 2,090/2,090; npm `gaspass-sdk` v0.1.32, published suite 981/981, same as the repo); the 2026-12-15 date above is the native-proof/status date, not the count-sync date.
 - **Canonical links:** repo https://github.com/Nsarosh/gaspass ·
   hosted demo https://nsarosh.github.io/gaspass/ · demo video
   https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 ·

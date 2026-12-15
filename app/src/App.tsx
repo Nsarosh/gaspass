@@ -11,7 +11,7 @@
  * until contract addresses are configured. */
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { config } from './config';
-import type { GasPassAdapter } from './adapter';
+import type { ConnectionState, GasPassAdapter, VerificationState } from './adapter';
 /* Adapters are lazy chunks (Day 2 UX bundle split): the live adapter
  * carries the generated ABIs (~198 kB source) and the demo adapter its
  * sample dataset — neither belongs in the index chunk, and only the
@@ -28,7 +28,6 @@ import { NoQueryError, useDebouncedValue, useLoad } from './hooks';
 import { useDashboardSettings, ThemeProvider } from './theme';
 import { Layout, NextSteps, ROUTE_TITLES, type RouteId } from './components/Layout';
 import { NotFound } from './screens/NotFound';
-import { StatusStrip } from './components/StatusBar';
 import { TrustStateLegend } from './components/TrustStatus';
 import { VERIFIED_DEPLOYMENT_RECORD } from './trust';
 import { ToastProvider, useToast, ErrorBoundary, SkeletonCard } from './components/ui';
@@ -52,6 +51,66 @@ const Accounting = lazy(() => import('./screens/Accounting').then((m) => ({ defa
 const DeveloperHub = lazy(() => import('./screens/DeveloperHub').then((m) => ({ default: m.DeveloperHub })));
 const ProofVerification = lazy(() => import('./screens/ProofVerification').then((m) => ({ default: m.ProofVerification })));
 const Settings = lazy(() => import('./screens/Settings').then((m) => ({ default: m.Settings })));
+
+/* S2 UX/perf (2026-12-16): the four-axis status detail renders only
+ * inside the status-pill popover, so its code is a lazy chunk off the
+ * initial bundle (index gzip margin was 27 B at 9d08684). The wrapper
+ * owns the 5 s freshness tick: it mounts only while the popover is
+ * open, so the tick re-renders this small subtree instead of the
+ * whole Shell + screen every 5 s in live mode. */
+const StatusStrip = lazy(() =>
+  import('./components/StatusBar').then((m) => ({ default: m.StatusStrip })),
+);
+
+function StatusDetail(props: {
+  source: 'live' | 'demo';
+  connection: ConnectionState | null;
+  verification: VerificationState | null;
+  lastRefresh: Date | null;
+  connectionLoading: boolean;
+  verificationLoading: boolean;
+  connectionError: string | null;
+  verificationError: string | null;
+  onOpenProof?: () => void;
+  online: boolean;
+}) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    if (props.source !== 'live') return;
+    setNow(new Date());
+    const id = window.setInterval(() => setNow(new Date()), 5_000);
+    return () => window.clearInterval(id);
+  }, [props.source]);
+  return (
+    <Suspense fallback={<div className="menu-note" role="status">Loading status detail…</div>}>
+      <StatusStrip variant="popover" {...props} now={now} />
+    </Suspense>
+  );
+}
+
+/* Intent prefetch for lazy route chunks: hovering or keyboard-focusing
+ * a nav item warms that screen's chunk so the click does not wait on
+ * the network (Proof is ~25 kB gzip). Intent-only — no idle bulk
+ * download on metered connections; each route prefetches at most once
+ * and a failed prefetch is silent (the real navigation retries). */
+const ROUTE_PREFETCH: Partial<Record<RouteId, () => Promise<unknown>>> = {
+  sponsorship: () => import('./screens/Sponsorship'),
+  policies: () => import('./screens/Policies'),
+  streams: () => import('./screens/Streams'),
+  entitlements: () => import('./screens/Entitlements'),
+  transactions: () => import('./screens/TransactionExplorer'),
+  reservations: () => import('./screens/Reservations'),
+  security: () => import('./screens/SecurityCenter'),
+  trust: () => import('./screens/Trust'),
+  analytics: () => import('./screens/Analytics'),
+  intelligence: () => import('./screens/SponsorIntelligence'),
+  ai: () => import('./screens/AiIntelligence'),
+  optimizer: () => import('./screens/PolicyOptimizer'),
+  accounting: () => import('./screens/Accounting'),
+  developer: () => import('./screens/DeveloperHub'),
+  proof: () => import('./screens/ProofVerification'),
+  settings: () => import('./screens/Settings'),
+};
 
 function routeFromHash(): RouteId {
   // Unknown hashes render an honest 404 — never the Overview under a
@@ -126,7 +185,6 @@ function Shell() {
   const [online, setOnline] = useState(() =>
     typeof navigator === 'undefined' ? true : navigator.onLine,
   );
-  const [now, setNow] = useState(() => new Date());
   const connection = useLoad(
     () => (adapter ? adapter.getConnection() : Promise.reject(new NoQueryError('Adapter loading…'))),
     [adapter, refreshTick, connectionTick],
@@ -142,19 +200,14 @@ function Shell() {
   // the tab or coming back online re-evaluates immediately instead
   // of waiting for the next tick. Demo never ticks: no chain, no
   // implied sync.
-  // Age label must appear as soon as a check lands, not at the
-  // first tick (checkedAt would otherwise be after `now`).
-  const checkedAtMs = connection.data?.checkedAt?.getTime() ?? null;
-  useEffect(() => {
-    if (checkedAtMs !== null) setNow(new Date());
-  }, [checkedAtMs]);
-
+  // The age label's clock lives in Layout (refresh caption) and in
+  // StatusDetail (popover), each ticking locally — Shell no longer
+  // re-renders the whole screen every 5 s just to age a label.
   const connectionRef = useRef(connection);
   connectionRef.current = connection;
   useEffect(() => {
     if (dataSource !== 'live') return;
     const evaluate = () => {
-      setNow(new Date());
       const c = connectionRef.current;
       const checkedAt = c.data?.checkedAt ?? null;
       if (
@@ -172,8 +225,8 @@ function Shell() {
     };
     // 5 s evaluate tick (was 15 s): the disconnected recheck cadence
     // is 5 s, so a 15 s tick would delay banner recovery past it.
-    // The tick only re-renders the age label + maybe rechecks the
-    // 2-read connection axis; panel data is untouched.
+    // The tick only maybe rechecks the 2-read connection axis;
+    // panel data is untouched and no clock state lives here.
     const id = window.setInterval(evaluate, 5_000);
     const onVisible = () => {
       if (document.visibilityState === 'visible') evaluate();
@@ -257,18 +310,32 @@ function Shell() {
     // regions are labelled before a keyboard user can reach them.
     let frame = 0;
     const scheduleScan = () => {
-      if (frame) return;
+      // Hidden tab: layout reads are wasted work (and rAF would not
+      // fire anyway); the visibilitychange listener below rescans on
+      // return, before a keyboard user can reach a stale region.
+      if (frame || document.hidden) return;
       frame = window.requestAnimationFrame(() => {
         frame = 0;
         scan();
       });
     };
     const observer = new MutationObserver(scheduleScan);
-    observer.observe(document.body, { childList: true, subtree: true });
+    // Scope to <main>: toasts/popovers/nav mutations outside it can
+    // never change a table region's overflow, so they must not queue
+    // a layout-reading scan of every table on the screen.
+    observer.observe(document.getElementById('main-content') ?? document.body, {
+      childList: true,
+      subtree: true,
+    });
+    const onVisibleScan = () => {
+      if (document.visibilityState === 'visible') scheduleScan();
+    };
+    document.addEventListener('visibilitychange', onVisibleScan);
     window.addEventListener('resize', scheduleScan);
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
       observer.disconnect();
+      document.removeEventListener('visibilitychange', onVisibleScan);
       window.removeEventListener('resize', scheduleScan);
     };
   }, [route]);
@@ -306,6 +373,18 @@ function Shell() {
     },
     [route],
   );
+
+  const prefetchedRef = useRef<Set<RouteId>>(new Set());
+  const prefetchRoute = useCallback((r: RouteId) => {
+    if (prefetchedRef.current.has(r)) return;
+    prefetchedRef.current.add(r);
+    ROUTE_PREFETCH[r]?.().catch(() => {
+      // Silent: a failed warm-up must not surface as an app error;
+      // the real navigation load reports its own failure. Allow a
+      // later hover to retry.
+      prefetchedRef.current.delete(r);
+    });
+  }, []);
 
   const refresh = useCallback(() => {
     setRefreshTick((t) => t + 1);
@@ -351,6 +430,7 @@ function Shell() {
     <Layout
       route={route}
       onNavigate={navigate}
+      onPrefetch={prefetchRoute}
       collapsed={collapsed}
       onToggleCollapse={() => setCollapsed((c) => !c)}
       mobileOpen={mobileOpen}
@@ -362,15 +442,13 @@ function Shell() {
       onRefresh={refresh}
       refreshing={refreshing}
       lastRefresh={lastRefresh}
-      now={now}
       statusDetail={
         /* Four trust axes (Phase 8.5.83) — environment / RPC
            connection / current configured-address check / historical
            verified record, never one merged verdict — inside the
            status pill popover instead of a permanent env-bar band
            (Taostats-quality S1, spec §5.3). */
-        <StatusStrip
-          variant="popover"
+        <StatusDetail
           source={dataSource}
           connection={connection.data}
           verification={verification.data}
@@ -380,7 +458,6 @@ function Shell() {
           connectionError={adapter ? (connection.error?.message ?? null) : null}
           verificationError={adapter ? (verification.error?.message ?? null) : null}
           onOpenProof={route === 'proof' ? undefined : () => navigate('proof')}
-          now={now}
           online={online}
         />
       }
@@ -525,6 +602,8 @@ function Shell() {
               placeholder="0x… (32-byte policy ID)"
               spellCheck={false}
               autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
               aria-invalid={parsed.policyIdError ? true : undefined}
               aria-describedby={parsed.policyIdError ? 'q-policy-error' : undefined}
             />
@@ -540,6 +619,8 @@ function Shell() {
               placeholder="0x…"
               spellCheck={false}
               autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
               aria-invalid={parsed.userError ? true : undefined}
               aria-describedby={parsed.userError ? 'q-user-error' : undefined}
             />
@@ -555,6 +636,8 @@ function Shell() {
               placeholder="0x… (defaults to the linked stream)"
               spellCheck={false}
               autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
               aria-invalid={parsed.streamIdError ? true : undefined}
               aria-describedby={parsed.streamIdError ? 'q-stream-error' : undefined}
             />
@@ -639,7 +722,7 @@ function Shell() {
       ) : null}
 
       {/* Onward path (UIUX S2): no route is a dead end. */}
-      <NextSteps route={route} onNavigate={navigate} />
+      <NextSteps route={route} onNavigate={navigate} onPrefetch={prefetchRoute} />
 
       <footer className="footer-note">
         GasPass Dashboard. Read-only: no wallet, no

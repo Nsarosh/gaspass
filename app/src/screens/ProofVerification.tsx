@@ -507,7 +507,7 @@ export function ProofVerification() {
                         </div>
                       </td>
                       <td className="mono">
-                        <a href={explorerTxUrl(op.handleOpsTx.hash)} target="_blank" rel="noreferrer">
+                        <a href={explorerTxUrl(op.handleOpsTx.hash)} target="_blank" rel="noreferrer" aria-label={`View ${op.tag} handleOps transaction ${op.handleOpsTx.hash} on the Pharos Atlantic explorer (opens in a new tab)`}>
                           {op.handleOpsTx.hash.slice(0, 10)}…{op.handleOpsTx.hash.slice(-6)}
                         </a>
                         <div className="muted" style={{ fontSize: 12 }}>{op.handleOpsTx.gasUsed.toLocaleString('en-US')} gas</div>

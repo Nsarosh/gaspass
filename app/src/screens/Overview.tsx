@@ -426,6 +426,8 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
             onKeyDown={(e) => { if (e.key === 'Escape') { setLookup(''); setLookupError(null); } }}
             placeholder="Look up UserOp / tx hash (0x + 64 hex) — screen search: Ctrl/⌘+K"
             autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
             spellCheck={false}
             aria-describedby={lookupError ? 'tq-lookup-error' : 'tq-lookup-hint'}
             aria-invalid={lookupError ? true : undefined}

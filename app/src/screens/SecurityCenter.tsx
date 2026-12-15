@@ -822,7 +822,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
                   <dl className="kv">
                     <dt>handleOps tx</dt>
                     <dd>
-                      <a className="mono" href={explorerTxUrl(selectedOp.handleOpsTx.hash)} target="_blank" rel="noreferrer">
+                      <a className="mono" href={explorerTxUrl(selectedOp.handleOpsTx.hash)} target="_blank" rel="noreferrer" aria-label={`View handleOps transaction ${selectedOp.handleOpsTx.hash} on the Pharos Atlantic explorer (opens in a new tab)`}>
                         {selectedOp.handleOpsTx.hash}
                       </a>{' '}
                       <CopyButton value={selectedOp.handleOpsTx.hash} label="Copy" />
@@ -831,7 +831,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
                     <dt>UserOp hash</dt><dd className="mono">{selectedOp.userOpHash} <CopyButton value={selectedOp.userOpHash} label="Copy" /></dd>
                     <dt>Reserve tx</dt>
                     <dd>
-                      <a className="mono" href={explorerTxUrl(selectedOp.reserveTx.hash)} target="_blank" rel="noreferrer">
+                      <a className="mono" href={explorerTxUrl(selectedOp.reserveTx.hash)} target="_blank" rel="noreferrer" aria-label={`View reserve transaction ${selectedOp.reserveTx.hash} on the Pharos Atlantic explorer (opens in a new tab)`}>
                         {shortAddress(selectedOp.reserveTx.hash)}
                       </a>{' '}
                       <span className="muted">block {selectedOp.reserveTx.block} · worst case {formatGwei(selectedOp.worstCaseGwei)}</span>

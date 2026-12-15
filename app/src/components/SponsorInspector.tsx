@@ -176,6 +176,8 @@ export function SponsorInspector({
   };
   const inputA11y = {
     onKeyDown: onEnter,
+    autoCapitalize: 'none' as const,
+    autoCorrect: 'off' as const,
     'aria-describedby': inputError ? 'insp-error' : undefined,
   };
 

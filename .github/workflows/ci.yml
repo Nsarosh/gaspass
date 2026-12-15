@@ -324,6 +324,22 @@ jobs:
           node --test scripts/check-doc-consistency.test.mjs
           node --test scripts/willpay-preview-matrix.test.mjs
 
+      # Counts-manifest gate: scripts/counts-manifest.json lists the
+      # current headline counts in one place; the gate compares
+      # every field against its source of truth (sdk/package.json,
+      # evidence/claims.json, recorded native-proof evidence,
+      # deployments/native-sponsor.json, sdk/API_REFERENCE.md,
+      # judge-repro.sh, verify-claims pins, CI MIN_PASSED, README,
+      # submission-bundle tree) and fails with file:line/field on
+      # drift. Its mutation test proves the gate can fail (locked
+      # +1 wei, sender delta 1 wei, claims 98/99, previous npm
+      # version, misstated extended scope). Stdlib-only, offline,
+      # read-only; Node 22 was set up above for doc-consistency.
+      - name: Counts-manifest gate + mutation test
+        run: |
+          node scripts/check-counts-manifest.mjs
+          node --test scripts/check-counts-manifest.test.mjs
+
       - name: Detector tests
         run: python3 -m unittest discover -s detector/tests
 

@@ -96,10 +96,10 @@ No network, no wallet, no signing, no transaction sent.
 
 3. Reconcile boundary A run(0)  tx 0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d
    receipt status 0 (target reverted), quota 0.02 -> 0.01985 PROS, sender delta 0
-   verdict=reconciled checks: 23 pass, 0 fail, 0 unknown
+   verdict=reconciled checks: 24 pass, 0 fail, 0 unknown
 4. Reconcile control B run(1)   tx 0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61
    receipt status 1, quota 0.01 -> 0.00985 PROS, sender delta 0
-   verdict=reconciled checks: 21 pass, 0 fail, 0 unknown
+   verdict=reconciled checks: 22 pass, 0 fail, 0 unknown
 
 5. Tamper check: quota-after +1 wei -> verdict=mismatch (failed: accounting.quota-delta, accounting.reserve-remaining)
 

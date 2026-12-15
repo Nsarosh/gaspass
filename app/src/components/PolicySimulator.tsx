@@ -128,15 +128,15 @@ export function PolicySimulator({ policy, quota, wallet, evaluatedAt, demo }: Pr
       <div className="field-row">
         <div className="field">
           <label className="field-label" htmlFor="sim-wallet">Wallet</label>
-          <input id="sim-wallet" className="input mono" value={walletInput} onChange={(e) => setWalletInput(e.target.value)} placeholder="0x…" autoComplete="off" />
+          <input id="sim-wallet" className="input mono" value={walletInput} onChange={(e) => setWalletInput(e.target.value)} placeholder="0x…" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
         </div>
         <div className="field">
           <label className="field-label" htmlFor="sim-target">Target contract</label>
-          <input id="sim-target" className="input mono" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="0x…" autoComplete="off" />
+          <input id="sim-target" className="input mono" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="0x…" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
         </div>
         <div className="field">
           <label className="field-label" htmlFor="sim-selector">Function selector</label>
-          <input id="sim-selector" className="input mono" value={selector} onChange={(e) => setSelector(e.target.value)} placeholder="0xa444f5e9" autoComplete="off" />
+          <input id="sim-selector" className="input mono" value={selector} onChange={(e) => setSelector(e.target.value)} placeholder="0xa444f5e9" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
         </div>
       </div>
       <div className="field-row">

@@ -60,6 +60,8 @@ Audit your sponsor in 60 seconds: [`docs/AUDIT_YOUR_SPONSOR_60_SECONDS.md`](http
 | **60 seconds, in a clone** | [`docs/AUDIT_YOUR_SPONSOR_60_SECONDS.md`](https://github.com/Nsarosh/gaspass/blob/main/docs/AUDIT_YOUR_SPONSOR_60_SECONDS.md), then `gaspass-sdk audit --sponsor <addr>` (in npm v0.1.32) | Offline preflight, read-only doctor checks, and verify-after steps — no wallet and no transaction. |
 | **A few minutes** | `./judge-repro.sh` (7/7) and `node scripts/verify-claims.mjs` (99/99) | The documented claims re-checked from the repository itself. |
 
+Honesty note on timing: the clone-and-repro path (`git clone` + `./judge-repro.sh`, listed in the "Verify in 60 seconds" block above) is not a 60-second path on a cold machine — cloning plus the first SDK install can take a few minutes; the 60-second paths are the no-clone dashboard and, once installed, the npm preflight commands.
+
 The live native proof behind these paths is 13 sponsored transactions with sender delta 0 wei on each, and 204.998666748 PROS still locked. The limits are part of the same picture: a single operator key (no multisig or timelock), no external audit yet, no public ERC-4337 bundler, and decline cases shown as read-only previews rather than broadcast transactions.
 
 Disclosure, up front: the extended native sequences took 38 attempts for 36 landed broadcasts in total (M sequence 18 attempts / 18 landed; F sequence 20 attempts / 18 landed — two FC10 attempts rejected before landing, one FC3 runner crash after broadcast, reconciled read-only and not retried) — full detail in the evidence record below. The SDK surface is 357 exports.
@@ -196,6 +198,7 @@ cases, not live production users; proof below.)
 > **Submission status (2026-12-15): NOT submitted yet** — final
 > proof-pack form due before 19 Dec 2026, 21:59 Asia/Dhaka
 > (23:59 UTC+8); owner go + live-form screenshot first.
+> Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 2,090/2,090; npm `gaspass-sdk` v0.1.32, published suite 981/981, same as the repo); the 2026-12-15 date above is the native-proof/status date, not the count-sync date.
 > **More current counts:** detector 420/420 · intelligence 59/59 ·
 > monitor 72/72 · claims 99/99 · npm `gaspass-sdk` v0.1.32
 > (published suite 981/981, same as repo; previous v0.1.31 suite

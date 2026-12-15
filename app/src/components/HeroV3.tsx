@@ -103,7 +103,7 @@ export function HeroV3() {
             </p>
             <p className="v3-install">
               <code>npm install gaspass-sdk@0.1.32</code> · Pharos Atlantic testnet ·{' '}
-              <a href="https://github.com/Nsarosh/gaspass" target="_blank" rel="noreferrer">
+              <a href="https://github.com/Nsarosh/gaspass" target="_blank" rel="noreferrer" aria-label="GasPass repository on GitHub (opens in a new tab)">
                 GitHub <span aria-hidden="true">↗</span>
               </a>
             </p>

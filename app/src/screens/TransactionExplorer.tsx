@@ -431,6 +431,8 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
               placeholder="0x… (64 hex chars)"
               spellCheck={false}
               autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
               aria-invalid={hashError ? true : undefined}
               aria-describedby={hashError ? 'tx-hash-error' : undefined}
             />

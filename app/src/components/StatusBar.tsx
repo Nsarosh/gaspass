@@ -66,7 +66,7 @@ export function StatusStrip({
   verificationError?: string | null;
   /** Navigate to Proof & Verification; omitted on that screen itself. */
   onOpenProof?: () => void;
-  /** Freshness clock (App ticks it in live mode); omit = no age. */
+  /** Freshness clock (App's StatusDetail ticks it while the popover is open); omit = no age. */
   now?: Date;
   /** Browser online state; false labels the last check as stale. */
   online?: boolean;
