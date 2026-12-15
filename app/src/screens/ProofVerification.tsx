@@ -518,7 +518,7 @@ export function ProofVerification() {
               on all 13, cumulative fees 0.001333252 PROS, 204.998666748 PROS locked
               after, budgets 0/0 fail-closed (see the native proof timeline above).
               Full detail: evidence/native-funding-live/ +
-              evidence/native-proof-extended/ + F sequence journal record (steps 9–13).
+              evidence/native-proof-extended/ + evidence/native-proof-extended-f/ (steps 9–13).
             </p>
           </Card>
 

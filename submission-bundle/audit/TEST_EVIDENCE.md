@@ -1,5 +1,20 @@
 # Test Evidence — GasPass Phase 8.5.77 (Nemotron Audit, Phase 2)
 
+> **Current-state pointer (2026-12-15):** the body below is a dated
+> historical audit record — its counts (e.g. app 235/235, R-23 OPEN)
+> are **not** current. Current headline set: Foundry 1,954 · SDK 911 ·
+> app 2,002 · claims 99 checks pass / 0 fail (20 claims) · npm
+> `gaspass-sdk` v0.1.31 · demo v13 (2:51, recorded before the
+> 2026-12-15 M/F extensions, stale for native counts; no demo v14
+> uploaded as current) · 205 PROS locked, 13 sponsored cumulative
+> (2 + 6 M + 5 F), sender delta 0 wei on all 13, cumulative fees
+> 0.001333252 PROS (204.998666748 locked now, wei-exact, budgets
+> 0/0 fail-closed,
+> declines preview-only). R-23 is CLOSED on the latched
+> closure unit only (residual on legacy units). Start from
+> `README.md` (first 2 minutes), `docs/BOUNDARY_PROOF.md`,
+> `docs/LIMITATIONS.md`; reproduce with `./judge-repro.sh`.
+
 > **8.5.81 status update (2026-12-11):** this deliverable records
 > the audit-time state and is preserved as history. Since the audit:
 > MED-1 was **resolved by owner decision** (B-1:1 bound accepted,
@@ -12,7 +27,7 @@
 > re-run in 8.5.81 (377 detector + 38 monitor, all passing;
 > adversarial suite 80/85 with 5 expected-fail findings remaining).
 > R-23 remains OPEN and disclosed. Current status:
-> `SUBMISSION_README.md` / `SUBMISSION_READINESS.md`. Any
+> `SUBMISSION_README.md` / `docs/archive/SUBMISSION_READINESS.md`. Any
 > MED-1/QuotaEngine improvement evaluated in 8.5.81 is pending
 > coordinator final integration and is not claimed here.
 
@@ -69,7 +84,7 @@ the logs are the evidence. Every number below cites its log.
 | `forge test --match-path "tests/regression/S1Phase8577QuotaEngine.t.sol" -vv` | `s3/logs/forge_qe1a_rerun.log` | **6 passed / 0 failed, exit 0** |
 | `forge test --match-path "tests/invariants/QuotaEngineInvariants.t.sol"` | `s3/logs/forge_qe_invariants.log` | **1 test passed, exit 0** — all 4 invariants PASS (`invariant_committedMatchesGhost`, `invariant_spentMatchesGhostAndIsolated`, `invariant_committedWithinCap`, `invariant_monthIndexMonotone`) |
 | `forge test --match-path "tests/quota-proof/*"` | `s3/logs/forge_quota_proof.log` | **53 passed / 0 failed, exit 0** (13 adversarial + 13 gas + 27 scenarios) |
-| `forge test --match-path "tests/quota-proof/QuotaProofGas.t.sol" -vv` | `s3/logs/forge_qp_gas_vv.log` | **13 passed, exit 0** — `gasleft()` deltas in GAS_BENCHMARK_REPORT.md |
+| `forge test --match-path "tests/quota-proof/QuotaProofGas.t.sol" -vv` | `s3/logs/forge_qp_gas_vv.log` | **13 passed, exit 0** — `gasleft()` deltas in docs/archive/GAS_BENCHMARK_REPORT.md |
 
 ### 1.4 Settled-tree full-suite re-run — COMPLETE
 
@@ -118,7 +133,7 @@ post-fix count: **1,437/56/2 (1,495)**.
 
 **Finding:** `proofEvidence.test.ts` asserts "live paymaster 24,562 B
 (14 B margin)" and passes — but the live chain reads 23,520 B. The test
-checks the recorded figure, not the chain. See BUG_FIX_REPORT.md §3.
+checks the recorded figure, not the chain. See docs/archive/BUG_FIX_REPORT.md §3.
 
 ## 3. Deployment verification (read-only)
 
@@ -154,7 +169,7 @@ checks the recorded figure, not the chain. See BUG_FIX_REPORT.md §3.
 
 ## 5. Gas benchmarks — REPRODUCED EXACTLY
 
-See GAS_BENCHMARK_REPORT.md. Full op 1,118,202 (reserve 354,810 / validate
+See docs/archive/GAS_BENCHMARK_REPORT.md. Full op 1,118,202 (reserve 354,810 / validate
 226,866 / postOp 536,526); release 76,050; releaseAll(10) 419,036; every
 `gasleft()` delta identical to the 8.5.78 baseline. Live UserOp actuals
 re-verified from deposit deltas: op2 677,057 gwei, op3 644,597 gwei.
@@ -183,7 +198,7 @@ under 24,576 B.
   the API call; step stopped, no retry). **Nemotron (S1): PARTIALLY
   AVAILABLE** — free-tier account, full-file calls fail HTTP 402
   `in_flight_budget_exhausted`; 3 small chunked calls succeeded; 2 findings
-  refuted (see SECURITY_REPORT.md §2.11). S2's Nemotron consultation
+  refuted (see docs/archive/SECURITY_REPORT.md §2.11). S2's Nemotron consultation
   succeeded (2 calls, model verified, log `s2/nemotron-log.md`).
 
 ## 8. Test integrity statement

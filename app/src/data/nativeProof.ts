@@ -8,8 +8,9 @@
  * - Steps 3–8 (2026-12-15): evidence/native-proof-extended/RESULT.md
  *   + results.json (M sequence S1/S2/S3/S5/S8/M6), branch
  *   native-proof-extended-evidence @ 7c3b8f5.
- * - Steps 9–13 (2026-12-15): F sequence journal record
- *   (S4/S6/S7/S9/S10; registry-cap, selector-cap and per-tx-cap
+ * - Steps 9–13 (2026-12-15): evidence/native-proof-extended-f/
+ *   RESULT.md + results.json (S4/S6/S7/S9/S10; registry-cap,
+ *   selector-cap and per-tx-cap
  *   exact edges, per-sender freeze isolation + recovery).
  *
  * Imported ONLY by the Proof screen (lazy chunk) and verifyAll.ts,

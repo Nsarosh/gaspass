@@ -36,10 +36,14 @@ not paste around it.
   block 34,574,573); boundary `run(0)` status 0 and control `run(1)`
   status 1, sender delta 0 wei on both (locked then
   204.999772581 PROS on 2026-12-13); extended 2026-12-15 to
-  8 sponsored cumulative, sender delta 0 wei on all 8, cumulative
-  fees 0.000833511 PROS, locked now 204.999166489 PROS wei-exact
-  (≈99.99959% returnable), sender budgets 0/0 (fail-closed),
-  declines preview-only. Demo v13 predates the extension. Re-verify the locked balance on-chain at
+  13 sponsored cumulative (2 + 6 M + 5 F; F: 18 landed of 20
+  attempts, two FC10 TX_OVER_SIZE rejections never landed, FC3
+  runner crash reconciled read-only, not retried), sender delta
+  0 wei on all 13, cumulative fees 0.001333252 PROS, locked now
+  204.998666748 PROS wei-exact (≈99.99935% returnable), sender
+  budgets 0/0 (fail-closed), declines preview-only. Demo v13
+  predates the M/F extensions (stale for native counts; no demo
+  v14 uploaded as current). Re-verify the locked balance on-chain at
   fill time and state the fill-time amount + block exactly.
 - **Current counts (2026-12-15):** Foundry 1,954/0/0 · SDK 911/911 ·
   app 2,002/2,002 · detector 420/420 · intelligence 59/59 ·

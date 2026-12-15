@@ -110,7 +110,7 @@ export function NativeProofTimeline() {
             {NATIVE_LOCK.lockTx.slice(0, 10)}…{NATIVE_LOCK.lockTx.slice(-6)} ↗
           </a>{' '}
           (block {NATIVE_LOCK.lockBlock.toLocaleString('en-US')}, registry cap {NATIVE_LOCK.registryCapGwei} gwei).
-          Sources: evidence/native-funding-live/ (steps 1–2), evidence/native-proof-extended/ (steps 3–8) and the F sequence journal record (steps 9–13).
+          Sources: evidence/native-funding-live/ (steps 1–2), evidence/native-proof-extended/ (steps 3–8) and evidence/native-proof-extended-f/ (steps 9–13).
         </p>
       </div>
     </Card>

@@ -1,6 +1,6 @@
 # GasPass — Dec 15 Email Decision Brief (UNSENT — do not send without owner approval)
 
-> **SUPERSEDED 2026-12-13 evening:** funding landed 2026-12-13; no Dec 15 clarification email needed on funding (205 PROS locked, live native proof executed, locked then 204.999772581 PROS; extended 2026-12-15 to 8 sponsored cumulative, locked now 204.999166489 PROS wei-exact, Track 1 primary). Body kept as historical record.
+> **SUPERSEDED 2026-12-13 evening:** funding landed 2026-12-13; no Dec 15 clarification email needed on funding (205 PROS locked, live native proof executed, locked then 204.999772581 PROS; extended 2026-12-15 to 13 sponsored cumulative (2 + 6 M + 5 F), locked now 204.998666748 PROS wei-exact, Track 1 primary). Body kept as historical record.
 
 
 > ## ⛔ DEACTIVATED 2026-12-13 — DO NOT SEND
