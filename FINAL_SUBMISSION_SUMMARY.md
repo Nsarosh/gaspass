@@ -118,7 +118,7 @@ live transitions that never happened. Full accounting:
 
 - Foundry **1,954 passed / 0 failed / 0 skipped** (124 suites, exit 0,
   fully green since Phase 8.5.96).
-- SDK **968/968 in repo** (52 files, 357 exports) vs published npm `gaspass-sdk@0.1.31` suite **866** (+102 repo-only until the next publish), app **2,050/2,050** (typecheck + build exit 0; SDK  typecheck:examples + offline quickstart also exit 0), detector
+- SDK **973/973 in repo** (52 files, 357 exports) vs published npm `gaspass-sdk@0.1.31` suite **866** (+107 repo-only until the next publish), app **2,071/2,071** (typecheck + build exit 0; SDK  typecheck:examples + offline quickstart also exit 0), detector
   **420/420**, intelligence **59/59**, monitor **72/72**.
 - Elite hardening: **42 findings, 34 fixed, 0 CRITICAL / 5 HIGH** remaining
   disclosed. Paymaster runtime at HEAD **24,281 B** (295 B under

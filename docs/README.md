@@ -24,8 +24,9 @@ phase/audit reports were archived under `archive/` in the
 5. [`QUICKSTART.md`](QUICKSTART.md) — `./judge-repro.sh`, offline
    quickstart, full-suite commands (§3).
    [`AUDIT_YOUR_SPONSOR_60_SECONDS.md`](AUDIT_YOUR_SPONSOR_60_SECONDS.md)
-   — read-only sponsor self-check: offline preflight, native
-   doctor, verify-after, claims gate; no wallet, no transaction,
+   — read-only sponsor self-check: sponsor-audit CLI (step 0),
+   offline preflight, native doctor, verify-after, claims gate,
+   plus the dashboard Sponsor Inspector tab; no wallet, no transaction,
    not an external audit.
 6. [`BOUNDARY_PROOF.md`](BOUNDARY_PROOF.md) — boundary A/B + I1
    totals + native-sponsor status, explorer links, falsification list.

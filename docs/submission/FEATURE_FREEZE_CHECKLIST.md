@@ -45,8 +45,8 @@ not paste around it.
   predates the M/F extensions (stale for native counts; no demo
   v14 uploaded as current). Re-verify the locked balance on-chain at
   fill time and state the fill-time amount + block exactly.
-- **Current counts (2026-12-15):** Foundry 1,954/0/0 · SDK 968/968 ·
-  app 2,050/2,050 · detector 420/420 · intelligence 59/59 ·
+- **Current counts (2026-12-15):** Foundry 1,954/0/0 · SDK 973/973 ·
+  app 2,071/2,071 · detector 420/420 · intelligence 59/59 ·
   monitor 72/72 · claims 99/99 (99 checks over 20 claims) ·
   Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1; 18 UI checks —
   a different set from claims 99/99, do not add them together) ·

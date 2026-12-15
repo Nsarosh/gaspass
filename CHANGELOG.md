@@ -1,5 +1,33 @@
 # CHANGELOG — GasPass
 
+## Unreleased — Audit/inspector integration (2026-12-15)
+
+- Merged three branches onto main `e04da2c`: S1 SDK sponsor-audit
+  CLI (`bb90f57`, `gaspass-sdk audit --sponsor <addr>`, read-only,
+  water-level/paused warnings never silent passes, `--json`, exit
+  0/2/3/1; repo-only, published npm v0.1.31 does not carry it);
+  S2 Sponsor Inspector (`4c80e8d`, lazy tab
+  `#/intelligence?tab=inspector` + alias `#/inspector`, read-only
+  RPC verdict READY/BLOCKED named decline/UNKNOWN, water-level
+  WARN); S3 audit-in-60-seconds guide (`7ff8fd9`), now with the
+  audit CLI as step 0 and the Inspector named (the guide's
+  not-yet section removed; README pointer appended add-only
+  outside the first 4,000 bytes, whose only change is the count
+  line below). Count-sync measured, not arithmetic: SDK
+  968 -> **973/973** (52 files; chain 884 + 27 + 8 + 20 + 22 + 7
+  + 5 = 973), app 2,050 -> **2,071/2,071** (36 suites; +21
+  sponsorInspector), across docs/app/claims pins/form
+  draft+frozen/bundle mirrors/preview generators + images
+  regenerated; published npm v0.1.31 suite 866 unchanged, gap
+  +102 -> +107 repo-only; exports 357, claims 99/99 unchanged;
+  historical dated counts kept as history; doc-claims gate bans
+  the stale 968/968 / 2,050/2,050 / +102 forms and requires the
+  +5 recount step. Native proof unchanged: 13 sponsored
+  (2 + 6 + 5), sender delta 0 wei on all 13, locked
+  204.998666748 PROS, cap 10 gwei, budgets 0/0 fail-closed. No
+  contract edit, form submit/email/wallet/live tx/npm
+  publish/demo upload in this pass.
+
 ## Unreleased — Three-branch union integration (2026-12-15)
 
 - Union of the three local branches onto main `d6dc347`: starter-kit

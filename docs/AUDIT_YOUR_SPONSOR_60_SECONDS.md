@@ -11,6 +11,8 @@ of this page apply to everything above them.
 
 The loop is the same one the SDK is built around:
 
+0. **Audit** (read-only chain reads) — does the sponsor itself look
+   funded, capped and unhalted, from its address alone?
 1. **Preflight** (offline) — would this call fit the budget at all?
 2. **Doctor** (read-only chain reads) — is the live sponsor ready for
    this sender, right now?
@@ -30,12 +32,56 @@ npm --prefix sdk run build   # once; the bin imports sdk/dist/
 ```
 
 Node >= 20.19. The published npm package `gaspass-sdk` v0.1.31
-carries the basic offline preflight; the native doctor/verify tools
-below are in the repository source and are **repo-only until the
-next publish** — from a clone, after the build above, use the SDK
-or `node sdk/bin/preflight.js doctor ...`. Full reference:
+carries the basic offline preflight; the audit, native doctor and
+verify tools below are in the repository source and are **repo-only
+until the next publish** — the published v0.1.31 package does not
+carry `audit` yet, so run it from a clone, after the build above,
+as `node sdk/bin/preflight.js audit ...` (not `npx gaspass-sdk
+audit`). Full reference:
 [`../sdk/NATIVE_DOCTOR.md`](../sdk/NATIVE_DOCTOR.md) ·
 [`../sdk/PREFLIGHT_CLI.md`](../sdk/PREFLIGHT_CLI.md).
+
+## 0. Audit: does the sponsor itself look sound? (read-only, ~10 seconds)
+
+One command, sponsor address alone — no sender, target, gas limit
+or fee:
+
+```bash
+node sdk/bin/preflight.js audit --sponsor 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3
+node sdk/bin/preflight.js audit --sponsor 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3 --json
+# READ-ONLY: eth_chainId / eth_getCode / eth_call only, every state
+# read pinned to one fetched block. No signing, no transaction,
+# no quota consumed, no config changed.
+# exit 0 = healthy / healthy-with-warnings, 2 = blocked (named
+# check + fix), 3 = unknown (a read failed), 1 = usage error.
+```
+
+Checks, each `pass` / `warn` / `fail` / `unknown` with a fix when
+it does not pass: chain (688689), sponsor code present, locked
+balance, registry cap, vault exit state, frozen, paused, and
+target-allowlist enabled; the report also states the locked
+balance and registry cap, pending-exit amount, owner,
+SponsorRegistry address and per-tx reserve cap when those reads
+succeed. Two warnings are deliberate, never silent passes: the
+registry exposes no water-level view, so without
+`--water-level-wei` / `--water-level-pros` the locked-balance
+check is `warn` (a positive lock alone does not prove it stays
+above the water level for its cap; supply the level and the check
+passes only when the lock stays strictly above it); and the
+native sponsor halts via `frozen` with no `paused()` view, so an
+unreadable `paused()` is `unknown` with a warning, never assumed
+`false`. On the recorded deployment this currently reports
+`healthy-with-warnings` — locked 204.998666748 PROS, cap 10 gwei —
+the warnings being exactly those two unknowns. Sponsor-level
+only: no sender budget, target or `checkPayment` preview is
+audited (that is doctor, step 2), and a healthy verdict is a
+point-in-time read at the reported block, not a reservation.
+
+The same sponsor-level verdict is in the dashboard as the
+**Sponsor Inspector** tab (`#/intelligence?tab=inspector`, alias
+`#/inspector`): read-only RPC, verdict READY / BLOCKED with the
+named decline / UNKNOWN, and the same water-level WARN — a failed
+read renders UNKNOWN, never an assumed pass.
 
 ## 1. Preflight: would it fit? (offline, ~15 seconds)
 
@@ -146,22 +192,6 @@ drifts. `judge-repro.sh` is the longer version of this page:
 environment, one-time install if needed, offline quickstart,
 curated tests, preflight evidence parity, claims, and boundary
 pins — every step reported PASS/FAIL, nothing skipped silently.
-
-## What is not in this guide yet
-
-<!-- Integrator note: a dedicated audit subcommand is being prepared
-     separately (Sergeant 1). Until it is merged and its gates pass,
-     this guide deliberately does not name or claim it. When it
-     lands, add it as step 0 above (one command, its exact exit
-     codes), state whether it is repo-only or in the published npm
-     package, and delete this note. -->
-
-There is no single `audit` command today; the four steps above are
-the audit path, using the preflight, doctor, and verify tools that
-already exist in the repository. If a future version adds one
-command that runs them together, this page will say so — until
-then, any page claiming a one-command GasPass audit is ahead of
-the code.
 
 ## Limits, stated plainly
 

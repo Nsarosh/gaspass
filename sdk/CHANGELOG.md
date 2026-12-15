@@ -2,6 +2,20 @@
 
 ## Unreleased (repo only, not published)
 
+- Sponsor-audit CLI (2026-12-15): `gaspass-sdk audit --sponsor
+  <0x-address>` — one-command read-only sponsor-level audit from
+  the address alone (chain, code, locked balance, registry cap,
+  vault exit, frozen, paused, target-allowlist enabled; reads
+  pinned to one block; water-level unknown and unreadable
+  `paused()` warn, never silent passes; `--water-level-wei` /
+  `--water-level-pros`, `--json`; verdict healthy /
+  healthy-with-warnings exit 0, blocked 2, unknown 3, usage 1).
+  Repo-only until the next publish: published v0.1.31 does not
+  carry `audit`. SDK suite 968 -> **973/973** (52 files, +5
+  tests; chain 884 + 27 + 8 + 20 + 22 + 7 + 5 = 973); published
+  v0.1.31 (866) unchanged, gap +107 repo-only; exports 357
+  unchanged.
+
 - Native doctor supplied water level (2026-12-15, three-branch
   union): optional caller-supplied `waterLevelWei` (reads + fetch
   args, uint256-validated) verifies the lock stays above the

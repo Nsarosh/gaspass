@@ -122,11 +122,11 @@ export function buildClaimIndex(): ClaimRow[] {
     {
       id: 'app-tests',
       claim: 'App tests',
-      value: `${appTestTotal()} checks (35 suites)`,
+      value: `${appTestTotal()} checks (36 suites)`,
       source: 'app/src/data/proofEvidence.ts TEST_EVIDENCE.app',
       verify: 'npm --prefix app test',
       state: 'verified',
-      keywords: '2050 app tests dashboard suites',
+      keywords: '2071 app tests dashboard suites',
     },
     {
       id: 'foundry-tests',
@@ -144,7 +144,7 @@ export function buildClaimIndex(): ClaimRow[] {
       source: 'npm registry + app/src/data/proofEvidence.ts TEST_EVIDENCE.sdk',
       verify: 'npm view gaspass-sdk',
       state: 'verified',
-      keywords: 'sdk npm gaspass-sdk 0.1.31 968',
+      keywords: 'sdk npm gaspass-sdk 0.1.31 973',
     },
     {
       id: 'deployment-verification',
