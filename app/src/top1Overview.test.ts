@@ -156,12 +156,18 @@ check('tq css introduces no hex colours', !/#[0-9a-fA-F]{3,8}\b/.test(tqCss));
 check('tq css no gradients', !/gradient\(/.test(tqCss));
 /* Fix-all S2: external links, native sponsor honesty, mobile KPI,
    no title-only tooltips on Overview verdict/chart. */
-check('external demo/github/npm links labelled, demo current v13',
+check('external demo/github/npm links labelled, demo current v13, homepage quickstart + split CTAs',
   overview.includes('https://github.com/Nsarosh/gaspass/releases/tag/demo-v13')
   && !overview.includes('releases/tag/demo-v9')
   && overview.includes('current recording (v13) · 2:51')
   && heroV3.includes('href="https://github.com/Nsarosh/gaspass"')
   && heroV3.includes('npm install gaspass-sdk@0.1.31')
+  && heroV3.includes('Judge: Run verify-all')
+  && heroV3.includes('Developer: 60-second quickstart')
+  && heroV3.includes('npm install gaspass-sdk\nnpx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02')
+  && heroV3.includes('866 tests in that')
+  && heroV3.includes('repo SDK is at 884')
+  && indexHtml.includes('<code>npm install gaspass-sdk</code>')
   && overview.includes('opens in a new tab'));
 check('native sponsor card funded: 205 locked, 204.999772581 after proof, cap 10',
   overview.includes('0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3')

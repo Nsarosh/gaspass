@@ -10,6 +10,17 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import gaspassWordmark from '../assets/gaspass-wordmark.png';
+import { copyText } from '../clipboard';
+
+/** Developer quickstart (homepage): the same offline preflight the
+ * README leads with. No wallet, keys or transaction — the first
+ * command fits the quota (Decision 0), the second does not
+ * (Decision 9), so the cap is visible in one paste. */
+const QUICKSTART = `npm install gaspass-sdk
+npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02
+# Decision 0 — accepted
+npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0
+# Decision 9 — rejected`;
 
 /** CountUp (visual P1) — counts a proof-strip figure up once when it
  * first scrolls into view. The final value is what assistive tech
@@ -64,6 +75,11 @@ function CountUp({ value, suffix }: { value: number; suffix?: string }) {
 }
 
 export function HeroV3() {
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const scrollToQuickstart = () => {
+    document.getElementById('dev-quickstart')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    document.getElementById('dev-quickstart-title')?.focus({ preventScroll: true });
+  };
   return (
     <section className="v3-hero" aria-label="GasPass introduction">
       <div className="v3-grid-bg" aria-hidden="true" />
@@ -104,25 +120,26 @@ export function HeroV3() {
               <strong>205 PROS locked</strong>; <strong>sender delta 0</strong> in
               boundary and control.
             </p>
+            {/* Two ways in, kept apart: judges recompute the proof,
+                developers paste one command. GitHub stays as a quiet
+                text link below, not a third competing button. */}
             <div className="v3-cta-col">
               <a className="v3-btn v3-btn-primary" href="#/proof?focus=verify-all">
-                Run Verify-All <span className="v3-arr" aria-hidden="true">↗</span>
+                Judge: Run verify-all <span className="v3-arr" aria-hidden="true">↗</span>
               </a>
-              <a
-                className="v3-btn v3-btn-secondary"
-                href="https://github.com/Nsarosh/gaspass"
-                target="_blank"
-                rel="noreferrer"
-              >
-                GitHub <span className="v3-arr" aria-hidden="true">↗</span>
-              </a>
+              <button type="button" className="v3-btn v3-btn-secondary" onClick={scrollToQuickstart}>
+                Developer: 60-second quickstart <span className="v3-arr" aria-hidden="true">↓</span>
+              </button>
             </div>
             <p className="v3-judge">
-              <strong>Only got five minutes?</strong> Recompute the checks here, then
+              <strong>Only got five minutes?</strong> Recompute the checks, then
               tamper with one and watch it fail.
             </p>
             <p className="v3-install">
-              <code>npm install gaspass-sdk@0.1.31</code> · Pharos Atlantic testnet
+              <code>npm install gaspass-sdk@0.1.31</code> · Pharos Atlantic testnet ·{' '}
+              <a href="https://github.com/Nsarosh/gaspass" target="_blank" rel="noreferrer">
+                GitHub <span aria-hidden="true">↗</span>
+              </a>
             </p>
             <p className="v3-live-note">
               Live data is below; unread values say UNKNOWN, never made up.
@@ -250,6 +267,44 @@ export function HeroV3() {
             </li>
           </ul>
         </div>
+
+        {/* Developer quickstart: one paste, offline, nothing sent.
+            Version/count disclosure matches the README — published
+            v0.1.31 carries 866 tests; the repo SDK is at 884 and the
+            18 newer tests are not on npm yet. */}
+        <section
+          className="v3-qs"
+          id="dev-quickstart"
+        >
+          <div className="v3-qs-copy">
+            <h2 id="dev-quickstart-title" tabIndex={-1}>
+              Try it in 60 seconds. Nothing is sent.
+            </h2>
+            <p>
+              No wallet, no keys. First it fits the quota; with none, it is refused.
+            </p>
+            <p className="v3-qs-note">
+              npm: <strong>gaspass-sdk v0.1.31</strong> (866 tests in that
+              release; the repo SDK is at 884 — 18 newer unpublished).{' '}
+              <a href="#/developer?tab=quickstart">Developer Hub →</a>
+            </p>
+          </div>
+          <div className="v3-qs-code">
+            <div className="v3-qs-head">
+              <button
+                type="button"
+                onClick={async () => {
+                  const ok = await copyText(QUICKSTART);
+                  setCopyState(ok ? 'copied' : 'failed');
+                  if (ok) window.setTimeout(() => setCopyState('idle'), 1500);
+                }}
+              >
+                {copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Failed' : 'Copy'}
+              </button>
+            </div>
+            <pre><code>{QUICKSTART}</code></pre>
+          </div>
+        </section>
       </div>
     </section>
   );
