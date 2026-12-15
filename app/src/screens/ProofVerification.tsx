@@ -497,11 +497,13 @@ export function ProofVerification() {
               was set to exactly ReferenceApp / 0xa444f5e9; transport was direct EntryPoint.handleOps —
               no bundler used for op4 (op6 later proved our own loopback shim; still no public bundler). Native willPay adapter 0x044636D5c9C8c1d8061FACBBa4722183f3242DfA is
               deployed as a parity-only policy ledger (holds no funds, pays no gas). Live native
-              type-0x53 sponsorship was proven separately on 2026-12-13 by GasPassNativeSponsor
+              type-0x53 sponsorship was proven separately by GasPassNativeSponsor
               0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3 after the organizer locked 205 PROS
-              (cap 10 gwei): boundary run(0) status 0, control run(1) status 1, sender delta
-              0 wei on both, 204.999772581 PROS locked after the proof. Full detail:
-              evidence/live-target-call/ + evidence/native-willpay-adapter/.
+              (cap 10 gwei): 8 sponsored cumulative — Dec-13 boundary run(0) status 0 +
+              control run(1) status 1, then 6 more Dec-15 — sender delta 0 wei on all 8,
+              cumulative fees 0.000833511 PROS, 204.999166489 PROS locked after, budgets
+              0/0 fail-closed. Full detail: evidence/native-funding-live/ +
+              evidence/native-proof-extended/.
             </p>
           </Card>
 

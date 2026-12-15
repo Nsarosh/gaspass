@@ -54,9 +54,9 @@ export function HowItWorksDiagrams() {
           <p className="gp-rail-tag">Rail 1 · Primary</p>
           <h3>Native sponsorship · type <span className="mono">0x53</span></h3>
           <p>
-            Pharos-native sponsored transactions: the sponsor contract is approved
-            in the SponsorRegistry and gas is taken from its locked balance.
-            This is the organizer-funded Track&nbsp;1 rail — boundary and control
+            Sponsor contract is approved in SponsorRegistry; gas is taken
+            from its locked balance.
+            This is the organizer-funded Track&nbsp;1 rail — 8 sponsored
             proven live in the dated record below.
           </p>
           <p className="gp-rail-route mono">user tx → 0x53 sponsor → registry balance</p>

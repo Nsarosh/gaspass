@@ -51,15 +51,23 @@ check('I1 totals exact values',
   && (byId.get('i1-totals')?.expected ?? '').includes('3,655,379 gwei'));
 check('settlement/reserve splits pass', byId.get('settlement-splits')?.status === 'pass');
 check('deposit deltas pass', byId.get('deposit-deltas')?.status === 'pass');
-check('native locked arithmetic wei-exact',
+check('native locked arithmetic wei-exact cumulative (8 sponsored)',
   NATIVE_SPONSOR_PROOF.lockedWei - NATIVE_SPONSOR_PROOF.feesWei === NATIVE_SPONSOR_PROOF.remainingWei
-  && byId.get('native-locked')?.status === 'pass');
-check('native sender delta 0 both, statuses 0/1',
-  byId.get('native-sender-delta')?.status === 'pass');
+  && NATIVE_SPONSOR_PROOF.feesWei === 833_511_000_000_000n
+  && NATIVE_SPONSOR_PROOF.historicalFeesWei + NATIVE_SPONSOR_PROOF.extendedFeesWei === NATIVE_SPONSOR_PROOF.feesWei
+  && NATIVE_SPONSOR_PROOF.remainingWei === 204_999_166_489_000_000_000n
+  && byId.get('native-locked')?.status === 'pass'
+  && (byId.get('native-locked')?.computed ?? '').includes('0.000833511 PROS = 204.999166489 PROS'));
+check('native sender delta 0 on all 8, statuses 0/1, budgets 0/0',
+  byId.get('native-sender-delta')?.status === 'pass'
+  && NATIVE_SPONSOR_PROOF.sponsoredCount === 8
+  && NATIVE_SPONSOR_PROOF.historicalCount === 2
+  && NATIVE_SPONSOR_PROOF.extendedCount === 6
+  && NATIVE_SPONSOR_PROOF.budgetAWei === 0n && NATIVE_SPONSOR_PROOF.budgetBWei === 0n);
 check('native values agree with proofEvidence sponsor row',
   (DEPLOYMENT_CONTRACTS.find((r) => r.contract.includes('GasPassNativeSponsor'))?.note ?? '')
-    .includes('204.999772581 PROS'));
-check('Dec-13 proofs outside ledger', byId.get('dec13-outside-ledger')?.status === 'pass');
+    .includes('204.999166489 PROS'));
+check('Dec-13/15 proofs outside ledger', byId.get('dec13-outside-ledger')?.status === 'pass');
 check('VerifyDeployment 24/0/0', byId.get('verify-deployment')?.status === 'pass');
 check('B2 9/9', byId.get('b2-provenance')?.status === 'pass');
 check('proof-ledger sum 169', byId.get('proof-ledger-sum')?.status === 'pass');

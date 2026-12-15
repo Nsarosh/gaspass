@@ -20,7 +20,7 @@
     <meta property="og:title" content="GasPass Dashboard — Pharos Atlantic" />
     <meta
       property="og:description"
-      content="Bounded ERC-4337 gas sponsorship for Pharos Atlantic Testnet. Read-only live chain reads, op1–op5 I1 ledger (wei-exact) plus Dec-13 op6/quota live proofs outside it — no wallet, no signing, no transactions."
+      content="Bounded ERC-4337 gas sponsorship for Pharos Atlantic Testnet. Read-only live chain reads, op1–op5 I1 ledger (wei-exact) plus Dec-13/15 live proofs (op6/quota + 8 native sponsored) outside it — no wallet, no signing, no transactions."
     />
     <meta property="og:url" content="https://nsarosh.github.io/gaspass/" />
     <meta property="og:image" content="https://nsarosh.github.io/gaspass/og-image.png" />
@@ -28,18 +28,18 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="GasPass — gas sponsorship infrastructure for Pharos Atlantic. Bounded sponsorship, wei-exact re-runnable proof, op1–op5 I1 ledger plus Dec-13 live proofs."
+      content="GasPass — gas sponsorship infrastructure for Pharos Atlantic. Bounded sponsorship, wei-exact re-runnable proof, op1–op5 I1 ledger plus Dec-13/15 live proofs."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="GasPass Dashboard — Pharos Atlantic" />
     <meta
       name="twitter:description"
-      content="Bounded ERC-4337 gas sponsorship for Pharos Atlantic Testnet. Read-only live chain reads, op1–op5 I1 ledger (wei-exact) plus Dec-13 op6/quota live proofs outside it — no wallet, no signing, no transactions."
+      content="Bounded ERC-4337 gas sponsorship for Pharos Atlantic Testnet. Read-only live chain reads, op1–op5 I1 ledger (wei-exact) plus Dec-13/15 live proofs (op6/quota + 8 native sponsored) outside it — no wallet, no signing, no transactions."
     />
     <meta name="twitter:image" content="https://nsarosh.github.io/gaspass/og-image.png" />
     <meta
       name="twitter:image:alt"
-      content="GasPass — gas sponsorship infrastructure for Pharos Atlantic. Bounded sponsorship, wei-exact re-runnable proof, op1–op5 I1 ledger plus Dec-13 live proofs."
+      content="GasPass — gas sponsorship infrastructure for Pharos Atlantic. Bounded sponsorship, wei-exact re-runnable proof, op1–op5 I1 ledger plus Dec-13/15 live proofs."
     />
     <!-- Royal-blue + white only (owner, 2026-12-14): browser chrome
          stays white even when the OS prefers dark. -->
@@ -116,7 +116,7 @@
           Loading… live values appear only after chain reads return; unreachable RPC shows UNKNOWN, never invented data.
         </div>
       </div>
-    <!-- Dated static proof snapshot (2026-12-14), expanded with a
+    <!-- Dated static proof snapshot (2026-12-15), expanded with a
          static product summary (how it works, what ships, FAQ-style
          limitations, links): readable with no JavaScript and no RPC,
          so a reviewer whose browser blocks scripts — or whose
@@ -136,16 +136,17 @@
     >
       <h1 style="font-size:20px;margin:0 0 4px">GasPass — static proof snapshot</h1>
       <p style="margin:0 0 12px">
-        In plain terms: a sponsor locked funds to pay users&rsquo; gas, two
-        test transactions ran — one designed to fail, one to succeed — and
-        the user paid <strong>0 wei (nothing)</strong> in both. Judges: when
+        In plain terms: a sponsor locked funds to pay users&rsquo; gas, eight
+        sponsored test transactions ran (two on 2026-12-13 — one designed to
+        fail, one to succeed — then six more on 2026-12-15) and
+        the user paid <strong>0 wei (nothing)</strong> in all eight. Judges: when
         the dashboard loads, open <strong>Proof</strong> and click
         <strong>&ldquo;Run verify-all&rdquo;</strong> to recompute these
         checks in your browser; tick the tamper test to watch it fail.
       </p>
       <p style="margin:0 0 12px;color:#2A2E38">
-        Snapshot dated <strong>2026-12-14</strong>; proof baseline recorded
-        <strong>2026-12-13</strong> on Pharos Atlantic testnet (chain 688689).
+        Snapshot dated <strong>2026-12-15</strong>; proof baseline recorded
+        <strong>2026-12-13/15</strong> on Pharos Atlantic testnet (chain 688689).
         This is a <strong>recorded baseline, not live state</strong>: no
         JavaScript or RPC read produced these values, and present-day
         balances are <strong>UNKNOWN</strong> without a fresh chain read.
@@ -189,7 +190,7 @@
           approved-then-reverted transaction keeps its reserve
           consumed (fail-closed), while ERC-4337 postOp accounting
           returns the unspent part. In the recorded proof below the
-          sender paid 0 wei on both transactions, and every headline
+          sender paid 0 wei on all eight sponsored transactions, and every headline
           number can be re-derived wei-exactly (Verify-All in the
           dashboard, <code>node scripts/verify-claims.mjs</code> from
           a clone).
@@ -239,8 +240,10 @@
           Native sponsor
           <a href="https://atlantic.pharosscan.xyz/address/0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3" style="color:#2b4bff">0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3</a>:
           <strong>205 PROS locked</strong> in SponsorRegistry on 2026-12-13
-          (registry cap 10 gwei — the highest gas price the sponsor agreed to pay); after the live boundary proof the recorded
-          locked balance was <strong>204.999772581 PROS</strong>.
+          (registry cap 10 gwei — the highest gas price the sponsor agreed to pay); after
+          8 sponsored transactions cumulative (2 on 2026-12-13 + 6 on 2026-12-15,
+          cumulative fees 0.000833511 PROS) the recorded
+          locked balance was <strong>204.999166489 PROS</strong>, budgets 0/0 fail-closed.
         </li>
         <li>
           Boundary A <code>run(0)</code> — approved, then the target failed as
@@ -255,6 +258,16 @@
           (block 34,575,506, receipt status 1).
         </li>
         <li>
+          Extended native proof (2026-12-15): 6 new sponsored transactions in an
+          18-broadcast M sequence (12 owner config + 6 sponsored, 18/18 PASS) —
+          partial budget consumption, approved-then-revert at 2 gwei, gas-bound
+          exact edge, allowlist-on success, freeze recovery, and a final
+          transaction taking a budget to exactly 0; sender delta
+          <strong>0 wei</strong> on all 6, sequence fees 0.000606092 PROS.
+          Decline paths were read-only <code>checkPayment</code> previews, not
+          broadcasts. Evidence: <code>evidence/native-proof-extended/</code>.
+        </li>
+        <li>
           ERC-4337 settlement identity (op2–op5; the account-abstraction
           path — what was spent plus what came back unused equals what was
           settled, exact to the smallest unit): realised 2,536,130 +
@@ -266,11 +279,12 @@
       <ul style="margin:0 0 12px;padding-left:20px">
         <li>
           <strong>Is the native proof a long live sequence?</strong>
-          No. The live native proof is exactly <strong>2
-          transactions</strong> — the boundary and control runs above
-          — and ERC-4337 operations are not counted as native proof.
-          It is supported by the re-runnable checks, not presented as
-          more than it is.
+          It is exactly <strong>8 sponsored transactions</strong> — the
+          Dec-13 boundary and control runs above plus 6 more on Dec-15
+          (in an 18-broadcast sequence with 12 owner config transactions;
+          decline paths were previews, not broadcasts) — and ERC-4337
+          operations are not counted as native proof. It is supported by
+          the re-runnable checks, not presented as more than it is.
         </li>
         <li>
           <strong>Who controls the deployed units?</strong> A

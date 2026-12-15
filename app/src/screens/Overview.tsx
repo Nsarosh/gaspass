@@ -437,7 +437,9 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
             so only the two non-duplicated actions remain: opening the
             judge checklist, and the single demo link — the current
             v13 recording (royal blue + white UI, 205 PROS locked,
-            Judge Verify-All; v9 and earlier stay as history). */}
+            Judge Verify-All; recorded before the Dec-15 native
+            extension, so its boundary/control figures are
+            recording-time history; v9 and earlier stay as history). */}
         <nav className="tq-chips" aria-label="Shortcuts">
           <button type="button" className="tq-chip tq-chip-ghost" onClick={() => { if (checklistRef.current) checklistRef.current.open = true; jumpTo('judge-checklist'); }}>Judge checklist · ~2 min</button>
           <span className="spacer" />
@@ -564,27 +566,30 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
 
 
       {/* Native sponsor (Track 1): organizer-funded 2026-12-13,
-          boundary + control proven live. Dated verified record —
-          this card does not read the SponsorRegistry over RPC, so
-          the present-day locked balance is UNKNOWN here, never
-          restated as a live figure and never zero-filled. */}
+          8 sponsored cumulative (2 Dec-13 + 6 Dec-15). Dated
+          verified record — this card does not read the
+          SponsorRegistry over RPC, so the present-day locked
+          balance is UNKNOWN here, never restated as a live figure
+          and never zero-filled. */}
       <section className="tq-native" aria-label="Native sponsor status">
         <div className="tq-native-head">
           <h2>Native sponsor · Track 1</h2>
-          <span className="tq-src">VERIFIED RECORD · 2026-12-13</span>
-          <span className="dv-status ok">Funded · boundary + control proven</span>
+          <span className="tq-src">VERIFIED RECORD · 2026-12-13/15</span>
+          <span className="dv-status ok">Funded · 8 sponsored proven</span>
         </div>
         <dl className="tq-native-grid num">
           <div><dt>Sponsor contract</dt><dd><a className="mono" href="https://atlantic.pharosscan.xyz/address/0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3" target="_blank" rel="noreferrer" aria-label="0x1f87…32dB3 — native sponsor contract 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3 on Pharosscan (opens in a new tab)">0x1f87…32dB3 <span aria-hidden="true">↗</span></a></dd></div>
           <div><dt>Registry cap</dt><dd>10 gwei</dd></div>
           <div><dt>Locked by organizer</dt><dd>205 PROS</dd></div>
-          <div><dt>Locked after proof</dt><dd>204.999772581 PROS</dd></div>
+          <div><dt>Locked after proof</dt><dd>204.999166489 PROS</dd></div>
+          <div><dt>Sponsored</dt><dd>8 (2 Dec-13 + 6 Dec-15) · fees 0.000833511 PROS</dd></div>
           <div><dt>Boundary run(0) · status 0</dt><dd><a className="mono" href="https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992" target="_blank" rel="noreferrer" aria-label="0x0450…8992 — boundary transaction 0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992 on Pharosscan (opens in a new tab)">0x0450…8992 <span aria-hidden="true">↗</span></a></dd></div>
           <div><dt>Control run(1) · status 1</dt><dd><a className="mono" href="https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af" target="_blank" rel="noreferrer" aria-label="0xcd92…8af — control transaction 0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af on Pharosscan (opens in a new tab)">0xcd92…8af <span aria-hidden="true">↗</span></a></dd></div>
-          <div><dt>Sender delta (both)</dt><dd>0 wei</dd></div>
+          <div><dt>Sender delta (all 8)</dt><dd>0 wei</dd></div>
+          <div><dt>Budgets A/B</dt><dd>0/0 fail-closed</dd></div>
           <div><dt>Lock tx · block 34,574,573</dt><dd><a className="mono" href="https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8" target="_blank" rel="noreferrer" aria-label="0xf074…50a8 — funding lock transaction 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8 on Pharosscan (opens in a new tab)">0xf074…50a8 <span aria-hidden="true">↗</span></a></dd></div>
         </dl>
-        <p className="tq-native-note">Source verified on Pharosscan. The organizer locked 205 PROS in the SponsorRegistry for this sponsor on 2026-12-13; the type-0x53 boundary run(0) reverted as expected (status 0, approved-then-revert) and the control run(1) succeeded (status 1), with <strong>sender delta 0 wei on both</strong> and 0.000227419 PROS of sponsored fees taken from the locked balance — 204.999772581 PROS remaining after the proof, wei-exact. Sender budgets returned to 0, so no sponsored-spend exposure was left open. Locked is not spent: the 204.999772581 PROS remainder returns to the Event Treasury after judging. Quota is reserved at gasLimit × maxFeePerGas, but settlement charges only gasUsed × fee — and the larger 205 PROS lock is not more capital-efficient per transaction than a ~45 PROS / 2 gwei lock (~68,333 vs ~75,000 maximum-size reserves); it buys a higher per-transaction fee ceiling, not efficiency. This card is a dated record, not a live registry read: the present-day locked balance is <strong>UNKNOWN</strong> here.</p>
+        <p className="tq-native-note">Source verified. Organizer locked 205 PROS 2026-12-13; boundary run(0) reverted as expected (status 0), control run(1) succeeded (status 1). Six more sponsored 2026-12-15 (18-broadcast M sequence, 18/18 PASS) — <strong>8 cumulative, sender delta 0 wei on all 8</strong>, cumulative fees 0.000833511 PROS (Dec-15: 0.000606092), wei-exact. No sponsored-spend exposure left open. Locked is not spent: remainder returns to Event Treasury after judging. Reserve: gasLimit × maxFeePerGas; settlement: gasUsed × fee. 205 PROS is not more capital-efficient per tx than ~45 PROS / 2 gwei (~68,333 vs ~75,000 max-size reserves); it buys a higher fee ceiling, not efficiency. Dated record, not a live registry read: present-day locked balance <strong>UNKNOWN</strong> here.</p>
       </section>
 
       {/* Chart + ranked ops split (2:1). Settled gas per verified op
@@ -1176,7 +1181,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                         ? `~${computeRunway(paymaster.data.deposit, recordedBurnSamplesWei()).opsRemaining?.toLocaleString('en-US')} ops`
                         : 'UNKNOWN'}</td></tr>
                   </tbody></table></div>
-                <p className="secondary text-125 mt-5">{computeRunway(1n, recordedBurnSamplesWei()).basis} Native SponsorRegistry water level is not read live here — the funded 205 PROS lock above is a dated 2026-12-13 record; the present-day value is UNKNOWN on this screen.</p>
+                <p className="secondary text-125 mt-5">{computeRunway(1n, recordedBurnSamplesWei()).basis} Native registry is not read live here — the 205 PROS lock above is a dated 2026-12-13/15 record; present-day value UNKNOWN.</p>
               </Card>
             ) : null}
           </div>
