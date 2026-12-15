@@ -297,6 +297,50 @@ Frost Blue live capture 2026-12-12) are kept as HISTORICAL records in
   `maxFeePerGasWei` that would pass, when the inputs are
   supplied), so a sponsor or user fixes the cause instead of
   guessing.
+- **The rule menu a sponsor composes (native rail).** Sponsorship is
+  not one switch; the sponsor turns rules on and tunes each bound, and
+  `checkPayment` evaluates them in a fixed order — first match wins —
+  returning a named Decision, the worst-case reserve, and the sender's
+  remaining budget, so a decline says which rule bound and what to
+  change:
+
+  | Order | Rule the sponsor sets | Decline (named) | Next step |
+  |---|---|---|---|
+  | 1 | Well-formed request: right chain, non-zero sender/gas/fee, call count and per-tx value within caps (value cap defaults to 0), `payerData` only if explicitly allowed | Decision 6 `InvalidRequest` (local) | Fix the request shape; nothing was reserved |
+  | 2 | Freeze: global or per-sender (guardian can freeze, cannot unfreeze or move funds) | Decision 1 `Frozen` (local) | Wait for the owner to unfreeze |
+  | 3 | Native gas bound: `gasLimit` ≤ 300,000 | Decision 8 `GasLimitTooHigh` | Lower `gasLimit` to at most 300,000 |
+  | 4 | Replay: each `(sender, nonce)` consumable exactly once | Decision 7 `NonceAlreadyConsumed` (local) | Use a fresh nonce |
+  | 5 | Target allowlist (deny-by-default when enabled; off = this rule does not bind) | Decision 2 `TargetNotAllowed` (local) | Call an allowlisted target, or ask the sponsor to allowlist it |
+  | 6 | Per-selector reserve cap (binds only where the sponsor set a cap for that selector) | Decision 3 `SelectorCapExceeded` (local) | Lower `gasLimit × maxFeePerGas` to fit that selector's cap |
+  | 7 | Per-transaction reserve cap (0 = no cap beyond the gas bound and budgets) | Decision 4 `PerTxCapExceeded` (local) | Lower the reserve, or ask the sponsor to raise the cap |
+  | 8 | Per-sender budget (no grant = zero budget = decline; exact edge approves, +1 wei of reserve rejects) | Decision 9 `InsufficientBudget` | Lower the reserve, or ask the sponsor for budget |
+  | — | All rules pass | Decision 0 `Approved` | Reserve deducted upfront, kept even if the target reverts; settlement charges actual `gasUsed × fee` |
+
+  Codes 0/8/9 are the observed ChallengeSponsor parity codes; codes
+  1/2/3/4/6/7 are GasPass-local extensions, labelled local everywhere
+  (code 5 is reserved and unused) — they are not claimed as protocol
+  codes. The live native proof is exactly the 2 transactions above;
+  the 8/9 edges are read-only checks, and the local declines are
+  contract behaviour pinned by the Foundry suite, not additional live
+  transactions.
+- **Same menu, ERC-4337 rail.** The paymaster composes the equivalent
+  rules as policy: liveness/pause and defender circuit breaker, policy
+  active and allowlisted on the paymaster, user authorization
+  (registry grant and/or EIP-712 scoped grant bound to
+  target/selector/`maxCost`/expiry), entitlement re-check,
+  target/selector allowlists (empty = deny), declared-gas bound and
+  per-component caps, `maxSpendPerTx`, per-user quota and daily
+  limits, sponsor budget and global caps, window rate limits, and
+  mandatory pre-reservation where the policy requires it — with
+  QuotaEngine's 15 quota dimensions and freeze on the quota unit
+  (advisory-only on legacy units). Declines here are typed errors, not
+  Decision codes: `explainGasPassRejection` maps every SDK error code
+  to its rule, boundary and remediation (exhaustive by construction —
+  a code without an explanation does not compile), and anything
+  undecodable or timed out is reported `inconclusive`, never guessed
+  as a decline or an approval. `simulatePolicy` previews the same
+  rules offline as per-boundary pass/fail/unknown checks before
+  anything is sent.
 - **Sponsor intelligence, advisory-only.** A deterministic
   risk/attack-pattern suite over observed sponsorship events
   (burn-rate exhaustion projection, quota proximity,
