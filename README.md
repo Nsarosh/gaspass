@@ -337,10 +337,15 @@ Frost Blue live capture 2026-12-12) are kept as HISTORICAL records in
   Codes 0/8/9 are the observed ChallengeSponsor parity codes; codes
   1/2/3/4/6/7 are GasPass-local extensions, labelled local everywhere
   (code 5 is reserved and unused) — they are not claimed as protocol
-  codes. The live native proof is exactly the 2 transactions above;
-  the 8/9 edges are read-only checks, and the local declines are
-  contract behaviour pinned by the Foundry suite, not additional live
-  transactions.
+  codes. The live native proof is 8 sponsored transactions
+  (boundary + control on 2026-12-13, 6 more on 2026-12-15 —
+  partial-budget consumption, approved-then-revert at 2 gwei,
+  exact 300,000 gas bound, allowlist-on success, freeze recovery,
+  budget-exhausting final; sender delta 0 wei on all 8,
+  `docs/BOUNDARY_PROOF.md` §3); the decline edges (Decisions
+  1/2/8/9) are read-only `checkPayment` previews, not broadcasts,
+  and the remaining local declines are contract behaviour pinned
+  by the Foundry suite, not additional live transactions.
 - **Same menu, ERC-4337 rail.** The paymaster composes the equivalent
   rules as policy: liveness/pause and defender circuit breaker, policy
   active and allowlisted on the paymaster, user authorization
