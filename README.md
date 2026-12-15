@@ -113,6 +113,23 @@ cases, not live production users; proof below.)
 
 > **60-second judge box — evidence first.**
 >
+> | First minute | Do this | What you should see |
+> |---|---|---|
+> | 0:00–0:20 | Open the [live dashboard](https://nsarosh.github.io/gaspass/) | Live Pharos Atlantic reads: **205 PROS** organizer-locked for the native sponsor; unavailable data shows UNKNOWN, never fabricated |
+> | 0:20–0:40 | Open **Verify-All** (`#/proof`) | **17 PASS / 0 FAIL / 1 N/A**; the +1 gwei tamper test flips exactly **3** checks to FAIL — the proof re-derives live, it is not hard-coded |
+> | 0:40–1:00 | Read the native proof below | Exactly **2** sponsored transactions, **sender delta 0 wei on both**; spent **0.000227419 PROS**, **204.999772581 PROS** still locked |
+>
+> Then, at your own pace (outside the timed minute): `./judge-repro.sh` from a fresh clone
+> re-derives the claims (**7/7 PASS**, no wallet or keys;
+> a first run may need network for one SDK install), the
+> [demo video (2:51)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v13)
+> shows the same proof in its first 30 seconds, and
+> `npm install gaspass-sdk` (v0.1.31) gives the offline preflight.
+> Dual-rail (native `0x53` first, ERC-4337 EntryPoint v0.7 fallback)
+> + published SDK + live dashboard + 1,954 Foundry / 884 SDK (repo)
+> / 2,002 app tests, **99/99** claims machine-checked — details and
+> honest limits in the bullets below.
+>
 > - **Live native proof (Track 1).** Organizer reply received
 >   2026-12-12; after source/bytecode review (a funding review, not
 >   an external audit), **205 PROS locked** in SponsorRegistry for
@@ -336,6 +353,28 @@ points. Start from this README, `docs/REVIEWER_MANUAL.md`,
 `EVIDENCE_PACK_INDEX.md`; `docs/README.md` indexes the `docs/` folder,
 `docs/TOPOLOGY_MATRIX.md` is the canonical six-topology matrix, and
 `docs/REPORT_ARCHIVE_INDEX.md` indexes the archived dated reports.
+
+## How GasPass compares — and what to verify in any entry
+
+GasPass does not ask to be taken on trust. The right-hand column is
+the checklist we would apply to **any** Track 1 or Track 2 entry,
+including this one; the middle column is what GasPass can show
+today, each number checkable from this repo or the live
+dashboard. Where GasPass is limited, the table says so.
+
+| Capability | GasPass (checkable) | What to verify in any entry |
+|---|---|---|
+| Native Pharos sponsorship | Yes — native type `0x53` rail is the primary path (Track 1) | Is sponsorship native to Pharos, or only ERC-4337? |
+| ERC-4337 fallback | Yes — canonical EntryPoint v0.7 rail as fallback; **no public Atlantic bundler exists yet**, self-hosted loopback only (stated honestly) | Is there a fallback rail, and is bundler availability stated honestly? |
+| Real locked funding | **205 PROS** organizer-locked in SponsorRegistry, 10 gwei cap | Is funding actually locked on-chain, and how much? |
+| Live proof the sender paid nothing | Exactly **2** native sponsored transactions, **sender delta 0 wei on both**; spent 0.000227419 PROS, 204.999772581 PROS remaining | Can you see a live transaction where the sender's balance did not move? |
+| Named decline decisions | Every documented decline has a name and a next step (e.g. Decision 0 accept, Decision 9 quota shortfall, with remediation) | Does a declined transaction say *why*, and what would make it pass? |
+| Judge self-verification | Verify-All **17 PASS / 0 FAIL / 1 N/A**, +1 gwei tamper → exactly **3 FAIL**; `./judge-repro.sh` **7/7** from a fresh clone | Can a judge re-check the claims without trusting the README? |
+| Claims discipline | **99/99** documented claims machine-checked (`node scripts/verify-claims.mjs`) | Are the numbers in the docs checked by a gate, or hand-typed? |
+| Published SDK | `gaspass-sdk@0.1.31` on npm (published suite 866 tests; repo SDK at 884 — the 18-test gap is disclosed, not hidden) | Can a developer `npm install` it today? |
+| Live dashboard | [nsarosh.github.io/gaspass](https://nsarosh.github.io/gaspass/) with live Atlantic reads; unavailable data shows UNKNOWN, never fabricated | Is there a live surface, and does it admit what it cannot read? |
+| Test surface | 1,954 Foundry + 884 SDK (repo) + 2,002/2,002 app tests | How deep is the test surface behind the claims? |
+| Demo | [2:51 video](https://github.com/Nsarosh/gaspass/releases/tag/demo-v13), proof shown in the first 30 seconds | Does the demo show proof early, or only slides? |
 
 ## Problem
 
