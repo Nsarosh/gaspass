@@ -370,6 +370,10 @@ STALE = [
     "2,071/2,071",                 # app is 2,078/2,078 (audit-fix S3 hardening +7, 36 suites, 2026-12-15); plain 2,071 stays legitimate as labelled recount history
     "app count 2,071",             # current app is 2,078/2,078 (36 suites); plain 2,071 stays legitimate only as labelled recount history
     "docs now cite 2,071",         # docs cite 2,078 (audit-fix S3 recount)
+    "SDK 976 ·",                   # bare current-headline form slipped TEST_EVIDENCE header (2026-12-16 S3 audit); recount history uses "SDK 976" without the headline separator
+    "app 2,071 ·",                 # same bare headline form; labelled recount history does not use it
+    "SDK 968 ·",                   # stale bundle audit/TEST_EVIDENCE current-state pointer form
+    "app 2,050 ·",                 # stale bundle audit/TEST_EVIDENCE current-state pointer form
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately

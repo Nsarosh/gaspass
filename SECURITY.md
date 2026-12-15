@@ -39,6 +39,9 @@ before.
   OPEN-but-unarmed on old units, residual on legacy/unlatched units),
   the MED-1 B-1:1 bound, and the detector adversarial
   expected-fail findings F3/F7).
+- Custody is a **single operator key**: multisig/timelock are
+  undeployed, no separate guardian is appointed on the live units,
+  and there is no public ERC-4337 bundler on Atlantic.
 - Agent/model audits in this repo are labelled as such; no
   independent external audit is claimed.
 - If something looks wrong on a live unit, the operator procedure
