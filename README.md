@@ -1,5 +1,61 @@
 # GasPass — Gas Sponsorship Infrastructure for Pharos Atlantic
 
+**Your users transact. Sponsors cover the gas, within limits they set.** For **Pharos Atlantic** (chain `688689`), *Build Gasless on Pharos* Track 1. A sponsor locks a budget once; GasPass decides per policy/quota/cap what to pay for, reserves the worst case, settles only gas used, and records each decision for wei-exact re-checks.
+
+[Live dashboard](https://nsarosh.github.io/gaspass/) · [Demo video v13 (2:51)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v13) · [npm: gaspass-sdk](https://www.npmjs.com/package/gaspass-sdk) · [Limitations](docs/LIMITATIONS.md)
+
+## Why it is different
+
+- **Native first, portable second (innovation).** Live proof on Pharos native sponsored txs (type `0x53`); same policy/quota/accounting on ERC-4337 EntryPoint v0.7.0.
+- **Worst-case reserve, actual settle.** Reserve `gasLimit × maxFeePerGas`; settle only `gasUsed × fee` — a large declared limit never overcharges the sponsor.
+- **Verified, not trusted.** Verify-All **17 PASS / 0 FAIL / 1 N/A** (N/A = historical failed Op1); +1 gwei tamper flips exactly 3 checks to FAIL; verify-claims passes **99/99**.
+- **Counts:** Foundry **1,954** · SDK **884/884** repo vs published npm v0.1.31 suite **866** (+18 repo-only) · app **2,002/2,002 (34 suites)** · detector 420/420 · intelligence 59/59 · monitor 72/72.
+
+## Verify in 60 seconds (no wallet, no keys, no transaction)
+
+```bash
+npm install gaspass-sdk   # v0.1.31
+npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02  # accept (Decision 0)
+npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0     # reject (Decision 9)
+git clone https://github.com/Nsarosh/gaspass && cd gaspass
+./judge-repro.sh                 # Node >= 20.19, expect 7/7 PASS
+node scripts/verify-claims.mjs   # expect 99/99
+```
+
+## Live native proof (type `0x53`, Atlantic)
+
+Sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`: **205 PROS locked**, cap 10 gwei ([lock tx](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573). Sender delta 0 wei on both cases below.
+
+| Case | Result | Sender delta |
+|---|---|---|
+| Boundary A: `run(0)`, approved, target reverts | status 0, gasUsed 113,693: [tx](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) | **0 wei** |
+| Control B: `run(1)`, clean success | status 1, gasUsed 113,726: [tx](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) | **0 wei** |
+
+Spent **0.000227419 PROS**; remaining **204.999772581 PROS** locked ([`docs/BOUNDARY_PROOF.md`](docs/BOUNDARY_PROOF.md) §3).
+
+## How funds are protected (security mechanism)
+
+- **Authorization before payment.** Native budget is consumable only by its own sender; allowlist/selector caps check every call; ERC-4337 EIP-712 grants bind sponsor/user/policy/target/selector/`maxCost`/expiry.
+- **Replay cannot re-spend.** Consumed `(sender, nonce)` / scoped-grant `(sponsor, nonce)` pairs are never reusable.
+- **Bounded drain.** Per-sender budgets, per-policy/user quotas, native 300,000 gas bound, 10 gwei registry cap, freeze.
+- **Fail-closed.** No grant, insufficient budget, frozen sender or out-of-scope call = no sponsorship, never partial. Exact edge approves; +1 wei rejects.
+
+## Limits, stated first
+
+- Native live proof: **exactly 2 transactions** (boundary + control) + read-only edge checks — not a long sequence.
+- **No public ERC-4337 bundler on Atlantic yet**; that rail is proven live only through a self-hosted loopback bundler.
+- **Single operator key**: no multisig, no timelock, **no external audit yet**. Owner-key compromise is the largest standing risk.
+
+Full list: [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) · [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md)
+
+---
+
+## Full submission record
+
+The complete record below is unchanged.
+
+# GasPass — Gas Sponsorship Infrastructure for Pharos Atlantic
+
 **Your users transact. Sponsors cover the gas.** A sponsor locks a
 budget once; GasPass decides per policy/quota/cap which transactions
 to pay for, reserves the worst case, settles only actual gas, and
