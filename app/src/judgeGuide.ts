@@ -203,7 +203,7 @@ export const ARCH_NODES: readonly ArchNode[] = [
     id: 'detector',
     label: 'Detector / monitor',
     role: 'Watches, never spends',
-    detail: 'A read-only Python detector/monitor plus a bounded browser-local feed on the Sponsor/AI Intelligence screens scan for anomalous sponsorship patterns and report UNKNOWN when the window or RPC fails — never a fabricated HEALTHY.',
+    detail: 'A read-only Python detector/monitor plus a bounded browser-local feed on the Sponsor Intelligence / Risk Signals screens scan for anomalous sponsorship patterns and report UNKNOWN when the window or RPC fails — never a fabricated HEALTHY.',
     status: 'read-only',
     boundary: 'No hosted backend, indexer, or background monitoring is claimed; detector-inferred D2 fallback episodes remain unavailable, and monitor figures elsewhere are a dated snapshot.',
     column: 4,

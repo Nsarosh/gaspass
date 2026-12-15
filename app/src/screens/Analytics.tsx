@@ -506,7 +506,7 @@ export function Analytics({ adapter, query, refreshTick }: ScreenProps) {
           and the monitor scan window [{MONITOR_SNAPSHOT.window.fromBlock.toLocaleString('en-US')}–
           {MONITOR_SNAPSHOT.window.toBlock.toLocaleString('en-US')}] (snapshot pinned block
           34,357,252, ~04:04 Dhaka). Nothing is extrapolated from them; the bounded
-          browser-local detector feed on Sponsor/AI Intelligence is a separate live scan and
+          browser-local detector feed on Sponsor Intelligence / Risk Signals is a separate live scan and
           does not refresh these panels.
         </SnapshotBanner>
       </div>

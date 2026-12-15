@@ -21,7 +21,7 @@
  *   Phase 8.5.96; current 1,954/0/0.)
  * - The monitor snapshot is POINT-IN-TIME (pinned block 34,357,252,
  *   2026-12-11 ~04:04 Dhaka), not a live feed — its date/age is shown.
- *   The browser-local detector feed (Sponsor/AI Intelligence only)
+ *   The browser-local detector feed (Sponsor Intelligence / Risk Signals only)
  *   does not refresh this evidence record. */
 import { copyText } from '../clipboard';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -274,7 +274,7 @@ export function ProofVerification() {
         <strong>Evidence record — not demo data, not a live feed.</strong> Verified Atlantic
         deployment record, unchanged by the demo/live toggle. Monitor snapshot is point-in-time
         (pinned block 34,357,252, 2026-12-11 ~04:04 Dhaka); the browser-local detector feed on
-        Sponsor/AI Intelligence does not refresh this record.
+        Sponsor Intelligence / Risk Signals does not refresh this record.
       </p>
 
       <div className="premium-ledger premium-proof-ledger cinematic-panel inverse-panel" role="group" aria-label="Evidence headline">
@@ -636,7 +636,7 @@ export function ProofVerification() {
               Monitor verdict at snapshot time: {MONITOR_SNAPSHOT.verdict}
               {MONITOR_SNAPSHOT.attention ? ' with an attention flag (hence DEGRADED above)' : ''}. This is a
               point-in-time record, not current monitoring — the bounded browser-local detector
-              feed on Sponsor/AI Intelligence does not refresh it, so do not read it as
+              feed on Sponsor Intelligence / Risk Signals does not refresh it, so do not read it as
               “currently healthy”.
             </p>
             <div className="divider" />

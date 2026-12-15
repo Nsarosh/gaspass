@@ -330,18 +330,23 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
                     : 'No changes in the draft. Edit a field to see the summary.'}
                 </p>
               ) : (
-                <table className="data table-compact">
-                  <thead><tr><th scope="col">Field</th><th scope="col" className="num-right">{createMode ? 'Template' : 'Current'}</th><th scope="col" className="num-right">Draft</th></tr></thead>
-                  <tbody>
-                    {changes.map((c) => (
-                      <tr key={c.field}>
-                        <td>{c.field}</td>
-                        <td className="num">{c.from}</td>
-                        <td className="num"><strong>{c.to}</strong></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                /* Scroll region: nowrap values (addresses, caps) must
+                   scroll inside the card on mobile, not widen the page.
+                   App's scan labels/focuses it only while it overflows. */
+                <div className="table-wrap">
+                  <table className="data table-compact">
+                    <thead><tr><th scope="col">Field</th><th scope="col" className="num-right">{createMode ? 'Template' : 'Current'}</th><th scope="col" className="num-right">Draft</th></tr></thead>
+                    <tbody>
+                      {changes.map((c) => (
+                        <tr key={c.field}>
+                          <td>{c.field}</td>
+                          <td className="num">{c.from}</td>
+                          <td className="num"><strong>{c.to}</strong></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
               <div className="row-flex mt-7">
                 <span title={createMode ? 'Creating writes to the registry and needs the sponsor wallet — the dashboard is read-only' : 'Applying writes to the registry and needs the sponsor wallet — the dashboard is read-only'}>

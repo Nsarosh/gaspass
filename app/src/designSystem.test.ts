@@ -282,7 +282,7 @@ check('status summary is an inverse panel (honesty first)',
   css.includes('.env-summary{') &&
   css.includes('background:var(--inverse-bg);color:var(--inverse-muted)'));
 check('active nav is a solid royal pill (royal shell layer)',
-  css.includes("html[data-theme='light'] .sidebar .nav-item.active,") &&
+  css.includes("html[data-theme='light'] .sidebar .nav-item.active{") &&
   css.includes('background:var(--brand);color:var(--on-brand);box-shadow:none;font-weight:700}'));
 check('royal shell: white sidebar + topbar from tokens, focus from token',
   css.includes('.sidebar{background:var(--sidebar);border-right:1px solid var(--border);color:var(--text)}') &&
@@ -380,6 +380,15 @@ check('skip link is royal with white text',
   css.includes('.skip-link{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}'));
 check('dark token block carries identical values to light (defensive alias)',
   JSON.stringify(dark) === JSON.stringify(light));
+/* data-theme is always 'light' (index.html pre-paint + theme.tsx
+ * force it, no toggle exists), so component rules scoped to
+ * data-theme='dark' — and selectors for the removed theme-toggle
+ * buttons — can never match. They were removed 2026-12-16 to
+ * restore stylesheet budget margin; the token alias above stays. */
+check('no dead dark component CSS outside the token alias',
+  !cssOutsideTokens.includes("[data-theme='dark']") &&
+  !css.includes('Switch to dark mode') &&
+  !css.includes('Switch to light mode'));
 /* Royal-blue + white: no non-blue hue anywhere in the stylesheet,
  * page/component tokens identical in both themes, and state is
  * shape-coded (circle/diamond/square/hollow) with words. */

@@ -571,6 +571,23 @@ export function Layout({
       if (paletteActionMatches(searchQuery, label, keywords)) actions.push({ label, sub, run });
     };
     add('Refresh all panels', 'Re-read from the adapter', 'refresh reload re-read', onRefresh);
+    // Headline features must be findable by name: the Inspector is a
+    // tab (shareable #/inspector alias, routeHash.ts) and Verify-All
+    // is a panel on Proof (#/proof?focus=verify-all) — neither is a
+    // nav screen, so without these actions "inspector" and
+    // "verify-all" matched nothing in the palette.
+    add(
+      'Sponsor Inspector',
+      'Check a sponsor before sending · Inspector tab',
+      'inspector sponsor inspect eligibility decline check sender target native',
+      () => { window.location.hash = '/inspector'; },
+    );
+    add(
+      'Judge Verify-All',
+      'Recompute the proof · Proof & Verification',
+      'verify-all verify all judge proof recompute tamper claims',
+      () => { window.location.hash = '/proof?focus=verify-all'; },
+    );
     add('Open Settings', 'Data source, network', 'settings data source rpc', () =>
       onNavigate('settings'),
     );
@@ -617,9 +634,15 @@ export function Layout({
       'faq questions answers bundler streams r23 compromised audit verify help',
       guide({ target: 'faq' }),
     );
-    add('Keyboard shortcuts', 'Press ? anywhere (outside a field)', 'keyboard shortcuts keys help', () =>
-      setHelpOpen(true),
-    );
+    add('Keyboard shortcuts', 'Press ? anywhere (outside a field)', 'keyboard shortcuts keys help', () => {
+      // Return focus to a control that still exists after the dialog
+      // closes: the search field on desktop, its toggle on mobile
+      // (the field hides there; refocusing it reopened the popup).
+      helpReturnFocusRef.current = window.matchMedia('(max-width: 760px)').matches
+        ? mobileSearchBtnRef.current
+        : searchRef.current;
+      setHelpOpen(true);
+    });
     add('Print this screen', 'Evidence screens print as documents', 'print pdf paper', () =>
       window.print(),
     );
@@ -746,11 +769,25 @@ export function Layout({
   const runSearchIndex = (i: number) => {
     const hit = flatResults[i];
     if (!hit) return;
+    const wasMobileSearch = mobileSearchOpen;
     hit.run();
     setSearchQuery('');
     setSearchOpen(false);
     setMobileSearchOpen(false);
     setSearchActive(0);
+    // Non-navigating actions (refresh, copy link, print) and
+    // same-route actions (Inspector tab) leave focus stranded: on
+    // mobile the field hides with the popup, and a mouse click on a
+    // result row drops focus to <body>. Restore it after the route
+    // change effect has had its chance to focus <main> — if focus
+    // already landed somewhere real (main, the Verify-All panel,
+    // the shortcuts dialog), leave it there.
+    window.setTimeout(() => {
+      const active = document.activeElement;
+      if (!active || active === document.body || (wasMobileSearch && active === searchRef.current)) {
+        (wasMobileSearch ? mobileSearchBtnRef : searchRef).current?.focus();
+      }
+    }, 0);
   };
 
   return (
@@ -969,7 +1006,7 @@ export function Layout({
               value={searchQuery}
               placeholder="Search screens/actions, or paste a UserOp hash…"
               role="combobox"
-              aria-label="Global search screens, actions, FAQ, and transaction hashes"
+              aria-label="Global search screens, actions, and transaction hashes"
               aria-expanded={searchOpen}
               aria-controls={searchOpen && flatResults.length ? 'global-search-results' : undefined}
               aria-activedescendant={searchOpen && flatResults.length > 0 ? `global-search-option-${Math.min(searchActive, flatResults.length - 1)}` : undefined}
