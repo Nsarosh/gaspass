@@ -41,6 +41,9 @@ before.
   expected-fail findings F3/F7).
 - Agent/model audits in this repo are labelled as such; no
   independent external audit is claimed.
+- If something looks wrong on a live unit, the operator procedure
+  is `docs/INCIDENT_FREEZE_RUNBOOK.md` (existing freeze/pause
+  controls only, per-rail scope stated, honest limits included).
 
 ## Supported versions
 

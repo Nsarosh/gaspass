@@ -66,6 +66,12 @@ phase/audit reports were archived under `archive/` in the
   legacy/unlatched residual stands).
 - [`STATIC_ANALYSIS_REPORT.md`](STATIC_ANALYSIS_REPORT.md) — real
   Slither run, triaged; not an external audit.
+- [`INCIDENT_FREEZE_RUNBOOK.md`](INCIDENT_FREEZE_RUNBOOK.md) —
+  operator incident procedure: per-rail freeze/pause brakes, who
+  can apply/release each, what each does not stop (T-17).
+- [`INVARIANT_CATALOGUE.md`](INVARIANT_CATALOGUE.md) — every
+  `invariant_*` property test in plain English, drift-gated by
+  `scripts/check-invariant-catalogue.mjs`.
 - [`AUDIT_READY_PACK.md`](AUDIT_READY_PACK.md) ·
   [`FAIRNESS_PARALLEL_SAFETY.md`](FAIRNESS_PARALLEL_SAFETY.md) ·
   [`HOSTED_DEMO_PLAN.md`](HOSTED_DEMO_PLAN.md)
