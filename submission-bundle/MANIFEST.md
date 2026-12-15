@@ -1,5 +1,7 @@
 # GasPass Submission Bundle — Manifest
 
+Test-count reconciliation + dated forge summary (2026-12-15, base `4ebb7ff`): `docs/CI.md` gains a method section explaining why a source-text search counts fewer tests than the runner (Foundry 1,623 declarations + 349 inherited executions - 18 invariant grouping = 1,954; SDK 804 declarations, `it.each` and loop-generated cases expanding to 976), with the exact search/rerun commands; new `evidence/forge-summary-2026-12-15.md` (outside the bundle) records a dated full local `forge test` run at base `4ebb7ff` (1,954 passed / 0 failed / 0 skipped, 124 suites, exit 0) because the CI `forge-test-log` artifact is retained only 7 days, and `EVIDENCE_PACK_INDEX.md` cites it. No count or claim changed, no contract or README edit. Counts/proof unchanged: Foundry 1,954/0/0 (124 suites), SDK 976/976 (52 files), app 2,071/2,071, claims 99/99, judge-repro 7/7; native proof unchanged: 13 sponsored, sender delta 0 wei on all 13, locked 204.998666748 PROS. Bundle file set unchanged: 143 files total (142 listed below + this MANIFEST.md); changed rows regenerated from disk. No form submit/email/wallet/live tx/npm publish/demo upload in this pass.
+
 Top-1 improvement integration (2026-12-15, base `4ebb7ff`): merged S1 doctor preview parity `3b67a78` (branch `s1-doctor-preview-parity-20261215`; checkPayment reserve/remaining cross-check, mismatch blocks even on Decision 0, absent parity warns, +3 tests) + S2 Sponsor Inspector stale-verdict guard `5ec550f` (branch `top1/inspector-stale-copy-20261215`; inputs-changed warning, copy summary, reset, Enter, aria-busy; app count unchanged) + S3 README judge-map pointer `b0c0c87` (branch `s3-readme-judge-map-20261215`; add-only outside the first 4,000 bytes). Count-sync measured: SDK **976/976** (52 files; chain 884 + 27 + 8 + 20 + 22 + 7 + 5 + 3 = 976), app **2,071/2,071** (36 suites), published npm v0.1.31 suite 866 unchanged (+110 repo-only), exports 357, claims 99/99, judge-repro 7/7; native proof unchanged: 13 sponsored, sender delta 0 wei on all 13, locked 204.998666748 PROS, cumulative fees 0.001333252 PROS, cap 10 gwei, attempts 20/landed 18 disclosed, budgets 0/0 fail-closed; limits restated (single operator key, no multisig/timelock, no external audit, no public bundler, decline broadcast not proven). Bundle file set unchanged: 143 files total (142 listed below + this MANIFEST.md); changed rows regenerated from disk. No contract edit, form submit/email/wallet/live tx/npm publish/demo upload in this pass.
 
 README judge-map S3 (2026-12-15, base `4ebb7ff`, branch `s3-readme-judge-map-20261215`): add-only "Judge map (read in this order)" block in `README.md` after the up-front disclosure line (insertion outside the first 4,000 bytes; first-4,000 SHA-256 `56c4941084e49914401f4de3ee7ad6fb22f96696af791e748f0ec5596b8297df` verified identical before/after, no claim deleted/reworded, no new numeric claim) linking the docs index, `docs/REVIEWER_MANUAL.md`, `docs/EVIDENCE_MAP.md`, `docs/EVALUATOR_CHECKLIST.md`, `docs/VERIFY_EVERY_CLAIM.md` and developer entry `docs/QUICKSTART.md` from the top of the README; link-adjusted bundle mirror `PROJECT_README.md` synced in the same pass (absolute GitHub link destinations, same link text). Counts/proof unchanged: SDK 973/973, app 2,071/2,071, claims 99/99, judge-repro 7/7, exports 357; native proof unchanged: 13 sponsored, sender delta 0 wei on all 13, locked 204.998666748 PROS, attempts 20/landed 18 disclosed. Gates on this branch: doc-claims PASS (23 judge docs + 83 bundle docs), doc-consistency PASS, evidence-index PASS (93 repo paths), verify-claims 99 pass / 0 fail. Bundle file set unchanged: 143 files total (142 listed below + this MANIFEST.md); changed row regenerated from disk. No contract edit, form submit/email/wallet/live tx/npm publish/demo upload in this pass.
@@ -196,7 +198,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 23,558 | `d6f9ad2dc8d7bbde` |
+| `EVIDENCE_PACK_INDEX.md` | 24,014 | `471b3d9e77d18c8e` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 17,966 | `15003706c7c5ece4` |
 | `PROJECT_README.md` | 90,544 | `c9fa51fb60fd1336` |
 | `README.md` | 8,595 | `415f7511a33d8e08` |
@@ -263,7 +265,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `feature-ui/APP_DASHBOARD_GUIDE.md` | 17,403 | `4a73638c13659f57` |
 | `feature-ui/ARCHITECTURE_OVERVIEW.md` | 13,025 | `f3db48bbbe857d12` |
 | `feature-ui/AUTHORIZATION_SPEC.md` | 13,638 | `e6e7a553d7b3a7e6` |
-| `feature-ui/CI.md` | 8,946 | `add2ae5a85be4f33` |
+| `feature-ui/CI.md` | 11,225 | `5ea43b33d9a089ed` |
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 17,403 | `4a73638c13659f57` |
 | `feature-ui/DEMO_SCRIPT.md` | 10,205 | `0ec546ca7f501bfe` |
