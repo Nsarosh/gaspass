@@ -373,6 +373,7 @@ function parseReservation(userOpHash: Hex, raw: unknown): Reservation {
   return record;
 }
 
+/** Client for the SponsorshipReservation ledger: reserve, validate, release and inspect per-UserOp reservations for one policy, with contract-identity checks before every write. */
 export class GasPassReservationClient {
   private readonly publicClient: PublicClient;
   private readonly walletClient: WalletClient;

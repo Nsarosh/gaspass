@@ -1,7 +1,12 @@
 # GasPass SDK — Integration Templates
 
 Copy-pasteable starting points for the Feature 2 workflow
-(Phase 8.5.78). Each template is plain TypeScript importing the SDK;
+(Phase 8.5.78). These templates ship in the `gaspass-sdk` npm
+tarball under `templates/` (installed consumers find them at
+`node_modules/gaspass-sdk/templates/`). Each template is plain
+TypeScript importing the SDK by its published package name
+(`gaspass-sdk`), so a copied template compiles in your project
+once the package is installed;
 fill in the CONFIG section and adapt the client construction to your
 own signer setup. Nothing here holds a private key, deploys a
 contract, or touches a live network — the templates only call the SDK

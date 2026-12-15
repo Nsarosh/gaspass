@@ -116,7 +116,9 @@ import {
 } from './validation.js';
 import { warnLegacyScopeBlindRead } from './topology.js';
 
+/** The zero address: unset or unconfigured address slots read back as this value. */
 export const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000' as Address;
+/** The zero bytes32: never a registry-assigned policy or stream ID. */
 export const ZERO_BYTES32 =
   '0x0000000000000000000000000000000000000000000000000000000000000000' as Hex;
 
@@ -435,6 +437,7 @@ function sameAddress(a: Address, b: Address): boolean {
 // Inspector
 // ---------------------------------------------------------------------------
 
+/** Read-only inspector for a GasPass deployment: policy, authorization, stream, quota, defender and sponsorship-eligibility reads over RPC, with malformed chain data rejected rather than coerced. */
 export class GasPassInspector {
   readonly config: ResolvedInspectionConfig;
   readonly client: PublicClient;

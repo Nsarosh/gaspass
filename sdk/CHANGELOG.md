@@ -2,6 +2,21 @@
 
 ## Unreleased (repo only, not published)
 
+- Packaging + API docs (improve S1, 2026-12-15): `prepack` now builds
+  `dist/` and regenerates the preflight bin before packing, so a
+  publish without a prior build can no longer ship a tarball whose
+  entry point is missing. The `templates/` directory ships in the
+  tarball (the shipped guides point at it) and templates import the
+  published package name `gaspass-sdk` instead of a repo-only
+  relative path, so a copied template compiles for an installed
+  consumer; in-repo typecheck/tests resolve the name to `src/`.
+  The last 13 undocumented value exports (including
+  `GasPassReservationClient`, `BundlerClient` and
+  `GasPassInspector`) gained JSDoc summaries; API reference
+  regenerated (357 exports, 93 without a summary, all of them
+  types). No behaviour change; SDK suite unchanged at 919/919
+  (50 files); published v0.1.31 is unchanged.
+
 - A-Z S1 SDK/security fixes: native-doctor live reads are pinned to
   one fetched block number (unreadable block = `unknown`, never a
   mixed-state verdict), malformed/timed-out RPC reads stay `unknown`

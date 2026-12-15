@@ -498,6 +498,7 @@ export interface GetSponsoredCallsStatusOptions {
   expectedChainId?: number | undefined;
 }
 
+/** Read a sponsored batch status via `wallet_getCallsStatus` and classify it as pending, success, failure, partial or unknown, throwing on malformed or mismatched wallet responses instead of guessing. */
 export async function getSponsoredCallsStatus(
   provider: Eip1193Provider,
   id: string,

@@ -1,6 +1,9 @@
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  // Templates import the published package name (they ship in the
+  // npm tarball, which has no src/); in-repo tests resolve it to src.
+  resolve: { alias: { 'gaspass-sdk': new URL('./src/index.ts', import.meta.url).pathname } },
   test: {
     include: ['test/**/*.test.ts'],
     // One anvil instance on 127.0.0.1:8545 for the whole run (see

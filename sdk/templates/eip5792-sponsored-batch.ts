@@ -29,7 +29,7 @@ import {
   waitForSponsoredCalls,
   type Eip1193Provider,
   type SponsoredCall,
-} from '../src/index.js';
+} from 'gaspass-sdk';
 
 // --- CONFIG: fill these in. ---------------------------------------------
 const CONFIG = {

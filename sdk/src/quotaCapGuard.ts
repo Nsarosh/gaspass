@@ -113,6 +113,7 @@ function assertUint256(value: bigint, name: string): bigint {
   return value;
 }
 
+/** Assess a proposed QuotaEngine cap change offline before sending it: whether the new cap is safe, already exhausted, binds live reservations, or cannot be judged from the figures given. */
 export function assessQuotaCapChange(input: QuotaCapChangeInput): QuotaCapChangeAssessment {
   if (input === null || typeof input !== 'object' || Array.isArray(input)) {
     throw new ValidationError('assessQuotaCapChange input must be an object.');

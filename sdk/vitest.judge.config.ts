@@ -13,6 +13,9 @@ import { defineConfig } from 'vitest/config';
  * the full suite (`npm --prefix sdk test`, docs/QUICKSTART.md §3).
  */
 export default defineConfig({
+  // Templates import the published package name (they ship in the
+  // npm tarball, which has no src/); in-repo tests resolve it to src.
+  resolve: { alias: { 'gaspass-sdk': new URL('./src/index.ts', import.meta.url).pathname } },
   test: {
     include: ['test/**/*.test.ts'],
     testTimeout: 60_000,

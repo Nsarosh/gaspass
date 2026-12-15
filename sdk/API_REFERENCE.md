@@ -8,7 +8,7 @@ Every symbol exported from `src/index.ts` (the package entry point),
 grouped by declaring module, in entry-point order. **357 exports**
 (169 values, 188 types). Summaries are the first
 sentence of each declaration's JSDoc; `—` means the declaration carries
-no JSDoc summary yet (106 of 357). For behaviour,
+no JSDoc summary yet (93 of 357). For behaviour,
 limits, and worked examples see the guides shipped with the package
 (`INTEGRATION_GUIDE.md`, `SIMULATION.md`, `EXPLAINABILITY.md`,
 `RECONCILE.md`, `PREFLIGHT_CLI.md`, `FORECAST.md`,
@@ -116,7 +116,7 @@ reference describes the repository source it was generated from.
 | Symbol | Kind | Summary |
 |---|---|---|
 | `DEFAULT_RESERVATION_TTL_SECONDS` | const | Default reservation lifetime: matches the paymaster's default validityWindow (900 s). |
-| `GasPassReservationClient` | class | — |
+| `GasPassReservationClient` | class | Client for the SponsorshipReservation ledger: reserve, validate, release and inspect per-UserOp reservations for one policy, with contract-identity checks before every write. |
 | `MAX_RESERVATION_TTL_SECONDS` | const | Contract maximum reservation lifetime (SponsorshipReservation.sol:190). |
 | `ReservationStatus` | const | Reservation lifecycle (SponsorshipReservation.sol ReservationStatus). |
 | `readLinkedStreamId` | function | Read the stream linked to (policyId, user) on the paymaster (bytes32(0) = base only). |
@@ -175,7 +175,7 @@ reference describes the repository source it was generated from.
 
 | Symbol | Kind | Summary |
 |---|---|---|
-| `BundlerClient` | class | — |
+| `BundlerClient` | class | JSON-RPC client for a self-hosted ERC-4337 bundler: identity checks, gas estimation, UserOp submission and receipt polling, with malformed bundler responses rejected fail-closed. |
 | `classifyBundlerError` | function | Classify a bundler JSON-RPC error object (or any thrown value whose message carries an `AAxx` reason). |
 | `DEFAULT_BUNDLER_REQUEST_TIMEOUT_MS` | const | Default per-request bundler timeout (ms). |
 | `decodeBundlerError` | function | Turn a bundler JSON-RPC error into the most specific typed error: first try to decode an embedded contract revert, then fall back to a {@link BundlerError} carrying the bundler's message. |
@@ -211,7 +211,7 @@ reference describes the repository source it was generated from.
 | `assessPaymasterServiceSupport` | function | Assess a `wallet_getCapabilities` response for GasPass sponsorship on one chain. |
 | `buildSponsoredSendCallsParams` | function | Build (and fully validate) the `wallet_sendCalls` params for a GasPass-sponsored batch, without contacting the wallet. |
 | `checkPaymasterServiceSupport` | function | Ask the wallet for its capabilities (`wallet_getCapabilities`) and assess GasPass sponsorship support for the chain in one call. |
-| `getSponsoredCallsStatus` | function | — |
+| `getSponsoredCallsStatus` | function | Read a sponsored batch status via `wallet_getCallsStatus` and classify it as pending, success, failure, partial or unknown, throwing on malformed or mismatched wallet responses instead of guessing. |
 | `MAX_SPONSORED_CALLS_ID_LENGTH` | const | EIP-5792 batch-id bound: identifiers (app- or wallet-generated) MUST be a unique string of at most 4096 bytes — 8194 characters including a leading `0x`. |
 | `sendSponsoredCalls` | function | Send a GasPass-sponsored batch through the user's wallet (`wallet_sendCalls` + ERC-7677 `paymasterService` capability). |
 | `showSponsoredCallsStatus` | function | Ask the wallet to show a batch's status in its own UI (`wallet_showCallsStatus`, EIP-5792). |
@@ -231,10 +231,10 @@ reference describes the repository source it was generated from.
 
 | Symbol | Kind | Summary |
 |---|---|---|
-| `GasPassInspector` | class | — |
+| `GasPassInspector` | class | Read-only inspector for a GasPass deployment: policy, authorization, stream, quota, defender and sponsorship-eligibility reads over RPC, with malformed chain data rejected rather than coerced. |
 | `inspectionConfigFromProvider` | function | Build an inspection config from Sergeant 1's provider config (src/config.ts), plus the inspection-only addresses the provider does not carry (stream controller, defender, NFT). |
-| `ZERO_ADDRESS` | const | — |
-| `ZERO_BYTES32` | const | — |
+| `ZERO_ADDRESS` | const | The zero address: unset or unconfigured address slots read back as this value. |
+| `ZERO_BYTES32` | const | The zero bytes32: never a registry-assigned policy or stream ID. |
 | `ResolvedInspectionConfig` | type | Resolved inspection config (defaults filled; deployment addresses as given). |
 
 ## `src/topology.ts`
@@ -242,10 +242,10 @@ reference describes the repository source it was generated from.
 | Symbol | Kind | Summary |
 |---|---|---|
 | `getTopologyPreset` | function | Resolve a topology preset by name; unknown names fail closed. |
-| `LEGACY_SCOPE_BLIND_DEPRECATION` | const | — |
+| `LEGACY_SCOPE_BLIND_DEPRECATION` | const | Deprecation warning text for the legacy scope-blind authorization reads, emitted once per method per process. |
 | `resetLegacyScopeBlindWarnings` | function | Test hook: forget which scope-blind warnings already fired. |
-| `TOPOLOGY_NAMES` | const | — |
-| `TOPOLOGY_PRESETS` | const | — |
+| `TOPOLOGY_NAMES` | const | Every known GasPass topology name, in preset definition order. |
+| `TOPOLOGY_PRESETS` | const | Frozen safety presets for every known GasPass deployment topology, keyed by topology name. |
 | `TOPOLOGY_PROTECTION_MATRIX` | const | Canonical matrix: which topology has which protection. |
 | `topologyUseWarnings` | function | Warnings for a planned use of a topology. |
 | `warnLegacyScopeBlindRead` | function | Emit the scope-blind deprecation warning once per method per process. |
@@ -318,7 +318,7 @@ reference describes the repository source it was generated from.
 | `explainGasPassRejection` | function | Explain a GasPass rejection. |
 | `explainSimulation` | function | Unify a `simulatePolicy` result into the structured explanation shape. |
 | `formatQuotaExplanation` | function | Render an explanation as plain text with exact integer values. |
-| `isKnownChallengeSponsorDecision` | function | — |
+| `isKnownChallengeSponsorDecision` | function | Type guard: true only for the ChallengeSponsor decision codes verified from repo evidence (0, 8 and 9). |
 | `BoundaryExplanation` | type | One evaluated boundary/rule inside an explanation. |
 | `BoundaryStatus` | type | — |
 | `ExplainChallengeSponsorInput` | type | — |
@@ -445,7 +445,7 @@ reference describes the repository source it was generated from.
 | Symbol | Kind | Summary |
 |---|---|---|
 | `DEFAULT_ALERT_THRESHOLDS_BPS` | const | Default budget-alert thresholds (bps), mirroring hosted Gas Manager practice. |
-| `SECONDS_PER_DAY` | const | — |
+| `SECONDS_PER_DAY` | const | Seconds in one day, as a bigint for runway and window arithmetic. |
 | `forecastSponsorshipRunway` | function | Forecast sponsorship runway from a balance plus observed spend history and/or a planned traffic rate. |
 | `formatRunwayForecast` | function | One-line human summary; unknown figures render as "unknown", never 0. |
 | `ForecastSponsorshipRunwayInput` | type | — |
@@ -460,7 +460,7 @@ reference describes the repository source it was generated from.
 
 | Symbol | Kind | Summary |
 |---|---|---|
-| `assessQuotaCapChange` | function | — |
+| `assessQuotaCapChange` | function | Assess a proposed QuotaEngine cap change offline before sending it: whether the new cap is safe, already exhausted, binds live reservations, or cannot be judged from the figures given. |
 | `formatQuotaCapChange` | function | One-line human summary, for logs / operator checklists. |
 | `QuotaCapChangeAssessment` | type | — |
 | `QuotaCapChangeInput` | type | — |
@@ -487,7 +487,7 @@ reference describes the repository source it was generated from.
 
 | Symbol | Kind | Summary |
 |---|---|---|
-| `SPONSOR_RISK_INDICATOR_IDS` | const | — |
+| `SPONSOR_RISK_INDICATOR_IDS` | const | Every sponsor-risk indicator ID the assessment can report, in report order. |
 | `SPONSOR_RISK_THRESHOLDS` | const | Thresholds, in basis points unless noted. |
 | `assessSponsorRisk` | function | Assess sponsor risk from supplied evidence only. |
 | `formatSponsorRiskAssessment` | function | One-line summary; unknown stays "UNKNOWN", never a score. |

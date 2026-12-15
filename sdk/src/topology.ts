@@ -50,6 +50,7 @@ export interface GasPassTopologyPreset {
   warnings: readonly string[];
 }
 
+/** Frozen safety presets for every known GasPass deployment topology, keyed by topology name. */
 export const TOPOLOGY_PRESETS: Readonly<Record<GasPassTopologyName, GasPassTopologyPreset>> =
   Object.freeze({
     'per-policy-unit': Object.freeze({
@@ -121,6 +122,7 @@ export const TOPOLOGY_PRESETS: Readonly<Record<GasPassTopologyName, GasPassTopol
     }),
   });
 
+/** Every known GasPass topology name, in preset definition order. */
 export const TOPOLOGY_NAMES = Object.freeze(
   Object.keys(TOPOLOGY_PRESETS) as GasPassTopologyName[],
 );
@@ -219,6 +221,7 @@ export function topologyUseWarnings(
 
 const warnedScopeBlindMethods = new Set<string>();
 
+/** Deprecation warning text for the legacy scope-blind authorization reads, emitted once per method per process. */
 export const LEGACY_SCOPE_BLIND_DEPRECATION =
   'GasPass SDK deprecation: getAuthorization()/isAuthorized() are legacy ' +
   'SCOPE-BLIND existence reads — they do not check a scoped grant\'s signed ' +

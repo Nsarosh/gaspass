@@ -35,6 +35,7 @@ import {
   assertUint256Amount,
 } from './validation.js';
 
+/** Seconds in one day, as a bigint for runway and window arithmetic. */
 export const SECONDS_PER_DAY = 86_400n;
 /** Default budget-alert thresholds (bps), mirroring hosted Gas Manager practice. */
 export const DEFAULT_ALERT_THRESHOLDS_BPS: readonly number[] = [5_000, 7_500, 9_000, 10_000];

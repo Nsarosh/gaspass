@@ -579,6 +579,7 @@ function parseBundlerBytes(value: unknown, what: string): Hex {
   return value as Hex;
 }
 
+/** JSON-RPC client for a self-hosted ERC-4337 bundler: identity checks, gas estimation, UserOp submission and receipt polling, with malformed bundler responses rejected fail-closed. */
 export class BundlerClient {
   private readonly url: string;
   private readonly requestTimeoutMs: number;

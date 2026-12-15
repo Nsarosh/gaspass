@@ -38,7 +38,7 @@ import { parseEther, type Address, type Hex } from 'viem';
 import {
   activateSponsorshipOnce,
   type PolicyTemplateName,
-} from '../src/index.js';
+} from 'gaspass-sdk';
 
 // --- CONFIG: fill these in. ---------------------------------------------
 const CONFIG = {
