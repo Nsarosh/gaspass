@@ -22,7 +22,7 @@ Repository: https://github.com/Nsarosh/gaspass (`main`, MIT) ·
 Chain: Pharos Atlantic testnet, chain ID **688689** ·
 Hosted read-only demo: https://nsarosh.github.io/gaspass/ ·
 SDK: `gaspass-sdk` on npm (v0.1.32) ·
-Demo video v13 (2:51, English voiceover + captions; current demo):
+Demo video v13 (2:51; predates the 13-tx native proof and the 2026-12-16 decline broadcasts, English voiceover + captions; current demo):
 https://github.com/Nsarosh/gaspass/releases/tag/demo-v13
 
 ---
@@ -140,7 +140,7 @@ recomputes the I1 identity (realised + unspent reserve = settled)
 in-browser from recorded evidence and performs no chain write;
 screenshots are dated captures, labelled HISTORICAL where they no
 longer match the current UI (`SCREENSHOTS.md` is the inventory);
-current demo v13 (2:51, royal blue + white UI, 205 PROS locked,
+current demo v13 (2:51; predates the 13-tx native proof, royal blue + white UI, 205 PROS locked,
 Verify-All 17 PASS / 0 FAIL / 1 N/A) supersedes v9; v9 states its recording-time counts (claims 77/77, SDK
 856/856, app 1,744/1,744; current claims 99/99, SDK 981/981, app
 2,100/2,100) and predates the 2026-12-13 native funding

@@ -59,6 +59,12 @@ jobs:
       - name: Install app dependencies
         run: npm --prefix app ci --no-audit --no-fund
 
+      # Gate the deploy on the app test suite: Pages must not
+      # publish a build whose tests are red (the CI app job runs
+      # the same suite; this keeps the deploy path itself honest).
+      - name: App tests (deploy gate)
+        run: npm --prefix app test
+
       # VITE_BASE_PATH is the whole point of this workflow (see
       # header). app/.env.production supplies the public LIVE-default
       # config; the base path is deliberately only set here.

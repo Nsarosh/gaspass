@@ -1,32 +1,21 @@
 # Security policy
 
-## Reporting a vulnerability — current state, stated plainly
+## Reporting a vulnerability — private channel
 
-**There is currently no private disclosure channel for this project.**
-No security email is published, and GitHub Private Vulnerability
-Reporting is **not** claimed here because it has not been verified as
-enabled for this repository. This file exists so that state is
-disclosed in the standard place, not so it can be mistaken for a
-channel that does not exist.
-
-Until the owner enables a private channel (GitHub Private
-Vulnerability Reporting is the intended one), please:
+GitHub **Private Vulnerability Reporting is enabled** for this
+repository (enabled and verified 2026-12-16). To report privately:
+open the repository's **Security** tab and choose **Report a
+vulnerability**. No security email is published; the GitHub private
+report is the channel.
 
 1. **Do not post exploit details, proof-of-concept code, private
    keys, seed phrases, API keys, or `.env` contents in a public
-   issue** — or anywhere else public.
-2. Open a GitHub issue describing the impact at a high level only
-   (component affected, class of issue, potential impact — no
-   reproduction steps that would let a third party exploit it), and
-   say you have details to share privately. The owner can arrange a
-   private channel from there.
+   issue** — or anywhere else public. Put reproduction detail only
+   in the private report.
+2. In the private report, name the component affected, the class of
+   issue, and the potential impact.
 3. If the issue involves live funds or an actively exploitable
-   deployment, say so in the issue title so it is triaged first.
-
-This is a known limitation, tracked in `docs/THREAT_MODEL.md`
-(T-14 and §5 item 8). It will be replaced with real private-reporting
-instructions in the same commit that enables such a channel — not
-before.
+   deployment, say so in the report title so it is triaged first.
 
 ## Scope and posture
 

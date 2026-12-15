@@ -10,10 +10,10 @@ licensed the same way. Please also follow the
 ## Before you start
 
 - **Security issues do not belong in a public PR or issue with
-  details.** Read [SECURITY.md](SECURITY.md) first: there is currently
-  no private disclosure channel, so report impact at a high level only
-  and never post exploit details, keys, seed phrases, or `.env`
-  contents anywhere public.
+  details.** Read [SECURITY.md](SECURITY.md) first: report privately
+  via GitHub Private Vulnerability Reporting (Security tab → Report a
+  vulnerability), and never post exploit details, keys, seed phrases,
+  or `.env` contents anywhere public.
 - **Never commit secrets.** No private keys, mnemonics, API keys, or
   real `.env` files — `.gitignore` blocks the common shapes, but the
   responsibility is yours. The only keys in this repo are the public,

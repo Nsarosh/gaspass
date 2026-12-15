@@ -1,5 +1,7 @@
 # GasPass Submission Bundle — Manifest
 
+PVR/repetition/gates integration (2026-12-16, base decline-sync `991fa06`): GitHub Private Vulnerability Reporting enabled/verified, SECURITY.md + CONTRIBUTING + runbook + THREAT_MODEL synced to the private channel; README proof strip under the tagline, limitation list stated once, competitor clause removed from the limits bullet, registry-cap preview bound stated with mitigation, npm install pinned `gaspass-sdk@0.1.32`, demo v13 predates-proof label unified; exact app test-case count gate (`scripts/check-app-test-count.mjs`, CI app job + script test) and Pages deploy gated on app tests. Counts unchanged: SDK 981/981, app 2,100/2,100 (36 suites), Foundry 1,954, claims 99/99, judge-repro 7/7, npm `gaspass-sdk@0.1.32`; native proof: 13 sponsored + 6 decline broadcasts, locked 204.998666748 PROS. Bundle mirrors re-synced; manifest rows regenerated from disk. Bundle file set unchanged: 143 files total (142 listed below + this MANIFEST.md). No contract edit, SDK feature, form submit/email/wallet/live tx/npm publish/demo upload in this pass.
+
 Decline sync S1 (2026-12-16, base `543520b`, branch `decline-sync-s1`): 6 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1, type 0x53, status 0, sender paid 0.000264732 PROS, locked delta 0 on all six, locked 204.998666748 PROS, budgets 0/0) + 6 config set/restore (0.000228423000228423 PROS owner-paid, restore verified); Decisions 4/7 remain preview-only; sponsored count stays 13; extended 38 attempts / 36 landed historical separate from decline 6/6 + 6 config. New evidence `evidence/native-decline-broadcasts/` (RESULT.md + results.json, repo tree; bundle file set unchanged). README/BOUNDARY_PROOF/claims/FAQ/form draft+frozen/app proof surface/submission docs/bundle mirrors synced; FAQ 8 tx -> 13 tx correction; form F evidence path + 38/36 explicit, `../evidence/` path fixed; doc-claims superseded preview-only ban added (historical dated forms legitimate). Counts unchanged: SDK 981/981, app 2,100/2,100 (36 suites), Foundry 1,954, claims 99/99, judge-repro 7/7, npm `gaspass-sdk@0.1.32`. Bundle mirrors re-synced; manifest rows regenerated from disk. Bundle file set unchanged: 143 files total (142 listed below + this MANIFEST.md). No contract edit, SDK feature, form submit/email/wallet/live tx/npm publish/demo upload in this pass.
 
 Improve2 integration (2026-12-16, base `5b0ec13`): S1 docs/form/evidence (native-first form short description, EVIDENCE_MAP native pack links, table fixes, LIMITATIONS sync note, early dated README screenshot outside the first 4,000 bytes) + S2 website (command-palette Inspector/Verify-All actions, dead dark CSS removal, Risk Signals rename, aria/focus/table-scroll fixes; app 2,090 -> 2,100/2,100, 36 suites, +10 regression checks, count-sync across judge docs/form/app/claims/bundle/preview generators) + S3 gates (willPay matrix offline ignores ambient RPC env, judge-repro documented-skip discipline, examples live-operator label, invariant catalogue gate in CI, counts-manifest disk counts 53 checks, verify-claims FAIL verdict instead of crash). Counts/proof: SDK 981/981 (53 files), app 2,100/2,100 (36 suites), Foundry 1,954, claims 99/99, judge-repro 7/7, exports 357, npm `gaspass-sdk@0.1.32`; native proof unchanged: 13 sponsored, sender delta 0 wei, locked 204.998666748 PROS, extended 38 attempts / 36 landed. Bundle mirrors re-synced; manifest rows regenerated from disk for changed bundle files. Bundle file set unchanged: 143 files total (142 listed below + this MANIFEST.md). No contract edit, form submit/email/wallet/live tx/npm publish/demo upload in this pass.
@@ -224,7 +226,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 |---|---:|---|
 | `EVIDENCE_PACK_INDEX.md` | 24,953 | `e67112aa0d162fd7` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 18,520 | `49db802c818954d0` |
-| `PROJECT_README.md` | 93,594 | `60a8ee4c2581c1f2` |
+| `PROJECT_README.md` | 93,372 | `6090c449510b04f3` |
 | `README.md` | 8,667 | `77bcd73d930b52b0` |
 | `SOURCE_REFERENCE.md` | 6,188 | `3099543d16da1aa4` |
 | `SUBMISSION_CHECKLIST.md` | 18,630 | `4339947f627ca319` |
@@ -289,7 +291,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `feature-ui/APP_DASHBOARD_GUIDE.md` | 17,403 | `4a73638c13659f57` |
 | `feature-ui/ARCHITECTURE_OVERVIEW.md` | 13,025 | `f3db48bbbe857d12` |
 | `feature-ui/AUTHORIZATION_SPEC.md` | 13,638 | `e6e7a553d7b3a7e6` |
-| `feature-ui/CI.md` | 11,530 | `3c3f6fccd07dde12` |
+| `feature-ui/CI.md` | 11,615 | `0dc02fff6d597b40` |
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 17,403 | `4a73638c13659f57` |
 | `feature-ui/DEMO_SCRIPT.md` | 10,205 | `0ec546ca7f501bfe` |
@@ -301,7 +303,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 3,324 | `65de9e36a3f0340c` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,715 | `f0432dee2e98b470` |
-| `feature-ui/LIMITATIONS.md` | 42,603 | `1b345dde55b3f6f8` |
+| `feature-ui/LIMITATIONS.md` | 42,881 | `39d3d3422c916cf6` |
 | `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 34,287 | `125cecc0a53d67cb` |
 
 | `feature-ui/PAYMASTER_RPC.md` | 5,258 | `bf57fa67b7b1caa1` |

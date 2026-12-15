@@ -193,8 +193,16 @@ jobs:
       - name: App lint
         run: npm --prefix app run lint
 
-      - name: App tests
-        run: npm --prefix app test
+      # Exact test-case count gate: the log is summed by
+      # scripts/check-app-test-count.mjs and must equal the
+      # counts-manifest appTests/appSuites exactly — a deleted
+      # case cannot leave CI green under a stale headline count.
+      - name: App tests (exact count gate)
+        shell: bash
+        run: |
+          set -o pipefail
+          npm --prefix app test 2>&1 | tee app-test.log
+          node scripts/check-app-test-count.mjs app-test.log
 
       - name: App typecheck
         run: npm --prefix app run typecheck
@@ -355,6 +363,7 @@ jobs:
           node scripts/check-invariant-catalogue.mjs
           node --test scripts/judge-repro.test.mjs
           node --test scripts/verify-claims.test.mjs
+          node --test scripts/check-app-test-count.test.mjs
 
       - name: Detector tests
         run: python3 -m unittest discover -s detector/tests

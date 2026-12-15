@@ -1,30 +1,32 @@
 # GasPass — Gas Sponsorship Infrastructure for Pharos Atlantic
 
-**Your users transact. Sponsors cover the gas, within limits they set.** For **Pharos Atlantic** (chain `688689`), *Build Gasless on Pharos* Track 1. Sponsors lock funds once; GasPass decides per policy/quota/cap — native quota keeps the worst-case reserve (no refund), locked funds pay only gas used, wei-exactly.
+**Your users transact. Sponsors cover the gas, within limits they set.** For **Pharos Atlantic** (chain `688689`), *Build Gasless on Pharos* Track 1. Sponsors lock funds once; GasPass decides per policy/quota/cap — quota keeps the worst-case reserve (no refund), locked funds pay only gas used.
 
 [Live dashboard](https://nsarosh.github.io/gaspass/) · [Demo video v13 (2:51; predates the 13-tx native proof)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v13) · [npm: gaspass-sdk](https://www.npmjs.com/package/gaspass-sdk) · [Limitations](docs/LIMITATIONS.md)
 
+**Proof:** 205 PROS locked · 13 sponsored txs, sender delta **0 wei** · 6 declines broadcast, locked delta 0 · claims **99/99**.
+
 ## Why it is different
 
-- **Native first, portable second (innovation).** Live proof on Pharos native sponsored txs (type `0x53`); same policy/quota/accounting on ERC-4337 EntryPoint v0.7.0.
+- **Native first, portable second.** Live native sponsored txs (type `0x53`); same policy/quota/accounting on ERC-4337 v0.7.0.
 - **Quota worst-case, fee actual.** Native sender quota keeps `gasLimit × maxFeePerGas` (success/revert, no refund); locked funds pay only `gasUsed × fee`.
-- **Verified, not trusted.** Verify-All **17 PASS / 0 FAIL / 1 N/A** (N/A = historical failed Op1); +1 gwei tamper flips exactly 3 checks to FAIL; verify-claims passes **99/99**.
+- **Verified, not trusted.** Verify-All **17 PASS / 0 FAIL / 1 N/A** (historical Op1); +1 gwei tamper flips exactly 3 checks; claims **99/99**.
 - **Counts:** Foundry **1,954** · SDK **981/981** (npm v0.1.32, same suite) · app **2,100/2,100 (36 suites)** · detector 420/420 · intelligence 59/59 · monitor 72/72.
 
-## Verify in 60 seconds (no wallet, no keys, no transaction)
+## Verify in 60 seconds (no wallet/keys)
 
 ```bash
-npm install gaspass-sdk   # v0.1.32
-npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02  # accept (Decision 0)
-npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0     # reject (Decision 9)
+npm install gaspass-sdk@0.1.32
+npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02  # accept
+npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0     # reject
 git clone https://github.com/Nsarosh/gaspass && cd gaspass
-./judge-repro.sh                 # Node >= 20.19, expect 7/7 PASS
+./judge-repro.sh                 # expect 7/7 PASS
 node scripts/verify-claims.mjs   # expect 99/99
 ```
 
 ## Live native proof (type `0x53`, Atlantic)
 
-Sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`: **205 PROS locked**, cap 10 gwei ([lock tx](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573). Sender delta 0 wei on all 13 sponsored cases (first 2 below).
+Sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`: **205 PROS locked**, cap 10 gwei ([lock tx](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573). Sender delta 0 wei on all 13 (first 2 below).
 
 | Case | Result | Sender delta |
 |---|---|---|
@@ -35,16 +37,16 @@ Spent **0.001333252 PROS** over **13 sponsored txs** (2 on 2026-12-13 + 6 M + 5 
 
 ## How funds are protected (security mechanism)
 
-- **Authorization first.** Budget consumable only by its sender; allowlist/selector caps check every call; EIP-712 grants bind sponsor/user/policy/target/selector/`maxCost`/expiry.
+- **Authorization first.** Budget consumable only by its sender; allowlist/selector caps per call; EIP-712 grants bind sponsor/user/policy/target/selector/`maxCost`/expiry.
 - **No replay.** Consumed `(sender, nonce)` / `(sponsor, nonce)` pairs never reusable.
 - **Bounded drain.** Budgets/quotas, 300,000 gas bound, 10 gwei cap, freeze.
 - **Fail-closed.** No grant/budget, frozen or out-of-scope = no sponsorship. Exact edge approves; +1 wei rejects.
 
 ## Limits, stated first
 
-- Native proof: **13 sponsored** (2+6+5) + **6 decline broadcasts** (Decisions 9/6/8/3/2/1, status 0, sender paid, locked delta 0; 4/7 preview-only) — still short vs a claimed 15/46-step run.
+- Native proof: **13 sponsored** (2+6+5) + **6 decline broadcasts** (Decisions 9/6/8/3/2/1, status 0, sender paid, locked delta 0; 4/7 preview-only).
 - **No public ERC-4337 bundler on Atlantic yet**; that rail is proven live only through a self-hosted loopback bundler.
-- **Single operator key**: no multisig, no timelock, **no external audit yet**. Owner-key compromise is the largest standing risk.
+- **Single operator key**: no multisig/timelock, **no external audit yet** — largest standing risk. Sponsor preview alone does not enforce the registry cap at cap+1 wei (budgets 0/0 fail-closed; doctor checks cap).
 
 Full list: [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) · [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md)
 
@@ -66,7 +68,7 @@ Audit your sponsor in 60 seconds: [`docs/AUDIT_YOUR_SPONSOR_60_SECONDS.md`](docs
 
 Honesty note on timing: the clone-and-repro path (`git clone` + `./judge-repro.sh`, listed in the "Verify in 60 seconds" block above) is not a 60-second path on a cold machine — cloning plus the first SDK install can take a few minutes; the 60-second paths are the no-clone dashboard and, once installed, the npm preflight commands.
 
-The live native proof behind these paths is 13 sponsored transactions with sender delta 0 wei on each, and 204.998666748 PROS still locked. The limits are part of the same picture: a single operator key (no multisig or timelock), no external audit yet, no public ERC-4337 bundler, and Decisions 4/7 decline cases still preview-only (6 others broadcast 2026-12-16, sender paid, locked delta 0).
+Limits are stated once above ([Limits, stated first](#limits-stated-first)) and in full in [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md).
 
 Disclosure, up front: the extended native sequences took 38 attempts for 36 landed broadcasts in total (M sequence 18 attempts / 18 landed; F sequence 20 attempts / 18 landed — two FC10 attempts rejected before landing, one FC3 runner crash after broadcast, reconciled read-only and not retried) — full detail below. Separately, decline broadcasts 2026-12-16: **6/6 landed + 6 config** set/restore, not counted in the 13 sponsored or the 38/36 line. SDK surface: 357 exports.
 

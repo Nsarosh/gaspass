@@ -49,7 +49,7 @@ see T-07), Phishing of users outside this app.
 |---|---|---|---|
 | Spoofing | Sponsor signature (EIP-712), UserOp sender, RPC/bundler responses, event logs | OZ EIP712 domain (chainId + verifyingContract), ECDSA malleability rejection, EntryPoint account nonce, SDK envelope validation, detector provenance/reorg handling | Scoped-grant scope bound per-op, live with grant on proof unit, deployed grant-pending in full-stack unit (T-04); RPC can spoof dashboard reads (T-09) |
 | Tampering | Policy/quota state, postOp context, localStorage (RPC URL, theme, draft, detector cursor), bundle | Role-gated writes, context pinned at validation, idempotent `settled[userOpHash]`, config validation with fail-closed defaults, content-hashed assets + build-id check | localStorage RPC override persists across visits (by design; user-set); hosted page CSP is meta-delivered with its documented limits (T-13) |
-| Repudiation | Sponsor grants, settlements, admin rewires | Events on state changes (grant registered/replaced/revoked, pointer updates, `SpendSettled` last), detector alert provenance | `SECURITY.md` discloses that no private disclosure channel exists yet; audit trail is on-chain events + git history only |
+| Repudiation | Sponsor grants, settlements, admin rewires | Events on state changes (grant registered/replaced/revoked, pointer updates, `SpendSettled` last), detector alert provenance | GitHub Private Vulnerability Reporting enabled (see `SECURITY.md`); audit trail is on-chain events + git history |
 | Information disclosure | Secrets in env/bundle/source maps/logs, API keys in RPC/bundler URLs | `.gitignore` secret patterns, public-only `app/.env.production`, SDK URL redaction, no secrets found in tracked tree or `app/dist`/`sdk/dist` scan 2026-12-11 | SDK ships source maps (`sourceMap`/`declarationMap` in `sdk/tsconfig.json`) — safe only while no secret ever enters SDK source; RPC URLs with embedded keys persist in localStorage if user pastes one |
 | Denial of service | Validation gas griefing, burning defender/registry pointers, reservation squatting, quota exhaustion, RPC rate limits | Gas-capped stipend calls with fail-closed try/catch, per-tx/rate/quota caps, reservation TTL + release paths, defender circuit breaker, monitor backoff/adaptive log span | Admin-wired malicious pointer can halt sponsorship (availability); R-23 path is a fund-loss DoS on streams if enabled |
 | Elevation of privilege | Owner/admin/operator/guardian roles, pointer rewiring, scoped grants | Ownable2Step, AccessControl, guardian pause-only, subset-at-registration grant checks, deny-by-default empty allowlists | Single-key owner/admin (no multisig/timelock deployed); willPay operator fully trusted; scoped grant bound to signed scope per-op on proof + full-stack units (grant registered, op5 proven), singleton/unit scope-blind (T-04); dual-authorized users keep broader registry grant by design |
@@ -399,13 +399,10 @@ mainnet or streams-on deployment.
   discloses the reporting state honestly.
 - Remaining risk: SDK source maps ship by default; user-pasted RPC URLs
   with keys persist in localStorage; no automated secret scanning in CI
-  (no gitleaks/trufflehog job); **no private disclosure channel exists
-  yet** — `SECURITY.md` says so plainly and does not claim GitHub
-  Private Vulnerability Reporting, which has not been verified as
-  enabled for this repository.
-- Recommended mitigation: add CI secret-scan job; owner enables GitHub
-  Private Vulnerability Reporting and `SECURITY.md` is updated with
-  real private-reporting instructions in the same commit; warn on
+  (no gitleaks/trufflehog job). GitHub Private Vulnerability
+  Reporting was enabled and verified 2026-12-16; `SECURITY.md`
+  carries the private-reporting instructions.
+- Recommended mitigation: add CI secret-scan job; warn on
   key-bearing RPC URLs.
 - Verification test: CI secret-scan job fails on a seeded fake secret in a
   test branch (then removed).

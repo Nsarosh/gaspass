@@ -91,11 +91,10 @@ owner decision, not something this page performs.
    after judging, per the organizer's conditions, is therefore
    an owner step after claiming, and an incident does not
    change that destination.
-7. **Tell people.** There is currently no private disclosure
-   channel (`SECURITY.md` states this plainly). Until the owner
-   enables one, a high-level public note — component, impact
-   class, brake applied, no exploit detail — is the honest
-   maximum, and this runbook does not pretend otherwise.
+7. **Tell people.** A high-level public note — component, impact
+   class, brake applied, no exploit detail. Private reports arrive
+   via GitHub Private Vulnerability Reporting (enabled; see
+   `SECURITY.md`); answer those in the private thread.
 8. **After:** write the incident note next to the evidence it
    cites, re-run claims + judge-repro before any unfreeze, and
    only then release brakes narrowest-first, watching the same
