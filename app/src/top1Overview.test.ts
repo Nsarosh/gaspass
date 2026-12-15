@@ -70,7 +70,7 @@ check('no duplicate shortcut nav; checklist + current demo only',
   !overview.includes('href="#/policies">Policies</a>')
   && !overview.includes('href="#/transactions">Transactions</a>')
   && overview.includes('Judge checklist · ~2 min')
-  && overview.includes('current recording (v13) · 2:51')
+  && overview.includes('v13 (predates 21-tx proof) · 2:51')
   && !overview.includes('historical recording (v9)'));
 
 /* Verdict strip: posture + streams + freshness, one strip. */
@@ -159,7 +159,7 @@ check('tq css no gradients', !/gradient\(/.test(tqCss));
 check('external demo/github/npm links labelled, demo current v13, homepage quickstart + split CTAs',
   overview.includes('https://github.com/Nsarosh/gaspass/releases/tag/demo-v13')
   && !overview.includes('releases/tag/demo-v9')
-  && overview.includes('current recording (v13) · 2:51')
+  && overview.includes('v13 (predates 21-tx proof) · 2:51')
   && heroV3.includes('href="https://github.com/Nsarosh/gaspass"')
   && heroV3.includes('npm install gaspass-sdk@0.1.32')
   && heroV3.includes('Judge: Run verify-all')

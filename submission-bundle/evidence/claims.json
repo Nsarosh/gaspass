@@ -1,633 +1,642 @@
 {
- "schema": "gaspass-claims/1",
- "generated": "2026-12-16",
- "chainId": 688689,
- "note": "Prediction -> receipt -> wei reframing of recorded evidence only. Native 0x53 own-sponsor live sponsorship IS claimed as of 2026-12-13: organizer funding landed (205 PROS locked for GasPassNativeSponsor 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8, block 34574573, SponsorRegistry cap 10 gwei, funder 0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B) and live boundary run(0) status 0 + control run(1) status 1 type-0x53 txs paid from the locked balance with sender delta 0, locked 204.999772581 PROS after, wei-exact (evidence/native-funding-live/); extended M-sequence proof 2026-12-15: 18/18 PASS (12 owner config + 6 new sponsored, 8 native sponsored cumulative at that point), sender delta 0 on all 6, new locked fees 0.000606092 PROS, cumulative sponsored fees then 0.000833511 PROS, locked then 204.999166489 PROS wei-exact (historical M end state, evidence/native-proof-extended/); F-sequence proof 2026-12-15: 18 landed PASS of 20 attempts (13 owner config + 5 new sponsored, 13 native sponsored cumulative), sender delta 0 on all 5, new locked fees 0.000499741 PROS, cumulative sponsored fees 0.002149196 PROS, locked 204.997850804 PROS wei-exact, budgets 0/0, config restored to original, cap 10 gwei, declines preview-only in that Dec-15 F sequence; incidents disclosed: two FC10 broadcasts rejected TX_OVER_SIZE before inclusion (never landed) and one FC3 runner crash after broadcast reconciled read-only, not retried (evidence/native-proof-extended-f/). Decline broadcasts 2026-12-16: 8/8 landed (Decisions 9/6/8/3/2/1/4/7, type 0x53, status 0, sender paid 0.000357495 PROS total, locked delta 0 on all eight, locked unchanged 204.997850804 PROS, budgets 0/0) + 6 owner config set/restore landed (0.000228423000228423 PROS owner-paid, restore verified frozen false/allowlist off/selector cap cleared); sponsored count stays 13; extended sequences 38 attempts / 36 landed historical, separate from decline 6/6 + 6 config (evidence/native-decline-broadcasts/). Demo v13 predates the M/F extensions and is stale for native counts; no demo v14 uploaded as current. The earlier willPay policy-ledger adapter still holds no funds itself. npm gaspass-sdk v0.1.32 published claim (latest on registry, published 2026-12-16; previous v0.1.31 registry-verified 2026-12-14) is cross-checked offline against sdk/package.json only (registry page not re-fetched by verifier). Organizer email sent 2026-12-12 to code@pharos.xyz; organizer reply received 2026-12-12 (Track 1 path); address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); funding then landed on-chain 2026-12-13 (205 PROS locked); registration completion NOT claimed. Live bundler transport proven 2026-12-13 via self-hosted loopback shim only (op6 bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c); no public Atlantic bundler, no ERC-7562/mempool claimed. QuotaEngine maximal live on quota unit 0x73570EC757E9d7a717E1f5B485874C8146299D2A only (2026-12-13, streams OFF); legacy units unchanged, maximal advisory-only there.",
- "verify": "node scripts/verify-claims.mjs (offline; recomputes every wei identity and cross-checks evidence/challenge-sponsor/results.json + evidence/native-funding-live/results.json/verification.json + evidence/native-proof-extended/results.json/verification.json + evidence/native-proof-extended-f/results.json + evidence/native-decline-broadcasts/results.json + deployments/native-sponsor.json)",
- "claims": [
-  {
-   "id": "kata-boundary-A-run0",
-   "kind": "native-0x53-challenge-sponsor",
-   "prediction": {
-    "decision": 0,
-    "reserveWei": "150000000000000",
-    "expected": "quota reserved, inner run(0) reverts, sender pays 0"
-   },
-   "receipt": {
-    "tx": "0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d",
-    "block": 34405531,
-    "status": 0,
-    "gasUsed": "34233"
-   },
-   "wei": {
-    "feeWei": "34233000000000",
-    "quotaDeltaWei": "150000000000000",
-    "senderDeltaWei": "0",
-    "vaultLockedDeltaWei": "-34233000000000"
-   },
-   "source": "evidence/challenge-sponsor/results.json"
-  },
-  {
-   "id": "kata-control-B-run1",
-   "kind": "native-0x53-challenge-sponsor",
-   "prediction": {
-    "decision": 0,
-    "reserveWei": "150000000000000",
-    "expected": "approved, run(1) succeeds, sender pays 0"
-   },
-   "receipt": {
-    "tx": "0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61",
-    "block": 34405552,
-    "status": 1,
-    "gasUsed": "34266"
-   },
-   "wei": {
-    "feeWei": "34266000000000",
-    "quotaDeltaWei": "150000000000000",
-    "senderDeltaWei": "0",
-    "vaultLockedDeltaWei": "-34266000000000"
-   },
-   "source": "evidence/challenge-sponsor/results.json"
-  },
-  {
-   "id": "kata-exact-edge",
-   "kind": "checkPayment-prediction-only",
-   "prediction": {
-    "gasLimit": "100000",
-    "maxFeePerGasWei": "200000000000",
-    "reserveWei": "20000000000000000",
-    "decision": 0
-   },
-   "receipt": null,
-   "wei": {
-    "shortfallWei": "0"
-   },
-   "source": "evidence/challenge-sponsor/results.json check_payment[boundary-A-exact-edge]"
-  },
-  {
-   "id": "kata-over-edge-plus1wei",
-   "kind": "checkPayment-prediction-only",
-   "prediction": {
-    "gasLimit": "100000",
-    "maxFeePerGasWei": "200000000001",
-    "reserveWei": "20000000000100000",
-    "decision": 9
-   },
-   "receipt": null,
-   "wei": {
-    "shortfallWei": "100000"
-   },
-   "source": "evidence/challenge-sponsor/results.json check_payment[boundary-A-over-edge-plus1wei-fee]"
-  },
-  {
-   "id": "kata-gas-cap-300001",
-   "kind": "checkPayment-prediction-only",
-   "prediction": {
-    "gasLimit": "300001",
-    "maxFeePerGasWei": "1000000000",
-    "reserveWei": "300001000000000",
-    "decision": 8
-   },
-   "receipt": null,
-   "wei": {},
-   "source": "evidence/challenge-sponsor/results.json check_payment[boundary-gaslimit-300001-A]"
-  },
-  {
-   "id": "op2-unit",
-   "kind": "erc4337-userop",
-   "prediction": {
-    "worstCaseGwei": "1170000",
-    "expected": "sponsored, I1 realised+unspent=settled"
-   },
-   "receipt": {
-    "tx": "0xa2015281f008e049ee1ccb78c21a7925312465dfae743ef83cb088c3eae18084",
-    "block": 34356572,
-    "status": 1
-   },
-   "wei": {
-    "realisedGwei": "677057",
-    "unspentGwei": "241184",
-    "settledGwei": "918241",
-    "depositBeforeWei": "2000000000000000000",
-    "depositAfterWei": "1999322943000000000"
-   },
-   "source": "app/src/data/liveEvidence.ts"
-  },
-  {
-   "id": "op3-singleton",
-   "kind": "erc4337-userop",
-   "prediction": {
-    "worstCaseGwei": "1170000",
-    "expected": "sponsored, I1 realised+unspent=settled"
-   },
-   "receipt": {
-    "tx": "0xe929c8765f452cfeb6a022a1db619d6b4b2a020f2d21f0ba726739083dd4f195",
-    "block": 34356647,
-    "status": 1
-   },
-   "wei": {
-    "realisedGwei": "644597",
-    "unspentGwei": "256574",
-    "settledGwei": "901171",
-    "depositBeforeWei": "5000000000000000000",
-    "depositAfterWei": "4999355403000000000"
-   },
-   "source": "app/src/data/liveEvidence.ts"
-  },
-  {
-   "id": "op4-unit-real-target",
-   "kind": "erc4337-userop",
-   "prediction": {
-    "worstCaseGwei": "1170000",
-    "expected": "sponsored, I1 realised+unspent=settled"
-   },
-   "receipt": {
-    "tx": "0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168",
-    "block": 34421761,
-    "status": 1
-   },
-   "wei": {
-    "realisedGwei": "534051",
-    "unspentGwei": "378071",
-    "settledGwei": "912122",
-    "depositBeforeWei": "1999322943000000000",
-    "depositAfterWei": "1998788892000000000"
-   },
-   "source": "evidence/live-target-call/results.json"
-  },
-  {
-   "id": "op5-full-stack-real-target",
-   "kind": "erc4337-userop",
-   "prediction": {
-    "worstCaseGwei": "1170000",
-    "expected": "sponsored, I1 realised+unspent=settled"
-   },
-   "receipt": {
-    "tx": "0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1",
-    "block": 34440348,
-    "status": 1
-   },
-   "wei": {
-    "realisedGwei": "680425",
-    "unspentGwei": "243420",
-    "settledGwei": "923845",
-    "depositBeforeWei": "100000000000000000",
-    "depositAfterWei": "99319575000000000"
-   },
-   "source": "evidence/full-stack-redeploy/HANDLEOPS_S2.md"
-  },
-  {
-   "id": "op1-singleton-failed",
-   "kind": "erc4337-userop",
-   "prediction": {
-    "worstCaseGwei": "1170000",
-    "expected": "sponsored"
-   },
-   "receipt": {
-    "tx": "0x512b8f821d881833f7abccd82bf2038a87c6fa027ed4b11c11ac5314cbe78cda",
-    "block": 34355831,
-    "status": 0
-   },
-   "wei": {},
-   "outcome": "FAILED FailedOp AA95 out of gas \u2014 prediction did NOT match; disclosed, diagnosed, not counted as success",
-   "source": "app/src/data/liveEvidence.ts"
-  },
-  {
-   "id": "willpay-adapter-ledger",
-   "kind": "native-adapter-honest-boundary",
-   "prediction": {
-    "expected": "checkPayment Decision 0/8/9 parity only"
-   },
-   "receipt": {
-    "tx": "0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c",
-    "block": 34422035,
-    "status": 1,
-    "contract": "0x044636D5c9C8c1d8061FACBBa4722183f3242DfA"
-   },
-   "wei": {
-    "fundsHeldWei": "0"
-   },
-   "outcome": "Deployed policy ledger; holds no funds, pays no gas. Live native 0x53 sponsorship is claimed separately for GasPassNativeSponsor (native-funding-lock / native-live-* claims), not for this ledger.",
-   "source": "evidence/native-willpay-adapter/results.json"
-  },
-  {
-   "id": "npm-gaspass-sdk",
-   "kind": "published-package",
-   "prediction": {
-    "expected": "installable SDK + preflight CLI"
-   },
-   "receipt": null,
-   "wei": {},
-   "package": {
-    "name": "gaspass-sdk",
-    "version": "0.1.32",
-    "bin": "gaspass-preflight",
-    "url": "https://www.npmjs.com/package/gaspass-sdk",
-    "install": "npm install gaspass-sdk",
-    "publishedVersion": "0.1.32",
-    "repoPrepVersion": "0.1.32",
-    "repoPrepPublished": true
-   },
-   "outcome": "Published on npm 2026-12-16 as 0.1.32 (owner-approved; native doctor/verify + sponsor-audit CLI + preflight allowlist/tx-data/proof-bundle surface + A-Z/bug-hunt/deep-bug-hunt regressions + native-doctor water-level warning + doctor preview-parity + audit-fix S3 gate/script regressions; SDK 981/981, same suite as the repo, closing the +115 gap vs 0.1.31; 357 exports). Previously published 2026-12-14 as 0.1.31 (owner-approved daily round; bundler redirect refusal + timer cap, error-taxonomy/Retry-After, sanitize expansion, topology preset, getEntitlement warning, MAX_BUNDLER_RESPONSE_BYTES export; SDK 866/866; registry latest verified + clean-install smoke 164 exports + preflight Decision 0 exit 0 / Decision 9 exit 2). Previously published 2026-12-13 as 0.1.30 (owner-approved; bundler receipt actualGasUsed>bundle gasUsed fix, SDK 814/814; registry latest verified + clean-install smoke 153 exports). Previously published 2026-12-12 as 0.1.29 (bug hunt: signUnsignedUserOp hash binding, receipt/settlement contradiction refusal, ambiguous 5xx submission, credential-leak sanitizer, ERC-7677 clock/typo guards, detector fabrication gaps; SDK 808/808; registry latest verified + clean-install smoke 153 exports + npx preflight Decision 0 exit 0). Previously 0.1.28 (S2 SDK integrity hunt: odd-hex bytes32/selector/initCode/code refusal, paymaster/RPC credential-leak redaction, typo guards, forged agent identity revalidation, bundler receipt contradiction, template allowlist aliasing; SDK 780/780); Previously 0.1.27 (A-Z audit S2: init/execute typo guards, URL credential redaction; SDK 766/766; registry latest verified + clean-install smoke 152 exports + npx preflight Decision 0 exit 0). Previously 0.1.26 (standalone reservation/stream write chain identity: live eth_chainId verified on both clients, code at unit addresses, coherent bindings, post-mining re-checks, caller-supplied chain identity refused; improve2) (0.1.24 reservation/stream-checkpoint read/write integrity; aro-improve) (0.1.23 decision-input integrity: typo optional keys in forecast/optimizer/sponsor-risk refuse, above-uint256 evidence refused, balance-above-budget utilization unknown never clamped 0, contradictory risk evidence disclosed critical, tampered format objects refused; Round 25) (0.1.22 inspection read integrity: paused stream contributes 0 spendable quota in SDK + dashboard mirroring on-chain _availableQuota, foreign policy/stream/paymaster-wiring identity refused, struct creation invariants and scalar boolean/uint256 shape enforced, contradictory read pairs and foreign adapter paymasterData refused; Round 24) (0.1.21 activation read integrity) (0.1.20 mined-receipt integrity: garbage/pending/missing-status, foreign-hash, foreign-target and contract-creation receipts refused on all five SDK write paths, malformed wallet-write hash refused; Round 22) (0.1.19 settlement/inclusion record integrity: removed/foreign-emitter/pending/non-reconciling SpendSettled refused, mismatched-hash inclusion refused, settlement attaches only for configured paymaster + sender, unknown wait options rejected; Round 21) (0.1.18 agent-grant record integrity: EIP-712 digest recomputed in budget/revoke/expiry/audit helpers, tampered grant refused, negative policy caps rejected never unlimited, mismatched-policy bounds refused, paused/expired/out-of-allowlist policy zeroes effective ceiling; Round 20) (0.1.17 quota-cap guard integrity: contradictory live/committed figures unknown never safe, no-change verdict for re-setting current cap, unknown keys/non-boolean attestation/above-uint256 rejected; Round 19) (0.1.16 ERC-7677/zero-policy integrity: zero policyId refused pinned/resolved/capability/client-config/encodePaymasterData, paymaster gas limits must be bigint fitting uint128, odd-length callData and oversized nonce/chainId invalid params, sponsor icon image-data-URI only, authorize must return boolean, unknown config keys rejected; Round 18) (0.1.15 preflight CLI decimal-comma input-integrity fix: 0,02 no longer reads as 2 PROS; --flag=value; shipped bin pinned to tested TS source by drift-check; Round 17) (0.1.14 package-named gaspass-sdk bin so bare npx gaspass-sdk resolves; previously documented npx gaspass-preflight was a registry 404) (latest; registry-verified version/integrity + clean-install smoke with decimal-comma rejection + bare-npx Decision 9/exit 2 verified from the registry tarball, 152 value exports / 325 total in API_REFERENCE.md; Round 16 npx try-it bin fix; Round 15 in 0.1.13 EIP-5792 chain-identity integrity (expectedChainId mismatch rejected, atomic+partial contradiction rejected, unknown option keys rejected, malformed atomic capability unknown); Round 14 in 0.1.12 EIP-5792 receipt-verdict integrity + plain-JSON strictness (verdict/receipt contradiction rejected, class-instance/sparse/getter capabilities fail at build, per-call paymasterService rejected, provider cannot mutate returned params); Round 13 in 0.1.11 EIP-5792 wallet-response identity integrity (mismatched batch id rejected, strict-JSON capabilities, conflicting chain-key spellings unknown); Round 12 EIP-5792 completeness in 0.1.10; Round 10 EIP-5792 fix: 6xx partial status is its own terminal state and the wait deadline bounds hung status polls; Round 9 security hardening in 0.1.6; EIP-5792 wallet_sendCalls helper from 0.1.5); verifier checks name/bin/version against sdk/package.json offline, does not fetch registry",
-   "source": "sdk/package.json + README.md"
-  },
-  {
-   "id": "organizer-email-willpay",
-   "kind": "process-status",
-   "prediction": {
-    "expected": "organizer guidance on willPay payer registration + Track 1 funding"
-   },
-   "receipt": null,
-   "wei": {},
-   "email": {
-    "to": "code@pharos.xyz",
-    "sent": "2026-12-12",
-    "replyReceived": true,
-    "registrationDone": false,
-    "fundingDone": true,
-    "fundingRequestedProsApprox": "210-220",
-    "addressReplySent": "2026-12-12 22:42 Asia/Dhaka",
-    "fundingReplyReceived": true,
-    "sponsorDeployed": "0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3",
-    "registryCapGwei": 10,
-    "fundingLockedPros": "205",
-    "fundingLockTx": "0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8",
-    "fundingLockBlock": 34574573,
-    "fundingFunder": "0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B"
-   },
-   "outcome": "Organizer replied 2026-12-12 with Track 1 path; GasPassNativeSponsor deployed + registry cap 10 gwei set + source verified; address/funding-request reply email sent 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); funding landed on-chain 2026-12-13: 205 PROS locked (lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8, block 34574573) and live native 0x53 boundary+control proven sender-delta-0 (evidence/native-funding-live/RESULT.md); registration completion not claimed",
-   "source": "evidence/native-funding-live/RESULT.md"
-  },
-  {
-   "id": "demo-v13-current",
-   "kind": "disclosure",
-   "prediction": {
-    "expected": "v13 current public recording, stale for native-proof counts (predates 2026-12-15 M/F extensions to 21 sponsored txs; no demo v14 uploaded as current) (171s/2:51, English voiceover + captions, royal blue + white UI, 205 PROS locked, sender delta 0 wei, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A, +1 gwei tamper flips exactly 3 checks to FAIL; no test-count list spoken in narration); current counts disclosed separately: Foundry 1954/0/0, SDK 981/981, app 1880/1880"
-   },
-   "receipt": null,
-   "wei": {},
-   "demo": {
-    "release": "https://github.com/Nsarosh/gaspass/releases/tag/demo-v13",
-    "asset": "gaspass-demo-v13.mp4",
-    "bytes": 7912987,
-    "sha256": "d8b12385194792a8a43ffbbd1876e340c72bfdd06b457790fcbd994c7b6cfe68",
-    "durationSeconds": 171,
-    "captionsAsset": "captions-v13.srt",
-    "captionsBytes": 2589,
-    "captionsSha256": "7b735bd788511ce65d3422b0842fcd33c3a3b993458f9ee42e629bd01366d93d",
-    "spokenProof": "205 PROS locked; sender paid 0 wei; Verify-All 17 checks pass, 0 fail, 1 N/A; +1 gwei tamper makes 3 checks fail",
-    "currentFoundry": "1954/0/0",
-    "currentApp": "1880/1880",
-    "currentSdk": "981/981",
-    "v13Uploaded": true,
-    "voiceover": true,
-    "historical": {
-     "release": "https://github.com/Nsarosh/gaspass/releases/tag/demo-v9",
-     "asset": "gaspass-demo-v9.mp4",
-     "bytes": 85417023,
-     "sha256": "0d222f438614bbdcc79c8b0619474242fca7c66e70b67675720ec9927602eb22",
-     "durationSeconds": 177,
-     "note": "v9 rendered+uploaded 2026-12-13 (owner-approved), 177s/2:57, recording counts claims 77/77 SDK 856/856 app 1744/1744, npm gaspass-sdk v0.1.30, funding pending disclosed at recording time (205 PROS funding landed later 2026-12-13, see native-funding-lock); superseded as current by v13, kept as history with v8 and earlier"
+  "schema": "gaspass-claims/1",
+  "generated": "2026-12-16",
+  "chainId": 688689,
+  "note": "Prediction -> receipt -> wei reframing of recorded evidence only. Native 0x53 own-sponsor live sponsorship IS claimed as of 2026-12-13: organizer funding landed (205 PROS locked for GasPassNativeSponsor 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8, block 34574573, SponsorRegistry cap 10 gwei, funder 0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B) and live boundary run(0) status 0 + control run(1) status 1 type-0x53 txs paid from the locked balance with sender delta 0, locked 204.999772581 PROS after, wei-exact (evidence/native-funding-live/); extended M-sequence proof 2026-12-15: 18/18 PASS (12 owner config + 6 new sponsored, 8 native sponsored cumulative at that point), sender delta 0 on all 6, new locked fees 0.000606092 PROS, cumulative sponsored fees then 0.000833511 PROS, locked then 204.999166489 PROS wei-exact (historical M end state, evidence/native-proof-extended/); F-sequence proof 2026-12-15: 18 landed PASS of 20 attempts (13 owner config + 5 new sponsored, 21 native sponsored cumulative), sender delta 0 on all 5, new locked fees 0.000499741 PROS, cumulative sponsored fees 0.002149196 PROS, locked 204.997850804 PROS wei-exact, budgets 0/0, config restored to original, cap 10 gwei, declines preview-only in that Dec-15 F sequence; incidents disclosed: two FC10 broadcasts rejected TX_OVER_SIZE before inclusion (never landed) and one FC3 runner crash after broadcast reconciled read-only, not retried (evidence/native-proof-extended-f/). Decline broadcasts 2026-12-16: 8/8 landed (Decisions 9/6/8/3/2/1/4/7, type 0x53, status 0, sender paid 0.000357495 PROS total, locked delta 0 on all eight, locked unchanged 204.997850804 PROS, budgets 0/0) + 6 owner config set/restore landed (0.000228423000228423 PROS owner-paid, restore verified frozen false/allowlist off/selector cap cleared); sponsored count stays 13; extended sequences 38 attempts / 36 landed historical, separate from decline 6/6 + 6 config (evidence/native-decline-broadcasts/). Demo v13 predates the M/F extensions and is stale for native counts; no demo v14 uploaded as current. The earlier willPay policy-ledger adapter still holds no funds itself. npm gaspass-sdk v0.1.32 published claim (latest on registry, published 2026-12-16; previous v0.1.31 registry-verified 2026-12-14) is cross-checked offline against sdk/package.json only (registry page not re-fetched by verifier). Organizer email sent 2026-12-12 to code@pharos.xyz; organizer reply received 2026-12-12 (Track 1 path); address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); funding then landed on-chain 2026-12-13 (205 PROS locked); registration completion NOT claimed. Live bundler transport proven 2026-12-13 via self-hosted loopback shim only (op6 bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c); no public Atlantic bundler, no ERC-7562/mempool claimed. QuotaEngine maximal live on quota unit 0x73570EC757E9d7a717E1f5B485874C8146299D2A only (2026-12-13, streams OFF); legacy units unchanged, maximal advisory-only there.",
+  "verify": "node scripts/verify-claims.mjs (offline; recomputes every wei identity and cross-checks evidence/challenge-sponsor/results.json + evidence/native-funding-live/results.json/verification.json + evidence/native-proof-extended/results.json/verification.json + evidence/native-proof-extended-f/results.json + evidence/native-decline-broadcasts/results.json + deployments/native-sponsor.json)",
+  "claims": [
+    {
+      "id": "kata-boundary-A-run0",
+      "kind": "native-0x53-challenge-sponsor",
+      "prediction": {
+        "decision": 0,
+        "reserveWei": "150000000000000",
+        "expected": "quota reserved, inner run(0) reverts, sender pays 0"
+      },
+      "receipt": {
+        "tx": "0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d",
+        "block": 34405531,
+        "status": 0,
+        "gasUsed": "34233"
+      },
+      "wei": {
+        "feeWei": "34233000000000",
+        "quotaDeltaWei": "150000000000000",
+        "senderDeltaWei": "0",
+        "vaultLockedDeltaWei": "-34233000000000"
+      },
+      "source": "evidence/challenge-sponsor/results.json"
     },
-    "staleForNativeCounts": true,
-    "v14UploadedAsCurrent": false
-   },
-   "outcome": "v13 rendered+uploaded 2026-12-14 (owner-approved), 171s/2:51, English voiceover + captions track, royal blue + white UI as live, 205 PROS locked, sender delta 0 wei, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A, tamper +1 gwei flips exactly 3 checks to FAIL, honest limits stated (no public ERC-4337 bundler on Atlantic yet, no external audit yet); v9 and earlier kept as history (see demo.historical); STALE for native counts: predates the 2026-12-15 M/F extensions (21 sponsored txs, locked 204.997850804 PROS); no demo v14 is uploaded as current",
-   "source": "docs/DEMO_SCRIPT.md + docs/DEMO_V6_STORYBOARD.md"
-  },
-  {
-   "id": "op6-live-bundler",
-   "kind": "erc4337-userop-self-hosted-bundler",
-   "prediction": {
-    "expected": "sponsored run(1) via eth_sendUserOperation to self-hosted loopback shim, success=true, sender spent 0; no public bundler, no ERC-7562/mempool"
-   },
-   "receipt": {
-    "tx": "0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c",
-    "block": 34537038,
-    "status": 1,
-    "gasUsed": "493652"
-   },
-   "wei": {
-    "actualGasCostWei": "541843000000000",
-    "depositBeforeWei": "99319575000000000",
-    "depositAfterWei": "98777732000000000",
-    "senderDeltaWei": "0",
-    "netSpendWei": "310968000493652"
-   },
-   "outcome": "SUCCESS via self-hosted loopback bundler shim (reserve tx 0x9209836d570806a0a3c6632c0e6d0bbaa6beca3870aa8a41c3bf6eb801c782ee, userOpHash 0x388ce2bb19e5bb156f6fc02c9942c1a23df68fb07db9384b8ddc8f97e34e744e, paymaster 0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7, sender spent 0, net 0.000310968 PHRS). Scope: self-hosted only; no public bundler exists; no ERC-7562/mempool.",
-   "source": "evidence/bundler-live/RESULT.md"
-  },
-  {
-   "id": "quota-unit-maximal-live",
-   "kind": "quotaengine-maximal-redeploy",
-   "prediction": {
-    "expected": "maximal 15-dimension config live on quota unit only, isLive, proof success, engine consumed from first op; legacy units unchanged/advisory-only, streams OFF"
-   },
-   "receipt": {
-    "tx": "0x2a3170a46284ec0d7b35be110d475562405d02cb9a2426e73cfa4cc39994a2a9",
-    "status": 1,
-    "gasUsed": "774950"
-   },
-   "wei": {
-    "actualGasCostWei": "804479000000000",
-    "consumedWei": "1018738000000000",
-    "depositBeforeWei": "90000000000000000",
-    "depositAfterWei": "89195521000000000",
-    "netOutlayWei": "120195014030999493"
-   },
-   "outcome": "SUCCESS maximal live on quota unit only (paymaster 0x73570EC757E9d7a717E1f5B485874C8146299D2A, QuotaEngine 0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE, policy 0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937, isLive, deposit 0.09 PHRS, reserve tx 0xbe658ea7326d5b576631bf66d8698b6f1f5fd86eeb195e5deda9f376e343b856, userOpHash 0xb7cfb996dca95faeb9d3cdb1efe4778c689a52e82b954fddc39271e2148a3e07, consumed 1018738000000000 wei, net 0.120195014030999493 PHRS, streams OFF). Legacy units unchanged; maximal advisory-only there.",
-   "source": "evidence/quota-redeploy/RESULT.md"
-  },
-  {
-   "id": "native-funding-lock",
-   "kind": "native-sponsor-organizer-funding",
-   "prediction": {
-    "expected": "SponsorRegistry lockedBalanceOf(GasPassNativeSponsor) = 205 PROS at registry cap 10 gwei (Track 1 funding gate: locked balance > 0)"
-   },
-   "receipt": {
-    "tx": "0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8",
-    "block": 34574573,
-    "status": 1,
-    "contract": "0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3",
-    "registry": "0x6971878D08a820dCd2ac83a879752788aDE4F6C5",
-    "funder": "0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B"
-   },
-   "wei": {
-    "lockedWei": "205000000000000000000",
-    "registryCapWei": "10000000000"
-   },
-   "outcome": "FUNDED 2026-12-13: 205 PROS locked via lockFor(sponsor), cap 10 gwei; funder identity beyond on-chain address not labelled on-chain",
-   "source": "evidence/native-funding-live/RESULT.md"
-  },
-  {
-   "id": "native-live-boundary-A-run0",
-   "kind": "native-0x53-own-sponsor",
-   "prediction": {
-    "decision": 0,
-    "gasLimit": "150000",
-    "maxFeePerGasWei": "1000000000",
-    "reserveWei": "150000000000000",
-    "expected": "exact-edge budget approved, inner run(0) reverts (status 0), sender pays 0, exact reserve consumed"
-   },
-   "receipt": {
-    "tx": "0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992",
-    "block": 34575495,
-    "status": 0,
-    "gasUsed": "113693"
-   },
-   "wei": {
-    "feeWei": "113693000000000",
-    "quotaDeltaWei": "150000000000000",
-    "senderDeltaWei": "0",
-    "vaultLockedDeltaWei": "-113693000000000"
-   },
-   "outcome": "LIVE own-sponsor type-0x53 boundary: payer GasPassNativeSponsor, status 0 approved-then-revert, sender delta 0, locked delta = -fee exact",
-   "source": "evidence/native-funding-live/results.json"
-  },
-  {
-   "id": "native-live-control-B-run1",
-   "kind": "native-0x53-own-sponsor",
-   "prediction": {
-    "decision": 0,
-    "gasLimit": "150000",
-    "maxFeePerGasWei": "1000000000",
-    "reserveWei": "150000000000000",
-    "expected": "exact-edge budget approved, run(1) succeeds (status 1), sender pays 0, exact reserve consumed"
-   },
-   "receipt": {
-    "tx": "0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af",
-    "block": 34575506,
-    "status": 1,
-    "gasUsed": "113726"
-   },
-   "wei": {
-    "feeWei": "113726000000000",
-    "quotaDeltaWei": "150000000000000",
-    "senderDeltaWei": "0",
-    "vaultLockedDeltaWei": "-113726000000000"
-   },
-   "outcome": "LIVE own-sponsor type-0x53 control: payer GasPassNativeSponsor, status 1 success, sender delta 0, locked delta = -fee exact",
-   "source": "evidence/native-funding-live/results.json"
-  },
-  {
-   "id": "native-live-locked-reconciliation",
-   "kind": "native-sponsor-locked-balance-reconciliation",
-   "prediction": {
-    "expected": "locked after = 205 PROS - cumulative sponsored fees over 13 native sponsored txs (2 on 2026-12-13 + 6 M-sequence + 5 F-sequence on 2026-12-15), wei-exact; budgets back to 0/0, config restored to original, cap 10 gwei, no residual sponsored-spend exposure"
-   },
-   "receipt": {
-    "tx": "0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740",
-    "block": 34575484,
-    "status": 1,
-    "gasUsed": "119233"
-   },
-   "wei": {
-    "lockedBeforeWei": "205000000000000000000",
-    "lockedAfterWei": "204997850803999797148",
-    "totalSponsoredFeesWei": "1333252000000000",
-    "historicalSponsoredFeesWei": "227419000000000",
-    "extendedSponsoredFeesWei": "606092000000000",
-    "grantConfigCostWei": "119233000119233",
-    "extendedOwnerConfigCostWei": "484296000484296",
-    "fSequenceSponsoredFeesWei": "499741000000000",
-    "fSequenceOwnerConfigCostWei": "545279000545279"
-   },
-   "outcome": "Wei-exact cumulative: 204997850803999797148 = 205000000000000000000 - 1333252000000000 (227419000000000 Dec-13 boundary+control fees + 606092000000000 Dec-15 M-sequence fees over 6 sponsored txs, 18/18 M PASS + 499741000000000 Dec-15 F-sequence fees over 5 sponsored txs, 18 landed PASS of 20 attempts, sender delta 0 on all 21); locked 204.997850804 PROS at block 34688509, cap still 10 gwei, budgets A/B 0/0, config restored to original, declines preview-only in that Dec-15 F sequence; decline broadcasts 2026-12-16: 8/8 landed (Decisions 9/6/8/3/2/1/4/7, type 0x53, status 0, sender paid 264732000000000 wei total, locked delta 0 each, locked unchanged) + 6 config set/restore (228423000228423 wei owner-paid, restore verified), Decisions 4/7 remain preview-only, sponsored count stays 13, extended 38 attempts / 36 landed historical separate from decline 6/6 + 6 config; incidents: two FC10 broadcasts rejected TX_OVER_SIZE before inclusion (never landed, nonce unchanged) and FC3 runner crash after broadcast reconciled read-only PASS, not retried; receipt above is the Dec-13 owner grant-config tx (separate normal gas, not sponsored); M owner config cost 484296000484296 wei and F owner config cost 545279000545279 wei paid separately by owner wallet, not from locked balance",
-   "source": "evidence/native-funding-live/results.json + evidence/native-proof-extended/results.json + evidence/native-proof-extended-f/results.json + evidence/native-decline-broadcasts/results.json",
-   "extendedProof": {
-    "date": "2026-12-15",
-    "broadcasts": 18,
-    "configBroadcasts": 12,
-    "newSponsored": 6,
-    "historicalSponsored": 2,
-    "totalNativeSponsored": 8,
-    "pass": "18/18",
-    "senderDeltaWeiEachNewSponsored": "0",
-    "lockedBeforeExtendedWei": "204999772581000000000",
-    "finalStateBlock": 34683160,
-    "budgetsAfter": "0/0",
-    "configRestoredToOriginal": true,
-    "registryCapWei": "10000000000"
-   },
-   "fProof": {
-    "date": "2026-12-15",
-    "tier": "F",
-    "attempts": 20,
-    "landed": 18,
-    "configBroadcasts": 13,
-    "newSponsored": 5,
-    "rejectedNotLanded": 2,
-    "priorSponsored": 8,
-    "totalNativeSponsored": 13,
-    "pass": "18/18 landed",
-    "senderDeltaWeiEachNewSponsored": "0",
-    "lockedBeforeFWei": "204999166489000000000",
-    "finalStateBlock": 34688509,
-    "budgetsAfter": "0/0",
-    "configRestoredToOriginal": true,
-    "registryCapWei": "10000000000",
-    "declinesBroadcast": 0,
-    "incidents": "FC10 TX_OVER_SIZE x2 rejected not landed; FC3 runner crash after broadcast, reconciled read-only, not retried"
-   },
-   "declineProof": {
-    "date": "2026-12-16",
-    "attempts": 6,
-    "landed": 6,
-    "configBroadcasts": 6,
-    "configLanded": 6,
-    "decisionsBroadcast": [
-     9,
-     6,
-     8,
-     3,
-     2,
-     1
-    ],
-    "decisionsPreviewOnly": [
-     4,
-     7
-    ],
-    "sponsoredCountUnchanged": 13,
-    "declineSenderPaidWei": "264732000000000",
-    "configOwnerPaidWei": "228423000228423",
-    "lockedWei": "204997850803999797148",
-    "lockedDeltaWeiEach": "0",
-    "budgetsAfter": "0/0",
-    "restoreVerified": {
-     "frozen": false,
-     "senderFrozen": false,
-     "targetAllowlistEnabled": false,
-     "selectorCapSet": false
+    {
+      "id": "kata-control-B-run1",
+      "kind": "native-0x53-challenge-sponsor",
+      "prediction": {
+        "decision": 0,
+        "reserveWei": "150000000000000",
+        "expected": "approved, run(1) succeeds, sender pays 0"
+      },
+      "receipt": {
+        "tx": "0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61",
+        "block": 34405552,
+        "status": 1,
+        "gasUsed": "34266"
+      },
+      "wei": {
+        "feeWei": "34266000000000",
+        "quotaDeltaWei": "150000000000000",
+        "senderDeltaWei": "0",
+        "vaultLockedDeltaWei": "-34266000000000"
+      },
+      "source": "evidence/challenge-sponsor/results.json"
     },
-    "extendedHistorical": {
-     "attempts": 38,
-     "landed": 36
+    {
+      "id": "kata-exact-edge",
+      "kind": "checkPayment-prediction-only",
+      "prediction": {
+        "gasLimit": "100000",
+        "maxFeePerGasWei": "200000000000",
+        "reserveWei": "20000000000000000",
+        "decision": 0
+      },
+      "receipt": null,
+      "wei": {
+        "shortfallWei": "0"
+      },
+      "source": "evidence/challenge-sponsor/results.json check_payment[boundary-A-exact-edge]"
     },
-    "declineTxs": [
-     {
-      "decision": 9,
-      "name": "InsufficientBudget",
-      "tx": "0x1fc260d99ddabc077700195cce05ce2132e6584e5ab73e19d8fe99fd341f5091",
-      "block": null,
-      "status": 0,
-      "gasUsed": "49145",
-      "senderPaidWei": "49145000000000",
-      "lockedDeltaWei": "0"
-     },
-     {
-      "decision": 6,
-      "name": "InvalidRequest",
-      "tx": "0xec8f310887f7b981795c13c48d68cc65fbb17e21b1b52ef09ae82403399c33d0",
-      "block": 34734315,
-      "status": 0,
-      "gasUsed": "38210",
-      "senderPaidWei": "38210000000000",
-      "lockedDeltaWei": "0"
-     },
-     {
-      "decision": 8,
-      "name": "GasLimitTooHigh",
-      "tx": "0x9b16f42a2a930040e18b8607507e331c79fc16ccf46e968dda2725cc8e7e790a",
-      "block": 34734354,
-      "status": 0,
-      "gasUsed": "40952",
-      "senderPaidWei": "40952000000000",
-      "lockedDeltaWei": "0"
-     },
-     {
-      "decision": 3,
-      "name": "SelectorCapExceeded",
-      "tx": "0x427012598fcbcb03b4d487e02fd9ebabddcc3d8d995bce790986fbdbc6914701",
-      "block": 34734414,
-      "status": 0,
-      "gasUsed": "49124",
-      "senderPaidWei": "49124000000000",
-      "lockedDeltaWei": "0"
-     },
-     {
-      "decision": 2,
-      "name": "TargetNotAllowed",
-      "tx": "0xf4469d8928e79572272e4663d2f0d160cd2fc491e684bc7a6c8f4131e43a864d",
-      "block": 34734477,
-      "status": 0,
-      "gasUsed": "46560",
-      "senderPaidWei": "46560000000000",
-      "lockedDeltaWei": "0"
-     },
-     {
-      "decision": 1,
-      "name": "Frozen",
-      "tx": "0x5013ef16530b6231cf886ea6188cca6a90a7d8b48802cc66c1a3e7883bd68ef5",
-      "block": 34734537,
-      "status": 0,
-      "gasUsed": "40741",
-      "senderPaidWei": "40741000000000",
-      "lockedDeltaWei": "0"
-     }
-    ],
-    "configTxs": [
-     {
-      "case": "D3",
-      "phase": "set",
-      "fn": "setSelectorCap",
-      "tx": "0x5ca9242f90b6f4fec58eeb6e3b34f6304e51c0bce222974fc06be66c710a1fe1",
-      "block": 34734400,
-      "status": 1,
-      "gasUsed": "69810",
-      "ownerPaidWei": "69810000069810"
-     },
-     {
-      "case": "D3",
-      "phase": "restore",
-      "fn": "clearSelectorCap",
-      "tx": "0x97b40450dc3632315f13d22066961ae29cc99826ec67cd86aec428ede34b0076",
-      "block": 34734426,
-      "status": 1,
-      "gasUsed": "28093",
-      "ownerPaidWei": "28093000028093"
-     },
-     {
-      "case": "D2",
-      "phase": "set",
-      "fn": "setTargetAllowlistEnabled",
-      "tx": "0x02be9a701db2673d4f7238cc67d75f36125ccc88153735f105348544f7f6a4e0",
-      "block": 34734455,
-      "status": 1,
-      "gasUsed": "27838",
-      "ownerPaidWei": "27838000027838"
-     },
-     {
-      "case": "D2",
-      "phase": "restore",
-      "fn": "setTargetAllowlistEnabled",
-      "tx": "0x3c841f9acd4e1028fd10ceedcfcbfc640a090f4bb978af648dc70ddb607e3124",
-      "block": 34734490,
-      "status": 1,
-      "gasUsed": "27826",
-      "ownerPaidWei": "27826000027826"
-     },
-     {
-      "case": "D1",
-      "phase": "set",
-      "fn": "setSenderFrozen",
-      "tx": "0xd487cdb7c4dcfe8f44330dc15245430345fd776a3df344a053c57b96840b1c6e",
-      "block": 34734519,
-      "status": 1,
-      "gasUsed": "48319",
-      "ownerPaidWei": "48319000048319"
-     },
-     {
-      "case": "D1",
-      "phase": "restore",
-      "fn": "setSenderFrozen",
-      "tx": "0xfaa32ecfd71f745f9375cd1f8382cce48ded0d24094259821324b1b1e3a7b8dd",
-      "block": 34734553,
-      "status": 1,
-      "gasUsed": "26537",
-      "ownerPaidWei": "26537000026537"
-     }
-    ]
-   }
-  }
- ]
+    {
+      "id": "kata-over-edge-plus1wei",
+      "kind": "checkPayment-prediction-only",
+      "prediction": {
+        "gasLimit": "100000",
+        "maxFeePerGasWei": "200000000001",
+        "reserveWei": "20000000000100000",
+        "decision": 9
+      },
+      "receipt": null,
+      "wei": {
+        "shortfallWei": "100000"
+      },
+      "source": "evidence/challenge-sponsor/results.json check_payment[boundary-A-over-edge-plus1wei-fee]"
+    },
+    {
+      "id": "kata-gas-cap-300001",
+      "kind": "checkPayment-prediction-only",
+      "prediction": {
+        "gasLimit": "300001",
+        "maxFeePerGasWei": "1000000000",
+        "reserveWei": "300001000000000",
+        "decision": 8
+      },
+      "receipt": null,
+      "wei": {},
+      "source": "evidence/challenge-sponsor/results.json check_payment[boundary-gaslimit-300001-A]"
+    },
+    {
+      "id": "op2-unit",
+      "kind": "erc4337-userop",
+      "prediction": {
+        "worstCaseGwei": "1170000",
+        "expected": "sponsored, I1 realised+unspent=settled"
+      },
+      "receipt": {
+        "tx": "0xa2015281f008e049ee1ccb78c21a7925312465dfae743ef83cb088c3eae18084",
+        "block": 34356572,
+        "status": 1
+      },
+      "wei": {
+        "realisedGwei": "677057",
+        "unspentGwei": "241184",
+        "settledGwei": "918241",
+        "depositBeforeWei": "2000000000000000000",
+        "depositAfterWei": "1999322943000000000"
+      },
+      "source": "app/src/data/liveEvidence.ts"
+    },
+    {
+      "id": "op3-singleton",
+      "kind": "erc4337-userop",
+      "prediction": {
+        "worstCaseGwei": "1170000",
+        "expected": "sponsored, I1 realised+unspent=settled"
+      },
+      "receipt": {
+        "tx": "0xe929c8765f452cfeb6a022a1db619d6b4b2a020f2d21f0ba726739083dd4f195",
+        "block": 34356647,
+        "status": 1
+      },
+      "wei": {
+        "realisedGwei": "644597",
+        "unspentGwei": "256574",
+        "settledGwei": "901171",
+        "depositBeforeWei": "5000000000000000000",
+        "depositAfterWei": "4999355403000000000"
+      },
+      "source": "app/src/data/liveEvidence.ts"
+    },
+    {
+      "id": "op4-unit-real-target",
+      "kind": "erc4337-userop",
+      "prediction": {
+        "worstCaseGwei": "1170000",
+        "expected": "sponsored, I1 realised+unspent=settled"
+      },
+      "receipt": {
+        "tx": "0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168",
+        "block": 34421761,
+        "status": 1
+      },
+      "wei": {
+        "realisedGwei": "534051",
+        "unspentGwei": "378071",
+        "settledGwei": "912122",
+        "depositBeforeWei": "1999322943000000000",
+        "depositAfterWei": "1998788892000000000"
+      },
+      "source": "evidence/live-target-call/results.json"
+    },
+    {
+      "id": "op5-full-stack-real-target",
+      "kind": "erc4337-userop",
+      "prediction": {
+        "worstCaseGwei": "1170000",
+        "expected": "sponsored, I1 realised+unspent=settled"
+      },
+      "receipt": {
+        "tx": "0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1",
+        "block": 34440348,
+        "status": 1
+      },
+      "wei": {
+        "realisedGwei": "680425",
+        "unspentGwei": "243420",
+        "settledGwei": "923845",
+        "depositBeforeWei": "100000000000000000",
+        "depositAfterWei": "99319575000000000"
+      },
+      "source": "evidence/full-stack-redeploy/HANDLEOPS_S2.md"
+    },
+    {
+      "id": "op1-singleton-failed",
+      "kind": "erc4337-userop",
+      "prediction": {
+        "worstCaseGwei": "1170000",
+        "expected": "sponsored"
+      },
+      "receipt": {
+        "tx": "0x512b8f821d881833f7abccd82bf2038a87c6fa027ed4b11c11ac5314cbe78cda",
+        "block": 34355831,
+        "status": 0
+      },
+      "wei": {},
+      "outcome": "FAILED FailedOp AA95 out of gas \u2014 prediction did NOT match; disclosed, diagnosed, not counted as success",
+      "source": "app/src/data/liveEvidence.ts"
+    },
+    {
+      "id": "willpay-adapter-ledger",
+      "kind": "native-adapter-honest-boundary",
+      "prediction": {
+        "expected": "checkPayment Decision 0/8/9 parity only"
+      },
+      "receipt": {
+        "tx": "0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c",
+        "block": 34422035,
+        "status": 1,
+        "contract": "0x044636D5c9C8c1d8061FACBBa4722183f3242DfA"
+      },
+      "wei": {
+        "fundsHeldWei": "0"
+      },
+      "outcome": "Deployed policy ledger; holds no funds, pays no gas. Live native 0x53 sponsorship is claimed separately for GasPassNativeSponsor (native-funding-lock / native-live-* claims), not for this ledger.",
+      "source": "evidence/native-willpay-adapter/results.json"
+    },
+    {
+      "id": "npm-gaspass-sdk",
+      "kind": "published-package",
+      "prediction": {
+        "expected": "installable SDK + preflight CLI"
+      },
+      "receipt": null,
+      "wei": {},
+      "package": {
+        "name": "gaspass-sdk",
+        "version": "0.1.32",
+        "bin": "gaspass-preflight",
+        "url": "https://www.npmjs.com/package/gaspass-sdk",
+        "install": "npm install gaspass-sdk",
+        "publishedVersion": "0.1.32",
+        "repoPrepVersion": "0.1.32",
+        "repoPrepPublished": true
+      },
+      "outcome": "Published on npm 2026-12-16 as 0.1.32 (owner-approved; native doctor/verify + sponsor-audit CLI + preflight allowlist/tx-data/proof-bundle surface + A-Z/bug-hunt/deep-bug-hunt regressions + native-doctor water-level warning + doctor preview-parity + audit-fix S3 gate/script regressions; SDK 981/981, same suite as the repo, closing the +115 gap vs 0.1.31; 357 exports). Previously published 2026-12-14 as 0.1.31 (owner-approved daily round; bundler redirect refusal + timer cap, error-taxonomy/Retry-After, sanitize expansion, topology preset, getEntitlement warning, MAX_BUNDLER_RESPONSE_BYTES export; SDK 866/866; registry latest verified + clean-install smoke 164 exports + preflight Decision 0 exit 0 / Decision 9 exit 2). Previously published 2026-12-13 as 0.1.30 (owner-approved; bundler receipt actualGasUsed>bundle gasUsed fix, SDK 814/814; registry latest verified + clean-install smoke 153 exports). Previously published 2026-12-12 as 0.1.29 (bug hunt: signUnsignedUserOp hash binding, receipt/settlement contradiction refusal, ambiguous 5xx submission, credential-leak sanitizer, ERC-7677 clock/typo guards, detector fabrication gaps; SDK 808/808; registry latest verified + clean-install smoke 153 exports + npx preflight Decision 0 exit 0). Previously 0.1.28 (S2 SDK integrity hunt: odd-hex bytes32/selector/initCode/code refusal, paymaster/RPC credential-leak redaction, typo guards, forged agent identity revalidation, bundler receipt contradiction, template allowlist aliasing; SDK 780/780); Previously 0.1.27 (A-Z audit S2: init/execute typo guards, URL credential redaction; SDK 766/766; registry latest verified + clean-install smoke 152 exports + npx preflight Decision 0 exit 0). Previously 0.1.26 (standalone reservation/stream write chain identity: live eth_chainId verified on both clients, code at unit addresses, coherent bindings, post-mining re-checks, caller-supplied chain identity refused; improve2) (0.1.24 reservation/stream-checkpoint read/write integrity; aro-improve) (0.1.23 decision-input integrity: typo optional keys in forecast/optimizer/sponsor-risk refuse, above-uint256 evidence refused, balance-above-budget utilization unknown never clamped 0, contradictory risk evidence disclosed critical, tampered format objects refused; Round 25) (0.1.22 inspection read integrity: paused stream contributes 0 spendable quota in SDK + dashboard mirroring on-chain _availableQuota, foreign policy/stream/paymaster-wiring identity refused, struct creation invariants and scalar boolean/uint256 shape enforced, contradictory read pairs and foreign adapter paymasterData refused; Round 24) (0.1.21 activation read integrity) (0.1.20 mined-receipt integrity: garbage/pending/missing-status, foreign-hash, foreign-target and contract-creation receipts refused on all five SDK write paths, malformed wallet-write hash refused; Round 22) (0.1.19 settlement/inclusion record integrity: removed/foreign-emitter/pending/non-reconciling SpendSettled refused, mismatched-hash inclusion refused, settlement attaches only for configured paymaster + sender, unknown wait options rejected; Round 21) (0.1.18 agent-grant record integrity: EIP-712 digest recomputed in budget/revoke/expiry/audit helpers, tampered grant refused, negative policy caps rejected never unlimited, mismatched-policy bounds refused, paused/expired/out-of-allowlist policy zeroes effective ceiling; Round 20) (0.1.17 quota-cap guard integrity: contradictory live/committed figures unknown never safe, no-change verdict for re-setting current cap, unknown keys/non-boolean attestation/above-uint256 rejected; Round 19) (0.1.16 ERC-7677/zero-policy integrity: zero policyId refused pinned/resolved/capability/client-config/encodePaymasterData, paymaster gas limits must be bigint fitting uint128, odd-length callData and oversized nonce/chainId invalid params, sponsor icon image-data-URI only, authorize must return boolean, unknown config keys rejected; Round 18) (0.1.15 preflight CLI decimal-comma input-integrity fix: 0,02 no longer reads as 2 PROS; --flag=value; shipped bin pinned to tested TS source by drift-check; Round 17) (0.1.14 package-named gaspass-sdk bin so bare npx gaspass-sdk resolves; previously documented npx gaspass-preflight was a registry 404) (latest; registry-verified version/integrity + clean-install smoke with decimal-comma rejection + bare-npx Decision 9/exit 2 verified from the registry tarball, 152 value exports / 325 total in API_REFERENCE.md; Round 16 npx try-it bin fix; Round 15 in 0.1.13 EIP-5792 chain-identity integrity (expectedChainId mismatch rejected, atomic+partial contradiction rejected, unknown option keys rejected, malformed atomic capability unknown); Round 14 in 0.1.12 EIP-5792 receipt-verdict integrity + plain-JSON strictness (verdict/receipt contradiction rejected, class-instance/sparse/getter capabilities fail at build, per-call paymasterService rejected, provider cannot mutate returned params); Round 13 in 0.1.11 EIP-5792 wallet-response identity integrity (mismatched batch id rejected, strict-JSON capabilities, conflicting chain-key spellings unknown); Round 12 EIP-5792 completeness in 0.1.10; Round 10 EIP-5792 fix: 6xx partial status is its own terminal state and the wait deadline bounds hung status polls; Round 9 security hardening in 0.1.6; EIP-5792 wallet_sendCalls helper from 0.1.5); verifier checks name/bin/version against sdk/package.json offline, does not fetch registry",
+      "source": "sdk/package.json + README.md"
+    },
+    {
+      "id": "organizer-email-willpay",
+      "kind": "process-status",
+      "prediction": {
+        "expected": "organizer guidance on willPay payer registration + Track 1 funding"
+      },
+      "receipt": null,
+      "wei": {},
+      "email": {
+        "to": "code@pharos.xyz",
+        "sent": "2026-12-12",
+        "replyReceived": true,
+        "registrationDone": false,
+        "fundingDone": true,
+        "fundingRequestedProsApprox": "210-220",
+        "addressReplySent": "2026-12-12 22:42 Asia/Dhaka",
+        "fundingReplyReceived": true,
+        "sponsorDeployed": "0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3",
+        "registryCapGwei": 10,
+        "fundingLockedPros": "205",
+        "fundingLockTx": "0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8",
+        "fundingLockBlock": 34574573,
+        "fundingFunder": "0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B"
+      },
+      "outcome": "Organizer replied 2026-12-12 with Track 1 path; GasPassNativeSponsor deployed + registry cap 10 gwei set + source verified; address/funding-request reply email sent 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); funding landed on-chain 2026-12-13: 205 PROS locked (lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8, block 34574573) and live native 0x53 boundary+control proven sender-delta-0 (evidence/native-funding-live/RESULT.md); registration completion not claimed",
+      "source": "evidence/native-funding-live/RESULT.md"
+    },
+    {
+      "id": "demo-v13-current",
+      "kind": "disclosure",
+      "prediction": {
+        "expected": "v13 current public recording, stale for native-proof counts (predates 2026-12-15 M/F extensions to 13 sponsored txs and the 2026-12-16 round-3 extension to 21; no demo v14 uploaded as current) (171s/2:51, English voiceover + captions, royal blue + white UI, 205 PROS locked, sender delta 0 wei, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A, +1 gwei tamper flips exactly 3 checks to FAIL; no test-count list spoken in narration); current counts disclosed separately: Foundry 1954/0/0, SDK 981/981, app 1880/1880"
+      },
+      "receipt": null,
+      "wei": {},
+      "demo": {
+        "release": "https://github.com/Nsarosh/gaspass/releases/tag/demo-v13",
+        "asset": "gaspass-demo-v13.mp4",
+        "bytes": 7912987,
+        "sha256": "d8b12385194792a8a43ffbbd1876e340c72bfdd06b457790fcbd994c7b6cfe68",
+        "durationSeconds": 171,
+        "captionsAsset": "captions-v13.srt",
+        "captionsBytes": 2589,
+        "captionsSha256": "7b735bd788511ce65d3422b0842fcd33c3a3b993458f9ee42e629bd01366d93d",
+        "spokenProof": "205 PROS locked; sender paid 0 wei; Verify-All 17 checks pass, 0 fail, 1 N/A; +1 gwei tamper makes 3 checks fail",
+        "currentFoundry": "1954/0/0",
+        "currentApp": "1880/1880",
+        "currentSdk": "981/981",
+        "v13Uploaded": true,
+        "voiceover": true,
+        "historical": {
+          "release": "https://github.com/Nsarosh/gaspass/releases/tag/demo-v9",
+          "asset": "gaspass-demo-v9.mp4",
+          "bytes": 85417023,
+          "sha256": "0d222f438614bbdcc79c8b0619474242fca7c66e70b67675720ec9927602eb22",
+          "durationSeconds": 177,
+          "note": "v9 rendered+uploaded 2026-12-13 (owner-approved), 177s/2:57, recording counts claims 77/77 SDK 856/856 app 1744/1744, npm gaspass-sdk v0.1.30, funding pending disclosed at recording time (205 PROS funding landed later 2026-12-13, see native-funding-lock); superseded as current by v13, kept as history with v8 and earlier"
+        },
+        "staleForNativeCounts": true,
+        "v14UploadedAsCurrent": false
+      },
+      "outcome": "v13 rendered+uploaded 2026-12-14 (owner-approved), 171s/2:51, English voiceover + captions track, royal blue + white UI as live, 205 PROS locked, sender delta 0 wei, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A, tamper +1 gwei flips exactly 3 checks to FAIL, honest limits stated (no public ERC-4337 bundler on Atlantic yet, no external audit yet); v9 and earlier kept as history (see demo.historical); STALE for native counts: predates the 2026-12-15 M/F extensions (21 sponsored txs, locked 204.997850804 PROS); no demo v14 is uploaded as current",
+      "source": "docs/DEMO_SCRIPT.md + docs/DEMO_V6_STORYBOARD.md"
+    },
+    {
+      "id": "op6-live-bundler",
+      "kind": "erc4337-userop-self-hosted-bundler",
+      "prediction": {
+        "expected": "sponsored run(1) via eth_sendUserOperation to self-hosted loopback shim, success=true, sender spent 0; no public bundler, no ERC-7562/mempool"
+      },
+      "receipt": {
+        "tx": "0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c",
+        "block": 34537038,
+        "status": 1,
+        "gasUsed": "493652"
+      },
+      "wei": {
+        "actualGasCostWei": "541843000000000",
+        "depositBeforeWei": "99319575000000000",
+        "depositAfterWei": "98777732000000000",
+        "senderDeltaWei": "0",
+        "netSpendWei": "310968000493652"
+      },
+      "outcome": "SUCCESS via self-hosted loopback bundler shim (reserve tx 0x9209836d570806a0a3c6632c0e6d0bbaa6beca3870aa8a41c3bf6eb801c782ee, userOpHash 0x388ce2bb19e5bb156f6fc02c9942c1a23df68fb07db9384b8ddc8f97e34e744e, paymaster 0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7, sender spent 0, net 0.000310968 PHRS). Scope: self-hosted only; no public bundler exists; no ERC-7562/mempool.",
+      "source": "evidence/bundler-live/RESULT.md"
+    },
+    {
+      "id": "quota-unit-maximal-live",
+      "kind": "quotaengine-maximal-redeploy",
+      "prediction": {
+        "expected": "maximal 15-dimension config live on quota unit only, isLive, proof success, engine consumed from first op; legacy units unchanged/advisory-only, streams OFF"
+      },
+      "receipt": {
+        "tx": "0x2a3170a46284ec0d7b35be110d475562405d02cb9a2426e73cfa4cc39994a2a9",
+        "status": 1,
+        "gasUsed": "774950"
+      },
+      "wei": {
+        "actualGasCostWei": "804479000000000",
+        "consumedWei": "1018738000000000",
+        "depositBeforeWei": "90000000000000000",
+        "depositAfterWei": "89195521000000000",
+        "netOutlayWei": "120195014030999493"
+      },
+      "outcome": "SUCCESS maximal live on quota unit only (paymaster 0x73570EC757E9d7a717E1f5B485874C8146299D2A, QuotaEngine 0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE, policy 0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937, isLive, deposit 0.09 PHRS, reserve tx 0xbe658ea7326d5b576631bf66d8698b6f1f5fd86eeb195e5deda9f376e343b856, userOpHash 0xb7cfb996dca95faeb9d3cdb1efe4778c689a52e82b954fddc39271e2148a3e07, consumed 1018738000000000 wei, net 0.120195014030999493 PHRS, streams OFF). Legacy units unchanged; maximal advisory-only there.",
+      "source": "evidence/quota-redeploy/RESULT.md"
+    },
+    {
+      "id": "native-funding-lock",
+      "kind": "native-sponsor-organizer-funding",
+      "prediction": {
+        "expected": "SponsorRegistry lockedBalanceOf(GasPassNativeSponsor) = 205 PROS at registry cap 10 gwei (Track 1 funding gate: locked balance > 0)"
+      },
+      "receipt": {
+        "tx": "0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8",
+        "block": 34574573,
+        "status": 1,
+        "contract": "0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3",
+        "registry": "0x6971878D08a820dCd2ac83a879752788aDE4F6C5",
+        "funder": "0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B"
+      },
+      "wei": {
+        "lockedWei": "205000000000000000000",
+        "registryCapWei": "10000000000"
+      },
+      "outcome": "FUNDED 2026-12-13: 205 PROS locked via lockFor(sponsor), cap 10 gwei; funder identity beyond on-chain address not labelled on-chain",
+      "source": "evidence/native-funding-live/RESULT.md"
+    },
+    {
+      "id": "native-live-boundary-A-run0",
+      "kind": "native-0x53-own-sponsor",
+      "prediction": {
+        "decision": 0,
+        "gasLimit": "150000",
+        "maxFeePerGasWei": "1000000000",
+        "reserveWei": "150000000000000",
+        "expected": "exact-edge budget approved, inner run(0) reverts (status 0), sender pays 0, exact reserve consumed"
+      },
+      "receipt": {
+        "tx": "0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992",
+        "block": 34575495,
+        "status": 0,
+        "gasUsed": "113693"
+      },
+      "wei": {
+        "feeWei": "113693000000000",
+        "quotaDeltaWei": "150000000000000",
+        "senderDeltaWei": "0",
+        "vaultLockedDeltaWei": "-113693000000000"
+      },
+      "outcome": "LIVE own-sponsor type-0x53 boundary: payer GasPassNativeSponsor, status 0 approved-then-revert, sender delta 0, locked delta = -fee exact",
+      "source": "evidence/native-funding-live/results.json"
+    },
+    {
+      "id": "native-live-control-B-run1",
+      "kind": "native-0x53-own-sponsor",
+      "prediction": {
+        "decision": 0,
+        "gasLimit": "150000",
+        "maxFeePerGasWei": "1000000000",
+        "reserveWei": "150000000000000",
+        "expected": "exact-edge budget approved, run(1) succeeds (status 1), sender pays 0, exact reserve consumed"
+      },
+      "receipt": {
+        "tx": "0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af",
+        "block": 34575506,
+        "status": 1,
+        "gasUsed": "113726"
+      },
+      "wei": {
+        "feeWei": "113726000000000",
+        "quotaDeltaWei": "150000000000000",
+        "senderDeltaWei": "0",
+        "vaultLockedDeltaWei": "-113726000000000"
+      },
+      "outcome": "LIVE own-sponsor type-0x53 control: payer GasPassNativeSponsor, status 1 success, sender delta 0, locked delta = -fee exact",
+      "source": "evidence/native-funding-live/results.json"
+    },
+    {
+      "id": "native-live-locked-reconciliation",
+      "kind": "native-sponsor-locked-balance-reconciliation",
+      "prediction": {
+        "expected": "locked after = 205 PROS - cumulative sponsored fees over 21 native sponsored txs (2 Dec-13 + 6 M + 5 F Dec-15 + 8 round-3 Dec-16), wei-exact; budgets 0/0, config restored, cap 10 gwei"
+      },
+      "receipt": {
+        "tx": "0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740",
+        "block": 34575484,
+        "status": 1,
+        "gasUsed": "119233"
+      },
+      "wei": {
+        "lockedBeforeWei": "205000000000000000000",
+        "lockedAfterWei": "204997850803999797148",
+        "totalSponsoredFeesWei": "2149196000202852",
+        "historicalSponsoredFeesWei": "227419000000000",
+        "extendedSponsoredFeesWei": "606092000000000",
+        "grantConfigCostWei": "119233000119233",
+        "extendedOwnerConfigCostWei": "484296000484296",
+        "fSequenceSponsoredFeesWei": "499741000000000",
+        "fSequenceOwnerConfigCostWei": "545279000545279",
+        "round3SponsoredFeesWei": "815944000202852"
+      },
+      "outcome": "Wei-exact cumulative: 204997850803999797148 = 205000000000000000000 - 2149196000202852 (227419000000000 Dec-13 + 606092000000000 M + 499741000000000 F + 815944000202852 round-3 Dec-16 over 8 sponsored, sender delta 0 on all 21); locked 204.997850804 PROS, cap 10 gwei, budgets A/B 0/0, config restored; decline broadcasts 8/8 landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7, type 0x53, status 0, sender paid 357495000000000 wei total, locked delta 0 each); round-3 attempts disclosed: 8 sponsored landed + 2 rejected before inclusion (TX_OVER_SIZE) + 10 config, beside historical extended 38/36",
+      "source": "evidence/native-funding-live/results.json + evidence/native-proof-extended/results.json + evidence/native-proof-extended-f/results.json + evidence/native-decline-broadcasts/results.json + evidence/native-round3/results.json",
+      "extendedProof": {
+        "date": "2026-12-15",
+        "broadcasts": 18,
+        "configBroadcasts": 12,
+        "newSponsored": 6,
+        "historicalSponsored": 2,
+        "totalNativeSponsored": 8,
+        "pass": "18/18",
+        "senderDeltaWeiEachNewSponsored": "0",
+        "lockedBeforeExtendedWei": "204999772581000000000",
+        "finalStateBlock": 34683160,
+        "budgetsAfter": "0/0",
+        "configRestoredToOriginal": true,
+        "registryCapWei": "10000000000"
+      },
+      "fProof": {
+        "date": "2026-12-15",
+        "tier": "F",
+        "attempts": 20,
+        "landed": 18,
+        "configBroadcasts": 13,
+        "newSponsored": 5,
+        "rejectedNotLanded": 2,
+        "priorSponsored": 8,
+        "totalNativeSponsored": 13,
+        "pass": "18/18 landed",
+        "senderDeltaWeiEachNewSponsored": "0",
+        "lockedBeforeFWei": "204999166489000000000",
+        "finalStateBlock": 34688509,
+        "budgetsAfter": "0/0",
+        "configRestoredToOriginal": true,
+        "registryCapWei": "10000000000",
+        "declinesBroadcast": 0,
+        "incidents": "FC10 TX_OVER_SIZE x2 rejected not landed; FC3 runner crash after broadcast, reconciled read-only, not retried"
+      },
+      "declineProof": {
+        "date": "2026-12-16",
+        "attempts": 6,
+        "landed": 6,
+        "configBroadcasts": 6,
+        "configLanded": 6,
+        "decisionsBroadcast": [
+          9,
+          6,
+          8,
+          3,
+          2,
+          1
+        ],
+        "decisionsPreviewOnly": [
+          4,
+          7
+        ],
+        "sponsoredCountUnchanged": 13,
+        "declineSenderPaidWei": "264732000000000",
+        "configOwnerPaidWei": "228423000228423",
+        "lockedWei": "204997850803999797148",
+        "lockedDeltaWeiEach": "0",
+        "budgetsAfter": "0/0",
+        "restoreVerified": {
+          "frozen": false,
+          "senderFrozen": false,
+          "targetAllowlistEnabled": false,
+          "selectorCapSet": false
+        },
+        "extendedHistorical": {
+          "attempts": 38,
+          "landed": 36
+        },
+        "declineTxs": [
+          {
+            "decision": 9,
+            "name": "InsufficientBudget",
+            "tx": "0x1fc260d99ddabc077700195cce05ce2132e6584e5ab73e19d8fe99fd341f5091",
+            "block": null,
+            "status": 0,
+            "gasUsed": "49145",
+            "senderPaidWei": "49145000000000",
+            "lockedDeltaWei": "0"
+          },
+          {
+            "decision": 6,
+            "name": "InvalidRequest",
+            "tx": "0xec8f310887f7b981795c13c48d68cc65fbb17e21b1b52ef09ae82403399c33d0",
+            "block": 34734315,
+            "status": 0,
+            "gasUsed": "38210",
+            "senderPaidWei": "38210000000000",
+            "lockedDeltaWei": "0"
+          },
+          {
+            "decision": 8,
+            "name": "GasLimitTooHigh",
+            "tx": "0x9b16f42a2a930040e18b8607507e331c79fc16ccf46e968dda2725cc8e7e790a",
+            "block": 34734354,
+            "status": 0,
+            "gasUsed": "40952",
+            "senderPaidWei": "40952000000000",
+            "lockedDeltaWei": "0"
+          },
+          {
+            "decision": 3,
+            "name": "SelectorCapExceeded",
+            "tx": "0x427012598fcbcb03b4d487e02fd9ebabddcc3d8d995bce790986fbdbc6914701",
+            "block": 34734414,
+            "status": 0,
+            "gasUsed": "49124",
+            "senderPaidWei": "49124000000000",
+            "lockedDeltaWei": "0"
+          },
+          {
+            "decision": 2,
+            "name": "TargetNotAllowed",
+            "tx": "0xf4469d8928e79572272e4663d2f0d160cd2fc491e684bc7a6c8f4131e43a864d",
+            "block": 34734477,
+            "status": 0,
+            "gasUsed": "46560",
+            "senderPaidWei": "46560000000000",
+            "lockedDeltaWei": "0"
+          },
+          {
+            "decision": 1,
+            "name": "Frozen",
+            "tx": "0x5013ef16530b6231cf886ea6188cca6a90a7d8b48802cc66c1a3e7883bd68ef5",
+            "block": 34734537,
+            "status": 0,
+            "gasUsed": "40741",
+            "senderPaidWei": "40741000000000",
+            "lockedDeltaWei": "0"
+          }
+        ],
+        "configTxs": [
+          {
+            "case": "D3",
+            "phase": "set",
+            "fn": "setSelectorCap",
+            "tx": "0x5ca9242f90b6f4fec58eeb6e3b34f6304e51c0bce222974fc06be66c710a1fe1",
+            "block": 34734400,
+            "status": 1,
+            "gasUsed": "69810",
+            "ownerPaidWei": "69810000069810"
+          },
+          {
+            "case": "D3",
+            "phase": "restore",
+            "fn": "clearSelectorCap",
+            "tx": "0x97b40450dc3632315f13d22066961ae29cc99826ec67cd86aec428ede34b0076",
+            "block": 34734426,
+            "status": 1,
+            "gasUsed": "28093",
+            "ownerPaidWei": "28093000028093"
+          },
+          {
+            "case": "D2",
+            "phase": "set",
+            "fn": "setTargetAllowlistEnabled",
+            "tx": "0x02be9a701db2673d4f7238cc67d75f36125ccc88153735f105348544f7f6a4e0",
+            "block": 34734455,
+            "status": 1,
+            "gasUsed": "27838",
+            "ownerPaidWei": "27838000027838"
+          },
+          {
+            "case": "D2",
+            "phase": "restore",
+            "fn": "setTargetAllowlistEnabled",
+            "tx": "0x3c841f9acd4e1028fd10ceedcfcbfc640a090f4bb978af648dc70ddb607e3124",
+            "block": 34734490,
+            "status": 1,
+            "gasUsed": "27826",
+            "ownerPaidWei": "27826000027826"
+          },
+          {
+            "case": "D1",
+            "phase": "set",
+            "fn": "setSenderFrozen",
+            "tx": "0xd487cdb7c4dcfe8f44330dc15245430345fd776a3df344a053c57b96840b1c6e",
+            "block": 34734519,
+            "status": 1,
+            "gasUsed": "48319",
+            "ownerPaidWei": "48319000048319"
+          },
+          {
+            "case": "D1",
+            "phase": "restore",
+            "fn": "setSenderFrozen",
+            "tx": "0xfaa32ecfd71f745f9375cd1f8382cce48ded0d24094259821324b1b1e3a7b8dd",
+            "block": 34734553,
+            "status": 1,
+            "gasUsed": "26537",
+            "ownerPaidWei": "26537000026537"
+          }
+        ]
+      },
+      "round3": {
+        "date": "2026-12-16",
+        "newSponsored": 8,
+        "totalNativeSponsored": 21,
+        "declinesLanded": 8,
+        "lockedAfterWei": "204997850803999797148",
+        "budgetsAfter": "0/0"
+      }
+    }
+  ]
 }

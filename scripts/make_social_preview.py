@@ -60,7 +60,7 @@ def main():
            font=font(FONT_PATHS, 27), fill=INK)
     d.text((72, 380), "ERC-4337 paymaster - preflight guard - receipt reconciliation",
            font=font(FONT_PATHS, 23), fill=MUTED)
-    d.text((72, 414), "Deterministic AI intelligence - no LLM, advisory only",
+    d.text((72, 414), "Deterministic sponsor intelligence - no LLM, advisory only",
            font=font(FONT_PATHS, 23), fill=MUTED)
     d.text((72, 448), SUBLINE, font=font(FONT_PATHS, 23), fill=FROST)
 

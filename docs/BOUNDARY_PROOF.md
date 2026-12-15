@@ -6,7 +6,7 @@ explorer links, what each item proves and what it does **not** prove.
 State as of 2026-12-16, Pharos Atlantic testnet (chain ID 688689).
 Organizer funding landed 2026-12-13 (205 PROS locked); the live
 native proof is **21 sponsored transactions** (2 on 2026-12-13 +
-6 M-sequence + 5 F-sequence on 2026-12-15, §3), plus **8 decline
+6 M-sequence + 5 F-sequence on 2026-12-15 + 8 round-3 on 2026-12-16, §3), plus **8 decline
 broadcasts landed 2026-12-16** (Decisions 9/6/8/3/2/1/4/7, status 0,
 sender paid, locked delta 0, §3); present-day locked balance beyond the last
 recorded proof block is UNKNOWN without a fresh RPC read — never
@@ -264,7 +264,8 @@ Selector-cap Decision 3, per-tx-cap Decision 4, frozen-sender
 Decision 1, and zero-budget Decision 9 were read-only
 `checkPayment` previews there. **None was broadcast in that
 sequence**; Decisions 3/1/9 (with 6/8/2) were broadcast
-2026-12-16 (below), while Decision 4 remains preview-only.
+2026-12-16 (below), and Decision 4 was broadcast in round 3 the
+same day — all 8 decision codes are on-chain (below).
 Disclosed gap: a cap+1-wei preview still returns Decision 0 — the
 sponsor itself does not enforce the registry cap (preview only,
 never broadcast).
@@ -287,14 +288,14 @@ exposure is left open.
 
 ### Decline broadcasts, 2026-12-16 — 8/8 landed (not sponsored)
 
-Six decline transactions were predicted (`checkPayment` preview
+Eight decline transactions were predicted (`checkPayment` preview
 first), broadcast as type `0x53`, and included with **status 0**:
 the sponsor declined, the **sender paid** each fee, **locked delta
 0 wei on all eight**, budgets stayed **0/0**, no consumption was
 recorded. Total decline cost **0.000357495 PROS** (sender-paid, not
 from the lock); locked balance unchanged at **204.997850804 PROS**.
 Declines are **not** sponsored transactions — the sponsored count
-stays **13**.
+stays **21** (2 + 6 M + 5 F + 8 round-3).
 
 | Decision | Tx | Block | Status | gasUsed | Sender paid (PROS) |
 |---|---|---:|---:|---:|---:|
@@ -304,10 +305,15 @@ stays **13**.
 | 3 `SelectorCapExceeded` | [`0x427012598fcbcb03b4d487e02fd9ebabddcc3d8d995bce790986fbdbc6914701`](https://atlantic.pharosscan.xyz/tx/0x427012598fcbcb03b4d487e02fd9ebabddcc3d8d995bce790986fbdbc6914701) | 34,734,414 | 0 | 49,124 | 0.000049124 |
 | 2 `TargetNotAllowed` | [`0xf4469d8928e79572272e4663d2f0d160cd2fc491e684bc7a6c8f4131e43a864d`](https://atlantic.pharosscan.xyz/tx/0xf4469d8928e79572272e4663d2f0d160cd2fc491e684bc7a6c8f4131e43a864d) | 34,734,477 | 0 | 46,560 | 0.000046560 |
 | 1 `Frozen` | [`0x5013ef16530b6231cf886ea6188cca6a90a7d8b48802cc66c1a3e7883bd68ef5`](https://atlantic.pharosscan.xyz/tx/0x5013ef16530b6231cf886ea6188cca6a90a7d8b48802cc66c1a3e7883bd68ef5) | 34,734,537 | 0 | 40,741 | 0.000040741 |
+| 4 `PerTxCapExceeded` | [`0x82ecd939b5eb98f94af2edf21a552ebc9c30d20851c5816e40b9017fec5e93b0`](https://atlantic.pharosscan.xyz/tx/0x82ecd939b5eb98f94af2edf21a552ebc9c30d20851c5816e40b9017fec5e93b0) | — (round-3 journal) | 0 | 49,130 | 0.000049130 |
+| 7 `NonceAlreadyConsumed` | [`0x9f3f778648c8439f7031b083f4156474d15ff304625a6162ba375f125b35f763`](https://atlantic.pharosscan.xyz/tx/0x9f3f778648c8439f7031b083f4156474d15ff304625a6162ba375f125b35f763) | — (round-3 journal) | 0 | 43,633 | 0.000043633 |
 
 Decisions **4** (`PerTxCapExceeded`) and **7**
-(`NonceAlreadyConsumed`) were not broadcast and **remain
-preview-only**. Decisions 3/2/1 needed temporary config: 6 owner
+(`NonceAlreadyConsumed`) were broadcast in round 3 (2026-12-16,
+status 0, sender paid, locked delta 0), completing all 8 decision
+codes on-chain; D7 consumption was pre-recorded via a direct
+`willPay` call (replay model disclosed in
+`../evidence/native-round3/RESULT.md`). Decisions 3/2/1 needed temporary config: 6 owner
 config set/restore broadcasts landed (total
 0.000228423000228423 PROS, owner-paid; D3-set [`0x5ca9242f…`](https://atlantic.pharosscan.xyz/tx/0x5ca9242f90b6f4fec58eeb6e3b34f6304e51c0bce222974fc06be66c710a1fe1), D3-restore [`0x97b40450…`](https://atlantic.pharosscan.xyz/tx/0x97b40450dc3632315f13d22066961ae29cc99826ec67cd86aec428ede34b0076), D2-set [`0x02be9a70…`](https://atlantic.pharosscan.xyz/tx/0x02be9a701db2673d4f7238cc67d75f36125ccc88153735f105348544f7f6a4e0), D2-restore [`0x3c841f9a…`](https://atlantic.pharosscan.xyz/tx/0x3c841f9acd4e1028fd10ceedcfcbfc640a090f4bb978af648dc70ddb607e3124), D1-set [`0xd487cdb7…`](https://atlantic.pharosscan.xyz/tx/0xd487cdb7c4dcfe8f44330dc15245430345fd776a3df344a053c57b96840b1c6e), D1-restore [`0xfaa32ecf…`](https://atlantic.pharosscan.xyz/tx/0xfaa32ecfd71f745f9375cd1f8382cce48ded0d24094259821324b1b1e3a7b8dd)); restore verified —
 frozen false, sender frozen false, allowlist off, selector cap
@@ -351,8 +357,8 @@ reserve on revert, charges the sender nothing, and — across the
 2026-12-15 extension — consumes partial budgets, honours the exact
 300,000 gas bound and an enabled allowlist, recovers from a global
 freeze, and fails closed at exactly-zero budget.
-**Does not prove:** on-chain decline inclusion for Decisions 4/7
-(still preview-only; Decisions 9/6/8/3/2/1/4/7 landed 2026-12-16,
+**Does not prove:** decline behaviour beyond the 8 broadcast
+decision codes (Decisions 9/6/8/3/2/1/4/7 landed 2026-12-16,
 status 0, sender paid, locked delta 0),
 independent-operator settle (operator = wallet A),
 behaviour at other gas prices/targets/budgets beyond those
@@ -360,24 +366,24 @@ exercised, public-bundler availability, or production readiness
 (single-operator owner key, no external audit —
 [`LIMITATIONS.md`](LIMITATIONS.md)).
 
-## Boundary density — what 13 transactions do and do not cover
+## Boundary density — what 21 transactions do and do not cover
 
 Stated plainly, because a judge comparing entries will count: the
 live native proof in §3 is **21 sponsored transactions**
 (`run(0)` boundary + `run(1)` control on 2026-12-13, then 6 M-sequence
-+ 5 F-sequence more on 2026-12-15), and the ChallengeSponsor proof in §1 is 2
-broadcast transactions. GasPass does not claim that 13 transactions
++ 5 F-sequence more on 2026-12-15 and 8 round-3 more on 2026-12-16), and the ChallengeSponsor proof in §1 is 2
+broadcast transactions. GasPass does not claim that 21 transactions
 equal a longer multi-step live sequence: a competitor's reported
 15-step native sequence — later claimed as a 46-step campaign
 (own tracking, competitor claims not rerun by us) — may exercise
 more distinct live state transitions than 21 sponsored
-transactions plus 8 decline broadcasts (Decisions 4/7 still
-preview-only), and on that axis
+transactions plus 8 decline broadcasts (all 8 decision codes),
+and on that axis
 GasPass's native live run is still short. That is a real
 limitation of the native evidence, recorded here rather than
 argued away.
 
-What the 13 transactions are wrapped in is verification density —
+What the 21 transactions are wrapped in is verification density —
 independent checks around the same boundary, each re-runnable by a
 judge in minutes, none requiring trust in this page:
 

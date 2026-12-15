@@ -303,8 +303,8 @@ const EXPORT_LIMITATIONS: Array<{ id: string; title: string; body: string }> = [
     body: 'No public ERC-4337 bundler exists for Pharos Atlantic. Live ops used direct EntryPoint.handleOps, plus one self-hosted loopback bundler shim proof (op6) — not a hosted or public service.',
   },
   {
-    id: 'decline-decisions-4-7-preview-only',
-    title: 'Decline Decisions 4/7 remain preview-only',
+    id: 'decline-broadcasts-not-sponsored',
+    title: 'All 8 decline decisions broadcast (not sponsored)',
     body: 'Eight decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7, type 0x53, status 0, sender paid 0.000357495 PROS, locked delta 0 on all eight; + 6 config set/restore). All 8 decision codes broadcast. Declines are not sponsored transactions; the sponsored count is 21.',
   },
   {

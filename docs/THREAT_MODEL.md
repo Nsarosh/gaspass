@@ -524,17 +524,16 @@ mainnet or streams-on deployment.
    settlement to a real transaction; unsettled reservations never expire.
 7. **Dependency vulnerability status unverified** from the audit
    environment (`npm audit` registry 403); verify in CI.
-8. **No private security disclosure channel** — `SECURITY.md` now
-   discloses that state honestly (no invented contact, no unverified
-   Private Vulnerability Reporting claim); owner to enable a channel;
-   do not publish an email without owner approval.
+8. **Private security disclosure channel** — GitHub Private
+   Vulnerability Reporting is enabled (verified 2026-12-16;
+   `SECURITY.md`); no security email is published.
 9. **No independent external audit** — agent/model audits + Slither
    only; green suites are not a security proof
    (`docs/LIMITATIONS.md` item 8).
 10. **No public ERC-4337 bundler on Atlantic** — bundler transport
     is live-proven only via a self-hosted loopback shim; native
-    Decisions 4/7 decline cases remain preview-only (6 others
-    broadcast 2026-12-16, sender paid, locked delta 0)
+    decline broadcasts landed 2026-12-16 for all 8 decision codes
+    (status 0, sender paid, locked delta 0)
     (`docs/LIMITATIONS.md` items 6 and 11).
 11. **Native reserve is two-layer** — sender quota keeps the full
     worst-case reserve (`gasLimit x maxFeePerGas`, success or

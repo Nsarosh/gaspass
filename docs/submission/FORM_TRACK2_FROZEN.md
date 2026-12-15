@@ -3,7 +3,7 @@
 > **Superseded:** organizer funding landed 2026-12-13 (205 PROS locked for
 > `GasPassNativeSponsor`, cap 10 gwei, live native boundary+control proof
 > executed 2026-12-13, locked then 204.999772581 PROS wei-exact;
-> extended 2026-12-15 to 21 sponsored cumulative (2 + 6 M + 5 F),
+> extended 2026-12-15 to 13 sponsored (2 + 6 M + 5 F), then 2026-12-16 round-3 to 21 sponsored cumulative (2 + 6 M + 5 F + 8 round-3),
 > locked now 204.997850804 PROS wei-exact, budgets 0/0 fail-closed;
 > 8 decline broadcasts landed 2026-12-16, all 8 decisions broadcast). The primary variant is
 > now `FORM_TRACK1_FROZEN.md`. This Track 2 text is kept unchanged below
@@ -100,7 +100,7 @@ Zero-spend checks: reserve == remaining quota approves (Decision 0); +1 wei reje
 op4 real target call (unit paymaster, direct handleOps): tx 0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168, I1 wei-exact
 op5 real target call (full-stack unit, registered scoped grant, direct handleOps): tx 0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1, I1 wei-exact
 op6 self-hosted bundler (2026-12-13): bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c, block 34,537,038, success=true, sender spent 0; no public Atlantic bundler
-Counts: Foundry 1,954/0/0, SDK 981/981, app 1,880/1,880, detector 395/395, risk-signals 59/59, monitor 72/72. Verify: ./judge-repro.sh (Node >= 20.19) from a fresh clone; one-page map docs/EVIDENCE_MAP.md; limits docs/LIMITATIONS.md
+Counts: Foundry 1,954/0/0, SDK 981/981, app 1,880/1,880, detector 395/395, monitor 72/72. Verify: ./judge-repro.sh (Node >= 20.19) from a fresh clone; one-page map docs/EVIDENCE_MAP.md; limits docs/LIMITATIONS.md
 ```
 
 Limitations (short):

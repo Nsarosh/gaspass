@@ -180,7 +180,7 @@ a live read.
 - An independent external audit (agent/model audits only, labelled).
 - A bundler-transported target call, streams live, a public bundler, live
   native willPay sponsorship (adapter is a deployed parity-only
-  policy ledger), a hosted detector service (the AI-screen feed is
+  policy ledger), a hosted detector service (the Sponsor-Intelligence-screen feed is
   browser-local, 10,000-block singleton/unit/proof window), scope
   enforcement on the singleton/unit (proof + full-stack units only), current RPC health/balances from historical records, or the
   v3 video's counts as current.

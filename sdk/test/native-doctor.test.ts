@@ -615,7 +615,7 @@ describe('gaspass-sdk audit CLI (sponsor-level, address alone)', () => {
         seen.push({ fn: a.functionName, blockNumber: a.blockNumber });
         switch (a.functionName) {
           case 'vaultStatus':
-            return [204_998_666_748_000_000_000n, 10_000_000_000n, 0n, 0n, 256n];
+            return [204_997_850_803_999_797_148n, 10_000_000_000n, 0n, 0n, 256n];
           case 'frozen':
             return false;
           case 'paused':
@@ -642,7 +642,7 @@ describe('gaspass-sdk audit CLI (sponsor-level, address alone)', () => {
   const healthyReads = {
     chainId: 688689,
     sponsorHasCode: true,
-    lockedBalanceWei: 204_998_666_748_000_000_000n,
+    lockedBalanceWei: 204_997_850_803_999_797_148n,
     registryCapWei: 10_000_000_000n,
     pendingExitWei: 0n,
     frozen: false,
@@ -699,7 +699,7 @@ describe('gaspass-sdk audit CLI (sponsor-level, address alone)', () => {
     expect(parsed.transactionSent).toBe(false);
     expect(parsed.verdict).toBe('healthy-with-warnings');
     expect(parsed.lockedBalanceWei).toBe('204997850803999797148');
-    expect(parsed.lockedBalancePros).toBe('204.997850804');
+    expect(parsed.lockedBalancePros).toBe('204.997850803999797148');
     expect(parsed.registryCapWei).toBe('10000000000');
     expect(parsed.registryCapGwei).toBe('10');
     expect(parsed.frozen).toBe(false);
@@ -730,7 +730,7 @@ describe('gaspass-sdk audit CLI (sponsor-level, address alone)', () => {
     expect(report.checks.find((c) => c.id === 'locked-balance')?.status).toBe('pass');
     const text = formatSponsorAuditReport(report);
     expect(text).toContain('Verdict: healthy');
-    expect(text).toContain('Locked balance: 204997850803999797148 wei (204.997850804 PROS)');
+    expect(text).toContain('Locked balance: 204997850803999797148 wei (204.997850803999797148 PROS)');
     expect(text).toContain('Registry cap: 10000000000 wei (10 gwei)');
     expect(text).toContain('no transaction sent');
     expect(text).toContain('gaspass-sdk doctor');

@@ -243,7 +243,7 @@ export function SecurityCenter({ adapter, query, refreshTick, connectionTick }: 
 
   /** Filterable activity: live mode shows ONLY the five verified live
    *  UserOps from the dated record (2026-12-11/12); demo mode shows the
-   *  adapter's labelled DEMO events. Feed events live on Sponsor/AI. */
+   *  adapter's labelled DEMO events. Feed events live on Sponsor Intelligence. */
   const activityRows: ActivityRow[] = useMemo(() => {
     if (adapter.source === 'demo') {
       return (events.data?.items ?? []).map((e) => ({

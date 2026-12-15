@@ -47,10 +47,11 @@ elsewhere when they affect the project community.
 
 ## Reporting and enforcement
 
-There is currently no private reporting channel for this project
-(the same limitation stated in [SECURITY.md](SECURITY.md)); no
-contact email is published, and this file will not pretend one
-exists. To report a conduct concern:
+Security vulnerabilities have a private channel: GitHub Private
+Vulnerability Reporting (see [SECURITY.md](SECURITY.md)). For
+conduct concerns there is no private channel and no contact email
+is published; this file will not pretend one exists. To report a
+conduct concern:
 
 1. Open a GitHub issue saying a conduct report needs the owner's
    attention, **without** posting private details, personal data, or

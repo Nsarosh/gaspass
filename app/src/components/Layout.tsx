@@ -18,7 +18,7 @@
  * - Exactly one network is configured — Pharos Atlantic (chain
  *   688689). No other network is offered or implied.
  * - Notifications have NO feed and there is no background monitoring:
- *   the detector feed scans live only while the Sponsor/AI
+ *   the detector feed scans live only while the Sponsor Intelligence
  *   Intelligence screens are open (shared, bounded, read-only), and
  *   detector-inferred D2 episodes remain unavailable. The only alert
  *   badge the shell ever shows is a real live RPC

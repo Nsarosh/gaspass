@@ -36,8 +36,8 @@ guaranteed-floor + shared-surplus scheduler is roadmap, not shipped
   sender's local budget may exceed what the pool can still pay.
   Keeping total grants within the locked balance is an operator
   duty, checked off-chain, not a contract invariant. (In the live
-  proof — 21 sponsored txs cumulative, 2 on 2026-12-13 + 6 M +
-  5 F on 2026-12-15, sender delta 0 wei on all 21 — sender budgets
+  proof — 21 sponsored txs cumulative (2 on 2026-12-13 + 6 M + 5 F on
+  2026-12-15 + 8 round-3 on 2026-12-16), sender delta 0 wei on all 21 — sender budgets
   returned to 0/0 and 204.997850804 PROS remained locked after
   0.002149196 PROS cumulative fees; that is an operational fact,
   not a mechanism.)

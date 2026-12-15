@@ -12,6 +12,13 @@ Session 8).
 Coordinator integrates/commits; the owner's explicit final go (with
 screenshot) is still required before any submission.
 
+**Update (2026-12-16):** native proof is now 21 sponsored
+transactions (2 + 6 M + 5 F + 8 round-3), 8 decline broadcasts
+landed (all 8 decision codes), locked 204.997850804 PROS,
+budgets 0/0; demo v13 predates the 21-tx proof (stale for native
+counts, labelled as such). The 2026-12-15 update below is the
+dated record of that day.
+
 **Update (2026-12-15):** CI exists (`.github/workflows/ci.yml`,
 7 jobs: 6 gating + 1 report-only; plus `pages.yml`), the read-only
 dashboard is hosted at https://nsarosh.github.io/gaspass/, and demo
@@ -166,13 +173,14 @@ below is retained as the decision record.
 Owner picked MIT (holder above) on 2026-12-11; `LICENSE` added in
 Session 6.
 
-### 6.3 Demo video (demo v13 public; predates the 13-tx proof)
+### 6.3 Demo video (demo v13 public; predates the 21-tx proof)
 
 Demo video v13 (2:51, English voiceover + captions) is public at
 https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 (asset
 `gaspass-demo-v13.mp4`; no video file is stored in the repo tree).
-It predates the 2026-12-15 M + F extension, so it does not show
-the 13 sponsored transactions; no demo v14 is uploaded as current,
+It predates the 2026-12-15 M + F extension and the 2026-12-16
+round-3 extension, so it does not show the 21 sponsored
+transactions or the 8 decline broadcasts; no demo v14 is uploaded as current,
 and the superseded v9 recording states recording-time counts only.
 Other assets: 23 dashboard screenshots + 6 final PNGs
 (`submission-bundle/screenshots/`), dashboard guide, live-proof

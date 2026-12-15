@@ -141,9 +141,10 @@ for (const [id, stage, label, status] of [
     v.statusOk && v.payer.toLowerCase() === native.sponsor.toLowerCase() &&
     v.senderBalanceDeltaReceiptBlockWei === '0');
 }
-// 2026-12-15 extended M + F sequence proofs are folded into this same
-// reconciliation claim/check (no new claim, check count unchanged):
-// cumulative 13 native sponsored txs (2 Dec-13 + 6 M + 5 F Dec-15),
+// 2026-12-15 extended M + F and 2026-12-16 round-3 proofs are folded
+// into this same reconciliation claim/check (count unchanged):
+// cumulative 21 native sponsored txs (2 Dec-13 + 6 M + 5 F Dec-15
+// + 8 round-3 Dec-16),
 // cross-checked against evidence/native-proof-extended{,-f}/results.json,
 // evidence/native-proof-extended/verification.json and
 // deployments/native-sponsor.json, not self-asserted in claims.json alone.
@@ -163,7 +164,7 @@ const recon = claims.claims.find(c => c.id === 'native-live-locked-reconciliatio
 const fSponsored = fProof.entries.filter(e => e.kind === 'sponsored');
 const fConfigLanded = fProof.entries.filter(e => e.kind === 'config' && e.verdict === 'PASS');
 const fRejected = fProof.entries.filter(e => e.verdict === 'REJECTED_NOT_LANDED');
-check('native locked reconciliation wei-exact cumulative: 205 PROS - (Dec-13 0.000227419 + M 0.000606092 + F 0.000499741) = 204.997850803999797148 PROS over 21 sponsored, M 18/18 + F 18 landed/20 attempts PASS, budgets 0/0, config restored, cap 10 gwei, deployment matches, decline 8/8 landed 2026-12-16 sender-paid locked-delta-0 + 6 config, all 8 decisions broadcast (folded into this check, count unchanged)', () =>
+check('native locked reconciliation wei-exact cumulative: 205 PROS - (Dec-13 0.000227419 + M 0.000606092 + F 0.000499741 + round-3 0.000815944) = 204.997850803999797148 PROS over 21 sponsored, M 18/18 + F 18 landed/20 attempts PASS, budgets 0/0, config restored, cap 10 gwei, deployment matches, decline 8/8 landed 2026-12-16 sender-paid locked-delta-0 + 6 config, all 8 decisions broadcast (folded into this check, count unchanged)', () =>
   !!recon &&
   BigInt(recon.wei.lockedBeforeWei) - BigInt(recon.wei.totalSponsoredFeesWei) ===
     BigInt(recon.wei.lockedAfterWei) &&

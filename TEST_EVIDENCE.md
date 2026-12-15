@@ -5,9 +5,9 @@
 > are **not** current. Current headline set: Foundry 1,954 · SDK 981/981 ·
 > app 1,880/1,880 · detector 395/395 · claims 99/99 · npm
 > `gaspass-sdk` v0.1.32 · demo v13 (2:51, recorded before the
-> 2026-12-15 M/F extensions, stale for native counts; no demo v14
+> 2026-12-15 M/F and 2026-12-16 round-3 extensions, stale for native counts; no demo v14
 > uploaded as current) · 205 PROS locked, 21 sponsored cumulative
-> (2 + 6 M + 5 F), sender delta 0 wei on all 21, cumulative fees
+> (2 + 6 M + 5 F + 8 round-3), sender delta 0 wei on all 21, cumulative fees
 > 0.002149196 PROS (204.997850804 locked now, wei-exact, budgets
 > 0/0 fail-closed,
 > 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7)). R-23 is CLOSED on the latched

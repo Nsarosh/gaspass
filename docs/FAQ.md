@@ -464,7 +464,7 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
   (§10 local shim, §11 live; SDK error taxonomy + receipt-poll
   backoff vs local mock, `docs/BUNDLER.md` §9); safe-mode bundling
   needs a Debug-API RPC the public endpoint lacks.
-- **Detector feed browser-local, monitor snapshot dated**: the AI
+- **Detector feed browser-local, monitor snapshot dated**: the Sponsor Intelligence
   screen scans a bounded 10,000-block window in-browser (singleton, plus
   unit/proof paymasters when configured)
   (UNKNOWN on RPC failure/empty window; no hosted service); daemon
@@ -503,7 +503,7 @@ deployed 2026-12-11 (owner-approved), LIVE read-only Atlantic RPC
 default (LIVE only where actually read; RPC failure NOT CONNECTED /
 UNKNOWN); demo/sample toggle DEMO-labelled; stream/trust
 UNCONFIGURED on the hosted singleton view (streams OFF on old units, ON
-only on the latched R-23 closure unit); AI-screen detector feed
+only on the latched R-23 closure unit); Sponsor-Intelligence-screen detector feed
 browser-local (10,000-block window, singleton plus unit/proof when
 configured), daemon-monitor figures a dated snapshot. The offline quickstart /
 `./judge-repro.sh` above is the reproducible demo path; labelled
@@ -515,7 +515,7 @@ We do — through the organizer-gated path: official sources publish
 no public "willPay" interface, and payer registration plus
 locked-balance funding in the SponsorRegistry are organizer-gated
 (~200 PROS water level), so GasPass went through the organizer
-review — Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed (funding review, not an external audit) and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native proof executed (21 sponsored txs: boundary+control + 6 M + 5 F on 2026-12-15, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7)), sender delta 0 on all 21, locked 204.997850804 PROS wei-exact, budgets 0/0 fail-closed, config restored (Track 1 live-funded). GasPass's native stack is therefore: a deployed parity-only
+review — Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed (funding review, not an external audit) and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native proof executed (21 sponsored txs: boundary+control + 6 M + 5 F on 2026-12-15 + 8 round-3 on 2026-12-16, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7)), sender delta 0 on all 21, locked 204.997850804 PROS wei-exact, budgets 0/0 fail-closed, config restored (Track 1 live-funded). GasPass's native stack is therefore: a deployed parity-only
 policy ledger (holds no funds, pays no gas) plus the funded
 `ISponsor.willPay` sponsor at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`
 (registry cap 10 gwei; boundary `run(0)` [`0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) status 0, control
@@ -620,7 +620,7 @@ the root MIT grant.
 
 ## Submission status and deadline
 
-The submission form has **not** been submitted. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed (funding review, not an external audit) and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native proof executed (21 sponsored txs: boundary+control + 6 M + 5 F on 2026-12-15, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7)), sender delta 0 on all 21, locked 204.997850804 PROS wei-exact, budgets 0/0 fail-closed, config restored (Track 1 live-funded). Remaining organizer condition: final proof-pack form before
+The submission form has **not** been submitted. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed (funding review, not an external audit) and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native proof executed (21 sponsored txs: boundary+control + 6 M + 5 F on 2026-12-15 + 8 round-3 on 2026-12-16, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7)), sender delta 0 on all 21, locked 204.997850804 PROS wei-exact, budgets 0/0 fail-closed, config restored (Track 1 live-funded). Remaining organizer condition: final proof-pack form before
 Dec 19 23:59 UTC+8 (21:59 Dhaka), vault active until judging ends.
 The demo
 video and hosted demo above are public; neither is a submission.
