@@ -14,12 +14,12 @@ const good = {
   readme: [
     '> **60-second judge box (start here).**',
     `npm \`gaspass-sdk\` v${sdkVersion}; organizer reply received 2026-12-12;`,
-    `sponsor ${SPONSOR} deployed, 205 PROS locked 2026-12-13, locked 204.998666748 PROS, lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8.`,
+    `sponsor ${SPONSOR} deployed, 205 PROS locked 2026-12-13, locked 204.997850804 PROS, lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8.`,
     '*HISTORICAL dashboard capture above, not current state (captured 2026-12-12):*',
   ].join('\n'),
   limitations: [
     `gaspass-sdk v${sdkVersion}; organizer reply received 2026-12-12;`,
-    `sponsor ${SPONSOR}, 205 PROS locked, 204.998666748 after proof, lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8.`,
+    `sponsor ${SPONSOR}, 205 PROS locked, 204.997850804 after proof, lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8.`,
   ].join('\n'),
   sdkVersion,
 };
@@ -86,7 +86,7 @@ test('funded figures inside larger numbers do not pass', () => {
     ...good,
     limitations: good.limitations
       .replace('205 PROS', '1205 PROS')
-      .replace('204.998666748', '1204.9986667489')
+      .replace('204.997850804', '1204.9978508049')
       .replace('0xf074', 'a0xf074'),
   };
   const problems = checkDocs(bad);

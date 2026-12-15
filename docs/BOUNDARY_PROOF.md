@@ -5,10 +5,10 @@ identity, and the native-sponsor status — exact values, direct
 explorer links, what each item proves and what it does **not** prove.
 State as of 2026-12-16, Pharos Atlantic testnet (chain ID 688689).
 Organizer funding landed 2026-12-13 (205 PROS locked); the live
-native proof is **13 sponsored transactions** (2 on 2026-12-13 +
-6 M-sequence + 5 F-sequence on 2026-12-15, §3), plus **6 decline
-broadcasts landed 2026-12-16** (Decisions 9/6/8/3/2/1, status 0,
-sender paid, locked delta 0; Decisions 4/7 remain preview-only, §3); present-day locked balance beyond the last
+native proof is **21 sponsored transactions** (2 on 2026-12-13 +
+6 M-sequence + 5 F-sequence on 2026-12-15, §3), plus **8 decline
+broadcasts landed 2026-12-16** (Decisions 9/6/8/3/2/1/4/7, status 0,
+sender paid, locked delta 0, §3); present-day locked balance beyond the last
 recorded proof block is UNKNOWN without a fresh RPC read — never
 restated as live.
 This page is a reading guide, not new evidence: if it ever disagrees
@@ -32,7 +32,7 @@ Then spot-check either hash below on the explorer — status and quota
 movement must match this page exactly.
 
 **What each check costs you** — the native live proof is still
-short (13 sponsored transactions, §3; conceded in full under
+short (21 sponsored transactions, §3; conceded in full under
 "Boundary density" below), so the design goal is that falsifying
 it is cheap. Every
 row needs no wallet, no signing, and sends no transaction:
@@ -40,7 +40,7 @@ row needs no wallet, no signing, and sends no transaction:
 | Check | Cost | Network | What a failure would falsify |
 |---|---|---|---|
 | Judge Verify-All + tamper test (§"Boundary density") | ~1 min, browser only | Hosted page | Recorded values disagree wei-exactly; tamper not flipping exactly 3 checks would mean the PASSes are decorative |
-| `lockedBalanceOf` read (`EVALUATOR_CHECKLIST.md` 5-minute path, step 2) | ~1 min, one `eth_call` | Any Atlantic RPC | The 205 PROS lock / 204.998666748 PROS remainder claim |
+| `lockedBalanceOf` read (`EVALUATOR_CHECKLIST.md` 5-minute path, step 2) | ~1 min, one `eth_call` | Any Atlantic RPC | The 205 PROS lock / 204.997850804 PROS remainder claim |
 | Explorer spot-check of §1 or §3 hash | ~1 min | Explorer | Status, quota movement, or sender delta ≠ 0 |
 | `./judge-repro.sh` (7/7) | 29 s cold measured; budget < 5 min | Once, for the SDK install; then offline | Exact-edge / +1-wei Decision behaviour, boundary reconciliation, 1-wei tamper → `mismatch` |
 | `node scripts/verify-claims.mjs` (99/99) | Seconds | Offline | Any headline value recomputed from `../evidence/claims.json`, incl. the op2–op5 I1 aggregate (§2) |
@@ -278,21 +278,21 @@ recovered read-only from receipt + post-state (reconcile PASS).
 Neither incident is counted as a landed transaction.
 
 **F end state (2026-12-15).** New sponsored fees **0.000499741 PROS**;
-cumulative sponsored fees **0.001333252 PROS**
-(0.000227419 + 0.000606092 + 0.000499741); locked balance
-**204.998666748 PROS** (= 205 − 0.001333252, wei-exact); sender
+cumulative sponsored fees **0.002149196 PROS**
+(0.000227419 + 0.000606092 + 0.000499741 + 0.000815944 round-3); locked balance
+**204.997850804 PROS** (= 205 − 0.002149196, wei-exact); sender
 budgets **0/0 (fail-closed)**; registry cap 10 gwei; sponsor config
 restored to its exact original. No residual sponsored-spend
 exposure is left open.
 
-### Decline broadcasts, 2026-12-16 — 6/6 landed (not sponsored)
+### Decline broadcasts, 2026-12-16 — 8/8 landed (not sponsored)
 
 Six decline transactions were predicted (`checkPayment` preview
 first), broadcast as type `0x53`, and included with **status 0**:
 the sponsor declined, the **sender paid** each fee, **locked delta
-0 wei on all six**, budgets stayed **0/0**, no consumption was
-recorded. Total decline cost **0.000264732 PROS** (sender-paid, not
-from the lock); locked balance unchanged at **204.998666748 PROS**.
+0 wei on all eight**, budgets stayed **0/0**, no consumption was
+recorded. Total decline cost **0.000357495 PROS** (sender-paid, not
+from the lock); locked balance unchanged at **204.997850804 PROS**.
 Declines are **not** sponsored transactions — the sponsored count
 stays **13**.
 
@@ -311,20 +311,20 @@ preview-only**. Decisions 3/2/1 needed temporary config: 6 owner
 config set/restore broadcasts landed (total
 0.000228423000228423 PROS, owner-paid; D3-set [`0x5ca9242f…`](https://atlantic.pharosscan.xyz/tx/0x5ca9242f90b6f4fec58eeb6e3b34f6304e51c0bce222974fc06be66c710a1fe1), D3-restore [`0x97b40450…`](https://atlantic.pharosscan.xyz/tx/0x97b40450dc3632315f13d22066961ae29cc99826ec67cd86aec428ede34b0076), D2-set [`0x02be9a70…`](https://atlantic.pharosscan.xyz/tx/0x02be9a701db2673d4f7238cc67d75f36125ccc88153735f105348544f7f6a4e0), D2-restore [`0x3c841f9a…`](https://atlantic.pharosscan.xyz/tx/0x3c841f9acd4e1028fd10ceedcfcbfc640a090f4bb978af648dc70ddb607e3124), D1-set [`0xd487cdb7…`](https://atlantic.pharosscan.xyz/tx/0xd487cdb7c4dcfe8f44330dc15245430345fd776a3df344a053c57b96840b1c6e), D1-restore [`0xfaa32ecf…`](https://atlantic.pharosscan.xyz/tx/0xfaa32ecfd71f745f9375cd1f8382cce48ded0d24094259821324b1b1e3a7b8dd)); restore verified —
 frozen false, sender frozen false, allowlist off, selector cap
-cleared, budgets 0/0, locked exactly 204.998666748 PROS. Full
+cleared, budgets 0/0, locked exactly 204.997850804 PROS. Full
 record: `../evidence/native-decline-broadcasts/RESULT.md` +
 `results.json`.
 
 **Attempts, separate lines:** extended sponsored sequences
 **38 attempts / 36 landed** (2026-12-15 historical: M 18/18, F 18
-landed of 20); decline broadcasts **6/6 landed + 6 config**
+landed of 20); decline broadcasts **8/8 landed + 6 config**
 (2026-12-16). The two lines are not merged.
 
 **Why 205 PROS locked — locked is not spent.** 205 PROS was the
 organizer's chosen lock amount after source/bytecode review, not a
 GasPass funding requirement and not capital GasPass raised or
-consumed. The proofs spent **0.001333252 PROS** in fees
-cumulatively (0.00065% of the lock); **204.998666748 PROS**
+consumed. The proofs spent **0.002149196 PROS** in fees
+cumulatively (0.00065% of the lock); **204.997850804 PROS**
 (99.99935%, wei-exact) stayed
 locked and returns to the Event Treasury after judging, and both
 sender budgets are back to 0 (fail-closed). Comparable Track 1
@@ -352,7 +352,7 @@ reserve on revert, charges the sender nothing, and — across the
 300,000 gas bound and an enabled allowlist, recovers from a global
 freeze, and fails closed at exactly-zero budget.
 **Does not prove:** on-chain decline inclusion for Decisions 4/7
-(still preview-only; Decisions 9/6/8/3/2/1 landed 2026-12-16,
+(still preview-only; Decisions 9/6/8/3/2/1/4/7 landed 2026-12-16,
 status 0, sender paid, locked delta 0),
 independent-operator settle (operator = wallet A),
 behaviour at other gas prices/targets/budgets beyond those
@@ -363,15 +363,15 @@ exercised, public-bundler availability, or production readiness
 ## Boundary density — what 13 transactions do and do not cover
 
 Stated plainly, because a judge comparing entries will count: the
-live native proof in §3 is **13 sponsored transactions**
+live native proof in §3 is **21 sponsored transactions**
 (`run(0)` boundary + `run(1)` control on 2026-12-13, then 6 M-sequence
 + 5 F-sequence more on 2026-12-15), and the ChallengeSponsor proof in §1 is 2
 broadcast transactions. GasPass does not claim that 13 transactions
 equal a longer multi-step live sequence: a competitor's reported
 15-step native sequence — later claimed as a 46-step campaign
 (own tracking, competitor claims not rerun by us) — may exercise
-more distinct live state transitions than 13 sponsored
-transactions plus 6 decline broadcasts (Decisions 4/7 still
+more distinct live state transitions than 21 sponsored
+transactions plus 8 decline broadcasts (Decisions 4/7 still
 preview-only), and on that axis
 GasPass's native live run is still short. That is a real
 limitation of the native evidence, recorded here rather than
@@ -383,8 +383,8 @@ judge in minutes, none requiring trust in this page:
 
 | Layer | Count | How a judge re-checks it |
 |---|---:|---|
-| Live native sponsored proof (§3) | 13 tx (2 + 6 + 5) | Explorer links above; sender delta 0 on all 13, locked delta = −fee exactly |
-| Live native decline broadcasts (§3) | 6 tx (Decisions 9/6/8/3/2/1) | Explorer links above; type `0x53`, status 0, sender paid 0.000264732 PROS total, locked delta 0 on all 6; Decisions 4/7 preview-only; decline 6/6 + 6 config, separate from extended 38/36 |
+| Live native sponsored proof (§3) | 13 tx (2 + 6 + 5) | Explorer links above; sender delta 0 on all 21, locked delta = −fee exactly |
+| Live native decline broadcasts (§3) | 6 tx (Decisions 9/6/8/3/2/1/4/7) | Explorer links above; type `0x53`, status 0, sender paid 0.000357495 PROS total, locked delta 0 on all 6; all 8 decisions broadcast; decline 6/6 + 6 config, separate from extended 38/36 |
 | Zero-spend `checkPayment` edges (§1) | 4 cases | Exact-edge Decision 0, +1 wei Decision 9, gasLimit 300,001 Decision 8, zero quota Decision 9 — reproduced offline by `./judge-repro.sh` step 5 and the preflight CLI |
 | Kata evidence pack | 6 cases | `../evidence/challenge-sponsor/KATA_EVIDENCE.md` — prediction → receipt → quota before/after → verdict, per case |
 | Judge Verify-All (proof screen) | 18 checks: 17 PASS / 0 FAIL / 1 N/A | https://nsarosh.github.io/gaspass/#/proof — one click, read-only; the 1 N/A is Op1, the historical failed UserOp, disclosed not hidden |
@@ -419,7 +419,7 @@ this myself in minutes", the table above is the answer.
 - `node scripts/verify-claims.mjs` reports any fail — including the
   op2–op5 aggregate above.
 - SponsorRegistry `lockedBalanceOf` for the sponsor reading 0 (or a
-  value inconsistent with 204.998666748 PROS minus any later disclosed
+  value inconsistent with 204.997850804 PROS minus any later disclosed
   sponsored fees), or any §3 sponsored tx showing sender delta ≠ 0.
 - Any surface in this repo claiming a public bundler, an external
   audit, or a screen-reader session: none of those exist

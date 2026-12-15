@@ -56,7 +56,7 @@ export function HowItWorksDiagrams() {
           <p>
             Sponsor contract is approved in SponsorRegistry; gas is taken
             from its locked balance.
-            This is the organizer-funded Track&nbsp;1 rail — 13 sponsored
+            This is the organizer-funded Track&nbsp;1 rail — 21 sponsored
             proven live in the dated record below.
           </p>
           <p className="gp-rail-route mono">user tx → 0x53 sponsor → registry balance</p>

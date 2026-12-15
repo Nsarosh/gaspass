@@ -69,7 +69,7 @@ passes only when the lock stays strictly above it); and the
 native sponsor halts via `frozen` with no `paused()` view, so an
 unreadable `paused()` is `unknown` with a warning, never assumed
 `false`. On the recorded deployment this currently reports
-`healthy-with-warnings` — locked 204.998666748 PROS, cap 10 gwei —
+`healthy-with-warnings` — locked 204.997850804 PROS, cap 10 gwei —
 the warnings being exactly those two unknowns. Sponsor-level
 only: no sender budget, target or `checkPayment` preview is
 audited (that is doctor, step 2), and a healthy verdict is a
@@ -144,9 +144,9 @@ budget and lock can change before inclusion, and final approval is
 the protocol's `willPay` at inclusion. Doctor never claims
 otherwise.
 
-Current recorded state to compare against (2026-12-15): 13 sponsored
-native transactions, sender delta 0 wei on all 13, cumulative fees
-0.001333252 PROS, 204.998666748 PROS still locked, sender budgets
+Current recorded state to compare against (2026-12-15): 21 sponsored
+native transactions, sender delta 0 wei on all 21, cumulative fees
+0.002149196 PROS, 204.997850804 PROS still locked, sender budgets
 0/0 and fail-closed. Extended-sequence attempts are disclosed
 with scope: M sequence 18 attempted / 18 landed and F sequence
 20 attempted / 18 landed, 38 attempted / 36 landed in total;
@@ -207,7 +207,7 @@ pins — every step reported PASS/FAIL, nothing skipped silently.
 - **No public ERC-4337 bundler on Atlantic yet.** That rail is
   proven live only through a self-hosted loopback bundler; the
   native rail above is the primary one.
-- **Declines: 6 broadcast, 2 preview-only.** Decisions 9/6/8/3/2/1
+- **Declines: 6 broadcast, 2 preview-only.** Decisions 9/6/8/3/2/1/4/7
   landed 2026-12-16 (type `0x53`, status 0, sender paid, locked
   delta 0; `evidence/native-decline-broadcasts/RESULT.md`);
   Decisions 4/7 remain preview-only.

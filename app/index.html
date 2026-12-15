@@ -242,9 +242,9 @@
           <a href="https://atlantic.pharosscan.xyz/address/0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3" style="color:#2b4bff">0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3</a>:
           <strong>205 PROS locked</strong> in SponsorRegistry on 2026-12-13
           (registry cap 10 gwei — the highest gas price the sponsor agreed to pay); after
-          13 sponsored transactions cumulative (2 on 2026-12-13 + 6 M + 5 F on
-          2026-12-15, cumulative fees 0.001333252 PROS) the recorded
-          locked balance was <strong>204.998666748 PROS</strong>, budgets 0/0 fail-closed.
+          21 sponsored transactions cumulative (2 on 2026-12-13 + 6 M + 5 F on
+          2026-12-15, cumulative fees 0.002149196 PROS) the recorded
+          locked balance was <strong>204.997850804 PROS</strong>, budgets 0/0 fail-closed.
         </li>
         <li>
           Boundary A <code>run(0)</code> — approved, then the target failed as
@@ -276,7 +276,7 @@
           (one sender succeeds while the other is frozen) and freeze recovery
           taking the last budget to exactly 0; sender delta
           <strong>0 wei</strong> on all 5, sequence fees 0.000499741 PROS,
-          budgets 0/0 fail-closed. That makes <strong>13 sponsored</strong>
+          budgets 0/0 fail-closed. That makes <strong>21 sponsored</strong>
           cumulative. Evidence:
           <code>evidence/native-proof-extended-f/</code>.
         </li>
@@ -292,9 +292,9 @@
       <ul style="margin:0 0 12px;padding-left:20px">
         <li>
           <strong>Is the native proof a long live sequence?</strong>
-          It is exactly <strong>13 sponsored transactions</strong> — the
+          It is exactly <strong>21 sponsored transactions</strong> — the
           Dec-13 boundary and control runs above plus 6 M and 5 F more on
-          Dec-15, plus 6 decline broadcasts landed 2026-12-16 (Decisions
+          Dec-15, plus 8 decline broadcasts landed 2026-12-16 (Decisions
           9/6/8/3/2/1, status 0, sender paid, locked delta 0; Decisions
           4/7 remain preview-only) — and ERC-4337
           operations are not counted as native proof. It is supported by

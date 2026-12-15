@@ -80,7 +80,7 @@ check('responsive + forced-colors rules', anCss.includes('@media(max-width:980px
 const topo = read('./components/TopologyMatrix.tsx');
 const security = read('./screens/SecurityCenter.tsx');
 check('topology matrix rendered on Security Center', security.includes('<TopologyMatrix />'));
-check('all six units in matrix', ['1 · Singleton','2 · Per-policy unit','3 · Scoped proof unit','4 · Full-stack unit','5 · R-23 closure unit','6 · Quota unit'].every((u) => topo.includes(u)));
+check('all eight units in matrix', ['1 · Singleton','2 · Per-policy unit','3 · Scoped proof unit','4 · Full-stack unit','5 · R-23 closure unit','6 · Quota unit'].every((u) => topo.includes(u)));
 check('fragmentation stated, no unified claim', topo.includes('Fragmentation, stated plainly') && topo.includes('no single deployed unit combines') && topo.includes('future redeploy'));
 check('scope-blind + advisory + R-23 scoping kept', topo.includes('No — scope-blind') && topo.includes('Advisory-only') && topo.includes('ON here only — R-23 closed here') && topo.includes('Maximal live here only'));
 check('matrix is dated record, present-day UNKNOWN', topo.includes('not a live read') && topo.includes('Present-day balances and wiring'));

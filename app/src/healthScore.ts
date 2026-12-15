@@ -121,7 +121,7 @@ export const HEALTH_SCORE_LIMITATIONS: readonly string[] = [
   'Heuristic summary only — the sponsor-risk indicators above are authoritative; this number never overrides them.',
   'Weights and bands are judgement calls (formula v1), not natural laws; the breakdown is the real information.',
   'Single operator key (no multisig/timelock) and no external audit — neither is captured by this score.',
-  'No public ERC-4337 bundler on Atlantic; native proof is 13 sponsored tx, sender delta 0 wei (see evidence badges).',
+  'No public ERC-4337 bundler on Atlantic; native proof is 21 sponsored tx, sender delta 0 wei (see evidence badges).',
   'Protections span several units (paymaster, registry, defender, reservation); this scores one policy/unit view.',
   'Budget available is the queried-user view — other users\u2019 reservations are not subtracted.',
   'Validation/postOp gas split is not observable on-chain and is not used here.',

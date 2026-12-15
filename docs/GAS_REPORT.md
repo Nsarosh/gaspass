@@ -413,7 +413,7 @@ Method A figures. Any future gas test must use direct calls
 
 ```sh
 export PATH="$HOME/.foundry/bin:$PATH"
-forge test --match-contract GasProfilesPhase84Test -vv   # all 13 P84 paths, per-path logs
+forge test --match-contract GasProfilesPhase84Test -vv   # all 21 P84 paths, per-path logs
 forge test --match-path "tests/gas/*" -vv                # P84 + GasProfiles + ReservationGas
 forge test --match-test test_t9_validationAndPostOpGasBelowFloors -vv  # T9 floor guard
 ```

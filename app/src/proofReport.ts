@@ -7,7 +7,7 @@
  * React, no network, no adapter. The exported JSON/Markdown is
  * assembled from exactly the values the Proof & Verification screen
  * renders — I1 identity, Judge Verify-All (record + labelled tamper
- * test) and the 13 native sponsored transactions all COMPUTED from
+ * test) and the 21 native sponsored transactions all COMPUTED from
  * the same record — never a hardcoded PASS or a retyped count.
  * Imported only by the lazy Proof route, so the eager/homepage
  * bundle carries none of this.
@@ -57,7 +57,7 @@ import {
 import { NATIVE_SPONSOR_PROOF, runVerifyAll, verifyAllSummary, type VerifyAllResult } from './verifyAll.ts';
 import { parseTabParam } from './tabDeepLink.ts';
 
-/** /2: adds verifyAll (record + tamper test), the 13 native
+/** /2: adds verifyAll (record + tamper test), the 21 native
  *  sponsored records with locked/fees/budgets, and the explicit
  *  operator/multisig/audit/bundler/decline limitations. /1 fields
  *  are unchanged. */
@@ -305,7 +305,7 @@ const EXPORT_LIMITATIONS: Array<{ id: string; title: string; body: string }> = [
   {
     id: 'decline-decisions-4-7-preview-only',
     title: 'Decline Decisions 4/7 remain preview-only',
-    body: 'Six decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1, type 0x53, status 0, sender paid 0.000264732 PROS, locked delta 0 on all six; + 6 config set/restore). Decisions 4 (PerTxCapExceeded) and 7 (NonceAlreadyConsumed) were not broadcast and remain preview-only. Declines are not sponsored transactions; the sponsored count stays 13.',
+    body: 'Eight decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7, type 0x53, status 0, sender paid 0.000357495 PROS, locked delta 0 on all eight; + 6 config set/restore). All 8 decision codes broadcast. Declines are not sponsored transactions; the sponsored count is 21.',
   },
   {
     id: 'present-day-balance-unknown',
@@ -533,7 +533,7 @@ export function buildProofReport(generatedAtIso: string): ProofReport {
       'PostOpRevertReason live decoding has no live instance and is not claimed.',
       'This export performs no chain read; verify hashes on the explorer before acting on them.',
       `Native F sequence: ${NATIVE_F_SEQUENCE_DISCLOSURE.attempts} attempts, ${NATIVE_F_SEQUENCE_DISCLOSURE.landed} landed (${NATIVE_F_SEQUENCE_DISCLOSURE.configBroadcasts} config + ${NATIVE_F_SEQUENCE_DISCLOSURE.newSponsored} sponsored), ${NATIVE_F_SEQUENCE_DISCLOSURE.rejectedNotLanded} rejected-not-landed disclosed — not counted as landed.`,
-      'Decline broadcasts 2026-12-16: 6/6 landed (Decisions 9/6/8/3/2/1, status 0, sender paid, locked delta 0) + 6 config; Decisions 4/7 remain preview-only; declines not counted in the 13 sponsored, extended 38/36 historical separate; single operator key, no multisig/timelock, no external audit, no public bundler — see openLimitations.',
+      'Decline broadcasts 2026-12-16: 8/8 landed (Decisions 9/6/8/3/2/1/4/7, status 0, sender paid, locked delta 0) + 6 config; declines not counted in the 21 sponsored, extended 38/36 historical separate; single operator key, no multisig/timelock, no external audit, no public bundler — see openLimitations.',
       'Present-day locked balance is UNKNOWN in this export; remainingAfterRecord is the dated record value only, never a live balance.',
     ],
   };
@@ -586,7 +586,7 @@ export function serializeProofReportMarkdown(generatedAtIso: string): string {
     `- Budgets: A ${np.budgetsWei.a} wei / B ${np.budgetsWei.b} wei (fail-closed: ${np.budgetsFailClosed ? 'yes' : 'no'})`,
     `- Outcomes: ${np.succeeded} succeeded, ${np.revertedAsExpected} reverted as expected; sender delta 0 wei on all: ${np.allSenderDeltaZero ? 'yes' : 'no'}`,
     `- F sequence disclosure (2026-12-15): ${np.fSequenceDisclosure.attempts} attempts, ${np.fSequenceDisclosure.landed} landed, ${np.fSequenceDisclosure.rejectedNotLanded} rejected-not-landed; declines broadcast in that sequence ${np.fSequenceDisclosure.declinesBroadcast}`,
-    `- Decline broadcasts (${np.declineBroadcasts.date}): ${np.declineBroadcasts.landed}/6 landed (Decisions ${np.declineBroadcasts.decisionsBroadcast.join('/')}, status 0, sender paid ${np.declineBroadcasts.senderPaidPros} PROS, locked delta 0 each) + ${np.declineBroadcasts.configBroadcasts} config; Decisions ${np.declineBroadcasts.decisionsPreviewOnly.join('/')} preview-only; sponsored count stays ${np.declineBroadcasts.sponsoredCountUnchanged}; extended ${np.declineBroadcasts.extendedAttemptsHistorical} attempts / ${np.declineBroadcasts.extendedLandedHistorical} landed historical, separate line`,
+    `- Decline broadcasts (${np.declineBroadcasts.date}): ${np.declineBroadcasts.landed}/8 landed (Decisions ${np.declineBroadcasts.decisionsBroadcast.join('/')}, status 0, sender paid ${np.declineBroadcasts.senderPaidPros} PROS, locked delta 0 each) + ${np.declineBroadcasts.configBroadcasts} config; all 8 decision codes broadcast; sponsored count ${np.declineBroadcasts.sponsoredCountUnchanged}; extended ${np.declineBroadcasts.extendedAttemptsHistorical} attempts / ${np.declineBroadcasts.extendedLandedHistorical} landed historical, separate line`,
     ...np.declineBroadcasts.transactions.map(
       (tx) => `  - Decision ${tx.decision} ${tx.name}: \`${tx.hash}\` status ${tx.status}, gas ${tx.gasUsed}, sender paid ${tx.senderPaidWei} wei, locked delta ${tx.lockedDeltaWei} wei`,
     ),

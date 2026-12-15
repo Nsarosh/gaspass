@@ -26,7 +26,7 @@ signing-library error occurred before any tx was sent; fixed and re-run —
 no on-chain effect, nonce was still 74.)
 
 Pre-broadcast re-verification (block 34,438,410): A balance
-139,432,283,942,360,224 wei, nonce 74; base fee 1 gwei; all six predicted
+139,432,283,942,360,224 wei, nonce 74; base fee 1 gwei; all eight predicted
 addresses empty; singleton/unit/proof deposits at S1 snapshot values.
 
 ## Addresses

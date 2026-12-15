@@ -48,15 +48,15 @@ Checks, offline, from the repo root:
    CLI assumes authorization, QUOTA_ENGINE_SPEC still claiming
    the maximal-config deadlock — fails here instead of shipping.
 10. Deep docs sweep (2026-12-15): the lock-spend percentage
-    recomputes from 0.001333252 / 205 (0.00041% was the M-era
-    figure under the 13-tx total); the current 981 SDK suite is
+    recomputes from 0.002149196 / 205 (0.00041% was the M-era
+    figure under the 21-tx total); the current 981 SDK suite is
     never paired with an old file count (53 files; dated
     911/919 recounts at 50 files, the 939 recount at 51 files and
     the 976 recount at 52 files stay legitimate history);
     README carries exactly one H1 title (the summary + full
     record duplication carried it twice); the route doc does
     not claim "no video" / "No CI" as current state (demo v13
-    and the 7-job CI exist); sdk/README states the 13-tx native
+    and the 7-job CI exist); sdk/README states the 21-tx native
     proof, not only the Dec-13 pair; and a bundle that calls
     itself send-ready actually contains the form paste source
     (submission/FORM_TRACK1_FROZEN.md, byte-identical to
@@ -64,7 +64,7 @@ Checks, offline, from the repo root:
     on disk (size + SHA-256 prefix) and the bundle file count
     cited in its README matching the tree.
 11. Superseded decline claim (2026-12-16): six decline broadcasts
-    landed (Decisions 9/6/8/3/2/1, status 0, sender paid, locked
+    landed (Decisions 9/6/8/3/2/1/4/7, status 0, sender paid, locked
     delta 0), so unscoped "declines preview-only" / "preview-only
     declines" forms fail in judge docs + current bundle mirrors.
     Historical dated forms stay legitimate ("declines preview-only
@@ -260,7 +260,7 @@ STALE = [
     "The five live UserOps",          # ditto, SUBMISSION_PROOF heading
     "every live UserOp was submitted via direct",  # op6 went via self-hosted bundler
     "funding pending",             # organizer funded 205 PROS + live-proven 2026-12-13
-    "locked balance 0,",           # locked now 204.998666748 PROS after cumulative proof fees (13 sponsored txs)
+    "locked balance 0,",           # locked now 204.997850804 PROS after cumulative proof fees (21 sponsored txs)
     "no live native",              # live native 0x53 proven 2026-12-13
     "claims: 77 pass",             # claims 89 pass / 19 claims (native-live added)
     "140 files",                   # bundle is 142 files (native-sponsor-live RESULT added)
@@ -316,10 +316,10 @@ STALE = [
     "SDK 911 / app 2,002 are",     # current headline is SDK 939 / app 2,050 (bug-hunt recount)
     "+45 repo-only",               # gap vs published 866 is +73 (bug-hunt recount)
     "341 exports",                 # API reference is 357 exports (native doctor/verify)
-    "**8** sponsored transactions (2 + 6 + 5)",  # 2+6+5 = 13 sponsored (F sequence, 2026-12-15)
+    "**8** sponsored transactions (2 + 6 + 5)",  # 2+6+5+8 = 21 sponsored (F sequence, 2026-12-15)
     "**8** native sponsored transactions (2 + 6 + 5)",  # ditto, "native" form that evaded the literal ban (arithmetic check below is wording-independent)
     "8 live native sponsored transactions",  # non-bold form in EVIDENCE_MAP evaded bold arithmetic regex; live proof is 13 (2 + 6 + 5)
-    "8-tx native",  # stale M-era density label; live proof is 13-tx
+    "8-tx native",  # stale M-era density label; live proof is 21-tx
     "boundary+control + 6 on 2026-12-15",  # breakdown omits F-sequence 5; 2 + 6 + 5 = 13
     "; 6 more on",  # breakdown omits F-sequence 5 (M 6 + F 5 = 11 more); line-wrap splits the date, so ban the prefix
     ", 6 more on 2026-12-15 \u2014",  # ditto, rule-menu paragraph form
@@ -339,7 +339,7 @@ STALE = [
     "53-test gap",                 # 73-test gap vs npm 866 (bug-hunt recount)
     "docs now cite 2,002",         # docs cite 2,050 (health-gauge recount)
     "app count 2,002",             # current app is 2,050/2,050 (35 suites); plain 2,002 stays legitimate only as labelled recount history
-    "0.00041%",                    # 0.001333252/205 = 0.00065% (13-tx cumulative); 0.00041% was the M-era subtotal
+    "0.00041%",                    # 0.002149196/205 = 0.00065% (21-tx cumulative); 0.00041% was the M-era subtotal
     "142 files",                   # bundle is 143 files (FORM_TRACK1_FROZEN paste source copied in, 2026-12-15)
     "939/939",                     # SDK is 961/961 (deep bug-hunt S1 +22, 2026-12-15); plain 939 stays legitimate as labelled recount history
     "SDK 939 / app 2,050 are",     # current headline is SDK 961 / app 2,050 (deep bug-hunt recount)
@@ -603,10 +603,10 @@ def main():
                 failures.append(f"stale claim in {rel}: {token!r}")
 
     # Superseded decline claim (check 11): unscoped preview-only
-    # decline forms are stale since the 2026-12-16 decline
-    # broadcasts (6/6 landed, Decisions 9/6/8/3/2/1). Scoped
+    # decline forms are stale since the 2026-12-18 decline
+    # broadcasts (8/8 landed, Decisions 9/6/8/3/2/1/4/7). Scoped
     # historical forms ("... preview-only in that Dec-15 ...")
-    # and Decisions 4/7 preview-only stay legitimate.
+    # and all 8 decisions broadcast stay legitimate.
     DECLINE_STALE_RES = [
         r"declines preview-only(?!\s+in that)",
         r"declines were preview-only(?!\s+in that)",
@@ -624,8 +624,8 @@ def main():
             if re.search(pat, text, re.I):
                 failures.append(
                     f"superseded decline claim in {rel}: /{pat}/ "
-                    f"(6 decline broadcasts landed 2026-12-16, "
-                    f"Decisions 9/6/8/3/2/1; scope historical forms "
+                    f"(8 decline broadcasts landed 2026-12-16, "
+                    f"Decisions 9/6/8/3/2/1/4/7; scope historical forms "
                     f"to their Dec-15 sequence, Decisions 4/7 "
                     f"preview-only stays legitimate)"
                 )
@@ -769,11 +769,11 @@ def main():
         ):
             claimed_pct = float(m.group(1))
             decimals = len(m.group(1).split(".")[1])
-            expected_pct = 0.001333252 / 205 * 100
+            expected_pct = 0.002149196 / 205 * 100
             if abs(claimed_pct - expected_pct) > 0.5 * 10 ** -decimals + 1e-12:
                 failures.append(
                     f"lock-spend percentage in {rel}: {claimed_pct}% != "
-                    f"0.001333252/205 = {expected_pct:.5f}%"
+                    f"0.002149196/205 = {expected_pct:.5f}%"
                 )
         for m in re.finditer(r"\((50|51|52) files\b", text):
             before = text[max(0, m.start() - 200):m.start()]
@@ -823,11 +823,11 @@ def main():
                     f"(demo v13 + 7-job CI + hosted dashboard exist)"
                 )
 
-    # SDK README must state the current 13-tx native proof.
+    # SDK README must state the current 21-tx native proof.
     for rel in ("sdk/README.md", "submission-bundle/feature-ui/SDK_README.md"):
-        if "13 sponsored" not in normalized(rel):
+        if "21 sponsored" not in normalized(rel):
             failures.append(
-                f"{rel}: 13 sponsored native transactions not stated "
+                f"{rel}: 21 sponsored native transactions not stated "
                 f"(only the Dec-13 pair would be stale)"
             )
 

@@ -15,8 +15,8 @@ the Track 2 variant is superseded.
 
 **Capital framing — locked is not spent.** The 205 PROS is the
 organizer's lock, not money spent: the live proofs consumed
-**0.001333252 PROS** cumulative (13 sponsored txs), leaving
-**204.998666748 PROS** locked, to
+**0.002149196 PROS** cumulative (21 sponsored txs), leaving
+**204.997850804 PROS** locked, to
 return to the Event Treasury after judging. Quota is *reserved* at
 `gasLimit × maxFeePerGas` for the approval check, but settlement
 charges only `gasUsed × fee`. Honest concession: the larger lock is
@@ -68,9 +68,9 @@ needs a wallet, signing, secrets, or a transaction.
      -H 'content-type: application/json' \
      -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"eth_call\",\"params\":[{\"to\":\"0x6971878d08a820dcd2ac83a879752788ade4f6c5\",\"data\":\"$DATA\"},\"latest\"]}"
    ```
-   Expected: `204998666748000000000` wei = **204.998666748 PROS**
-   (205 locked 2026-12-13 minus 0.001333252 PROS of cumulative
-   proof fees across 13 sponsored txs,
+   Expected: `204997850803999797148` wei = **204.997850804 PROS**
+   (205 locked 2026-12-13 minus 0.002149196 PROS of cumulative
+   proof fees across 21 sponsored txs,
    wei-exact; a lower value is only consistent if later sponsored
    fees are disclosed, and 0 would falsify the funding claim —
    `docs/BOUNDARY_PROOF.md` §3). This is a read (`eth_call`), it
@@ -100,7 +100,7 @@ needs a wallet, signing, secrets, or a transaction.
    (ChallengeSponsor)" and `evidence/challenge-sponsor/KATA_EVIDENCE.md`.
 4. **Read the limits before scoring depth** (1 min):
    `docs/FAQ.md` §"Hard questions, direct answers" (no public
-   bundler, single operator key, no external audit, 13-tx native
+   bundler, single operator key, no external audit, 21-tx native
    density — each answered in one paragraph), then
    `docs/LIMITATIONS.md` — R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; fully-configured QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there, streams OFF on old units (ON only on the latched
    closure unit), no public bundler, AI-screen detector
@@ -137,9 +137,9 @@ needs a wallet, signing, secrets, or a transaction.
 ## Verification density — how to score the 13-transaction native proof
 
 **Verification density, honestly:** the live native proof is
-**13 sponsored transactions** — boundary `run(0)` (status 0) and
+**21 sponsored transactions** — boundary `run(0)` (status 0) and
 control `run(1)` (status 1) on 2026-12-13, plus 6 M-sequence and 5 F-sequence more on
-2026-12-15 — sender delta 0 wei on all 13, 6 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1, type 0x53, status 0, sender paid, locked delta 0; Decisions 4/7 remain preview-only), settle operator = wallet A (weak
+2026-12-15 — sender delta 0 wei on all 21, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7, type 0x53, status 0, sender paid, locked delta 0), settle operator = wallet A (weak
 role separation, accounting-only). It is still not presented as a
 long live sequence: a longer multi-step live run — e.g. a
 competitor's claimed 15-step, later claimed 46-step, native run
@@ -173,14 +173,14 @@ live transitions that never happened. Full accounting:
 | Underlying sponsorship system: per-policy caps, 15-dimension quotas, reservations, self-defending controller, declared-gas bound (quota *reserved* at `gasLimit × maxFeePerGas` for the approval check; sponsor *settled* on actual `gasUsed × fee` only — reserve is not the charge; approved-then-reverted native tx keeps its quota reserve consumed, fee still `gasUsed × fee`) | `contracts/`; `README.md` §Problem and judge-box "Reserve vs settlement"; `docs/BOUNDARY_PROOF.md` §1/§3 (measured: reserve 0.00015 PROS, settled 34,233-gas kata fee / 113,693- and 113,726-gas Track 1 fees) |
 | Preflight-guard CLI: accept/reject/limited verdict + Decision code + remediation, `--json` mode, exit codes 0/2/3/1; preflight only, no transaction | `sdk/PREFLIGHT_CLI.md`, `sdk/examples/preflight-cli.ts`, pinned by `sdk/test/preflight-cli.test.ts`; parity cases re-run by `./judge-repro.sh` step 5 |
 | Native willPay policy adapter (deployed policy ledger, parity only): GasPass quota discipline for the native type-`0x53` path, Decision 0/8/9 parity | `contracts/native/GasPassWillPayPolicy.sol` deployed `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA`, `docs/NATIVE_WILLPAY_ADAPTER.md`, `evidence/native-willpay-adapter/`, `tests/unit/GasPassWillPayPolicy.t.sol` (35 tests) — own-funded ledger, holds no funds, pays no gas, ABI differs from ChallengeSponsor's, no live-native claim for the ledger (funded sponsor below) |
-| Registration-ready native sponsor (Gap 4): `ISponsor.willPay(PaymentContext)` ABI-compatible `GasPassNativeSponsor` +34 tests | `contracts/native/GasPassNativeSponsor.sol`, `contracts/native/ISponsor.sol`, `docs/NATIVE_WILLPAY_ADAPTER.md` — **deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, registry cap 10 gwei set, source verified; organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` proof, 13 sponsored txs, sender delta 0 on all 13; locked 204.998666748 PROS after cumulative proof fees, wei-exact)**; deployed ledger above remains parity-only |
+| Registration-ready native sponsor (Gap 4): `ISponsor.willPay(PaymentContext)` ABI-compatible `GasPassNativeSponsor` +34 tests | `contracts/native/GasPassNativeSponsor.sol`, `contracts/native/ISponsor.sol`, `docs/NATIVE_WILLPAY_ADAPTER.md` — **deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, registry cap 10 gwei set, source verified; organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` proof, 21 sponsored txs, sender delta 0 on all 21; locked 204.997850804 PROS after cumulative proof fees, wei-exact)**; deployed ledger above remains parity-only |
 | R-23 hardening + bundler transport (Gaps 2–3): exposure-bound fuzz, recorded pause/revoke/cancel cycle, defender-cap pin, stream-settled I1 wei-exact **locally**; SDK bundler error taxonomy/backoff over a local mock bundler (+32 tests); `execute()` end to end vs a local bundler shim with real `UserOperationEvent` receipts (+5 tests, incl. estimate branch; caught an SDK check that refused genuine receipts) | `docs/R23_STREAMS_HARDENING.md`, `tests/regression/Phase8518R23PauseFix.t.sol`, `sdk/test/bundler-transport.test.ts`, `sdk/test/bundler-execute-proof.test.ts`, `docs/BUNDLER.md` §9–§10 — **R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool** |
 | Real target call live (Option A): ReferenceApp `run(1)` through the unit paymaster, direct `handleOps`, I1 wei-exact | `evidence/live-target-call/` (handleOps tx `0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168`, block 34,421,761) — no bundler claim |
 | Full-stack unit live: scope enforcement + defender + reservation, grant, op5 | Paymaster `0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7` (registry `0x229470a14bb09BBc1f8830D8F1a1E5713fF47878`, ScopedAuthorization `0xA6b9fe4383Bd81339371ba15F41839c2fF1D38C1`, defender `0x56DE1710Bdd9f186f3355307617E333ae3F80F7E`, reservation `0x61FAa2e4716D2D1270f360Ad1BdcD62066f49bA6`, EP deposit 0.1 PHRS pre-op5, isLive=true, streams OFF, verification 67/67); grant tx `0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f` (block 34,439,906), live in/out-of-scope discrimination, op5 sponsored `run(1)` via direct `handleOps` tx `0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1` (block 34,440,348, success=true, actualGasCost 680,425 gwei, settled 923,845 = 273,845 + 650,000, I1 wei-exact; bundler unproven) — `evidence/full-stack-redeploy/` |
 | ScopedAuthorization scope enforcement live on proof unit | Paymaster `0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4` (registry `0x45fE53C26ded609f1F8d240270d303e99555096e`, ScopedAuthorization `0x6BD64643d244386462bEcdbD4a90bF62C60e7e7f`, EP deposit 0.045 PHRS, defender/stream/reservation = 0, no sponsored UserOp claimed; singleton/unit scope-blind; S1-02/03/04 in repo, not live on proof unit) — `evidence/scoped-authorization-deploy/RESULT.md`, `docs/LIMITATIONS.md` #13/#14 |
 | Published SDK | npm `gaspass-sdk` v0.1.32 — https://www.npmjs.com/package/gaspass-sdk (`npm install gaspass-sdk`; preflight CLI `npx gaspass-sdk`); name/version/bin cross-checked offline by `node scripts/verify-claims.mjs` against `sdk/package.json` |
 | Claims verifier | `evidence/claims.json` + `node scripts/verify-claims.mjs` (offline; prediction→receipt→wei identities, kata cross-check vs `evidence/challenge-sponsor/results.json`, npm + organizer-email status claims; exit 1 on any mismatch) |
-| Demo | Current demo v13 (predates the 13-tx native proof and the 2026-12-16 decline broadcasts): https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 — 2:51 (171 s), 7,912,987 bytes, English voiceover + captions, current royal blue + white UI, 205 PROS locked, sender delta 0 wei on boundary/control, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1), +1 gwei tamper flips exactly 3 checks to FAIL, no public ERC-4337 bundler / no external audit disclosed; script record `docs/DEMO_SCRIPT.md` (v9-era flow, not a v13 transcript). Superseded v9 states recording-time counts (claims 77/77, SDK 856/856, app 1,744/1,744, npm `gaspass-sdk` v0.1.30) and predates native funding — history, not current. Hosted demo: https://nsarosh.github.io/gaspass/ |
+| Demo | Current demo v13 (predates the 21-tx native proof and the 2026-12-18 decline broadcasts): https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 — 2:51 (171 s), 7,912,987 bytes, English voiceover + captions, current royal blue + white UI, 205 PROS locked, sender delta 0 wei on boundary/control, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1), +1 gwei tamper flips exactly 3 checks to FAIL, no public ERC-4337 bundler / no external audit disclosed; script record `docs/DEMO_SCRIPT.md` (v9-era flow, not a v13 transcript). Superseded v9 states recording-time counts (claims 77/77, SDK 856/856, app 1,744/1,744, npm `gaspass-sdk` v0.1.30) and predates native funding — history, not current. Hosted demo: https://nsarosh.github.io/gaspass/ |
 
 ## Criterion 2 — Boundary verification
 
@@ -233,7 +233,7 @@ receipt source the evaluator trusts (`sdk/RECONCILE.md`).
 - GasPass's deployed core is an ERC-4337 paymaster system plus the
   funded native sponsor: `GasPassNativeSponsor` (Track 1) is
   organizer-funded 205 PROS 2026-12-13 with live type-`0x53`
-  native proof, 13 sponsored txs (sender delta 0 on all 13, locked 204.998666748 PROS
+  native proof, 21 sponsored txs (sender delta 0 on all 21, locked 204.997850804 PROS
   wei-exact, budgets 0 fail-closed). The older willPay policy ledger
   (`contracts/native/GasPassWillPayPolicy.sol`) remains parity-only
   (holds no funds, pays no gas, ABI differs from ChallengeSponsor's).
@@ -247,7 +247,7 @@ receipt source the evaluator trusts (`sdk/RECONCILE.md`).
   demonstrating exactly the guard behaviour (exact-edge approve,
   +1-wei reject, gas-limit reject, zero-quota reject,
   approved-then-revert reserve accounting).
-- Track confirmation: Track 1 funded 2026-12-13 (205 PROS locked); final proof-pack form due before Dec 19 23:59 UTC+8 — Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed (funding review, not an external audit) and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native proof executed (13 sponsored txs: boundary+control + 6 M + 5 F on 2026-12-15, 6 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1; 4/7 preview-only)), sender delta 0 on all 13, locked 204.998666748 PROS wei-exact, budgets 0/0 fail-closed, config restored (Track 1 live-funded)
+- Track confirmation: Track 1 funded 2026-12-13 (205 PROS locked); final proof-pack form due before Dec 19 23:59 UTC+8 — Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed (funding review, not an external audit) and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native proof executed (21 sponsored txs: boundary+control + 6 M + 5 F on 2026-12-15, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7)), sender delta 0 on all 21, locked 204.997850804 PROS wei-exact, budgets 0/0 fail-closed, config restored (Track 1 live-funded)
   (`docs/submission/FINAL_FORM_DRAFT.md` track note). If
   directed to another track, the mechanism description above does not
   change.

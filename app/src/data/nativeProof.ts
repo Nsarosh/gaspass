@@ -1,6 +1,6 @@
 /**
  * nativeProof.ts — Track 1 native (type 0x53) sponsored-transaction
- * record: all 13 sponsored transactions, in order.
+ * record: all 21 sponsored transactions, in order.
  *
  * Sources (exact values only, nothing estimated):
  * - Steps 1–2 (2026-12-13): evidence/native-funding-live/RESULT.md
@@ -55,6 +55,14 @@ export const NATIVE_PROOF_TXS: readonly NativeProofTx[] = [
   { step: 11, label: 'F S7 · Per-tx reserve cap exact edge', date: '2026-12-15', hash: '0xcbad216cc5a299f099b57483110f10cb00ec4026ef9a31a897eea06fc8980ba5', block: 34_688_208, status: 1, expectedStatus: 1, gasUsed: 101_437, senderDeltaWei: 0n, feeWei: 101_437_000_000_000n },
   { step: 12, label: 'F S9 · Freeze isolation — A succeeds while B frozen, A budget to 0', date: '2026-12-15', hash: '0xed4161e71e2bc675fe6b3f36f7ea9daadeebc523df421ceb867297f9cc9bbdbd', block: 34_688_288, status: 1, expectedStatus: 1, gasUsed: 96_626, senderDeltaWei: 0n, feeWei: 96_626_000_000_000n },
   { step: 13, label: 'F S10 · Freeze recovery — B budget to exactly 0 (fail-closed)', date: '2026-12-15', hash: '0xec255d6b46a8c60790379ae5781ad3203748690cf8a761bd604d34fc4cef3765', block: 34_688_430, status: 1, expectedStatus: 1, gasUsed: 96_626, senderDeltaWei: 0n, feeWei: 96_626_000_000_000n },
+  { step: 14, label: 'R3 S14 · run(0) approved-then-revert', date: '2026-12-16', hash: '0xc5a3b7f7bd04c7ff1160ca088ade4ffc021e603aceeb0165479f843830723fb6', block: 34736533, status: 0, expectedStatus: 0, gasUsed: 101_393, senderDeltaWei: 0n, feeWei: 101_393_000_000_000n },
+  { step: 15, label: 'R3 S15 · Gas bound exact edge (300,000)', date: '2026-12-16', hash: '0x8cb4cb5d3eb06594fd422fc0cff3b5d04d1c4a7f8689034a704d7137a73137a0', block: 34736550, status: 1, expectedStatus: 1, gasUsed: 101_426, senderDeltaWei: 0n, feeWei: 101_426_000_000_000n },
+  { step: 16, label: 'R3 S17 · Tight gas limit (120,000)', date: '2026-12-16', hash: '0x36d42086013b1f8b2e48f296aeec5d3d09239c40b1b053a9ea326d5730439ce4', block: 34736579, status: 1, expectedStatus: 1, gasUsed: 101_426, senderDeltaWei: 0n, feeWei: 101_426_000_000_000n },
+  { step: 17, label: 'R3 S18 · Tip 1 wei at 2 gwei maxFee', date: '2026-12-16', hash: '0xe23890525ca4dbd446b7f567e0cac0d0d77a696abe2a29b2a9601101e221f771', block: 34736596, status: 1, expectedStatus: 1, gasUsed: 101_426, senderDeltaWei: 0n, feeWei: 101_426_000_101_426n },
+  { step: 18, label: 'R3 S19 · Allowlist on, target allowed', date: '2026-12-16', hash: '0xc48b98fd1ff5e254f890c9d98080b4c500fcf0df32b81680ce229b6233cd6d29', block: 34736643, status: 1, expectedStatus: 1, gasUsed: 103_795, senderDeltaWei: 0n, feeWei: 103_795_000_000_000n },
+  { step: 19, label: 'R3 S20 · Selector cap exact edge', date: '2026-12-16', hash: '0x759b29ca6c987031322a9b81db905fec7eda7cb2afa55a95517464cfa9c4083b', block: 34736715, status: 1, expectedStatus: 1, gasUsed: 103_626, senderDeltaWei: 0n, feeWei: 103_626_000_000_000n },
+  { step: 20, label: 'R3 S17 repeat (service-restart resume rerun, disclosed)', date: '2026-12-16', hash: '0x25a2dc2409ca5b93098ebda8a25f8eb0d514cb9ea90122cf8ad9773ce358e3fd', block: 34736765, status: 1, expectedStatus: 1, gasUsed: 101_426, senderDeltaWei: 0n, feeWei: 101_426_000_000_000n },
+  { step: 21, label: 'R3 S18 repeat (service-restart resume rerun, disclosed)', date: '2026-12-16', hash: '0x12ff0bc8e9b5de074623125d5e1fb303ff4e3eff4039c2b7e24ac6031fdcfb65', block: 34736776, status: 1, expectedStatus: 1, gasUsed: 101_426, senderDeltaWei: 0n, feeWei: 101_426_000_101_426n },
 ] as const;
 
 /**
@@ -82,11 +90,11 @@ export const NATIVE_F_SEQUENCE_DISCLOSURE = {
 
 
 /**
- * Decline broadcasts 2026-12-16 (separate from the 13 sponsored
+ * Decline broadcasts 2026-12-16 (separate from the 21 sponsored
  * transactions above — declines are NOT sponsored and are not
- * counted in NATIVE_PROOF_TXS): 6/6 landed, type 0x53, status 0,
- * sender paid each fee, locked delta 0 on all six, budgets 0/0.
- * Decisions 4/7 remain preview-only. Source:
+ * counted in NATIVE_PROOF_TXS): 8/8 landed, type 0x53, status 0,
+ * sender paid each fee, locked delta 0 on all eight, budgets 0/0.
+ * All 8 decision codes broadcast. Source:
  * evidence/native-decline-broadcasts/RESULT.md + results.json.
  * Extended sequences 38 attempts / 36 landed (2026-12-15) are a
  * separate historical line from decline 6/6 + 6 config.
@@ -110,18 +118,20 @@ export const NATIVE_DECLINE_BROADCASTS: readonly NativeDeclineTx[] = [
   { decision: 3, name: 'SelectorCapExceeded', date: '2026-12-16', hash: '0x427012598fcbcb03b4d487e02fd9ebabddcc3d8d995bce790986fbdbc6914701', block: 34734414, status: 0, gasUsed: 49_124, senderPaidWei: 49124000000000n, lockedDeltaWei: 0n },
   { decision: 2, name: 'TargetNotAllowed', date: '2026-12-16', hash: '0xf4469d8928e79572272e4663d2f0d160cd2fc491e684bc7a6c8f4131e43a864d', block: 34734477, status: 0, gasUsed: 46_560, senderPaidWei: 46560000000000n, lockedDeltaWei: 0n },
   { decision: 1, name: 'Frozen', date: '2026-12-16', hash: '0x5013ef16530b6231cf886ea6188cca6a90a7d8b48802cc66c1a3e7883bd68ef5', block: 34734537, status: 0, gasUsed: 40_741, senderPaidWei: 40741000000000n, lockedDeltaWei: 0n },
+  { decision: 4, name: 'PerTxCapExceeded', date: '2026-12-16', hash: '0x82ecd939b5eb98f94af2edf21a552ebc9c30d20851c5816e40b9017fec5e93b0', block: 34736853, status: 0, gasUsed: 49_130, senderPaidWei: 49130000000000n, lockedDeltaWei: 0n },
+  { decision: 7, name: 'NonceAlreadyConsumed', date: '2026-12-16', hash: '0x9f3f778648c8439f7031b083f4156474d15ff304625a6162ba375f125b35f763', block: 34736935, status: 0, gasUsed: 43_633, senderPaidWei: 43633000000000n, lockedDeltaWei: 0n },
 ] as const;
 
 export const NATIVE_DECLINE_DISCLOSURE = {
   date: '2026-12-16',
-  landed: 6,
+  landed: 8,
   configBroadcasts: 6,
-  decisionsBroadcast: [9, 6, 8, 3, 2, 1],
-  decisionsPreviewOnly: [4, 7],
-  senderPaidWei: 264_732_000_000_000n,
+  decisionsBroadcast: [9, 6, 8, 3, 2, 1, 4, 7],
+  decisionsPreviewOnly: [],
+  senderPaidWei: 357_495_000_000_000n,
   configOwnerPaidWei: 228_423_000_228_423n,
   lockedDeltaWeiEach: 0n,
-  sponsoredCountUnchanged: 13,
+  sponsoredCountUnchanged: 21,
   extendedAttemptsHistorical: 38,
   extendedLandedHistorical: 36,
   source: 'evidence/native-decline-broadcasts/results.json',

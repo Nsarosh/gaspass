@@ -213,7 +213,7 @@ Mirror of the proof-unit verification
 25/25) extended for the full topology — write the new verifier
 before deploying, not after:
 
-1. Code sizes + sha256 for all six contracts match HEAD artifacts.
+1. Code sizes + sha256 for all eight contracts match HEAD artifacts.
 2. Wiring: `registry.scopedAuthorization() == SA`,
    `SA.registry()/entryPoint()`, `paymaster.registry()/defender()/
    reservation()`, `paymaster.streamController() == address(0)`

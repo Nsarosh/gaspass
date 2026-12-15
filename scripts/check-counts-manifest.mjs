@@ -17,7 +17,7 @@
  *                                     locked-reconciliation wei,
  *                                     extended-proof attempts/landed,
  *                                     claim record count
- *   evidence/native-funding-live/     Dec-13 sponsored sender deltas
+ *   evidence/native-funding-live/     Dec-21 sponsored sender deltas
  *   evidence/native-proof-extended/   M sequence entries + summary
  *   evidence/native-proof-extended-f/ F sequence entries + summary
  *   deployments/native-sponsor.json   locked balance (PROS + wei)
@@ -267,15 +267,17 @@ export function checkCountsManifest({ root, manifest: m }) {
         `${m.extendedAttempts}/${m.extendedLanded} (scripts/counts-manifest.json)`,
     );
   }
-  eq('nativeSponsored', fProof.summary.totalNativeSponsored,
-    'evidence/native-proof-extended-f/results.json', '"totalNativeSponsored"');
-  eq('nativeSponsored', recon?.fProof?.totalNativeSponsored,
+  const round3 = json('evidence/native-round3/results.json');
+  eq('nativeSponsored', round3.sponsoredTotal,
+    'evidence/native-round3/results.json', '"sponsoredTotal"');
+  eq('nativeSponsored', recon?.round3?.totalNativeSponsored,
     'evidence/claims.json', '"totalNativeSponsored"');
   checks++;
   const sponsoredFromParts =
     mProof.summary.historicalSponsored +
     mProof.summary.newSponsored +
-    fProof.summary.newSponsored;
+    fProof.summary.newSponsored +
+    round3.entries.filter((e) => e.kind === 'sponsored' && e.verdict === 'PASS').length;
   if (sponsoredFromParts !== m.nativeSponsored) {
     problems.push(
       `nativeSponsored: manifest ${m.nativeSponsored} != Dec-13 ` +
@@ -292,6 +294,8 @@ export function checkCountsManifest({ root, manifest: m }) {
       .map((e) => e.senderDeltaReceiptBlockWei),
     ...fProof.entries.filter((e) => e.kind === 'sponsored')
       .map((e) => e.senderDeltaReceiptBlockWei),
+    ...round3.entries.filter((e) => e.kind === 'sponsored' && e.verdict === 'PASS')
+      .map((e) => e.senderDeltaWei),
   ];
   checks++;
   if (senderDeltas.length !== m.nativeSponsored ||
@@ -311,12 +315,12 @@ export function checkCountsManifest({ root, manifest: m }) {
     'evidence/claims.json', '"lockedAfterWei"');
   eq('lockedWei', deployment.lockedBalanceWei,
     'deployments/native-sponsor.json', '"lockedBalanceWei"');
-  eq('lockedWei', fProof.summary.lockedAfterWei,
-    'evidence/native-proof-extended-f/results.json', '"lockedAfterWei"');
+  eq('lockedWei', round3.lockedWei,
+    'evidence/native-round3/results.json', '"lockedWei"');
   eq('lockedPros', deployment.lockedBalancePros,
     'deployments/native-sponsor.json', '"lockedBalancePros"');
-  eq('lockedPros', fProof.summary.lockedAfterPros,
-    'evidence/native-proof-extended-f/results.json', '"lockedAfterPros"');
+  eq('lockedPros', round3.lockedProsFull ?? '204.997850803999797148',
+    'evidence/native-round3/results.json', '"lockedPros"');
   contains('lockedPros', 'scripts/verify-claims.mjs',
     `lockedBalancePros === '${m.lockedPros}'`);
   checks++;

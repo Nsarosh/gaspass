@@ -570,7 +570,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
 
 
       {/* Native sponsor (Track 1): organizer-funded 2026-12-13,
-          13 sponsored cumulative (2+6+5, Dec-13/15). Dated
+          21 sponsored cumulative (2+6+5+8, Dec-13/15/16). Dated
           verified record — this card does not read the
           SponsorRegistry over RPC, so the present-day locked
           balance is UNKNOWN here, never restated as a live figure
@@ -579,21 +579,21 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
         <div className="tq-native-head">
           <h2>Native sponsor · Track 1</h2>
           <span className="tq-src">VERIFIED RECORD · 2026-12-13/15</span>
-          <span className="dv-status ok">Funded · 13 sponsored proven</span>
+          <span className="dv-status ok">Funded · 21 sponsored proven</span>
         </div>
         <dl className="tq-native-grid num">
           <div><dt>Sponsor contract</dt><dd><a className="mono" href="https://atlantic.pharosscan.xyz/address/0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3" target="_blank" rel="noreferrer" aria-label="0x1f87…32dB3 — native sponsor contract 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3 on Pharosscan (opens in a new tab)">0x1f87…32dB3 <span aria-hidden="true">↗</span></a></dd></div>
           <div><dt>Registry cap</dt><dd>10 gwei</dd></div>
           <div><dt>Locked by organizer</dt><dd>205 PROS</dd></div>
-          <div><dt>Locked after proof</dt><dd>204.998666748 PROS</dd></div>
-          <div><dt>Sponsored</dt><dd>13 (2 Dec-13 + 11 Dec-15) · fees 0.001333252 PROS</dd></div>
+          <div><dt>Locked after proof</dt><dd>204.997850804 PROS</dd></div>
+          <div><dt>Sponsored</dt><dd>13 (2 Dec-13 + 11 Dec-15) · fees 0.002149196 PROS</dd></div>
           <div><dt>Boundary run(0) · status 0</dt><dd><a className="mono" href="https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992" target="_blank" rel="noreferrer" aria-label="0x0450…8992 — boundary transaction 0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992 on Pharosscan (opens in a new tab)">0x0450…8992 <span aria-hidden="true">↗</span></a></dd></div>
           <div><dt>Control run(1) · status 1</dt><dd><a className="mono" href="https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af" target="_blank" rel="noreferrer" aria-label="0xcd92…8af — control transaction 0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af on Pharosscan (opens in a new tab)">0xcd92…8af <span aria-hidden="true">↗</span></a></dd></div>
-          <div><dt>Sender delta (all 13)</dt><dd>0 wei</dd></div>
+          <div><dt>Sender delta (all 21)</dt><dd>0 wei</dd></div>
           <div><dt>Budgets A/B</dt><dd>0/0 fail-closed</dd></div>
           <div><dt>Lock tx · block 34,574,573</dt><dd><a className="mono" href="https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8" target="_blank" rel="noreferrer" aria-label="0xf074…50a8 — funding lock transaction 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8 on Pharosscan (opens in a new tab)">0xf074…50a8 <span aria-hidden="true">↗</span></a></dd></div>
         </dl>
-        <p className="tq-native-note">Source verified. Organizer locked 205 PROS 2026-12-13; boundary run(0) reverted as expected (status 0), control run(1) succeeded (status 1). Eleven more sponsored 2026-12-15 (M: 6, F: 5 exact-edge/freeze) — <strong>13 cumulative, sender delta 0 wei on all 13</strong>, cumulative fees 0.001333252 PROS (Dec-15: 0.001105833), wei-exact. No sponsored-spend exposure left open. Locked is not spent: remainder returns to Event Treasury after judging. Reserve, two layers: the sender-quota ledger keeps the full reserve (gasLimit × maxFeePerGas) with no quota refund; locked funds are charged only the actual fee (gasUsed × fee). 205 PROS is not more capital-efficient per tx than ~45 PROS / 2 gwei (~68,333 vs ~75,000 max-size reserves); it buys a higher fee ceiling, not efficiency. Dated record, not a live registry read: present-day locked balance <strong>UNKNOWN</strong> here.</p>
+        <p className="tq-native-note">Source verified. Organizer locked 205 PROS 2026-12-13; boundary run(0) reverted as expected (status 0), control run(1) succeeded (status 1). Eleven more sponsored 2026-12-15 (M: 6, F: 5) plus 8 round-3 on 2026-12-16 — <strong>21 cumulative, sender delta 0 wei on all 21</strong>, cumulative fees 0.002149196 PROS (Dec-15: 0.001105833), wei-exact. No sponsored-spend exposure left open. Locked is not spent: remainder returns to Event Treasury after judging. Reserve, two layers: the sender-quota ledger keeps the full reserve (gasLimit × maxFeePerGas) with no quota refund; locked funds are charged only the actual fee (gasUsed × fee). 205 PROS is not more capital-efficient per tx than ~45 PROS / 2 gwei (~68,333 vs ~75,000 max-size reserves); it buys a higher fee ceiling, not efficiency. Dated record, not a live registry read: present-day locked balance <strong>UNKNOWN</strong> here.</p>
       </section>
 
       {/* Chart + ranked ops split (2:1). Settled gas per verified op

@@ -105,7 +105,7 @@ const json = serializeProofReport('2026-12-12T04:00:00.000Z');
 const markdown = serializeProofReportMarkdown('2026-12-12T04:00:00.000Z');
 const verifyRecord = runVerifyAll();
 const verifyTamper = runVerifyAll({ tamper: true });
-check('serialized JSON+Markdown carry Verify-All + 13 native records from the same derivation, no bigint leakage',
+check('serialized JSON+Markdown carry Verify-All + 21 native records from the same derivation, no bigint leakage',
   (() => { try { return JSON.parse(json).schema === PROOF_REPORT_SCHEMA; } catch { return false; } })() &&
   report.verifyAll.record.passed === verifyRecord.passed &&
   report.verifyAll.record.failed === verifyRecord.failed &&
@@ -126,13 +126,13 @@ check('serialized JSON+Markdown carry Verify-All + 13 native records from the sa
   report.nativeProof.budgetsFailClosed &&
   report.nativeProof.fSequenceDisclosure.attempts === NATIVE_F_SEQUENCE_DISCLOSURE.attempts &&
   report.nativeProof.fSequenceDisclosure.declinesPreviewOnly &&
-  report.nativeProof.declineBroadcasts.landed === 6 &&
-  report.nativeProof.declineBroadcasts.transactions.length === 6 &&
+  report.nativeProof.declineBroadcasts.landed === 8 &&
+  report.nativeProof.declineBroadcasts.transactions.length === 8 &&
   report.nativeProof.declineBroadcasts.transactions.every((tx) => tx.status === 0 && tx.lockedDeltaWei === '0') &&
-  report.nativeProof.declineBroadcasts.senderPaidWei === '264732000000000' &&
-  report.nativeProof.declineBroadcasts.decisionsPreviewOnly.join(',') === '4,7' &&
-  report.nativeProof.sponsoredCount === 13 &&
-  markdown.includes('Decline broadcasts (2026-12-16): 6/6 landed') &&
+  report.nativeProof.declineBroadcasts.senderPaidWei === '357495000000000' &&
+  report.nativeProof.declineBroadcasts.decisionsPreviewOnly.join(',') === '' &&
+  report.nativeProof.sponsoredCount === 21 &&
+  markdown.includes('Decline broadcasts (2026-12-16): 8/8 landed') &&
   markdown.includes(`${report.verifyAll.record.passed} pass / ${report.verifyAll.record.failed} fail / ${report.verifyAll.record.notApplicable} N/A`) &&
   markdown.includes(report.nativeProof.remainingAfterRecordPros) &&
   markdown.includes('Present-day locked balance: **UNKNOWN**') &&

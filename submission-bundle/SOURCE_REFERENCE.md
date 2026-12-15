@@ -20,7 +20,7 @@ owner-supplied (see
 ## Source tree this bundle was copied from
 
 - Public repo: https://github.com/Nsarosh/gaspass (`main`); bundle
-  copies last re-synced 2026-12-15 against `main` (13 sponsored
+  copies last re-synced 2026-12-15 against `main` (21 sponsored
   native transactions); the final submitted commit is recorded at
   submission, not pre-claimed here.
 - Historical origin (labelled history, not the current source):
@@ -79,9 +79,9 @@ Detail and sourcing are in `SUBMISSION_README.md` and
   sponsored native type-`0x53` transactions** (2 on 2026-12-13 +
   6 M-sequence + 5 F-sequence on 2026-12-15; F: 18 landed of 20
   attempts, FC10 pre-landing rejects + FC3 post-verify runner crash
-  disclosed), sender delta 0 wei on all 13, cumulative fees
-  0.001333252 PROS, locked 204.998666748 PROS, budgets 0/0
-  fail-closed, 6 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1; 4/7 preview-only). Supporting ERC-4337 rail: six
+  disclosed), sender delta 0 wei on all 21, cumulative fees
+  0.002149196 PROS, locked 204.997850804 PROS, budgets 0/0
+  fail-closed, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7). Supporting ERC-4337 rail: six
   UserOps op1-op6 (op5 full-stack unit, direct `handleOps`, I1
   wei-exact; op6 via self-hosted loopback bundler, sender spent 0;
   op2/op3 empty-batch, op4 real target call, op1 AA95 disclosed);

@@ -14,7 +14,7 @@
  *     a capture date) or DEMO (sample data, dated/predates marker),
  *     never presented as current live state;
  *   - the 60-second judge box and the native sponsor address + funded
- *     state (205 PROS locked, 204.998666748 after proof) must be
+ *     state (205 PROS locked, 204.997850804 after proof) must be
  *     present in README and LIMITATIONS.
  *
  * Usage: node scripts/check-doc-consistency.mjs
@@ -93,8 +93,8 @@ export function checkDocs({ readme, limitations, sdkVersion }) {
     if (!new RegExp(`(?<![0-9a-fA-F])${SPONSOR}(?![0-9a-fA-F])`).test(text)) {
       problems.push(`${name}: native sponsor ${SPONSOR} not cited`);
     }
-    if (!/(?<![0-9,.])205 PROS(?![0-9])/.test(text) || !/(?<![0-9])204\.998666748(?![0-9])/.test(text)) {
-      problems.push(`${name}: funded state (205 PROS locked / 204.998666748 after proof) missing`);
+    if (!/(?<![0-9,.])205 PROS(?![0-9])/.test(text) || !/(?<![0-9])204\.997850804(?![0-9])/.test(text)) {
+      problems.push(`${name}: funded state (205 PROS locked / 204.997850804 after proof) missing`);
     }
     if (!new RegExp(`(?<![0-9a-f])${LOCK_TX}(?![0-9a-f])`).test(lower)) {
       problems.push(`${name}: native lock tx ${LOCK_TX} missing`);

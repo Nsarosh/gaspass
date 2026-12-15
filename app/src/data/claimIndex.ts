@@ -81,7 +81,7 @@ export function buildClaimIndex(): ClaimRow[] {
       source: 'Native proof timeline rows (computed: locked − Σ fees)',
       verify: 'Verify-All native check + timeline footer recomputation',
       state: 'historical',
-      keywords: '204.998666748 remaining locked fees 0.001333252',
+      keywords: '204.997850804 remaining locked fees 0.002149196',
     },
     {
       id: 'native-count',
@@ -90,7 +90,7 @@ export function buildClaimIndex(): ClaimRow[] {
       source: 'evidence/native-funding-live/ + evidence/native-proof-extended/ + evidence/native-proof-extended-f/ (steps 9–13)',
       verify: 'Timeline rows — every hash links to Pharosscan',
       state: 'historical',
-      keywords: '13 native sponsored sender delta 0 wei boundary control f sequence',
+      keywords: '21 native sponsored sender delta 0 wei boundary control f sequence',
     },
     {
       id: 'registry-cap',

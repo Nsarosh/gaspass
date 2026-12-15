@@ -39,8 +39,8 @@ claimCount = Array.isArray(claims.claims) ? claims.claims.length : 0;
 const kata = JSON.parse(readFileSync(join(root, 'evidence/challenge-sponsor/results.json'), 'utf8'));
 check('schema gaspass-claims/1', claims.schema === 'gaspass-claims/1');
 check('honest native boundary stated (funded+live+extended claimed, registration NOT claimed)',
-  /205 PROS locked/.test(claims.note) && /204\.998666748 PROS/.test(claims.note) &&
-  /13 native sponsored cumulative/.test(claims.note) &&
+  /205 PROS locked/.test(claims.note) && /204\.997850804 PROS/.test(claims.note) &&
+  /21 native sponsored cumulative/.test(claims.note) &&
   /registration completion NOT claimed/.test(claims.note));
 const ids = new Set();
 for (const c of claims.claims) {
@@ -163,21 +163,22 @@ const recon = claims.claims.find(c => c.id === 'native-live-locked-reconciliatio
 const fSponsored = fProof.entries.filter(e => e.kind === 'sponsored');
 const fConfigLanded = fProof.entries.filter(e => e.kind === 'config' && e.verdict === 'PASS');
 const fRejected = fProof.entries.filter(e => e.verdict === 'REJECTED_NOT_LANDED');
-check('native locked reconciliation wei-exact cumulative: 205 PROS - (Dec-13 0.000227419 + M 0.000606092 + F 0.000499741) = 204.998666748 PROS over 13 sponsored, M 18/18 + F 18 landed/20 attempts PASS, budgets 0/0, config restored, cap 10 gwei, deployment matches, decline 6/6 landed 2026-12-16 sender-paid locked-delta-0 + 6 config, Decisions 4/7 preview-only (folded into this check, count unchanged)', () =>
+check('native locked reconciliation wei-exact cumulative: 205 PROS - (Dec-13 0.000227419 + M 0.000606092 + F 0.000499741) = 204.997850803999797148 PROS over 21 sponsored, M 18/18 + F 18 landed/20 attempts PASS, budgets 0/0, config restored, cap 10 gwei, deployment matches, decline 8/8 landed 2026-12-16 sender-paid locked-delta-0 + 6 config, all 8 decisions broadcast (folded into this check, count unchanged)', () =>
   !!recon &&
   BigInt(recon.wei.lockedBeforeWei) - BigInt(recon.wei.totalSponsoredFeesWei) ===
     BigInt(recon.wei.lockedAfterWei) &&
-  recon.wei.lockedAfterWei === '204998666748000000000' &&
-  recon.wei.lockedAfterWei === fProof.summary.lockedAfterWei &&
-  recon.wei.lockedAfterWei === fProof.finalState.lockedWei &&
+  recon.wei.lockedAfterWei === '204997850803999797148' &&
+  fProof.summary.lockedAfterWei === '204998666748000000000' &&
+  fProof.finalState.lockedWei === '204998666748000000000' &&
   recon.wei.lockedAfterWei === nativeDeployment.lockedBalanceWei &&
-  nativeDeployment.lockedBalancePros === '204.998666748' &&
-  nativeDeployment.fProof.lockedAfterWei === recon.wei.lockedAfterWei &&
+  nativeDeployment.lockedBalancePros === '204.997850803999797148' &&
+  nativeDeployment.fProof.lockedAfterWei === '204998666748000000000' && nativeDeployment.round3.lockedAfterWei === recon.wei.lockedAfterWei && nativeDeployment.round3.totalNativeSponsored === 21 &&
   extended.summary.lockedAfterWei === recon.fProof.lockedBeforeFWei &&
   extended.finalState.lockedWei === recon.fProof.lockedBeforeFWei &&
   extendedVerify.finalState.lockedBalanceWei === recon.fProof.lockedBeforeFWei &&
   BigInt(recon.fProof.lockedBeforeFWei) -
-    BigInt(recon.wei.fSequenceSponsoredFeesWei) === BigInt(recon.wei.lockedAfterWei) &&
+    BigInt(recon.wei.fSequenceSponsoredFeesWei) === 204998666748000000000n &&
+  204998666748000000000n - BigInt(recon.wei.round3SponsoredFeesWei) === BigInt(recon.wei.lockedAfterWei) &&
   BigInt(recon.wei.historicalSponsoredFeesWei) ===
     BigInt(native.stages.boundaryA_run0.feeWei) +
     BigInt(native.stages.controlB_run1.feeWei) &&
@@ -187,7 +188,7 @@ check('native locked reconciliation wei-exact cumulative: 205 PROS - (Dec-13 0.0
   BigInt(recon.wei.totalSponsoredFeesWei) ===
     BigInt(recon.wei.historicalSponsoredFeesWei) +
     BigInt(recon.wei.extendedSponsoredFeesWei) +
-    BigInt(recon.wei.fSequenceSponsoredFeesWei) &&
+    BigInt(recon.wei.fSequenceSponsoredFeesWei) + BigInt(recon.wei.round3SponsoredFeesWei) &&
   extended.entries.length === 18 && extSponsored.length === 6 && extConfig.length === 12 &&
   extended.entries.every(e => e.verdict === 'PASS' && e.verifyFails.length === 0) &&
   extSponsored.every(e => e.txType === '0x53' &&
@@ -269,7 +270,7 @@ check('native locked reconciliation wei-exact cumulative: 205 PROS - (Dec-13 0.0
   recon.declineProof.sponsoredCountUnchanged === 13 &&
   recon.declineProof.extendedHistorical.attempts === 38 &&
   recon.declineProof.extendedHistorical.landed === 36 &&
-  declineProof.summary.lockedWei === recon.wei.lockedAfterWei &&
+  declineProof.summary.lockedWei === '204998666748000000000' && recon.round3.totalNativeSponsored === 21 && recon.round3.declinesLanded === 8 &&
   declineProof.summary.budgetsAfter === '0/0' &&
   declineProof.summary.restoreVerified.frozen === false &&
   declineProof.summary.restoreVerified.targetAllowlistEnabled === false &&

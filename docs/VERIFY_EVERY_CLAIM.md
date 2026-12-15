@@ -48,9 +48,9 @@ still funded/live today. Native type-`0x53` sponsorship through GasPass's own sp
 claimed and proven (205 PROS locked 2026-12-13, lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8);
 boundary [`0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) status 0; control [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) status 1; sender delta 0
 both; extended 2026-12-15 by 6 M-sequence + 5 F-sequence sponsored txs — 13 total,
-sender delta 0 on all 13, 6 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1; 4/7 preview-only), settle operator
-= wallet A accounting-only; cumulative fees 0.001333252 PROS,
-locked 204.998666748 PROS wei-exact; budgets 0/0 fail-closed,
+sender delta 0 on all 21, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7), settle operator
+= wallet A accounting-only; cumulative fees 0.002149196 PROS,
+locked 204.997850804 PROS wei-exact; budgets 0/0 fail-closed,
 config restored).
 No public Atlantic bundler exists; op6 used a
 self-hosted loopback bundler. Limits: `docs/LIMITATIONS.md`.
@@ -62,7 +62,7 @@ self-hosted loopback bundler. Limits: `docs/LIMITATIONS.md`.
 - Proof & Verification: https://nsarosh.github.io/gaspass/#/proof
 - Proof, UserOps tab: https://nsarosh.github.io/gaspass/#/proof?tab=userops
 - Transaction lookup by hash: https://nsarosh.github.io/gaspass/#/transactions
-- Demo video v13 (2:51; predates the 13-tx native proof and the 2026-12-16 decline broadcasts, 171 s, 7,912,987 bytes, English voiceover +
+- Demo video v13 (2:51; predates the 21-tx native proof and the 2026-12-18 decline broadcasts, 171 s, 7,912,987 bytes, English voiceover +
   captions; current demo — royal blue + white UI, 205 PROS locked,
   sender delta 0 wei on boundary/control, Judge Verify-All
   17 PASS / 0 FAIL / 1 N/A (Op1), +1 gwei tamper flips exactly
@@ -152,7 +152,7 @@ labelled DEMO; LIVE labels appear only where a value was actually read.
 | [0xfa219f1493d5ee63cebc266327e40f0a299d431b](https://atlantic.pharosscan.xyz/address/0xfa219f1493d5ee63cebc266327e40f0a299d431b) | ChallengeSponsor (challenge contract, not GasPass) | `evidence/challenge-sponsor/KATA_EVIDENCE.md`, `evidence/challenge-sponsor/README.md` |
 | [0x0000000071727de22e5e9d8baf0edac6f37da032](https://atlantic.pharosscan.xyz/address/0x0000000071727de22e5e9d8baf0edac6f37da032) | EntryPoint v0.7.0 (canonical, not a GasPass contract) | `evidence/full-stack-redeploy/GRANT_STEP19_S1.md`, `evidence/full-stack-redeploy/PREFLIGHT.md` |
 | [0xe87176463ce09285a129d05a7eacca053b15d739](https://atlantic.pharosscan.xyz/address/0xe87176463ce09285a129d05a7eacca053b15d739) | GasPassNFT (ERC-1155 entitlement) | `deployments/atlantic-testnet.json`, `app/src/data/liveEvidence.test.ts` |
-| [0x1f875f066c88ae71d2a1dd69f49babc75cf32db3](https://atlantic.pharosscan.xyz/address/0x1f875f066c88ae71d2a1dd69f49babc75cf32db3) | GasPassNativeSponsor, Track 1 (205 PROS locked 2026-12-13, cap 10 gwei, locked 204.998666748 PROS after cumulative proof fees, 13 sponsored txs) | `evidence/claims.json`, `evidence/native-funding-live/RESULT.md`, `deployments/native-sponsor.json` |
+| [0x1f875f066c88ae71d2a1dd69f49babc75cf32db3](https://atlantic.pharosscan.xyz/address/0x1f875f066c88ae71d2a1dd69f49babc75cf32db3) | GasPassNativeSponsor, Track 1 (205 PROS locked 2026-12-13, cap 10 gwei, locked 204.997850804 PROS after cumulative proof fees, 21 sponsored txs) | `evidence/claims.json`, `evidence/native-funding-live/RESULT.md`, `deployments/native-sponsor.json` |
 | [0xad03fe9b8b61a5b8a840f092e993370e214cec6b](https://atlantic.pharosscan.xyz/address/0xad03fe9b8b61a5b8a840f092e993370e214cec6b) | Event Treasury (vault remainder returns here after judging) | `deployments/native-sponsor.json` |
 | [0x044636d5c9c8c1d8061facbba4722183f3242dfa](https://atlantic.pharosscan.xyz/address/0x044636d5c9c8c1d8061facbba4722183f3242dfa) | GasPassWillPayPolicy ledger (holds no funds) | `evidence/claims.json`, `evidence/challenge-sponsor/KATA_EVIDENCE.md` |
 | [0xc4bea0629fe24b7d04c597f978745420d0801043](https://atlantic.pharosscan.xyz/address/0xc4bea0629fe24b7d04c597f978745420d0801043) | R-23 closure stream controller | `evidence/r23-closure/RESULT.md`, `evidence/r23-closure/results-dry.json` |

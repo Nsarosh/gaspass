@@ -186,7 +186,7 @@ export function ProofVerification() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     push(
       'success',
-      `Proof report exported (${format === 'json' ? 'JSON' : 'Markdown'}). It is the verified evidence record with computed I1, Verify-All, the 13 native sponsored records and open limitations — not a live read; present-day locked balance is UNKNOWN; verify hashes on the explorer.`,
+      `Proof report exported (${format === 'json' ? 'JSON' : 'Markdown'}). It is the verified evidence record with computed I1, Verify-All, the 21 native sponsored records and open limitations — not a live read; present-day locked balance is UNKNOWN; verify hashes on the explorer.`,
     );
   };
   const copyTabLink = () => {
@@ -355,7 +355,7 @@ export function ProofVerification() {
         <span className="muted text-12" role="status">
           {tamperOn
             ? 'Export disabled while the Verify-All tamper test is on — untick it below to export the untampered record.'
-            : 'Export/print carry computed I1, Verify-All (record + labelled tamper test), all 13 native sponsored records, locked/fees/budgets and open limitations; no chain read — present-day locked balance UNKNOWN.'}
+            : 'Export/print carry computed I1, Verify-All (record + labelled tamper test), all 21 native sponsored records, locked/fees/budgets and open limitations; no chain read — present-day locked balance UNKNOWN.'}
         </span>
       </div>
 
@@ -542,9 +542,9 @@ export function ProofVerification() {
               deployed as a parity-only policy ledger (holds no funds, pays no gas). Live native
               type-0x53 sponsorship was proven separately by GasPassNativeSponsor
               0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3 after the organizer locked 205 PROS
-              (cap 10 gwei): 13 sponsored cumulative — Dec-13 boundary run(0) status 0 +
+              (cap 10 gwei): 21 sponsored cumulative — Dec-13 boundary run(0) status 0 +
               control run(1) status 1, then 6 M + 5 F more Dec-15 — sender delta 0 wei
-              on all 13, cumulative fees 0.001333252 PROS, 204.998666748 PROS locked
+              on all 21, cumulative fees 0.002149196 PROS, 204.997850804 PROS locked
               after, budgets 0/0 fail-closed (see the native proof timeline above).
               Full detail: evidence/native-funding-live/ +
               evidence/native-proof-extended/ + evidence/native-proof-extended-f/ (steps 9–13).

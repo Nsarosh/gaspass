@@ -6,11 +6,11 @@
 > app 1,875/1,875 · detector 395/395 · claims 99/99 · npm
 > `gaspass-sdk` v0.1.32 · demo v13 (2:51, recorded before the
 > 2026-12-15 M/F extensions, stale for native counts; no demo v14
-> uploaded as current) · 205 PROS locked, 13 sponsored cumulative
-> (2 + 6 M + 5 F), sender delta 0 wei on all 13, cumulative fees
-> 0.001333252 PROS (204.998666748 locked now, wei-exact, budgets
+> uploaded as current) · 205 PROS locked, 21 sponsored cumulative
+> (2 + 6 M + 5 F), sender delta 0 wei on all 21, cumulative fees
+> 0.002149196 PROS (204.997850804 locked now, wei-exact, budgets
 > 0/0 fail-closed,
-> 6 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1; 4/7 preview-only)). R-23 is CLOSED on the latched
+> 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7)). R-23 is CLOSED on the latched
 > closure unit only (residual on legacy units). Start from
 > `README.md` (first 2 minutes), `docs/BOUNDARY_PROOF.md`,
 > `docs/LIMITATIONS.md`; reproduce with `./judge-repro.sh`.
