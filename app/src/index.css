@@ -5122,6 +5122,7 @@ table.data .badge.premium-status{white-space:normal;text-align:center;line-heigh
 .v3-proof li{min-width:0}
 .v3-v{font-size:clamp(1.9rem,3.2vw,2.55rem);line-height:1.05;overflow-wrap:anywhere}
 .v3-l{font-size:.95rem}
+.v3-nowrap{white-space:nowrap}
 @media(max-width:640px){
   .v3-problem{font-size:.98rem;line-height:1.45;margin-top:.8rem}
   .v3-proof{padding:1.2rem 0 1.5rem}

@@ -85,7 +85,7 @@ export function HeroV3() {
 
         <div className="v3-main">
           <div className="v3-copy">
-            <p className="v3-eyebrow">Gas sponsorship infrastructure</p>
+            <p className="v3-eyebrow">Capped gas sponsorship</p>
             <h1 className="v3-title">
               Your users
               <span className="v3-blue">transact.</span>
@@ -96,18 +96,17 @@ export function HeroV3() {
                 has, answered by the cap/policy model. Proof follows in
                 the sub-line and the stat strip below. */}
             <p className="v3-problem">
-              Sponsors fear one bug or bot draining the gas budget — GasPass caps
-              every policy and user in advance, so the worst case is fixed before
-              anyone transacts.
+              GasPass caps every policy and user up front — so a bug or bot
+              can&rsquo;t drain the budget past its limit.
             </p>
             <p className="v3-sub">
-              Users need no gas money; the app&rsquo;s sponsor budget pays instead.
-              Dated proof: <strong>205 PROS locked</strong> (2026-12-13),{' '}
-              <strong>sender delta 0</strong> in boundary and control.
+              Users pay no gas — the sponsor does. On 2026-12-13:{' '}
+              <strong>205 PROS locked</strong>; <strong>sender delta 0</strong> in
+              boundary and control.
             </p>
             <div className="v3-cta-col">
               <a className="v3-btn v3-btn-primary" href="#/proof?focus=verify-all">
-                Run Judge Verify-All <span className="v3-arr" aria-hidden="true">↗</span>
+                Run Verify-All <span className="v3-arr" aria-hidden="true">↗</span>
               </a>
               <a
                 className="v3-btn v3-btn-secondary"
@@ -115,18 +114,18 @@ export function HeroV3() {
                 target="_blank"
                 rel="noreferrer"
               >
-                View on GitHub <span className="v3-arr" aria-hidden="true">↗</span>
+                GitHub <span className="v3-arr" aria-hidden="true">↗</span>
               </a>
             </div>
             <p className="v3-judge">
-              <strong>Judging in five minutes?</strong> One click recomputes headline checks
-              in-browser; tick tamper, watch it fail — computed, not asserted.
+              <strong>Only got five minutes?</strong> Recompute the checks here, then
+              tamper with one and watch it fail.
             </p>
             <p className="v3-install">
               <code>npm install gaspass-sdk@0.1.31</code> · Pharos Atlantic testnet
             </p>
             <p className="v3-live-note">
-              Live reads load below; anything unread stays UNKNOWN — never stale or invented.
+              Live data is below; unread values say UNKNOWN, never made up.
             </p>
           </div>
 
@@ -174,7 +173,7 @@ export function HeroV3() {
               <h2>
                 Sender gas receipt <span className="v3-tag">HISTORICAL</span>
               </h2>
-              <p className="receipt-scope">Boundary + control · dated record, not a live balance</p>
+              <p className="receipt-scope">Boundary + control · dated record, not live</p>
               <dl className="receipt-rows">
                 <div className="receipt-row">
                   <dt>Before</dt>
@@ -191,7 +190,7 @@ export function HeroV3() {
                   <dd>sender balance — unchanged</dd>
                 </div>
                 <div className="receipt-row receipt-total">
-                  <dt>Delta</dt>
+                  <dt>Total change</dt>
                   <dd>0 wei</dd>
                 </div>
               </dl>
@@ -200,14 +199,14 @@ export function HeroV3() {
                   <b>Boundary run(0)</b>
                   <small>status 0 · failed by design, quota reserved</small>
                 </div>
-                <div className="v3-delta">0 wei<small>sender delta (user paid)</small></div>
+                <div className="v3-delta">0 wei<small>paid by sender</small></div>
               </div>
               <div className="v3-tx">
                 <div>
                   <b>Control run(1)</b>
                   <small>status 1 · succeeded, sponsor paid</small>
                 </div>
-                <div className="v3-delta">0 wei<small>sender delta (user paid)</small></div>
+                <div className="v3-delta">0 wei<small>paid by sender</small></div>
               </div>
               <div
                 className="v3-meter"
@@ -235,19 +234,19 @@ export function HeroV3() {
           <ul>
             <li>
               <p className="v3-v"><CountUp value={205} suffix=" PROS" /></p>
-              <p className="v3-l">locked · 2026-12-13</p>
+              <p className="v3-l">locked · <span className="v3-nowrap">2026-12-13</span></p>
             </li>
             <li>
               <p className="v3-v">0<span> wei</span></p>
-              <p className="v3-l">sender delta · boundary + control (HISTORICAL)</p>
+              <p className="v3-l">sender paid · boundary + control (HISTORICAL)</p>
             </li>
             <li>
               <p className="v3-v"><CountUp value={99} suffix="/99" /></p>
-              <p className="v3-l">claims machine-checked</p>
+              <p className="v3-l">machine-checked claims</p>
             </li>
             <li>
               <p className="v3-v"><CountUp value={17} suffix=" PASS" /></p>
-              <p className="v3-l">Judge Verify-All · 1 N/A</p>
+              <p className="v3-l">Verify-All · 1 N/A</p>
             </li>
           </ul>
         </div>
