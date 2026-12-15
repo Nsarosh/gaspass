@@ -404,6 +404,29 @@ not have to rediscover them from the source:
   `willPay(PaymentContext)` at `:720`. Do not point a protocol or
   registry integration at the ledger address.
 
+- **Deployed bytecode matches a local recompile (verified
+  2026-12-15).** The NatSpec note at
+  `contracts/native/GasPassNativeSponsor.sol:35-38` says a recompile
+  differs only in the source-metadata hash; that was checked, not
+  assumed. Local build (`forge build`, solc 0.8.24, optimizer 200
+  runs, Cancun, `foundry.toml` as committed) vs the deployed runtime
+  at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (read-only
+  `eth_getCode`): both 13,286 bytes; deployed keccak256
+  `0x2446ca6ce0ecee38abe7a7eaf932fc972d193c9e875bed81cc9186b0ae045746`,
+  local keccak256
+  `0x19a8f191ea35a3be87f259ef7e47e68ea1d4d92d90e16c18a50a755c34289b9f`.
+  Stripping the 53-byte CBOR metadata trailer from both (13,233
+  bytes each; deployed stripped keccak256
+  `0xa6b6a958c928c6bd190e765ced2302a0d02189e07060d748caceb141dec06f9f`)
+  and masking the two 32-byte immutable `expectedChainId` ranges
+  (offsets 2413 and 9959; deployed value 688689, zero in the local
+  artifact) makes the two byte-identical: masked keccak256
+  `0x238b9683589a5ba36cc60ca927419bc425f3cec204b4b64f29e5060ff95c2da3`
+  on both sides, 0 differing bytes. So the only differences are the
+  metadata hash in the CBOR trailer and the constructor-set
+  immutable — the executable code is the same. This is a bytecode
+  identity check, not an audit and not a redeploy.
+
 ### Organizer-gated registration / funding steps (COMPLETED 2026-12-12/13 — historical plan below)
 
 Historical plan, now executed: sponsor deployed 2026-12-12, cap

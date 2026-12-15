@@ -258,7 +258,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 3,324 | `65de9e36a3f0340c` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,715 | `f7c22dddd231e538` |
 | `feature-ui/LIMITATIONS.md` | 41,986 | `bc176446e4a8dc76` |
-| `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 30,215 | `83cbd53930781e30` |
+| `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 31,547 | `090a606fd56e8a0d` |
 | `feature-ui/PAYMASTER_RPC.md` | 5,258 | `bf57fa67b7b1caa1` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
 | `feature-ui/PREFLIGHT_CLI.md` | 12,944 | `1dd900f3e4c21387` |
