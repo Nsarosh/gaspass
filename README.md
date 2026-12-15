@@ -72,6 +72,24 @@ Detailed record below — hashes, accounting, security mechanism and
 limits in fuller form than the headline summary above. Current
 numbers match the summary; older figures are labelled historical.
 
+### How to read the rest of this README
+
+The Track 1 story is the summary above plus three sections below:
+the [native proof hashes](#track-1-native-proof--hashes), the
+[named-decision rule menu](#named-decisions-and-sponsor-intelligence),
+and [Limitations](#limitations-disclosed-not-hidden). Everything
+else in this file is the supporting record, kept in full so any
+claim can be traced, and it is secondary to that story: the
+ERC-4337 deployment history and unit-by-unit proof
+([Deployment and live proof](#deployment-and-live-proof), canonical
+matrix in `docs/TOPOLOGY_MATRIX.md`), the
+[test-evidence recounts](#test-evidence), and the advisory
+[AI Sponsorship Intelligence Suite](#ai-sponsorship-intelligence-suite-deterministic-advisory-only).
+Dated audit reports are already archived under `docs/archive/`
+(index: `docs/REPORT_ARCHIVE_INDEX.md`) and are evidence, not
+entry points. Nothing below is removed or summarised away; this
+note only states the reading order.
+
 **Dual-rail, native first** reusable infrastructure (Pharos
 Atlantic testnet, chain **688689**): **(1) Native (Track 1,
 primary)** — sponsored transactions (type `0x53`) via GasPass's
