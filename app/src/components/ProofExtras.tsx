@@ -54,7 +54,7 @@ export function NativeProofTimeline() {
             <button
               key={chip.id}
               type="button"
-              className="btn sm"
+              className={`btn sm${filter === chip.id ? ' primary' : ''}`}
               aria-pressed={filter === chip.id}
               onClick={() => setFilter(chip.id)}
               style={{ minHeight: 44 }}
@@ -91,10 +91,9 @@ export function NativeProofTimeline() {
                   rel="noreferrer"
                   aria-label={`Step ${tx.step} transaction ${tx.hash} on Pharosscan (opens in a new tab)`}
                 >
-                  {tx.hash.slice(0, 10)}…{tx.hash.slice(-6)} <span aria-hidden="true">↗</span>
+                  {tx.hash.slice(0, 10)}…{tx.hash.slice(-6)} · View on Pharosscan <span aria-hidden="true">↗</span>
                 </a>
                 <CopyButton value={tx.hash} label="Copy hash" />
-                <span className="muted" style={{ fontSize: 12.5 }}>View on Pharosscan ↗</span>
               </div>
             </li>
           ))}
@@ -106,8 +105,8 @@ export function NativeProofTimeline() {
         <p className="secondary" style={{ fontSize: 12.5, marginTop: 6 }}>
           Recomputed in your browser from the rows above. Locked is not spent: the remainder
           returns to the Event Treasury after judging. Lock tx{' '}
-          <a className="mono" href={explorerTx(NATIVE_LOCK.lockTx)} target="_blank" rel="noreferrer">
-            {NATIVE_LOCK.lockTx.slice(0, 10)}…{NATIVE_LOCK.lockTx.slice(-6)} ↗
+          <a className="mono" href={explorerTx(NATIVE_LOCK.lockTx)} target="_blank" rel="noreferrer" aria-label={`Lock transaction ${NATIVE_LOCK.lockTx} on Pharosscan (opens in a new tab)`}>
+            {NATIVE_LOCK.lockTx.slice(0, 10)}…{NATIVE_LOCK.lockTx.slice(-6)} <span aria-hidden="true">↗</span>
           </a>{' '}
           (block {NATIVE_LOCK.lockBlock.toLocaleString('en-US')}, registry cap {NATIVE_LOCK.registryCapGwei} gwei).
           Sources: evidence/native-funding-live/ (steps 1–2), evidence/native-proof-extended/ (steps 3–8) and evidence/native-proof-extended-f/ (steps 9–13).

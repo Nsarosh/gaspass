@@ -14,7 +14,9 @@ export async function copyText(
     typeof navigator === 'undefined' ? undefined : navigator,
 ): Promise<boolean> {
   try {
-    if (!nav?.clipboard?.writeText) return false;
+    // Empty text is not a copy: writing '' succeeds and callers
+    // toasted "Copied" for a value that was never there.
+    if (!text || !nav?.clipboard?.writeText) return false;
     await nav.clipboard.writeText(text);
     return true;
   } catch {

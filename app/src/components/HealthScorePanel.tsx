@@ -173,7 +173,7 @@ export function HealthScorePanel({ input }: { input: HealthScoreInput }) {
           </svg>
         </div>
 
-        <div style={{ flex: '1 1 260px', minWidth: 240 }}>
+        <div style={{ flex: '1 1 260px', minWidth: 'min(240px, 100%)' }}>
           <div className="num" style={{ fontSize: 44, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.01em' }}>
             {headline}
           </div>
@@ -215,15 +215,24 @@ export function HealthScorePanel({ input }: { input: HealthScoreInput }) {
       </div>
 
       <div className="table-wrap" style={{ marginTop: 16 }}>
-        <table className="data">
+        {/* Fixed layout + wrapped prose (bughunt S2): global nowrap
+            made this 1,358px wide. Component + Points (270px) stay
+            inside a 320px viewport; the raw-input column wraps. */}
+        <table className="data" style={{ minWidth: 640, tableLayout: 'fixed' }}>
+          <caption className="sr-only">Sponsor Safety Score components with points and raw input bands</caption>
+          <colgroup>
+            <col style={{ width: 150 }} />
+            <col style={{ width: 120 }} />
+            <col style={{ width: 370 }} />
+          </colgroup>
           <thead>
             <tr><th scope="col">Component</th><th scope="col">Points</th><th scope="col">Raw input &amp; band</th></tr>
           </thead>
           <tbody>
             {s.components.map((c, i) => (
               <tr key={c.id}>
-                <td><strong>{c.label}</strong></td>
-                <td className="num" style={{ whiteSpace: 'nowrap' }}>
+                <td style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}><strong>{c.label}</strong></td>
+                <td className="num" style={{ whiteSpace: 'nowrap', verticalAlign: 'top' }}>
                   {c.points === null ? `UNKNOWN / ${c.max}` : `${c.points} / ${c.max}`}
                   <div aria-hidden="true" style={{
                     width: 64, height: 4, borderRadius: 999, marginTop: 5, marginLeft: 'auto',
@@ -241,7 +250,7 @@ export function HealthScorePanel({ input }: { input: HealthScoreInput }) {
                     }} />
                   </div>
                 </td>
-                <td className="secondary" style={{ fontSize: 13 }}>
+                <td className="secondary" style={{ fontSize: 13, whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}>
                   {c.detail}
                   {c.flags.length > 0 ? (
                     <div style={{ marginTop: 3 }}>

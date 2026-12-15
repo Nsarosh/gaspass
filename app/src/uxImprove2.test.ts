@@ -143,9 +143,15 @@ check('a11y audit covers the honest 404 route', audit.includes("'bogus-route'"))
 /* ---- live error states (improve2 S2 live audit) ---- */
 const riskPanel = read('./components/SponsorRiskPanel.tsx');
 const ui = read('./components/ui.tsx');
-check('risk panel assesses against wall clock, not frozen mount clock',
+check('risk panel assesses against wall clock, not frozen mount clock; LEVEL table wraps (bughunt S2)',
   riskPanel.includes('const wallNow = BigInt(Math.floor(Date.now() / 1000));') &&
-  riskPanel.includes('nowSeconds: effectiveNow'));
+  riskPanel.includes('nowSeconds: effectiveNow') &&
+  // Fixed layout: Indicator+Level = 280px fits 320px; prose wraps
+  // instead of the 3,745px nowrap table that clipped LEVEL.
+  riskPanel.includes("minWidth: 720, tableLayout: 'fixed'") &&
+  riskPanel.includes('width: 156') && riskPanel.includes('width: 124') &&
+  riskPanel.includes('<caption className="sr-only">Sponsor risk indicators') &&
+  riskPanel.includes("display: 'block', fontSize: 11.5"));
 check('error boundary fallback keeps the screen h1',
   ui.includes('<h1 className="display-title">{this.props.screenName}</h1>'));
 

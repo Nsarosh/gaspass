@@ -94,6 +94,10 @@ check('native values agree with proofEvidence sponsor row; claim index traces he
   && buildClaimIndex().find((r) => r.id === 'locked-remaining')?.value === '204.998666748 PROS'
   && buildClaimIndex().find((r) => r.id === 'present-locked')?.value === 'UNKNOWN'
   && filterClaimIndex(buildClaimIndex(), '205').some((r) => r.id === 'locked-205')
+  // Token-AND search (bughunt S2): non-adjacent words still match.
+  && filterClaimIndex(buildClaimIndex(), '205 locked').some((r) => r.id === 'locked-205')
+  && filterClaimIndex(buildClaimIndex(), 'sender delta 0').some((r) => r.id === 'native-count')
+  && filterClaimIndex(buildClaimIndex(), '205 no-such-claim-xyz').length === 0
   && filterClaimIndex(buildClaimIndex(), 'no-such-claim-xyz').length === 0);
 check('Dec-13/15 proofs outside ledger', byId.get('dec13-outside-ledger')?.status === 'pass');
 check('VerifyDeployment 24/0/0', byId.get('verify-deployment')?.status === 'pass');
@@ -144,7 +148,8 @@ check('TEST_EVIDENCE app sub-counts current',
  * aria-live summary, tamper toggle — and no colour literals. */
 const panel = readFileSync(new URL('./components/VerifyAllPanel.tsx', import.meta.url), 'utf8');
 const proofScreen = readFileSync(new URL('./screens/ProofVerification.tsx', import.meta.url), 'utf8');
-check('panel + timeline + claim index mounted on Proof screen (lazy chunk only); tamper disables export',
+const proofExtras = readFileSync(new URL('./components/ProofExtras.tsx', import.meta.url), 'utf8');
+check('panel + timeline + claim index mounted on Proof screen (lazy chunk only); tamper disables export; bughunt S2 export/chip/table guards',
   proofScreen.includes('<VerifyAllPanel onTamperChange={setTamperOn} />')
   && proofScreen.includes('disabled={tamperOn}')
   && proofScreen.includes('Export disabled while the Verify-All tamper test is on')
@@ -152,7 +157,14 @@ check('panel + timeline + claim index mounted on Proof screen (lazy chunk only);
   && proofScreen.includes('<NativeProofTimeline />')
   && proofScreen.includes('<ClaimEvidenceIndex />')
   && proofScreen.includes('focus=native-timeline')
-  && proofScreen.includes('focus=claim-index'));
+  && proofScreen.includes('focus=claim-index')
+  // Download must survive the click (delayed revoke, anchor in DOM).
+  && proofScreen.includes('document.body.appendChild(a)')
+  && proofScreen.includes('setTimeout(() => URL.revokeObjectURL(url), 1000)')
+  && !proofScreen.includes('447 checks across these listed suites')
+  && proofScreen.includes('2,050/2,050 checks (35 suites)')
+  // Timeline filter: pressed chip is visibly primary, not just aria.
+  && proofExtras.includes("filter === chip.id ? ' primary' : ''"));
 check('panel run/tamper/filter chips; aria-live wraps only the summary, not the table',
   panel.includes('Run verify-all') && panel.includes('Tamper test')
   && panel.includes('aria-live="polite" aria-atomic="true"')

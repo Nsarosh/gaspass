@@ -186,9 +186,15 @@ export function buildClaimIndex(): ClaimRow[] {
 }
 
 export function filterClaimIndex(rows: readonly ClaimRow[], query: string): ClaimRow[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return [...rows];
-  return rows.filter((r) =>
-    `${r.claim} ${r.value} ${r.source} ${r.keywords}`.toLowerCase().includes(q),
-  );
+  // Token-AND (bughunt S2): "205 locked" / "sender delta 0" must
+  // match even though the words are not adjacent in the row text —
+  // a single substring test returned the honest-empty state for
+  // claims the index does cover.
+  const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) return [...rows];
+  return rows.filter((r) => {
+    const haystack =
+      `${r.claim} ${r.value} ${r.source} ${r.verify} ${CLAIM_STATE_LABEL[r.state]} ${r.keywords}`.toLowerCase();
+    return tokens.every((t) => haystack.includes(t));
+  });
 }

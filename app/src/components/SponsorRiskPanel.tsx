@@ -106,7 +106,21 @@ export function SponsorRiskPanel({
         <CopyButton value={formatSponsorRiskAssessment(a)} label="Copy one-line summary" />
       </div>
       <div className="table-wrap" style={{ marginTop: 12 }}>
-        <table className="data">
+        {/* Fixed layout + wrapped prose (bughunt S2): the global
+            table.data nowrap made this table 3,745px wide, clipping
+            LEVEL off a 390px phone and forcing desktop scroll.
+            Column widths keep Indicator + Level (280px) inside a
+            320px viewport; Observed/Threshold wrap instead of
+            stretching. Inline styles only — this panel is on the
+            lazy Security route, so eager CSS pays nothing. */}
+        <table className="data" style={{ minWidth: 720, tableLayout: 'fixed' }}>
+          <caption className="sr-only">Sponsor risk indicators with level, observed evidence, threshold and explanation</caption>
+          <colgroup>
+            <col style={{ width: 156 }} />
+            <col style={{ width: 124 }} />
+            <col style={{ width: 200 }} />
+            <col style={{ width: 240 }} />
+          </colgroup>
           <thead>
             <tr>
               <th scope="col">Indicator</th>
@@ -118,17 +132,20 @@ export function SponsorRiskPanel({
           <tbody>
             {a.indicators.map((i) => (
               <tr key={i.id}>
-                <td>
+                <td style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}>
                   <strong>{i.label}</strong>
-                  <div className="muted mono" style={{ fontSize: 11.5, marginTop: 3 }}>{i.id}</div>
+                  {/* display:block — td .mono is inline-block in the
+                      global table layer, which glued the id onto the
+                      label line. */}
+                  <div className="muted mono" style={{ display: 'block', fontSize: 11.5, marginTop: 3 }}>{i.id}</div>
                 </td>
-                <td style={{ whiteSpace: 'nowrap' }}>
+                <td style={{ whiteSpace: 'nowrap', verticalAlign: 'top' }}>
                   <Badge tone={LEVEL_TONE[i.level]}>{i.level.toUpperCase()}</Badge>
                   {demo ? (
                     <div style={{ marginTop: 3 }}><Badge tone="demo">DEMO</Badge></div>
                   ) : null}
                 </td>
-                <td className="secondary" style={{ fontSize: 13 }}>
+                <td className="secondary" style={{ fontSize: 13, whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}>
                   {i.value ?? 'UNKNOWN — not read'}
                   {i.missingInputs.length > 0 ? (
                     <div className="muted" style={{ fontSize: 12, marginTop: 3 }}>
@@ -136,7 +153,7 @@ export function SponsorRiskPanel({
                     </div>
                   ) : null}
                 </td>
-                <td className="secondary" style={{ fontSize: 13 }}>
+                <td className="secondary" style={{ fontSize: 13, whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}>
                   <div><strong>Threshold:</strong> {i.threshold}</div>
                   <div style={{ marginTop: 3 }}>{i.explanation}</div>
                   {i.remediation ? (
