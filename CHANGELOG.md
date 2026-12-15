@@ -1,5 +1,17 @@
 # CHANGELOG — GasPass
 
+## Unreleased — Audit-fix integration (2026-12-15)
+
+- Count-sync to the merged suites: SDK 976 -> **981/981** (53 files;
+  +5 audit-fix S3 gate/script regression tests in 1 new file;
+  published npm v0.1.31 suite 866 unchanged, gap +110 -> +115
+  repo-only), app 2,071 -> **2,078/2,078** (36 suites; +7 audit-fix
+  S3 RPC-persistence hardening checks); Foundry 1,954, detector
+  420/420, exports 357, claims 99/99 unchanged; extended native
+  attempts scoped everywhere ambiguous (M 18/18, F 20/18, 38/36
+  total). No contract edit, form submit/email/wallet/live tx/npm
+  publish/demo upload in this pass.
+
 ## Unreleased — Top-1 improvement integration (2026-12-15)
 
 - Merged three branches onto main `4ebb7ff`: S1 doctor preview

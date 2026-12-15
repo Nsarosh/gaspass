@@ -507,9 +507,12 @@ mainnet or streams-on deployment.
 ## 5. Standing residuals (must stay disclosed)
 
 1. **R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`.**
-2. **T-04 scoped-grant scope** — registration-time subset only; per-op
-   target/selector not enforced. Owner decision required (enforce or
-   re-document/disclose).
+2. **T-04 scoped-grant scope** — FIXED 2026-12-11 and live with
+   grants on the proof + full-stack units (per-op target/selector
+   enforced, fail-closed); the singleton/unit paymasters remain
+   scope-blind, so a scoped grant used there authorizes the whole
+   policy allowlist up to its maxCost — dedicate one policy per
+   scope on those units (`docs/LIMITATIONS.md` item 13).
 3. **MED-1 B-1:1 accepted** — compromised sponsor drains only its own
    policy deposit.
 4. **QuotaEngine fully-configured advisory-only on legacy units** (QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13; legacy/dashboard-read units unchanged, maximal config advisory-only there; full record: `../evidence/quota-redeploy/RESULT.md`)) — not a hard cap in that
@@ -530,6 +533,19 @@ mainnet or streams-on deployment.
    discloses that state honestly (no invented contact, no unverified
    Private Vulnerability Reporting claim); owner to enable a channel;
    do not publish an email without owner approval.
+9. **No independent external audit** — agent/model audits + Slither
+   only; green suites are not a security proof
+   (`docs/LIMITATIONS.md` item 8).
+10. **No public ERC-4337 bundler on Atlantic** — bundler transport
+    is live-proven only via a self-hosted loopback shim; native
+    decline cases are read-only previews, not broadcast
+    transactions (`docs/LIMITATIONS.md` items 6 and 11).
+11. **Native reserve is two-layer** — sender quota keeps the full
+    worst-case reserve (`gasLimit x maxFeePerGas`, success or
+    revert, no refund; owner can re-grant), while locked funds pay
+    only the actual fee (`gasUsed x fee`), wei-exact. Quota
+    exhaustion by approved-but-reverting calls is therefore a
+    sponsor-budget cost, bounded by per-sender budgets and caps.
 
 ## 6. Review triggers
 
