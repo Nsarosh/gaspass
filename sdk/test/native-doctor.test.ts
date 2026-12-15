@@ -13,7 +13,14 @@ import {
   formatNativeDoctorReport,
   type NativeDoctorReads,
 } from '../src/index.js';
-import { mainDoctor, parseDoctorArgs } from '../examples/preflight-cli.js';
+import {
+  evaluateSponsorAudit,
+  formatSponsorAuditReport,
+  mainAudit,
+  mainDoctor,
+  parseAuditArgs,
+  parseDoctorArgs,
+} from '../examples/preflight-cli.js';
 
 const SPONSOR = '0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3' as const;
 const SENDER = '0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54' as const;
@@ -538,5 +545,211 @@ describe('gaspass-sdk doctor CLI', () => {
       ...argv, '--rpc-url', 'https://user:fixture-secret@rpc.example:8545/v2/fixture-secret',
     ]);
     expect(new URL(options.rpcUrl).host).toBe('rpc.example:8545');
+  });
+});
+
+describe('gaspass-sdk audit CLI (sponsor-level, address alone)', () => {
+  const OWNER = '0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54';
+  const REGISTRY = '0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983';
+
+  function auditMockClient(overrides: Record<string, unknown> = {}) {
+    const seen: Array<{ fn: string; blockNumber: unknown }> = [];
+    const client = {
+      getChainId: async () => 688689,
+      getBlockNumber: async () => 34_574_573n,
+      getCode: async (a: { blockNumber?: unknown }) => {
+        seen.push({ fn: 'getCode', blockNumber: a.blockNumber });
+        return '0x6000';
+      },
+      readContract: async (a: { functionName: string; blockNumber?: unknown }) => {
+        seen.push({ fn: a.functionName, blockNumber: a.blockNumber });
+        switch (a.functionName) {
+          case 'vaultStatus':
+            return [204_998_666_748_000_000_000n, 10_000_000_000n, 0n, 0n, 256n];
+          case 'frozen':
+            return false;
+          case 'paused':
+            // The native sponsor exposes no paused() view: the read
+            // reverts, and the audit must report UNKNOWN, not false.
+            throw new Error('execution reverted');
+          case 'targetAllowlistEnabled':
+            return true;
+          case 'owner':
+            return OWNER;
+          case 'sponsorRegistry':
+            return REGISTRY;
+          case 'perTxReserveCap':
+            return 0n;
+          default:
+            throw new Error(`unexpected read ${a.functionName}`);
+        }
+      },
+      ...overrides,
+    };
+    return { client: client as unknown as PublicClient, seen };
+  }
+
+  const healthyReads = {
+    chainId: 688689,
+    sponsorHasCode: true,
+    lockedBalanceWei: 204_998_666_748_000_000_000n,
+    registryCapWei: 10_000_000_000n,
+    pendingExitWei: 0n,
+    frozen: false,
+    targetAllowlistEnabled: true,
+  };
+
+  it('parses from the sponsor address alone; malformed input is a usage error', () => {
+    const options = parseAuditArgs(['--sponsor', SPONSOR]);
+    expect(options.sponsor).toBe(SPONSOR);
+    expect(options.waterLevelWei).toBeUndefined();
+    expect(parseAuditArgs([`--sponsor=${SPONSOR}`, '--json']).json).toBe(true);
+    expect(parseAuditArgs(['--sponsor', SPONSOR, '--water-level-pros', '200']).waterLevelWei)
+      .toBe(200_000_000_000_000_000_000n);
+    expect(parseAuditArgs(['--help']).help).toBe(true);
+    expect(() => parseAuditArgs([])).toThrow('--sponsor is required');
+    expect(() => parseAuditArgs(['--sponsor', 'not-an-address'])).toThrow('0x address');
+    expect(() =>
+      parseAuditArgs(['--sponsor', '0x0000000000000000000000000000000000000000']),
+    ).toThrow('zero address');
+    expect(() => parseAuditArgs(['--sponsor', SPONSOR, '--sender', SENDER])).toThrow(
+      'Unknown argument',
+    );
+    expect(() =>
+      parseAuditArgs([
+        '--sponsor', SPONSOR,
+        '--water-level-wei', '1', '--water-level-pros', '1',
+      ]),
+    ).toThrow('at most one of --water-level-wei');
+    expect(() => parseAuditArgs(['--sponsor', SPONSOR, '--timeout-ms', '0'])).toThrow(
+      '--timeout-ms must be between',
+    );
+    // A credential-carrying RPC URL is never echoed in the error.
+    let message = '';
+    try {
+      parseAuditArgs(['--sponsor', SPONSOR, '--rpc-url', 'ftp://user:fixture-secret@rpc.example/']);
+    } catch (error) {
+      message = error instanceof Error ? error.message : String(error);
+    }
+    expect(message).toContain('--rpc-url expects an http(s) URL.');
+    expect(message).not.toContain('fixture-secret');
+  });
+
+  it('healthy sponsor warns on unknown water level and unreadable paused, never silently passes', async () => {
+    const lines: string[] = [];
+    const { client, seen } = auditMockClient();
+    const code = await mainAudit(['--sponsor', SPONSOR, '--json'], {
+      out: (t) => lines.push(t),
+      err: (_t) => {},
+    }, client);
+    expect(code).toBe(0);
+    const parsed = JSON.parse(lines.join('\n'));
+    expect(parsed.tool).toBe('gaspass-audit');
+    expect(parsed.readOnly).toBe(true);
+    expect(parsed.transactionSent).toBe(false);
+    expect(parsed.verdict).toBe('healthy-with-warnings');
+    expect(parsed.lockedBalanceWei).toBe('204998666748000000000');
+    expect(parsed.lockedBalancePros).toBe('204.998666748');
+    expect(parsed.registryCapWei).toBe('10000000000');
+    expect(parsed.registryCapGwei).toBe('10');
+    expect(parsed.frozen).toBe(false);
+    // paused() reverted (not exposed): UNKNOWN null, not false.
+    expect(parsed.paused).toBeNull();
+    expect(parsed.pausedNote).toContain('UNKNOWN');
+    expect(parsed.waterLevel.status).toBe('unknown');
+    expect(parsed.waterLevel.warning).toContain('water level unknown/not checked');
+    expect(parsed.warnings.join('\n')).toContain('water level unknown');
+    expect(parsed.warnings.join('\n')).toContain('paused state unknown');
+    expect(parsed.checks.find((c: { id: string }) => c.id === 'locked-balance').status)
+      .toBe('warn');
+    expect(parsed.provenance.blockNumber).toBe('34574573');
+    // Every state read pinned to the one fetched block; view only.
+    expect(seen.length).toBeGreaterThanOrEqual(8);
+    expect(seen.every((entry) => entry.blockNumber === 34_574_573n)).toBe(true);
+  });
+
+  it('supplied water level below the lock and a readable paused=false audit healthy', () => {
+    const report = evaluateSponsorAudit(SPONSOR, {
+      ...healthyReads,
+      paused: false,
+      waterLevelWei: 200_000_000_000_000_000_000n,
+    });
+    expect(report.verdict).toBe('healthy');
+    expect(report.warnings).toEqual([]);
+    expect(report.waterLevel.status).toBe('verified-above');
+    expect(report.checks.find((c) => c.id === 'locked-balance')?.status).toBe('pass');
+    const text = formatSponsorAuditReport(report);
+    expect(text).toContain('Verdict: healthy');
+    expect(text).toContain('Locked balance: 204998666748000000000 wei (204.998666748 PROS)');
+    expect(text).toContain('Registry cap: 10000000000 wei (10 gwei)');
+    expect(text).toContain('no transaction sent');
+    expect(text).toContain('gaspass-sdk doctor');
+  });
+
+  it('blocked by name: frozen, paused, zero lock, zero cap, pending exit, water level not exceeded', () => {
+    const cases: Array<[Record<string, unknown>, string]> = [
+      [{ frozen: true }, 'not-frozen'],
+      [{ paused: true }, 'not-paused'],
+      [{ lockedBalanceWei: 0n }, 'locked-balance'],
+      [{ registryCapWei: 0n }, 'registry-cap'],
+      [{ pendingExitWei: 1n }, 'vault-not-exiting'],
+      [{ sponsorHasCode: false }, 'sponsor-code'],
+      [{ chainId: 1 }, 'chain'],
+      // Equality with the water level fails: the lock must stay above it.
+      [{ waterLevelWei: 204_998_666_748_000_000_000n }, 'locked-balance'],
+      [{ waterLevelWei: 205_000_000_000_000_000_000n }, 'locked-balance'],
+    ];
+    for (const [patch, id] of cases) {
+      const report = evaluateSponsorAudit(SPONSOR, { ...healthyReads, paused: false, ...patch });
+      expect(report.verdict).toBe('blocked');
+      expect(report.checks.find((c) => c.id === id)?.status).toBe('fail');
+    }
+    const water = evaluateSponsorAudit(SPONSOR, {
+      ...healthyReads,
+      paused: false,
+      waterLevelWei: 205_000_000_000_000_000_000n,
+    });
+    expect(water.waterLevel.status).toBe('not-above');
+  });
+
+  it('disabled target allowlist warns; missing reads audit unknown, never healthy', async () => {
+    const warn = evaluateSponsorAudit(SPONSOR, {
+      ...healthyReads,
+      paused: false,
+      waterLevelWei: 1n,
+      targetAllowlistEnabled: false,
+    });
+    expect(warn.verdict).toBe('healthy-with-warnings');
+    expect(warn.warnings.join('\n')).toContain('target allowlist disabled');
+
+    const sink = { out: (_t: string) => {}, err: (_t: string) => {} };
+    const down = auditMockClient({
+      getChainId: async () => { throw new Error('rpc down'); },
+      getBlockNumber: async () => { throw new Error('rpc down'); },
+      getCode: async () => { throw new Error('rpc down'); },
+      readContract: async () => { throw new Error('rpc down'); },
+    });
+    await expect(mainAudit(['--sponsor', SPONSOR], sink, down.client)).resolves.toBe(3);
+    // No readable block -> no state reads at all (never mixed-state).
+    expect(down.seen).toEqual([]);
+
+    const malformed = auditMockClient({
+      getChainId: async () => '688689',
+      getCode: async () => 123,
+      readContract: async () => 'not-a-shape',
+    });
+    const lines: string[] = [];
+    const code = await mainAudit(['--sponsor', SPONSOR, '--json'], {
+      out: (t) => lines.push(t),
+      err: (_t) => {},
+    }, malformed.client);
+    expect(code).toBe(3);
+    const parsed = JSON.parse(lines.join('\n'));
+    expect(parsed.verdict).toBe('unknown');
+    expect(parsed.lockedBalanceWei).toBeNull();
+    expect(parsed.frozen).toBeNull();
+
+    await expect(mainAudit([], sink)).resolves.toBe(1);
+    await expect(mainAudit(['--help'], sink)).resolves.toBe(0);
   });
 });
