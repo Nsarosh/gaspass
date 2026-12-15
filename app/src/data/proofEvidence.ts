@@ -165,9 +165,9 @@ export const TEST_EVIDENCE = {
     proof: '79/79',
     hardening: '127/127',
     simulation: '20/20',
-    note: 'Current app battery: 2,078/2,078 checks (36 suites, 2026-12-15 recount: 2,050 + 21 sponsorInspector (new 36th suite) + 7 audit-fix S3 hardening checks; Verify-All 35/35, hex 50/50, designSystem 218/218), typecheck/build exit 0.',
+    note: 'Current app battery: 2,083/2,083 checks (36 suites, 2026-12-16 supplied-brief S2 recount: 2,078 + 5 claim-search/Inspector-stale/table-landmark/health-gauge regression checks; Verify-All 37/37, hex 50/50, designSystem 218/218), typecheck/build exit 0.',
   },
-  source: 'Current gate counts (2026-12-15 audit-fix S3 recount; SDK 981 / app 2,078)',
+  source: 'Current gate counts (2026-12-16 supplied-brief S2 recount; SDK 981 / app 2,083)',
 } as const;
 
 /* ------------------------------------------------------------------ */

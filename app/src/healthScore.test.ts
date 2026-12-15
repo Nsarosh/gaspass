@@ -161,6 +161,12 @@ check('tamper +1 wei at band edge: +5 points exactly', (t2.score ?? 0) - (t1.sco
 
 // gauge panel guards: motion must never fabricate a value
 const panel = readFileSync(new URL('./components/HealthScorePanel.tsx', import.meta.url), 'utf8');
+// Supplied-brief S2: needle/arc/coverage must never render parked
+// at 0 beside the final headline (screenshot/print honesty).
+check('gauge never parks at 0 before the sweep',
+  panel.includes('const pos = shown ?? value ?? 0;')
+  && panel.includes('width: `${s.coveragePct}%`')
+  && !panel.includes('shown === null && !reduced && !unknown ? 0'));
 check('gauge: UNKNOWN renders no needle', panel.includes('{!unknown ? (') && panel.includes('UNKNOWN renders no needle'));
 check('gauge: reduced motion respected', panel.includes("(prefers-reduced-motion: reduce)") && panel.includes("reduced\n    ? 'none'"));
 check('gauge: meter semantics, needle at the one score', panel.includes("role: 'meter'") && panel.includes("'aria-valuenow': value"));

@@ -99,6 +99,21 @@ check('native values agree with proofEvidence sponsor row; claim index traces he
   && filterClaimIndex(buildClaimIndex(), 'sender delta 0').some((r) => r.id === 'native-count')
   && filterClaimIndex(buildClaimIndex(), '205 no-such-claim-xyz').length === 0
   && filterClaimIndex(buildClaimIndex(), 'no-such-claim-xyz').length === 0);
+// Supplied-brief S2: the app-tests keyword was hard-coded 2071 and
+// went stale at the recount — searching the current count without
+// its comma must hit the row, and no stale count may be a keyword.
+check('claim search finds app-tests by current count, no stale keyword', (() => {
+  const row = buildClaimIndex().find((r) => r.id === 'app-tests');
+  const bare = row?.value.split('/')[0].replace(/,/g, '') ?? '';
+  return bare.length > 0
+    && filterClaimIndex(buildClaimIndex(), bare).some((r) => r.id === 'app-tests')
+    && !(row?.keywords ?? '').includes('2071');
+})());
+check('claim search finds foundry row by bare count', (() => {
+  const row = buildClaimIndex().find((r) => r.id === 'foundry-tests');
+  return (row?.keywords ?? '').startsWith('1954 ')
+    && filterClaimIndex(buildClaimIndex(), '1954').some((r) => r.id === 'foundry-tests');
+})());
 check('Dec-13/15 proofs outside ledger', byId.get('dec13-outside-ledger')?.status === 'pass');
 check('VerifyDeployment 24/0/0', byId.get('verify-deployment')?.status === 'pass');
 check('B2 9/9', byId.get('b2-provenance')?.status === 'pass');

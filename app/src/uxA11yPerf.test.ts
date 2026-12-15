@@ -47,6 +47,21 @@ function check(name: string, cond: boolean): void {
   }
 }
 
+// Supplied-brief S2 regressions (source pins, same style as below):
+// scrollable-table landmarks must be unique and must not leak a tab
+// stop; the Inspector hero must not show the previous verdict while
+// re-reading.
+const appShell = read('./App.tsx');
+const inspector = read('./components/SponsorInspector.tsx');
+check('table-region scan: unique landmark labels, no tab-stop leak',
+  appShell.includes('Scrollable table: ${heading} (${i + 1})')
+  && appShell.includes('gaspassLabel')
+  && appShell.includes("el.removeAttribute('tabindex')"));
+check('inspector hero shows Reading, not the previous verdict, while loading',
+  inspector.includes("{loading ? 'Reading…' : verdict ? verdict.overall : 'UNKNOWN'}")
+  && inspector.includes('sameAddress')
+  && inspector.includes('copyText(lines.join'));
+
 /* ---- placeholder contrast: token ratios, both themes ---- */
 function tokens(theme: 'dark' | 'light'): Record<string, string> {
   const block = css.match(

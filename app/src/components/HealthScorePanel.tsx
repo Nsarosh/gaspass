@@ -92,7 +92,12 @@ export function HealthScorePanel({ input }: { input: HealthScoreInput }) {
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, reduced, inView]);
-  const pos = shown ?? 0;
+  // Before the sweep runs (below the fold / first frame) the needle
+  // and arc sit at the final score, never parked at 0: a screenshot
+  // or print in that window must not show a 0 gauge beside the real
+  // headline (same rule as HeroV3 ProofFigure). The transition still
+  // glides on later score changes.
+  const pos = shown ?? value ?? 0;
   /* No-overshoot easing: y control points <= 1, so the needle can
      never swing past the final score (cap 39 included). */
   const sweep = reduced
@@ -200,7 +205,7 @@ export function HealthScorePanel({ input }: { input: HealthScoreInput }) {
               style={{ height: 5, borderRadius: 999, background: 'var(--border)', marginTop: 5, overflow: 'hidden' }}>
               <div style={{
                 height: '100%', borderRadius: 999, background: 'var(--warning)',
-                width: `${shown === null && !reduced && !unknown ? 0 : s.coveragePct}%`,
+                width: `${s.coveragePct}%`,
                 transition: reduced ? 'none' : 'width 850ms cubic-bezier(0.22, 1, 0.36, 1)',
               }} />
             </div>
@@ -244,7 +249,7 @@ export function HealthScorePanel({ input }: { input: HealthScoreInput }) {
                         ? 'repeating-linear-gradient(45deg, var(--border-strong, #aab3c5) 0 3px, transparent 3px 6px)'
                         : 'var(--brand)',
                       width: c.points === null ? '100%'
-                        : `${shown === null && !reduced && !unknown ? 0 : (c.points / c.max) * 100}%`,
+                        : `${(c.points / c.max) * 100}%`,
                       transition: reduced ? 'none'
                         : `width 700ms cubic-bezier(0.22, 1, 0.36, 1) ${i * 60}ms`,
                     }} />
