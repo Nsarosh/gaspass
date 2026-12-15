@@ -90,6 +90,19 @@ export interface NativeDoctorReport {
   provenance: { source: 'live-read' | 'supplied'; blockNumber?: bigint; rpcHost?: string };
 }
 
+/** checkPayment ctx declares gasLimit/nonce as uint64 (ISponsor). */
+const MAX_UINT64 = (1n << 64n) - 1n;
+
+function assertGasLimitUint64(value: bigint, name: string): bigint {
+  if (value > MAX_UINT64) {
+    throw new ValidationError(
+      `${name} exceeds uint64 (${value}); the native checkPayment context cannot declare it, so no reserve/preview from it is meaningful.`,
+      { details: { [name]: value.toString() } },
+    );
+  }
+  return value;
+}
+
 const READ_KEYS = [
   'chainId', 'sponsorHasCode', 'lockedBalanceWei', 'registryCapWei',
   'pendingExitWei', 'frozen', 'remainingBudgetWei', 'targetAllowed',
@@ -159,7 +172,10 @@ export function diagnoseNativeSponsorship(reads: NativeDoctorReads): NativeDocto
     });
   }
   assertNoUnknownKeys(reads, 'diagnoseNativeSponsorship reads', READ_KEYS);
-  const gasLimit = assertUint256Amount(reads.gasLimit, 'reads.gasLimit', { positive: true });
+  const gasLimit = assertGasLimitUint64(
+    assertUint256Amount(reads.gasLimit, 'reads.gasLimit', { positive: true }),
+    'reads.gasLimit',
+  );
   const maxFeePerGasWei = assertUint256Amount(reads.maxFeePerGasWei, 'reads.maxFeePerGasWei', {
     positive: true,
   });
@@ -466,6 +482,9 @@ const asBool = (value: unknown): boolean | undefined =>
 export async function fetchNativeDoctorReads(
   args: FetchNativeDoctorReadsArgs,
 ): Promise<NativeDoctorReads> {
+  if (args === null || typeof args !== 'object' || Array.isArray(args)) {
+    throw new ValidationError('fetchNativeDoctorReads args must be an object.');
+  }
   assertNoUnknownKeys(args, 'fetchNativeDoctorReads args', [
     'client', 'sponsor', 'sender', 'target', 'gasLimit', 'maxFeePerGasWei',
     'nonce', 'valueWei', 'data', 'effectivePriorityFeePerGasWei', 'rpcHost',
@@ -474,7 +493,10 @@ export async function fetchNativeDoctorReads(
   const sponsor = assertNonZeroAddress(args.sponsor, 'args.sponsor');
   const sender = assertNonZeroAddress(args.sender, 'args.sender');
   const target = assertNonZeroAddress(args.target, 'args.target');
-  const gasLimit = assertUint256Amount(args.gasLimit, 'args.gasLimit', { positive: true });
+  const gasLimit = assertGasLimitUint64(
+    assertUint256Amount(args.gasLimit, 'args.gasLimit', { positive: true }),
+    'args.gasLimit',
+  );
   const maxFeePerGasWei = assertUint256Amount(args.maxFeePerGasWei, 'args.maxFeePerGasWei', {
     positive: true,
   });
@@ -495,8 +517,13 @@ export async function fetchNativeDoctorReads(
       `args.timeoutMs must be a positive integer (ms) no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${String(timeoutMs)}.`,
     );
   }
+  // uint64 (bughunt-s1): a wider nonce was accepted, then viem's
+  // encoder threw inside tryRead and the preview silently vanished
+  // to unknown instead of naming the malformed input.
   const suppliedNonce =
-    args.nonce === undefined ? undefined : assertUint256Amount(args.nonce, 'args.nonce');
+    args.nonce === undefined
+      ? undefined
+      : assertGasLimitUint64(assertUint256Amount(args.nonce, 'args.nonce'), 'args.nonce');
   const client = args.client;
   const deadlineMs = Date.now() + timeoutMs;
 

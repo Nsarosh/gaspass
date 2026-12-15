@@ -29,7 +29,8 @@ const binPath = join(sdkRoot, 'bin', 'preflight.js');
 
 export function renderPreflightBin() {
   const source = readFileSync(sourcePath, 'utf8');
-  const { outputText } = ts.transpileModule(source, {
+  const { outputText, diagnostics } = ts.transpileModule(source, {
+    reportDiagnostics: true,
     compilerOptions: {
       // ESNext, not NodeNext: transpileModule has no package.json
       // context, so NodeNext would emit CommonJS require() calls.
@@ -38,6 +39,17 @@ export function renderPreflightBin() {
     },
     fileName: 'preflight-cli.ts',
   });
+  // Diagnostics were ignored (bughunt-s1): a syntax-broken example
+  // transpiled to a broken shipped bin while prepack stayed green.
+  const errors = (diagnostics ?? []).filter(
+    (d) => d.category === ts.DiagnosticCategory.Error,
+  );
+  if (errors.length > 0) {
+    throw new Error(
+      'preflight-cli.ts does not transpile cleanly: ' +
+        errors.map((d) => ts.flattenDiagnosticMessageText(d.messageText, ' ')).join('; '),
+    );
+  }
   const rewritten = outputText.replace(
     "from '../src/index.js'",
     "from '../dist/index.js'",
@@ -57,8 +69,15 @@ const invokedAsScript =
   process.argv[1] !== undefined &&
   fileURLToPath(import.meta.url) === process.argv[1];
 if (invokedAsScript) {
+  // Unknown flags refuse (bughunt-s1): `--chek` previously fell into
+  // the write branch and regenerated the bin instead of checking it.
+  const flags = process.argv.slice(2);
+  if (flags.some((f) => f !== '--check') || flags.length > 1) {
+    console.error('usage: node scripts/build-preflight-bin.mjs [--check]');
+    process.exitCode = 2;
+  } else {
   const rendered = renderPreflightBin();
-  if (process.argv.includes('--check')) {
+  if (flags.includes('--check')) {
     const current = readFileSync(binPath, 'utf8');
     if (current !== rendered) {
       console.error(
@@ -73,5 +92,6 @@ if (invokedAsScript) {
     writeFileSync(binPath, rendered);
     chmodSync(binPath, 0o755);
     console.log('wrote bin/preflight.js from examples/preflight-cli.ts');
+  }
   }
 }

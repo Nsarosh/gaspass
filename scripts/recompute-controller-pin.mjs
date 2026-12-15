@@ -45,6 +45,13 @@ function arg(name) {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : undefined;
 }
+// Unknown args refuse (bughunt-s1): a typo'd --expcted silently
+// skipped the expected-pin comparison the operator asked for.
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === '--registry' || args[i] === '--expected') { i++; continue; }
+  console.error(`unknown argument ${args[i]} (only --registry/--expected)`);
+  process.exit(1);
+}
 const registry = arg('--registry');
 const expected = arg('--expected');
 if (!registry || !/^0x[0-9a-fA-F]{40}$/.test(registry)) {

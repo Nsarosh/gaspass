@@ -209,7 +209,7 @@ export async function assertContractCode(
     !/^0x(?:[0-9a-fA-F]{2})+$/.test(raw)
   ) {
     throw new ConfigurationError(
-      `${what}: ${label} address ${address} holds no code on the expected chain (eth_getCode returned ${typeof raw === 'string' ? raw : typeof raw}). It is the wrong address, the wrong chain, or the contract is not deployed there; refusing to write.`,
+      `${what}: ${label} address ${address} holds no code on the expected chain (eth_getCode returned ${typeof raw === 'string' ? `${raw.length} chars` : typeof raw}). It is the wrong address, the wrong chain, or the contract is not deployed there; refusing to write.`,
       { details: { label, address } },
     );
   }

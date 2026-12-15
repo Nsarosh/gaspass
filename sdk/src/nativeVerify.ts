@@ -11,7 +11,7 @@
  * transaction whose reserve was kept.
  */
 import type { Address } from 'viem';
-import { assertAddress, assertNoUnknownKeys, assertUint256Amount } from './validation.js';
+import { assertNoUnknownKeys, assertNonZeroAddress, assertUint256Amount } from './validation.js';
 import { ValidationError } from './errors.js';
 
 /** Evidence supplied for native sponsored-tx verification. */
@@ -42,7 +42,7 @@ export interface NativeSponsoredTxEvidence {
 
 /** One named verification check outcome. */
 export interface NativeSponsoredTxCheck {
-  id: 'tx-type' | 'sponsor-match' | 'sender-delta' | 'reserve-arithmetic' | 'approval-evidence';
+  id: 'tx-type' | 'receipt-status' | 'sponsor-match' | 'sender-delta' | 'reserve-arithmetic' | 'approval-evidence';
   status: 'pass' | 'fail' | 'unknown';
   detail: string;
 }
@@ -79,12 +79,14 @@ export function verifyNativeSponsoredTx(
     });
   }
   assertNoUnknownKeys(evidence, 'verifyNativeSponsoredTx evidence', EVIDENCE_KEYS);
+  // Non-zero (bughunt-s1): a zero tx sponsor "matching" a zero
+  // expected sponsor verified a tx no sponsor could have paid for.
   const txSponsor = evidence.txSponsor === undefined
     ? undefined
-    : assertAddress(evidence.txSponsor, 'evidence.txSponsor');
+    : assertNonZeroAddress(evidence.txSponsor, 'evidence.txSponsor');
   const expectedSponsor = evidence.expectedSponsor === undefined
     ? undefined
-    : assertAddress(evidence.expectedSponsor, 'evidence.expectedSponsor');
+    : assertNonZeroAddress(evidence.expectedSponsor, 'evidence.expectedSponsor');
   if (evidence.status !== undefined && evidence.status !== '0x0' && evidence.status !== '0x1') {
     throw new ValidationError(
       `evidence.status must be '0x0' or '0x1', got ${String(evidence.status)}.`,
@@ -126,6 +128,17 @@ export function verifyNativeSponsoredTx(
       ? 'tx type not supplied'
       : `type=${evidence.txType} (native sponsored=0x53)`,
   );
+  // Receipt status is evidence too (bughunt-s1): without it the
+  // verdict could be 'verified' for a tx never shown to be mined.
+  // Either status passes — status 0 can still be correctly
+  // sponsored — but absence is unknown, never verified.
+  add(
+    'receipt-status',
+    evidence.status === undefined ? 'unknown' : 'pass',
+    evidence.status === undefined
+      ? 'receipt status not supplied — mined-ness unproven'
+      : `receipt status=${evidence.status}`,
+  );
   add(
     'sponsor-match',
     txSponsor === undefined || expectedSponsor === undefined
@@ -161,10 +174,15 @@ export function verifyNativeSponsoredTx(
     add('reserve-arithmetic', 'unknown', 'reserve inputs not supplied');
   } else {
     const want = gasLimit * maxFeePerGasWei;
+    // Degenerate zero (bughunt-s1): gasLimit 0 / maxFee 0 / reserve 0
+    // satisfied the identity and verified a tx that cannot exist.
+    const degenerate = gasLimit === 0n || maxFeePerGasWei === 0n;
     add(
       'reserve-arithmetic',
-      reserveWei === want ? 'pass' : 'fail',
-      `reserve=${reserveWei} wei, gasLimit x maxFeePerGas=${want} wei (exact, no buffer)`,
+      !degenerate && reserveWei === want ? 'pass' : 'fail',
+      degenerate
+        ? `gasLimit=${gasLimit}, maxFeePerGas=${maxFeePerGasWei} wei — a sponsored tx needs both positive`
+        : `reserve=${reserveWei} wei, gasLimit x maxFeePerGas=${want} wei (exact, no buffer)`,
     );
   }
 

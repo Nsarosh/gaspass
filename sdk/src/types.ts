@@ -28,7 +28,7 @@ export function isUnlimitedValue(value: bigint): boolean {
  * `enum PolicyStatus`). EXPIRED is NOT a stored state — it is derived from
  * `block.timestamp > policy.expiry` (see `PolicyInspection.expired`).
  */
-export const POLICY_STATUS_NAMES = ['DRAFT', 'ACTIVE', 'PAUSED', 'REVOKED'] as const;
+export const POLICY_STATUS_NAMES = Object.freeze(['DRAFT', 'ACTIVE', 'PAUSED', 'REVOKED'] as const);
 export type PolicyStatus = (typeof POLICY_STATUS_NAMES)[number];
 
 /**
