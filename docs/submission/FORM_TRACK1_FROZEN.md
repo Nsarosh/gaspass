@@ -102,7 +102,7 @@ Zero-spend checks: reserve == remaining quota approves (Decision 0); +1 wei reje
 Verification density, honestly (boundary density): live native proof is exactly 13 sponsored transactions (Dec-13 run(0)/run(1) + 6 Dec-15 M-sequence + 5 Dec-15 F-sequence above; M 18/18 landed, F 18 landed of 20 attempts with the two rejected FC10 attempts and the FC3 post-verify runner crash disclosed above; declines preview-only in both sequences) — not presented as more than it is; a longer multi-step live run would exercise still more distinct live transitions and that remaining gap is conceded. Verification density around them, judge-re-runnable: 4 zero-spend edges, 6-case kata pack, Judge Verify-All 18 checks 17 PASS / 0 FAIL / 1 N/A (Op1) at https://nsarosh.github.io/gaspass/#/proof with +1 gwei tamper flipping exactly 3 checks to FAIL, claims 99/99, ./judge-repro.sh 7/7. ERC-4337 op2-op6 not counted as native density. Detail: docs/BOUNDARY_PROOF.md
 op4/op5 real target calls, I1 wei-exact: tx 0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168 / 0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1
 op6 self-hosted bundler (2026-12-13): bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c, sender spent 0; no public Atlantic bundler
-Counts: Foundry 1,954/0/0, SDK 919/919, app 2,002/2,002, detector 420/420, intelligence 59/59, monitor 72/72. Verify: ./judge-repro.sh (Node >= 20.19); one-page map docs/EVIDENCE_MAP.md; limits docs/LIMITATIONS.md
+Counts: Foundry 1,954/0/0, SDK 919/919, app 2,050/2,050, detector 420/420, intelligence 59/59, monitor 72/72. Verify: ./judge-repro.sh (Node >= 20.19); one-page map docs/EVIDENCE_MAP.md; limits docs/LIMITATIONS.md
 ```
 
 Limitations (short):

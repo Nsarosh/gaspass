@@ -3,7 +3,7 @@
 > **Current-state pointer (2026-12-15):** the body below is a dated
 > historical audit record — its counts (e.g. app 235/235, R-23 OPEN)
 > are **not** current. Current headline set: Foundry 1,954 · SDK 919 ·
-> app 2,002 · claims 99 checks pass / 0 fail (20 claims) · npm
+> app 2,050 · claims 99 checks pass / 0 fail (20 claims) · npm
 > `gaspass-sdk` v0.1.31 · demo v13 (2:51, recorded before the
 > 2026-12-15 M/F extensions, stale for native counts; no demo v14
 > uploaded as current) · 205 PROS locked, 13 sponsored cumulative
