@@ -410,7 +410,10 @@ that may need network — then runs offline with an honest PASS/FAIL
 verdict; no wallet, signing, secrets, or transaction). Quickstart:
 `docs/QUICKSTART.md`. SDK: [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk)
 v0.1.31 (`npm install gaspass-sdk`; API reference `sdk/API_REFERENCE.md`,
-341 exports). Architecture: `docs/ARCHITECTURE_OVERVIEW.md`. FAQ:
+357 exports in repo). Native-rail developer loop in repo (next publish):
+`gaspass-sdk doctor` read-only diagnosis + `verifyNativeSponsoredTx`
+sender-delta-0 verification (`sdk/NATIVE_DOCTOR.md`). Architecture:
+`docs/ARCHITECTURE_OVERVIEW.md`. FAQ:
 `docs/FAQ.md`. Full status: `SUBMISSION_README.md`; evidence index:
 `EVIDENCE_PACK_INDEX.md`.
 

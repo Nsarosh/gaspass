@@ -4,11 +4,23 @@
 [![License: MIT](https://img.shields.io/npm/l/gaspass-sdk)](LICENSE)
 [![Node >=20.19](https://img.shields.io/node/v/gaspass-sdk)](package.json)
 
-TypeScript SDK for **GasPass** — ERC-4337 gas sponsorship on Pharos
-Atlantic Testnet (chain ID **688689**). The SDK is the client side of the
-contracts in `../contracts/` (registry, paymaster, stream controller,
-NFT entitlement, self-defending controller, reservation, trust registry)
-against the canonical EntryPoint v0.7.0.
+TypeScript SDK for **GasPass** — native (type `0x53`) and ERC-4337 gas
+sponsorship on Pharos Atlantic Testnet (chain ID **688689**). The SDK is
+the client side of the contracts in `../contracts/` (native sponsor,
+registry, paymaster, stream controller, NFT entitlement,
+self-defending controller, reservation, trust registry) against the
+canonical EntryPoint v0.7.0.
+
+**Native rail:** `diagnoseNativeSponsorship` + `fetchNativeDoctorReads`
+(read-only "will this sponsored call work, and if not, which exact knob
+is wrong?" — locked balance, registry cap, budget, allowlist,
+`checkPayment` preview; missing reads stay `unknown`) and
+`verifyNativeSponsoredTx` (pure offline re-verification that the sender
+paid exactly 0 wei; a status-0 boundary tx can still verify), plus the
+`gaspass-sdk doctor` CLI subcommand (exit 0 ready / 2 blocked /
+3 unknown / 1 usage, `--json` for CI). See
+[`NATIVE_DOCTOR.md`](NATIVE_DOCTOR.md). Repo-only until the next
+publish — npm v0.1.31 does not contain them yet.
 
 > **Status (2026-12-14):** published on npm as
 > [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk)
@@ -19,16 +31,19 @@ against the canonical EntryPoint v0.7.0.
 > ERC-7677 paymaster RPC server example and integration templates
 > — see `CHANGELOG.md`.
 > Full export index: [`API_REFERENCE.md`](API_REFERENCE.md)
-> (generated from `src/index.ts`; 341 exports).
-> SDK test suite **884/884** (48 files, repo suite; published npm v0.1.31 suite was 866 — the +18 preflight-allowlist/example tests are repo-only until the next publish; previous v0.1.30 suite was 814 tests) (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`; EIP-5792 `wallet_sendCalls` helper + runnable paymaster RPC server example, `WALLET_SEND_CALLS.md`). Contracts are **live on Pharos Atlantic**
+> (generated from `src/index.ts`; 357 exports).
+> SDK test suite **911/911** (50 files, repo suite; published npm v0.1.31 suite was 866 — the +45 tests since (preflight allowlist/example + native doctor/verify) are repo-only until the next publish; previous v0.1.30 suite was 814 tests) (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`; EIP-5792 `wallet_sendCalls` helper + runnable paymaster RPC server example, `WALLET_SEND_CALLS.md`). Contracts are **live on Pharos Atlantic**
 > (singleton + per-policy unit + scoped-enforcement proof unit +
 > full-stack unit + R-23 closure unit (streams ON there only) + quota unit (streams OFF); op1–op5 via direct `handleOps`, I1
 > accounting wei-exact; op6 via self-hosted bundler). Hosted read-only dashboard:
 > https://nsarosh.github.io/gaspass/ · Repo:
 > https://github.com/Nsarosh/gaspass. **Bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool.**
 > **QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13; legacy/dashboard-read units unchanged, maximal config advisory-only there; full record: `../evidence/quota-redeploy/RESULT.md`).** **Still unverified:** public
-> bundler transport (none exists) and live native willPay sponsorship
-> (registration-ready adapter in repo, organizer-gated). See
+> bundler transport (none exists). Live native willPay sponsorship is
+> proven: 205 PROS organizer-locked in SponsorRegistry for the native
+> sponsor, boundary `run(0)` + control `run(1)` type-0x53 transactions
+> with sender delta 0 wei on both (recorded evidence in
+> `../evidence/native-sponsor-live/`). See
 > [Limitations](#limitations--what-is-unverified).
 
 ## Try it — no install, no keys, no transaction
@@ -537,10 +552,15 @@ from `app/`).
   registered scoped grant on the full-stack unit). Streams are OFF
   and `PostOpRevertReason` live decoding is unproven (no live
   instance). See `../SUBMISSION_README.md`.
-- **"willPay" is not a Pharos mechanism.** It is project-defined
-  terminology for "a sponsor is willing to pay", evaluated through
-  `ISponsorshipAdapter` / the paymaster. There is no native sponsored-
-  transaction interface to call (`docs/PHAROS_COMPATIBILITY.md` §3).
+- **Native `willPay` scope.** The native sponsor's `willPay` /
+  `checkPayment(PaymentContext)` surface is the organizer starter-kit
+  interface, live-proven on Atlantic for the recorded sponsor (205 PROS
+  locked, boundary + control sender delta 0 wei). The older
+  `GasPassWillPayPolicy` ledger adapter has a different
+  `checkPayment(address,address,bytes4,uint256,uint256)` ABI and claims
+  Decision-parity only (`docs/PHAROS_COMPATIBILITY.md` §3). Doctor
+  `ready` is a point-in-time diagnosis, not a reservation
+  (`NATIVE_DOCTOR.md`).
 - **Validation-vs-inclusion race.** The EntryPoint re-runs
   `validatePaymasterUserOp` inside `handleOps` at inclusion and
   re-checks stored state fresh, so a revoke/pause/transfer/expiry

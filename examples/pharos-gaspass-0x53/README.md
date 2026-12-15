@@ -56,6 +56,25 @@ transaction and reads no chain state; a snapshot you invent yields a
 verdict about that snapshot. Installed from npm, the import is
 `from 'gaspass-sdk'` (see the comment in `quickstart.ts`).
 
+## Doctor + verify (native rail, repo SDK)
+
+Before sending, diagnose the live setup read-only; after, re-verify
+that the sender paid exactly 0 wei. Both are repo-only until the next
+npm publish (`sdk/NATIVE_DOCTOR.md`):
+
+```bash
+node sdk/bin/preflight.js doctor --sender 0xYourWallet \
+  --gas-limit 150000 --fee-gwei 1
+# exit 0 ready / 2 blocked (named check + fix) / 3 unknown / 1 usage
+# READ-ONLY: no signing, no transaction, no quota consumed.
+```
+
+`verifyNativeSponsoredTx` (SDK export) checks supplied tx evidence
+offline: type `0x53`, sponsor match, value-adjusted sender delta
+exactly 0 wei, exact reserve arithmetic, approval evidence — a
+status-0 `run(0)` boundary tx verifies; missing evidence is
+`inconclusive`, never `verified`.
+
 ## Deploy (dry-run first)
 
 ```bash
