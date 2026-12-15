@@ -46,7 +46,9 @@ import {
 
 /** Pharos Atlantic Testnet — verified network facts (docs/PHAROS_COMPATIBILITY.md). */
 export const PHAROS_ATLANTIC_CHAIN_ID = 688689;
+/** Default public Pharos Atlantic RPC endpoint (overridable via config). */
 export const PHAROS_ATLANTIC_RPC_URL = 'https://atlantic.dplabs-internal.com';
+/** Pharos Atlantic block-explorer base URL for transaction/address links. */
 export const PHAROS_ATLANTIC_EXPLORER_URL = 'https://atlantic.pharosscan.xyz';
 
 /** Canonical EntryPoint v0.7.0 on Atlantic (verified on-chain, docs/BUNDLER.md §3). */
@@ -74,6 +76,7 @@ export const ENTRYPOINT_V07_ADDRESS = '0x0000000071727De22E5E9d8BAf0edAc6f37da03
  * drift (P0, Phase 8.2 SDK_GAS_ESTIMATION_P0_ANALYSIS.md).
  */
 export const PAYMASTER_VERIFICATION_GAS_FLOOR = 300_000n;
+/** Minimum `paymasterPostOpGasLimit` the paymaster enforces (see the floor note above). */
 export const PAYMASTER_POST_OP_GAS_FLOOR = 650_000n;
 
 /**
@@ -89,12 +92,15 @@ export const PAYMASTER_POST_OP_GAS_FLOOR = 650_000n;
  * (scripts/DeployGasPass.s.sol:203) and the reservation TTL default.
  */
 export const DEFAULT_VALIDITY_WINDOW_SECONDS = 900;
+/** Shortest caller-supplied authorization validity window the paymaster accepts, seconds. */
 export const MIN_VALIDITY_WINDOW_SECONDS = 60;
+/** Longest caller-supplied authorization validity window the paymaster accepts, seconds. */
 export const MAX_VALIDITY_WINDOW_SECONDS = 3600;
 
 /** Canonical SenderCreator v0.7.0 on Atlantic (Canonical Contracts page). */
 export const SENDER_CREATOR_V07_ADDRESS = '0xEFC2c1444eBCC4Db75e7613d20C6a62fF67A167C' as Address;
 
+/** viem `Chain` definition for Pharos Atlantic Testnet (chain ID 688689). */
 export const pharosAtlanticChain: Chain = defineChain({
   id: PHAROS_ATLANTIC_CHAIN_ID,
   name: 'Pharos Atlantic Testnet',

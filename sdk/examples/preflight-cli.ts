@@ -943,14 +943,20 @@ export function parseDoctorArgs(argv: readonly string[]): DoctorOptions {
     : parseInteger(feeWei as string, '--max-fee-per-gas-wei');
   if (maxFeePerGasWei === 0n) throw new PreflightUsageError('max fee per gas must be > 0.');
   const rpcUrl = values.get('--rpc-url') ?? PHAROS_ATLANTIC_RPC_URL;
-  let rpcHost: string;
+  // Never echo the raw value (A-Z S1): a malformed or wrong-scheme
+  // RPC URL can still carry userinfo/path/query credentials, and
+  // usage errors end up in terminal scrollback and CI logs.
+  let parsedRpcUrl: URL;
   try {
-    rpcHost = new URL(rpcUrl).host;
+    parsedRpcUrl = new URL(rpcUrl);
   } catch {
-    throw new PreflightUsageError(`--rpc-url expects an http(s) URL, got: ${rpcUrl}`);
+    throw new PreflightUsageError('--rpc-url expects an http(s) URL.');
   }
-  if (rpcHost === '' || !/^https?:\/\//.test(rpcUrl)) {
-    throw new PreflightUsageError(`--rpc-url expects an http(s) URL, got: ${rpcUrl}`);
+  if (
+    parsedRpcUrl.host === '' ||
+    (parsedRpcUrl.protocol !== 'http:' && parsedRpcUrl.protocol !== 'https:')
+  ) {
+    throw new PreflightUsageError('--rpc-url expects an http(s) URL.');
   }
   const nonceRaw = values.get('--nonce');
   const valueRaw = values.get('--value-wei');

@@ -107,7 +107,13 @@ import type {
   StreamInspection,
 } from './types.js';
 import { isUnlimitedValue, POLICY_STATUS_NAMES, UNLIMITED } from './types.js';
-import { assertAddress, assertBytes32, assertHttpUrl, assertNonZeroAddress } from './validation.js';
+import {
+  assertAddress,
+  assertBytes32,
+  assertHttpUrl,
+  assertNonZeroAddress,
+  MAX_TIMER_TIMEOUT_MS,
+} from './validation.js';
 import { warnLegacyScopeBlindRead } from './topology.js';
 
 export const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000' as Address;
@@ -517,10 +523,18 @@ export class GasPassInspector {
     if (
       !Number.isSafeInteger(this.config.pollIntervalMs) ||
       this.config.pollIntervalMs <= 0 ||
+      this.config.pollIntervalMs > MAX_TIMER_TIMEOUT_MS ||
       !Number.isSafeInteger(this.config.pollTimeoutMs) ||
-      this.config.pollTimeoutMs <= 0
+      this.config.pollTimeoutMs <= 0 ||
+      this.config.pollTimeoutMs > MAX_TIMER_TIMEOUT_MS
     ) {
-      throw new ConfigurationError('polling interval and timeout must be positive integers (ms).');
+      // Upper bound (A-Z S1): these values feed platform timers in
+      // the poll loops; above 2^31-1 Node clamps the delay to 1 ms,
+      // silently inverting the caller's timeout — same rule the
+      // bundler/config/wallet-send-calls timeouts already enforce.
+      throw new ConfigurationError(
+        `polling interval and timeout must be positive integers (ms) no greater than ${MAX_TIMER_TIMEOUT_MS}.`,
+      );
     }
     this.client =
       client ??

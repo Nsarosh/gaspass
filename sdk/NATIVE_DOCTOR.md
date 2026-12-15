@@ -70,7 +70,13 @@ unreadable) never flatters into a pass.
 
 - A `ready` verdict is a **point-in-time read** (the block number is
   in the report provenance); budget/lock can change before inclusion.
-  It is a diagnosis, not a reservation.
+  It is a diagnosis, not a reservation. Every state read in
+  `fetchNativeDoctorReads` is pinned to that one fetched block
+  number, so a verdict never mixes state from two blocks; if the
+  block number cannot be read, the state checks report `unknown`
+  instead of being assembled unpinned. Failed, malformed, or
+  timed-out reads (`timeoutMs`, default 30 s total) are likewise
+  `unknown`, never an assumed pass.
 - The `checkPayment` preview is the sponsor's own view function;
   final approval is the protocol's `willPay` at inclusion. Doctor
   never claims otherwise.

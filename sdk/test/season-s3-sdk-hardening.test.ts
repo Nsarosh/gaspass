@@ -23,6 +23,8 @@ import {
 } from '../src/bundler.js';
 import { BundlerError, sanitizeErrorText } from '../src/errors.js';
 import { GasPassInspector } from '../src/inspection.js';
+import { waitForUserOperation } from '../src/status.js';
+import { MAX_TIMER_TIMEOUT_MS } from '../src/validation.js';
 import {
   getTopologyPreset,
   resetLegacyScopeBlindWarnings,
@@ -61,6 +63,45 @@ describe('sanitizeErrorText credential carriers', () => {
     expect(sanitizeErrorText(`private key ${hex64}`)).not.toContain(hex64);
     expect(sanitizeErrorText(`private-key: ${hex64}`)).not.toContain(hex64);
     expect(sanitizeErrorText(`userOpHash ${hex64} not found`)).toContain(hex64);
+  });
+
+  it('redacts colon-no-space labelled secrets (A-Z S1)', () => {
+    const hex64 = `0x${'cd'.repeat(32)}`;
+    expect(sanitizeErrorText(`private key:${hex64}`)).not.toContain(hex64);
+    expect(sanitizeErrorText('mnemonic:alpha bravo charlie delta')).not.toContain('alpha');
+    expect(sanitizeErrorText('mnemonic:alpha bravo charlie delta')).not.toContain('delta');
+    expect(sanitizeErrorText('seed phrase:alpha bravo charlie')).not.toContain('bravo');
+    expect(sanitizeErrorText('bearer:abcdefgh12345678')).not.toContain('abcdefgh12345678');
+    expect(sanitizeErrorText('bearer=abcdefgh12345678')).not.toContain('abcdefgh12345678');
+  });
+
+  it('polling timeouts above the platform-timer bound are refused (A-Z S1)', async () => {
+    const registryAddress = '0x1111111111111111111111111111111111111111' as Address;
+    expect(
+      () =>
+        new GasPassInspector({
+          registryAddress,
+          polling: { timeoutMs: MAX_TIMER_TIMEOUT_MS + 1 },
+        }),
+    ).toThrow(/no greater than/);
+    expect(
+      () =>
+        new GasPassInspector({
+          registryAddress,
+          polling: { intervalMs: MAX_TIMER_TIMEOUT_MS + 1 },
+        }),
+    ).toThrow(/no greater than/);
+    const inspector = {
+      config: { pollTimeoutMs: 1_000, pollIntervalMs: 10, bundlerUrl: undefined },
+      client: {},
+    } as unknown as GasPassInspector;
+    const hash = `0x${'ef'.repeat(32)}` as Hex;
+    await expect(
+      waitForUserOperation(inspector, hash, { timeoutMs: MAX_TIMER_TIMEOUT_MS + 1 }),
+    ).rejects.toThrow(/no greater than/);
+    await expect(
+      waitForUserOperation(inspector, hash, { pollIntervalMs: MAX_TIMER_TIMEOUT_MS + 1 }),
+    ).rejects.toThrow(/no greater than/);
   });
 });
 

@@ -33,7 +33,13 @@ import { BundlerClient, type UserOperationReceipt } from './bundler.js';
 import { ConfigurationError, GasPassError, GasPassErrorCode } from './errors.js';
 import type { GasPassInspector } from './inspection.js';
 import type { PostOpModeName, SponsoredTransactionStatus } from './types.js';
-import { assertAddress, assertBytes32, assertHttpUrl, MAX_UINT256 } from './validation.js';
+import {
+  assertAddress,
+  assertBytes32,
+  assertHttpUrl,
+  MAX_TIMER_TIMEOUT_MS,
+  MAX_UINT256,
+} from './validation.js';
 
 /**
  * Canonical ERC-4337 v0.7 `UserOperationEvent` (EntryPoint).
@@ -574,8 +580,21 @@ export async function waitForUserOperation(
   const pollMs = options?.pollIntervalMs ?? inspector.config.pollIntervalMs;
   // Integer validation (Phase 8.5.84, S2): NaN passed a `<= 0` check
   // and spun forever on a NaN deadline with a 1 ms busy-poll.
-  if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0 || !Number.isSafeInteger(pollMs) || pollMs <= 0) {
-    throw new ConfigurationError('timeoutMs and pollIntervalMs must be positive integers (ms).');
+  if (
+    !Number.isSafeInteger(timeoutMs) ||
+    timeoutMs <= 0 ||
+    timeoutMs > MAX_TIMER_TIMEOUT_MS ||
+    !Number.isSafeInteger(pollMs) ||
+    pollMs <= 0 ||
+    pollMs > MAX_TIMER_TIMEOUT_MS
+  ) {
+    // Upper bound (A-Z S1): pollMs feeds a platform timer, where a
+    // delay above 2^31-1 is clamped to 1 ms by Node — the wait would
+    // busy-poll instead of sleeping. Same bound as every other SDK
+    // timeout option.
+    throw new ConfigurationError(
+      `timeoutMs and pollIntervalMs must be positive integers (ms) no greater than ${MAX_TIMER_TIMEOUT_MS}.`,
+    );
   }
   if (bundlerUrl !== undefined) {
     return waitViaBundler(inspector, userOpHash, bundlerUrl, timeoutMs, pollMs);

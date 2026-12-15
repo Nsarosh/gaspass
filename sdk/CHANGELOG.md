@@ -2,6 +2,19 @@
 
 ## Unreleased (repo only, not published)
 
+- A-Z S1 SDK/security fixes: native-doctor live reads are pinned to
+  one fetched block number (unreadable block = `unknown`, never a
+  mixed-state verdict), malformed/timed-out RPC reads stay `unknown`
+  (`timeoutMs`, default 30 s), doctor provenance is shape-validated
+  (bare host label only), the doctor CLI never echoes an invalid
+  `--rpc-url` value, the paymaster RPC route template enforces its
+  body cap while streaming instead of buffering the whole body
+  first, colon-no-space labelled secrets (`private key:0x…`,
+  `mnemonic:…`, `bearer:…`) are redacted, and inspector/status
+  polling timeouts are capped at 2,147,483,647 ms like every other
+  timer option. SDK suite 911 -> 919/919 (50 files); published
+  v0.1.31 is unchanged.
+
 - Shipped-guide package name + receipt-timeout cap (A-Z S1): eight
   copy-paste imports in the shipped guides (`EXPLAINABILITY.md`,
   `INTEGRATION_GUIDE.md`, `RECONCILE.md`, `SIMULATION.md`) named an

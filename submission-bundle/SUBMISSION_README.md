@@ -22,7 +22,7 @@ it are recording-time counts. Reserve vs settlement: quota is
 *reserved* at `gasLimit × maxFeePerGas`, the sponsor is *settled*
 on actual `gasUsed × fee` only (detail:
 `docs/BOUNDARY_PROOF.md` §3). Current counts: Foundry 1,954 ·
-SDK 911/911 · app 2,002/2,002 · claims 99/99 · npm `gaspass-sdk`
+SDK 919/919 · app 2,002/2,002 · claims 99/99 · npm `gaspass-sdk`
 v0.1.31 · demo v13; any different count below is labelled
 historical (recording/deployment time), not current. Deployment
 and live-proof figures below are **historical evidence** (Atlantic,
@@ -245,7 +245,7 @@ The paymaster contract changed **0 bytes** during the expansion
   `docs/SCREENSHOTS.md`. Current demo is v13 (2:51, English voiceover +
   captions, royal blue + white UI, 205 PROS locked, Verify-All
   17 PASS / 0 FAIL / 1 N/A); superseded v9 states its recording-time counts (claims 77/77, SDK
-  856/856, app 1,744/1,744; current SDK 911/911, app 2,002/2,002,
+  856/856, app 1,744/1,744; current SDK 919/919, app 2,002/2,002,
   claims 99/99) and predates the 2026-12-13 native funding
   (historical recording); the superseded v8 recording counts
   (1,942/808/1,696 at `23c0949`) are likewise recording-time, not
@@ -341,7 +341,7 @@ Foundry/detector labelled by measurement commit)
   production contract touched). (Historical: 1,469/56/2 before
   8.5.96; 1,430/56/2 pre-fix baseline; 1,437/56/2 at 8.5.80;
   1,443/56/2 at 8.5.81/8.5.83 baseline.)
-- **SDK (vitest): 911/911** (50 files; 2026-12-15 doctor/verify recount: 884 + 27 native doctor/verify tests, repo-only until next publish; published npm v0.1.31 suite was 866, +45 gap; recount arithmetic in
+- **SDK (vitest): 919/919** (50 files; 2026-12-15 doctor/verify recount: 884 + 27 native doctor/verify tests, repo-only until next publish; published npm v0.1.31 suite was 866, +53 gap; recount arithmetic in
   `SUBMISSION_PROOF.md` §6; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool), exit 0; `npm run typecheck`,
   `npm run typecheck:examples`, `npm run example:quickstart`, and build
   all exit 0.
