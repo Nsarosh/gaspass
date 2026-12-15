@@ -1,14 +1,26 @@
 # `gaspass-sdk`
 
 [![npm version](https://img.shields.io/npm/v/gaspass-sdk)](https://www.npmjs.com/package/gaspass-sdk)
-[![License: MIT](https://img.shields.io/npm/l/gaspass-sdk)](LICENSE)
-[![Node >=20.19](https://img.shields.io/node/v/gaspass-sdk)](package.json)
+[![License: MIT](https://img.shields.io/npm/l/gaspass-sdk)](../../sdk/LICENSE)
+[![Node >=20.19](https://img.shields.io/node/v/gaspass-sdk)](../../sdk/package.json)
 
-TypeScript SDK for **GasPass** — ERC-4337 gas sponsorship on Pharos
-Atlantic Testnet (chain ID **688689**). The SDK is the client side of the
-contracts in `../contracts/` (registry, paymaster, stream controller,
-NFT entitlement, self-defending controller, reservation, trust registry)
-against the canonical EntryPoint v0.7.0.
+TypeScript SDK for **GasPass** — native (type `0x53`) and ERC-4337 gas
+sponsorship on Pharos Atlantic Testnet (chain ID **688689**). The SDK is
+the client side of the contracts in `../../contracts/` (native sponsor,
+registry, paymaster, stream controller, NFT entitlement,
+self-defending controller, reservation, trust registry) against the
+canonical EntryPoint v0.7.0.
+
+**Native rail:** `diagnoseNativeSponsorship` + `fetchNativeDoctorReads`
+(read-only "will this sponsored call work, and if not, which exact knob
+is wrong?" — locked balance, registry cap, budget, allowlist,
+`checkPayment` preview; missing reads stay `unknown`) and
+`verifyNativeSponsoredTx` (pure offline re-verification that the sender
+paid exactly 0 wei; a status-0 boundary tx can still verify), plus the
+`gaspass-sdk doctor` CLI subcommand (exit 0 ready / 2 blocked /
+3 unknown / 1 usage, `--json` for CI). See
+[`NATIVE_DOCTOR.md`](../../sdk/NATIVE_DOCTOR.md). Repo-only until the next
+publish — npm v0.1.31 does not contain them yet.
 
 > **Status (2026-12-14):** published on npm as
 > [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk)
@@ -19,17 +31,19 @@ against the canonical EntryPoint v0.7.0.
 > ERC-7677 paymaster RPC server example and integration templates
 > — see `CHANGELOG.md`.
 > Full export index: [`API_REFERENCE.md`](../../sdk/API_REFERENCE.md)
-> (generated from `src/index.ts`; 357 exports in repo).
-> SDK test suite **919/919** (50 files, repo suite; published npm v0.1.31 suite was 866 — the +53 tests since (preflight allowlist/example + native doctor/verify) are repo-only until the next publish; previous v0.1.30 suite was 814 tests) (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`; EIP-5792 `wallet_sendCalls` helper + runnable paymaster RPC server example, `WALLET_SEND_CALLS.md`). Contracts are **live on Pharos Atlantic**
+> (generated from `src/index.ts`; 357 exports).
+> SDK test suite **919/919** (50 files, repo suite; published npm v0.1.31 suite was 866 — the +53 tests since (preflight allowlist/example + native doctor/verify + A-Z S1 SDK/security regressions) are repo-only until the next publish; previous v0.1.30 suite was 814 tests) (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`; EIP-5792 `wallet_sendCalls` helper + runnable paymaster RPC server example, `WALLET_SEND_CALLS.md`). Contracts are **live on Pharos Atlantic**
 > (singleton + per-policy unit + scoped-enforcement proof unit +
-> full-stack unit + R-23 closure unit (streams ON there only); 5 sponsored UserOps via direct `handleOps`, I1
-> accounting wei-exact). Hosted read-only dashboard:
+> full-stack unit + R-23 closure unit (streams ON there only) + quota unit (streams OFF); op1–op5 via direct `handleOps`, I1
+> accounting wei-exact; op6 via self-hosted bundler). Hosted read-only dashboard:
 > https://nsarosh.github.io/gaspass/ · Repo:
-> https://github.com/Nsarosh/gaspass. **Still unverified:** public
-> bundler transport (no public bundler for Atlantic; `execute()`
-> proven locally against a bundler shim with real receipts,
-> live path unproven) and live native willPay sponsorship
-> (registration-ready adapter in repo, organizer-gated). See
+> https://github.com/Nsarosh/gaspass. **Bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool.**
+> **QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13; legacy/dashboard-read units unchanged, maximal config advisory-only there; full record: `../../evidence/quota-redeploy/RESULT.md`).** **Still unverified:** public
+> bundler transport (none exists). Live native willPay sponsorship is
+> proven: 205 PROS organizer-locked in SponsorRegistry for the native
+> sponsor, boundary `run(0)` + control `run(1)` type-0x53 transactions
+> with sender delta 0 wei on both (recorded evidence in
+> `../../evidence/native-sponsor-live/`). See
 > [Limitations](#limitations--what-is-unverified).
 
 ## Try it — no install, no keys, no transaction
@@ -123,7 +137,7 @@ Config notes:
   network facts (chain ID, public RPC, canonical EntryPoint v0.7.0).
   Registry/paymaster/stream/defender/NFT addresses have **no defaults**
   and are never hardcoded in the SDK — pass the live deployment's
-  addresses from `../SUBMISSION_README.md` explicitly.
+  addresses from `../../SUBMISSION_README.md` explicitly.
 - **Paymaster gas floors are the single source of truth in
   `config.ts`** (`PAYMASTER_VERIFICATION_GAS_FLOOR = 300_000n`,
   `PAYMASTER_POST_OP_GAS_FLOOR = 650_000n`, matching the paymaster's
@@ -147,7 +161,12 @@ Config notes:
   (`abi.encode(policyId)` only, anchor `block.timestamp +
   validityWindow`) is still accepted by the contract while
   `legacyPaymasterDataAllowed` is true, but the SDK no longer emits
-  it.
+  it and fresh deployments default the flag to **false** (116-byte
+  only; topology presets: `getTopologyPreset(name)`, canonical protection
+  matrix `TOPOLOGY_PROTECTION_MATRIX` + `topologyUseWarnings(name, use)`;
+  see `../../docs/TOPOLOGY_AND_OWNER_RISK.md`). Chain-read RPC fallbacks:
+  `sponsorshipProvider.rpcFallbackUrls` (ordered, max 4, same-chain only;
+  reads only, never the bundler URL).
 - **Custom signing:** override `signUserOp` for a multisig /
   non-ECDSA account. The default signs the raw `userOpHash` (no
   EIP-191 prefix), which is what a SimpleAccount-style ECDSA account
@@ -429,8 +448,8 @@ path (identity → estimate → reserve → sign → send → receipt) is
 proven locally against a self-hosted bundler shim on anvil with
 receipts built from the real `UserOperationEvent`
 (`test/bundler-execute-proof.test.ts`, `docs/BUNDLER.md` §10) — local
-evidence only; the shim is not Rundler/Alto and live Atlantic
-transport remains unproven.
+evidence; the shim is not Rundler/Alto. Live Atlantic: bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool
+(`docs/BUNDLER.md` §11).
 
 ## Example
 
@@ -456,7 +475,7 @@ submits via a direct `handleOps` call, the documented stopgap from
 (anvil is chain 31337; Pharos's charge-by-`gas_limit` economics do not
 apply here). The bundler path still needs a self-hosted bundler; the live
 Atlantic proof (direct `handleOps`) is recorded in
-`../SUBMISSION_README.md`.
+`../../SUBMISSION_README.md`.
 
 Local keys used are anvil's public well-known test keys (accounts #0
 deployer/sponsor, #1 account owner) — local-only, never funded on, or
@@ -523,23 +542,25 @@ from `app/`).
 
 ## Limitations — what is unverified
 
-- **Bundler transport is unverified.** No bundler is available
-  publicly for Atlantic; `GasPass.execute()`'s submit + receipt-wait
-  path has been exercised against an *unreachable* bundler (correctly
-  throwing `BundlerError`) and against a local fake bundler in tests.
-  A full UserOp round-trip through a self-hosted Rundler/Alto has not
-  been run.
-- **Live Atlantic scope is narrow.** Five sponsored UserOps were
-  submitted live via direct `handleOps`: op1 failed AA95 (diagnosed),
+- **No public bundler; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool.** `execute()` needs a self-hosted
+  bundler URL; other bundler implementations/versions (Rundler/Alto)
+  are untested.
+- **Live Atlantic scope is narrow.** op1–op5 were submitted live via
+  direct `handleOps` (op6 via self-hosted bundler, above): op1 failed AA95 (diagnosed),
   op2/op3 succeeded as empty-batch no-ops, and op4/op5 proved real
   target calls (ReferenceApp `run(1)`, I1 wei-exact; op5 under a
   registered scoped grant on the full-stack unit). Streams are OFF
   and `PostOpRevertReason` live decoding is unproven (no live
-  instance). See `../SUBMISSION_README.md`.
-- **"willPay" is not a Pharos mechanism.** It is project-defined
-  terminology for "a sponsor is willing to pay", evaluated through
-  `ISponsorshipAdapter` / the paymaster. There is no native sponsored-
-  transaction interface to call (`docs/PHAROS_COMPATIBILITY.md` §3).
+  instance). See `../../SUBMISSION_README.md`.
+- **Native `willPay` scope.** The native sponsor's `willPay` /
+  `checkPayment(PaymentContext)` surface is the organizer starter-kit
+  interface, live-proven on Atlantic for the recorded sponsor (205 PROS
+  locked, boundary + control sender delta 0 wei). The older
+  `GasPassWillPayPolicy` ledger adapter has a different
+  `checkPayment(address,address,bytes4,uint256,uint256)` ABI and claims
+  Decision-parity only (`docs/PHAROS_COMPATIBILITY.md` §3). Doctor
+  `ready` is a point-in-time diagnosis, not a reservation
+  (`NATIVE_DOCTOR.md`).
 - **Validation-vs-inclusion race.** The EntryPoint re-runs
   `validatePaymasterUserOp` inside `handleOps` at inclusion and
   re-checks stored state fresh, so a revoke/pause/transfer/expiry
@@ -557,9 +578,9 @@ from `app/`).
   postOp floor 650,000). Production policies need tight caps measured
   against real validation costs; note the realistic QuotaEngine
   `check()` margin is 2,913 gas (57,087 / 60,000 stipend; widened from 766 in Phase 8.5.81) and the
-  maximal fully-configured QuotaEngine case is advisory-only
+  maximal fully-configured QuotaEngine case is advisory-only on legacy units (QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13; legacy/dashboard-read units unchanged, maximal config advisory-only there; full record: `../../evidence/quota-redeploy/RESULT.md`))
   (documented limitation, owner decision — see
-  `../SUBMISSION_README.md`).
+  `../../SUBMISSION_README.md`).
 - **EVM on Atlantic.** Live read-only probes (Phase 8.1): PUSH0 is
   accepted, MCOPY errors `-32017`, TSTORE/TLOAD accepted,
   SELFDESTRUCT/CALLCODE disabled — the EVM base is AntChainBase, not

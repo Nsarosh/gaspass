@@ -54,7 +54,7 @@ Final state (block 34,575,515): locked balance
 205 − 0.000227419 total sponsored fees), registry cap still 10 gwei,
 budgets A/B = 0, nonces A 171 / B 4.
 
-Totals: sponsored fees paid from locked balance was zero.000227419 PROS;
+Totals: sponsored fees paid from the locked balance: 0.000227419 PROS;
 sender funds spent on sponsored txs **0 PROS**; owner grant-config gas
 0.000119233 PROS (separate, normal type-2 tx).
 
