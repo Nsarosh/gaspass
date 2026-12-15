@@ -248,8 +248,9 @@ check('screenshot filenames carry the theme',
 /* ---- top1-s3 QA regressions (2026-12-13) ---- */
 const app = read('./App.tsx');
 check('no dead htmlhtml selector', !css.includes('htmlhtml'));
-check('mobile topnav gives the title room (shortcuts btn hidden, sub hidden)',
-  css.includes("@media(max-width:760px){.topnav [aria-label='Keyboard shortcuts'],"));
+check('mobile topnav gives the title room (no shortcuts/theme buttons exist to hide)',
+  css.includes('@media(max-width:760px){.topnav{gap:6px;padding:0 10px}}') &&
+  !css.includes("[aria-label='Keyboard shortcuts']"));
 check('hero metric value cannot wrap its unit onto a second line',
   css.includes('.metric-card.hero-figure .metric-value{font-size:clamp(32px,3.4vw,46px);white-space:nowrap}'));
 check('nav item metrics leave room for long labels (13px, 34px row)',

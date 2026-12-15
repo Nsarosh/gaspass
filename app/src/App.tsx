@@ -270,8 +270,15 @@ function Shell() {
         if (scrollable) {
           el.tabIndex = 0;
           el.dataset.gaspassScrollable = '1';
-          if (!el.getAttribute('role')) el.setAttribute('role', 'region');
-          if (!el.getAttribute('aria-label') || ours) {
+          if (!el.getAttribute('role')) {
+            el.setAttribute('role', 'region');
+            el.dataset.gaspassRole = '1';
+          }
+          // Only (re)label regions we labelled: `ours` also covers
+          // pre-labelled regions (PolicySimulator), whose own label
+          // the second scan used to overwrite with the generic one
+          // and then delete outright when overflow stopped.
+          if (!el.getAttribute('aria-label') || el.dataset.gaspassLabel === '1') {
             // Unique per region (axe landmark-unique): prefer the
             // enclosing card's heading, fall back to position, and
             // always suffix the position — two tables under one
@@ -293,8 +300,11 @@ function Shell() {
           // (PolicySimulator) keeps its own role/label, and no
           // region keeps a tab stop after it stops overflowing.
           el.removeAttribute('tabindex');
-          if (el.dataset.gaspassLabel === '1') {
+          if (el.dataset.gaspassRole === '1') {
             el.removeAttribute('role');
+            delete el.dataset.gaspassRole;
+          }
+          if (el.dataset.gaspassLabel === '1') {
             el.removeAttribute('aria-label');
             delete el.dataset.gaspassLabel;
           }

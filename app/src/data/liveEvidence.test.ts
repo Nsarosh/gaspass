@@ -208,7 +208,7 @@ check('scan window ordered; snapshot dated and detector copy is browser-local/bo
   MONITOR_SNAPSHOT.window.fromBlock < MONITOR_SNAPSHOT.window.toBlock &&
     MONITOR_SNAPSHOT.runDateDhaka === '2026-12-11' &&
     OPEN_LIMITATIONS.detectorFeed.body.includes('browser') &&
-    OPEN_LIMITATIONS.detectorFeed.body.includes('Sponsor/AI') &&
+    OPEN_LIMITATIONS.detectorFeed.body.includes('Sponsor Intelligence / Risk Signals') &&
     OPEN_LIMITATIONS.detectorFeed.body.includes('singleton') &&
     OPEN_LIMITATIONS.detectorFeed.body.includes('unit') &&
     OPEN_LIMITATIONS.detectorFeed.body.includes('proof') &&

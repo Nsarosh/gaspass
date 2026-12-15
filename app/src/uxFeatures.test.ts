@@ -4,6 +4,7 @@
  * command-palette matching, first-visit judge checklist state.
  *   node src/uxFeatures.test.ts
  */
+import { readFileSync } from 'node:fs';
 import {
   PROOF_REPORT_LABEL,
   PROOF_REPORT_SCHEMA,
@@ -166,6 +167,21 @@ check('keyword matches', paletteActionMatches('json', 'Proof report — export, 
 check('long query still matches (old reverse-substring bug)', paletteActionMatches('refresh all', 'Refresh all panels', 'refresh reload'));
 check('unrelated query hides action', !paletteActionMatches('wallet', 'Refresh all panels', 'refresh reload'));
 check('matching is case-insensitive', paletteActionMatches('JSON', 'Export', 'json'));
+/* Headline features are a tab/panel, not nav screens: their palette
+   actions (Layout.tsx) must match by the name a judge types. */
+check('palette finds Sponsor Inspector by name',
+  paletteActionMatches('inspector', 'Sponsor Inspector',
+    'inspector sponsor inspect eligibility decline check sender target native'));
+check('palette finds Verify-All by name (hyphen and spaced)',
+  paletteActionMatches('verify-all', 'Judge Verify-All',
+    'verify-all verify all judge proof recompute tamper claims') &&
+  paletteActionMatches('verify all', 'Judge Verify-All',
+    'verify-all verify all judge proof recompute tamper claims'));
+check('palette Inspector/Verify-All actions land on their deep links', (() => {
+  const layout = readFileSync(new URL('./components/Layout.tsx', import.meta.url), 'utf8');
+  return layout.includes("window.location.hash = '/inspector'") &&
+    layout.includes("window.location.hash = '/proof?focus=verify-all'");
+})());
 
 /* ---- Judge checklist state: untrusted storage ---- */
 check('guide reuses the 5 judge steps with boundaries',

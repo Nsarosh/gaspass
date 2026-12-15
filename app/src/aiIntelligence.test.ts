@@ -123,7 +123,7 @@ function makeIntel(overrides: Partial<SponsorIntelligence> = {}): SponsorIntelli
     },
     quotaViolations: { items: [] },
     fallbackEvents: { items: [], unavailableReason: 'adapter section unavailable — D2 episodes inferred, not emitted' },
-    detectorAlerts: { items: [], unavailableReason: 'adapter section unavailable — feed is screen-level on Sponsor/AI Intelligence' },
+    detectorAlerts: { items: [], unavailableReason: 'adapter section unavailable — feed is screen-level on Sponsor Intelligence / Risk Signals' },
   };
   base.rejectedAttempts = { items: base.history.items };
   return { ...base, ...overrides };

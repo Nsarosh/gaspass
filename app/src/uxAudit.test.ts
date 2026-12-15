@@ -16,6 +16,12 @@ const statusBar = read('./components/StatusBar.tsx');
 const ui = read('./components/ui.tsx');
 const simulator = read('./components/PolicySimulator.tsx');
 const shortcutsDialog = read('./components/ShortcutsDialog.tsx');
+const policies = read('./screens/Policies.tsx');
+const security = read('./screens/SecurityCenter.tsx');
+const settings = read('./screens/Settings.tsx');
+const analytics = read('./screens/Analytics.tsx');
+const proof = read('./screens/ProofVerification.tsx');
+const sponsorIntel = read('./screens/SponsorIntelligence.tsx');
 
 let passed = 0;
 let failed = 0;
@@ -156,6 +162,28 @@ check('search Enter only runs a result while popup is open',
   layout.includes('if (searchOpen) runSearchIndex('));
 check('aria-activedescendant index is clamped to the result list',
   layout.includes('Math.min(searchActive, flatResults.length - 1)'));
+
+/* Improve round 2026-12-16 (S2): palette focus, SR labels, mobile
+   table scroll, stale screen name. */
+check('palette run restores focus when the action does not navigate',
+  layout.includes('wasMobileSearch') &&
+  layout.includes('(wasMobileSearch ? mobileSearchBtnRef : searchRef).current?.focus()'));
+check('palette shortcuts action records a live return-focus target',
+  layout.includes("helpReturnFocusRef.current = window.matchMedia('(max-width: 760px)').matches"));
+check('search label does not promise FAQ content search; result sub wraps on mobile',
+  layout.includes('aria-label="Global search screens, actions, and transaction hashes"') &&
+  !layout.includes('actions, FAQ, and transaction hashes') &&
+  css.includes('.search-results .result-sub { color: var(--text-muted); font-size: 12px; margin-left: auto; text-align: right; min-width: 0; }'));
+check('scrollable-table scan never overwrites a pre-existing label',
+  app.includes("el.dataset.gaspassLabel === '1'") &&
+  !app.includes("if (!el.getAttribute('aria-label') || ours)"));
+check('policy change-summary table scrolls inside its card on mobile',
+  policies.includes('<div className="table-wrap">') &&
+  policies.indexOf('table-wrap') < policies.indexOf('data table-compact'));
+check('no stale AI Intelligence name in user-visible screen copy',
+  ![security, settings, analytics, proof].some((s) => s.includes('Sponsor/AI Intelligence')) &&
+  !sponsorIntel.includes('(shared with AI Intelligence)') &&
+  security.includes('Sponsor Intelligence / Risk Signals'));
 
 console.log(`uxAudit: ${passed} passed, ${failed} failed`);
 for (const f of failures) console.log(f);

@@ -7,7 +7,11 @@
  * editorial rule and the focus ring. Royal-blue + white is the
  * only theme (owner, 2026-12-14): a saved dark choice migrates to
  * light, there is no dark toggle, and the dark token block is a
- * defensive alias with identical royal/white values. Shell state
+ * defensive alias with identical royal/white values. Component
+ * rules scoped to data-theme='dark' were removed 2026-12-16: the
+ * attribute is always 'light' (index.html pre-paint + theme.tsx),
+ * so they could never match; the token alias stays so a forced
+ * dark attribute still paints royal/white. Shell state
  * (LIVE / DEMO / UNKNOWN) is shape + explicit word in blue shades,
  * never colour alone.
  * editorial rule and the focus ring. Light is the default theme.
@@ -784,7 +788,8 @@ table.data td, table.data th { overflow-wrap: anywhere; }
   border-radius: var(--radius-md); box-shadow: var(--shadow);
   overflow: hidden; max-height: 320px; overflow-y: auto;
 }
-.search-results .result-sub { color: var(--text-muted); font-size: 12px; margin-left: auto; white-space: nowrap; }
+/* Sub wraps instead of clipping at the popup edge on mobile. */
+.search-results .result-sub { color: var(--text-muted); font-size: 12px; margin-left: auto; text-align: right; min-width: 0; }
 .search-results .result-group { padding: 7px 12px 3px; font-size: var(--text-2xs); font-weight: 600; letter-spacing: var(--tracking-label); color: var(--text-muted); }
 .menu-pop {
   position: absolute; top: calc(100% + 8px); right: 0; z-index: 70;
@@ -1771,8 +1776,6 @@ table.data.proof-ops thead th{position:sticky;top:0;z-index:1}
    Scoped to .route-screen (added to each in-scope screen root) so
    Overview/Proof rendering is byte-identical; the query bar is
    reached via main:has(.route-screen) for the same reason. */
-html[data-theme='dark'] .route-screen,html[data-theme='dark'] main:has(.route-screen){
-  --x-panel:var(--surface);--x-head:var(--elevated);--x-hover:var(--elevated-hover);--x-line:var(--border);--x-line-strong:var(--border-strong)}
 html[data-theme='light'] .route-screen,html[data-theme='light'] main:has(.route-screen){
   --x-panel:var(--surface);--x-head:var(--bg);--x-hover:var(--elevated-hover);--x-line:var(--border);--x-line-strong:var(--border-strong)}
 main:has(.route-screen){max-width:1280px;padding-top:20px;padding-bottom:48px;padding-inline:clamp(16px,2vw,28px)}
@@ -3798,10 +3801,6 @@ table.data tbody tr:hover td{background:var(--elevated)}
 }
 /* Brand block historical layer; the v3 shell layer at the end
    re-voices it. Expanded status axes join the summary panel. */
-html[data-theme='dark'] .brand{background:var(--paper);border-bottom:0}
-html[data-theme='dark'] .brand-tag{color:var(--text-muted)}
-html[data-theme='dark'] .brand-mark{background:var(--inverse-bg);color:var(--inverse-text)}
-html[data-theme='dark'] .sidebar-close{color:var(--paper-text)}
 .env-bar.env-expanded .env-summary{
   border-radius:var(--radius-lg) var(--radius-lg) 0 0}
 
@@ -3912,22 +3911,6 @@ details.cinematic-panel>summary{color:var(--inverse-text);cursor:pointer}
 .premium-cell:first-child,.premium-cell:nth-child(n+4){grid-column:span 2}
 .budget-gauge{width:160px;margin:18px auto;text-align:center}
 .gauge-track,.gauge-value{fill:none;stroke:var(--border);stroke-width:10;stroke-linecap:round}.gauge-value{stroke:var(--brand)}
-[data-theme='dark'] body{background:var(--bg)}
-[data-theme='dark'] .sidebar{background:var(--sidebar);border-right-color:var(--border)}
-html[data-theme='dark'] .brand{background:var(--sidebar)}
-[data-theme='dark'] .premium-cell,[data-theme='dark'] .premium-jump{--text:var(--text);--text-secondary:var(--text-secondary);--text-muted:var(--text-muted);color:var(--text)}
-[data-theme='dark'] .premium-proof-ledger{background:var(--surface);border-color:var(--border)}
-[data-theme='dark'] .nav-item.active{background:var(--elevated);color:var(--text);box-shadow:inset 3px 0 0 var(--brand)}
-[data-theme='dark'] .premium-page-head.inverse-panel,
-[data-theme='dark'] .env-summary,
-[data-theme='dark'] .premium-exec-head,
-[data-theme='dark'] .premium-cell,
-[data-theme='dark'] .card,
-[data-theme='dark'] .detail-block,
-[data-theme='dark'] .table-wrap.cinematic-panel{
-  background:var(--surface);color:var(--text);border-color:var(--border)}
-[data-theme='dark'] .premium-page-head.inverse-panel p,
-[data-theme='dark'] .premium-page-head.inverse-panel h1{color:var(--inverse-muted)}
 @media(max-width:1100px){
   .premium-ledger{grid-template-columns:repeat(2,minmax(0,1fr))}
   .premium-cell:nth-child(n+4){grid-column:span 1}
@@ -3937,19 +3920,13 @@ html[data-theme='dark'] .brand{background:var(--sidebar)}
   .premium-cell{grid-column:span 1}
   .premium-cell{padding:18px}
 }
-[data-theme='dark'] .env-summary :is(.trust-pill,.env-details-toggle){color:var(--inverse-text);border-color:var(--inverse-border)}
 @media(max-width:760px){
   .topnav{gap:8px}
   .global-search{display:none}
 }
-[data-theme='dark'] .premium-page-head .display-title,
-[data-theme='dark'] .premium-page-head .hero-figure{color:var(--inverse-text)}
 
 .nav{padding:14px 18px}
 .nav-item{min-height:44px;padding:10px 14px;gap:14px;border-radius:999px}
-[data-theme='dark'] :is(.premium-label,.premium-sub,.env-summary-text){color:var(--text-secondary)}
-[data-theme='dark'] .premium-src{color:var(--text);background:var(--elevated)}
-[data-theme='dark'] .premium-cell .premium-value,[data-theme='dark'] .premium-cell .premium-hero-value{color:var(--text)}
 [data-theme='light'] .premium-exec{--text:var(--text);--text-secondary:var(--text-secondary);--text-muted:var(--text-muted);color:var(--text)}
 [data-theme='light'] :is(.premium-exec-head,.premium-cell){background:var(--surface)}
 .premium-exec{background:transparent;border:0;padding:0}
@@ -4019,19 +3996,13 @@ html[data-theme='light'] .sidebar .nav-judge .nav-icon{color:var(--brand)}
 details.cinematic-panel>summary{color:var(--inverse-text)}
 .cinematic-panel .card-sub,.cinematic-panel .editorial-eyebrow,
 .cinematic-panel .secondary,.cinematic-panel .muted{color:var(--inverse-muted)}
-[data-theme='dark'] .premium-cell,[data-theme='dark'] .premium-jump{
-  --text:var(--text);--text-secondary:var(--text-secondary);--text-muted:var(--text-muted);color:var(--text)}
-[data-theme='dark'] .nav-item.active{background:var(--inverse-bg);color:var(--inverse-text);box-shadow:none}
-[data-theme='dark'] .env-summary :is(.trust-pill,.env-details-toggle){color:var(--inverse-text);border-color:var(--inverse-border)}
-[data-theme='dark'] .premium-src{color:var(--text);background:var(--elevated)}
 html[data-theme='light'] .brand-tag,html[data-theme='light'] .nav-section{color:var(--text-muted)}
 .cinematic-panel{--text:var(--inverse-text);--text-secondary:var(--inverse-muted);
   --text-muted:var(--inverse-muted);--border:var(--inverse-border);
   --border-strong:var(--inverse-muted);--elevated:transparent;
   --surface:transparent;--m-panel:transparent;--m-line:var(--inverse-border);
   --brand:var(--editorial-rule);color:var(--inverse-text)}
-html[data-theme='light'] .card.cinematic-panel,
-html[data-theme='dark'] .card.cinematic-panel{background:var(--inverse-bg);color:var(--inverse-text)}
+html[data-theme='light'] .card.cinematic-panel{background:var(--inverse-bg);color:var(--inverse-text)}
 .cinematic-panel .secondary,.cinematic-panel .muted,.cinematic-panel .premium-label,
 .cinematic-panel .premium-sub,.cinematic-panel .kv-label,.cinematic-panel .card-sub,
 .cinematic-panel .section-sub,.cinematic-panel .stat-label,.cinematic-panel .metric-label,
@@ -4039,18 +4010,6 @@ html[data-theme='dark'] .card.cinematic-panel{background:var(--inverse-bg);color
 .cinematic-panel .premium-warnings strong,.cinematic-panel .premium-warnings a{color:var(--inverse-muted)}
 .cinematic-panel .premium-value,.cinematic-panel .kv-value,
 .cinematic-panel .premium-hero-value,.cinematic-panel .num{color:var(--inverse-text)}
-[data-theme='dark'] body{background:var(--bg)}
-[data-theme='dark'] .sidebar{background:var(--sidebar);border-right-color:var(--border)}
-html[data-theme='dark'] .brand{background:transparent}
-[data-theme='dark'] .premium-proof-ledger{background:var(--surface);border-color:var(--border)}
-[data-theme='dark'] .premium-page-head.inverse-panel,[data-theme='dark'] .env-summary,
-[data-theme='dark'] .premium-exec-head,[data-theme='dark'] .premium-cell,
-[data-theme='dark'] .card,[data-theme='dark'] .detail-block,
-[data-theme='dark'] .table-wrap.cinematic-panel{background:var(--surface);color:var(--text);border-color:var(--border)}
-[data-theme='dark'] .premium-page-head.inverse-panel{background:var(--inverse-bg);color:var(--inverse-text)}
-[data-theme='dark'] .env-summary{background:var(--inverse-bg);color:var(--inverse-text)}
-[data-theme='dark'] :is(.premium-label,.premium-sub,.env-summary-text){color:var(--text-muted)}
-[data-theme='dark'] .env-summary-text{color:var(--inverse-muted)}
 .premium-hero .dv-legend,.premium-proof .dv-legend{color:var(--text-secondary)}
 .inverse-panel .dv-legend,.cinematic-panel .dv-legend{color:var(--inverse-muted)}
 .inverse-panel .dv-legend .num,.cinematic-panel .dv-legend .num{color:var(--inverse-text)}
@@ -4065,7 +4024,6 @@ html[data-theme='light'] .inverse-panel .premium-cell .num{color:var(--paper-tex
 html[data-theme='light'] .cinematic-panel .premium-cell .dv-legend,
 html[data-theme='light'] .inverse-panel .premium-cell .dv-legend{color:var(--paper-secondary)}
 body{background-color:var(--bg)}
-[data-theme='dark'] body{background-color:var(--bg)}
 /* ---- Signature layer (re-voiced v3) ----
  * The navy gradient token is rationed to the editorial rule and
  * figure underlines in the v3 shell layer below; primary action
@@ -4078,21 +4036,15 @@ body{background-color:var(--bg)}
   border-color:transparent;filter:saturate(1.15) brightness(1.05)}
 .btn.primary:active:not(:disabled){background:var(--gradient-brand);
   border-color:transparent;filter:brightness(.94)}
-html[data-theme='dark'] .nav-item.active,
 html[data-theme='light'] .nav-item.active{
   background:var(--gradient-brand);color:var(--on-gradient);
   box-shadow:none;font-weight:700}
-html[data-theme='dark'] .nav-item.active .nav-icon,
-html[data-theme='dark'] .nav-item.active svg,
 html[data-theme='light'] .nav-item.active .nav-icon,
 html[data-theme='light'] .nav-item.active svg{
   color:var(--on-gradient);opacity:1}
 .progress>span,.judge-guide-progress>span,.dv-limit>span,
 .dv-share>span{background:var(--gradient-brand)}
 .premium-hero-value::after{background:var(--gradient-brand)}
-html[data-theme='dark'] .brand-name{
-  background:var(--gradient-brand);-webkit-background-clip:text;
-  background-clip:text;color:transparent}
 @media(forced-colors:active){
   .btn.primary,.nav-item.active,.editorial-rule{
     background:Canvas;color:CanvasText;forced-color-adjust:none}
@@ -4296,7 +4248,7 @@ a { text-underline-offset: 2px; }
 /* 320px topnav: title truncated to 3-4 chars (59px for a 126px
    title) by five icon buttons. Shortcuts help is reachable via
    "?" key + sidebar checklist; the sub-line repeats the h1. */
-@media(max-width:760px){.topnav [aria-label='Keyboard shortcuts'],.topnav [aria-label='Switch to light mode'],.topnav [aria-label='Switch to dark mode']{display:none}.topnav{gap:6px;padding:0 10px}}
+@media(max-width:760px){.topnav{gap:6px;padding:0 10px}}
 
 /* ---- Analytics header + key metrics (S1): editorial ledger, not KPI
  * cards. Asymmetric split, hairline rules, one restrained cyan rule on
@@ -4336,11 +4288,11 @@ a { text-underline-offset: 2px; }
 
 /* Taostats-quality shell (S1): 240px sidebar/64px rail, 56px one-band topbar (breadcrumb·search·status pill·refresh·theme·overflow), question-grouped collapsible nav, navy judge pinned, mobile bottom bar. Token-based only; active bar --brand (v3 navy), judge --brand (proof). Axes in status popover. Ref: clean rail, pill search, card judge. */
 .brand{align-items:center;gap:10px;min-height:var(--topnav-h);padding:8px 14px}
-html[data-theme='dark'] .brand,html[data-theme='light'] .brand{background:transparent;border-bottom:1px solid var(--border)}
+html[data-theme='light'] .brand{background:transparent;border-bottom:1px solid var(--border)}
 .brand-mark{width:30px;height:30px;border-radius:8px;background:transparent;border:0;box-shadow:none;object-fit:cover}
 .brand-name{font-size:15px;font-weight:700;letter-spacing:-.01em;text-transform:none;color:var(--text)}
 .brand-tag{display:block;margin-top:1px;font-family:var(--font-sans);font-size:11px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--text-muted);white-space:nowrap}
-html[data-theme='dark'] .brand-tag,html[data-theme='light'] .brand-tag{color:var(--text-muted)}
+html[data-theme='light'] .brand-tag{color:var(--text-muted)}
 .sidebar-close{margin-left:auto;color:var(--text-secondary)}
 .nav{flex:1;overflow-y:auto;padding:10px 12px 14px}
 .nav-group{margin-bottom:2px}
@@ -4600,13 +4552,10 @@ body{background:var(--bg);color:var(--text)}
 .nav-section{color:var(--text-muted)}
 .sidebar .nav-item{color:var(--text-secondary);border-radius:10px}
 .sidebar .nav-item:hover{background:var(--elevated-hover);color:var(--text)}
-html[data-theme='light'] .sidebar .nav-item.active,
-html[data-theme='dark'] .sidebar .nav-item.active{
+html[data-theme='light'] .sidebar .nav-item.active{
   background:var(--brand);color:var(--on-brand);box-shadow:none;font-weight:700}
 html[data-theme='light'] .sidebar .nav-item.active .nav-icon,
-html[data-theme='light'] .sidebar .nav-item.active svg,
-html[data-theme='dark'] .sidebar .nav-item.active .nav-icon,
-html[data-theme='dark'] .sidebar .nav-item.active svg{color:var(--on-brand);opacity:1}
+html[data-theme='light'] .sidebar .nav-item.active svg{color:var(--on-brand);opacity:1}
 .sidebar .nav-judge{border:1px solid var(--brand);background:var(--brand-soft);color:var(--brand)}
 .sidebar .nav-judge:hover{background:var(--elevated-hover);color:var(--brand)}
 .sidebar .nav-judge .nav-icon,.sidebar .nav-judge svg{color:var(--brand);opacity:1}

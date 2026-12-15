@@ -506,7 +506,7 @@ export function SponsorIntelligence({ adapter, query, refreshTick }: ScreenProps
               <CardHead
                 title="Detector alerts"
                 sub={adapter.source === 'live'
-                  ? 'Warning/critical events observed by the live detector feed (shared with AI Intelligence)'
+                  ? 'Warning/critical events observed by the live detector feed (shared with Risk Signals)'
                   : 'gaspass_monitor verdicts and storm alerts (DEMO samples)'}
                 right={adapter.source === 'live' ? (
                   <Badge tone={feed.data?.status === 'live' ? 'success' : 'neutral'}>

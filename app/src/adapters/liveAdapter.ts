@@ -226,7 +226,7 @@ export function mapReservationRecord(input: {
  *  bounded browser-local feed is wired at screen level on Sponsor/AI
  *  Intelligence (src/detectorFeed.ts). */
 const NO_DETECTOR_FEED =
-  'Unavailable in this adapter section: the aggregated intelligence read does not scan logs. Sponsor/AI Intelligence wire the live detector feed directly (src/detectorFeed.ts — bounded browser-local read-only eth_getLogs scan, singleton plus unit/proof paymasters when configured, labelled window, UNKNOWN when unavailable); detector-inferred D2 episodes remain unavailable rather than invented rows.';
+  'Unavailable in this adapter section: the aggregated intelligence read does not scan logs. Sponsor Intelligence / Risk Signals wire the live detector feed directly (src/detectorFeed.ts — bounded browser-local read-only eth_getLogs scan, singleton plus unit/proof paymasters when configured, labelled window, UNKNOWN when unavailable); detector-inferred D2 episodes remain unavailable rather than invented rows.';
 
 /**
  * `expectedDeposit()` is NOT in the generated paymaster ABI
@@ -1577,7 +1577,7 @@ export class LiveAdapter implements GasPassAdapter {
    * listTransactions / listSecurityEvents — unavailable without an
    * indexer. D2 fallback events and detector alerts are unavailable
    * (NO_DETECTOR_FEED): the adapter does not scan logs; the feed is
-   * screen-level on Sponsor/AI Intelligence.
+   * screen-level on Sponsor Intelligence / Risk Signals.
    */
   getSponsorIntelligence(policyId: Hex, user: Address): Promise<SponsorIntelligence> {
     return this.inflight.run(`getSponsorIntelligence:${policyId.toLowerCase()}:${user.toLowerCase()}`, () => this.getSponsorIntelligenceImpl(policyId, user));
