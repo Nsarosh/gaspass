@@ -44,40 +44,24 @@ Tagline:
 Native Pharos gas sponsorship with policy caps and wei-exact settlement: 205 PROS locked, 13 sponsored transactions, sender paid 0 wei on every one.
 ```
 
-Short description:
+Short description (native-first; re-verify the locked balance
+on-chain at fill time and record amount + block in the runbook
+log — that fill-time fact line is not part of the paste block):
 
 ```
-GasPass is gas-sponsorship policy infrastructure for the Pharos Atlantic
-testnet (chain ID 688689). For the native sponsored-transaction path it
-provides GasPassNativeSponsor
-(0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3), an ISponsor.willPay
-(PaymentContext) policy contract with per-sender caps, target/selector
-allowlist (deny by default), replay protection, freeze, and
-reserve-kept-on-revert settlement matching the observed native
-semantics, deployed 2026-12-12 with SponsorRegistry cap 10 gwei and
-source verified, organizer-funded with 205 PROS locked 2026-12-13
-(lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8,
-block 34,574,573) and live native proof executed: boundary run(0)
-tx 0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992
-status 0, control run(1) tx
-0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af
-status 1 (Dec-13), then 11 more sponsored 2026-12-15 (M sequence 6 + F sequence 5) — 13 sponsored cumulative, sender balance delta 0 on all 13, cumulative fees 0.001333252 PROS, locked balance 204.998666748 PROS after proof
-fees (wei-exact), budgets 0/0 (fail-closed). [FILL-TIME FACT — re-verify on-chain at
-submission: "Locked balance at submission: <amount> PROS at block
-<height>."] Policy behaviour is also proven against the challenge
-ChallengeSponsor boundaries (exact-edge approve Decision 0, +1-wei
-reject Decision 9, gasLimit 300,001 reject Decision 8, zero-quota
-reject Decision 9; kata-format evidence pack in repo) and by a deployed
-parity policy ledger (0x044636D5c9C8c1d8061FACBBa4722183f3242DfA).
-The same policy engine also runs as an ERC-4337 paymaster system
-(EntryPoint v0.7.0) with per-policy caps, 15-dimension quotas,
-reservations and a self-defending controller: six live UserOps
-(op1-op6), I1 wei-exact settlement on the successes, op6 via a
-self-hosted bundler with sender spent 0. A TypeScript SDK (npm
-gaspass-sdk v0.1.32) provides offline policy simulation, quota
-explainability, a preflight-guard CLI (npx gaspass-sdk) and wei-exact
-receipt reconciliation; ./judge-repro.sh reproduces the core claims
-from a fresh clone in one command.
+GasPass is native-first gas-sponsorship policy infrastructure for
+Pharos Atlantic (chain ID 688689), entered as a Custom willPay Policy
+Contract: GasPassNativeSponsor enforces per-sender caps,
+deny-by-default target/selector allowlists, replay protection and
+freeze on Pharos native sponsored transactions (type 0x53), with
+reserve-kept-on-revert quota settlement. The organizer locked 205 PROS
+for it, and the live proof is 13 sponsored transactions with sender
+delta 0 wei on every one, 204.998666748 PROS still locked wei-exact
+and budgets 0/0 fail-closed. The same policy layer also runs as an
+ERC-4337 paymaster system with a TypeScript SDK (npm gaspass-sdk
+v0.1.32) for offline policy simulation, preflight prediction and
+wei-exact receipt reconciliation, reproducible from the public repo
+with ./judge-repro.sh (7/7) and claims 99/99.
 ```
 
 Repository / demo / hosted:
