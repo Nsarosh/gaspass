@@ -1,13 +1,13 @@
 # GasPass — Gas Sponsorship Infrastructure for Pharos Atlantic
 
-**Your users transact. Sponsors cover the gas, within limits they set.** For **Pharos Atlantic** (chain `688689`), *Build Gasless on Pharos* Track 1. A sponsor locks a budget once; GasPass decides per policy/quota/cap, reserves the worst case, settles only gas used, and records each decision wei-exactly.
+**Your users transact. Sponsors cover the gas, within limits they set.** For **Pharos Atlantic** (chain `688689`), *Build Gasless on Pharos* Track 1. Sponsors lock funds once; GasPass decides per policy/quota/cap — native quota keeps the worst-case reserve (no refund), locked funds pay only gas used, wei-exactly.
 
 [Live dashboard](https://nsarosh.github.io/gaspass/) · [Demo video v13 (2:51; predates the 13-tx native proof)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v13) · [npm: gaspass-sdk](https://www.npmjs.com/package/gaspass-sdk) · [Limitations](https://github.com/Nsarosh/gaspass/blob/main/docs/LIMITATIONS.md)
 
 ## Why it is different
 
 - **Native first, portable second (innovation).** Live proof on Pharos native sponsored txs (type `0x53`); same policy/quota/accounting on ERC-4337 EntryPoint v0.7.0.
-- **Worst-case reserve, actual settle.** Reserve `gasLimit × maxFeePerGas`; settle only `gasUsed × fee` — a large limit never overcharges the sponsor.
+- **Quota worst-case, fee actual.** Native sender quota keeps `gasLimit × maxFeePerGas` (success/revert, no refund); locked funds pay only `gasUsed × fee`.
 - **Verified, not trusted.** Verify-All **17 PASS / 0 FAIL / 1 N/A** (N/A = historical failed Op1); +1 gwei tamper flips exactly 3 checks to FAIL; verify-claims passes **99/99**.
 - **Counts:** Foundry **1,954** · SDK **976/976** repo vs npm v0.1.31 **866** (+110 repo-only) · app **2,071/2,071 (36 suites)** · detector 420/420 · intelligence 59/59 · monitor 72/72.
 
@@ -121,9 +121,11 @@ postOp accounting (wei-exact, offline).
   scoped-grant `(sponsor, nonce)` pairs are never reusable; EIP-712
   domain binds chain ID + verifying contract; ERC-4337 adds account
   nonce + idempotent `settled[userOpHash]` postOp.
-- **Quota/caps/freeze bound the drain.** Reserve worst case
-  `gasLimit × maxFeePerGas` up front (native deduction kept on
-  revert; ERC-4337 quota reserved); settle actual `gasUsed × fee`.
+- **Quota/caps/freeze bound the drain.** Worst-case reserve
+  `gasLimit × maxFeePerGas` up front: native sender quota keeps it
+  on success or revert (no refund; owner can re-grant), while
+  locked native funds pay, and ERC-4337 quota settles, actual
+  `gasUsed × fee` only.
   Bounds: per-sender budgets, per-policy/user quotas, per-tx/
   selector caps where configured, native 300,000 gas bound, 10 gwei
   registry cap, freeze (native global/per-sender; ERC-4337 global/
@@ -144,8 +146,9 @@ postOp accounting (wei-exact, offline).
 
 ## Proof, counts, limits
 
-- **Innovation:** dual-rail native-first; **worst-case reserve,
-  actual `gasUsed` settle**; **wei-exact re-verification**, not
+- **Innovation:** dual-rail native-first; **native quota keeps the
+  worst-case reserve (no refund), locked funds pay actual
+  `gasUsed` fee**; **wei-exact re-verification**, not
   trust: Verify-All **17 PASS / 0 FAIL / 1 N/A** (historical failed
   Op1); **+1 gwei tamper flips exactly 3 checks to FAIL**;
   `node scripts/verify-claims.mjs` **99/99**; offline
@@ -279,13 +282,15 @@ cases, not live production users; proof below.)
 >   via direct `EntryPoint.handleOps` (realised 2,536,130 gwei +
 >   unspent 1,119,249 gwei = settled 3,655,379 gwei, 0 unexplained);
 >   op6 ran through a self-hosted loopback bundler with the sender
->   spending 0 (`evidence/bundler-live/RESULT.md`). Quota is
+>   spending 0 (`evidence/bundler-live/RESULT.md`). ERC-4337 quota is
 >   *reserved* at the worst case `gasLimit × maxFeePerGas`, but the
 >   sponsor is *settled* on actual `gasUsed × fee` only, so a large
->   declared limit never overcharges the sponsor; an
->   approved-then-reverted native transaction keeps its quota
->   reserve consumed (fail-closed) while its fee is still
->   `gasUsed × fee` (`docs/BOUNDARY_PROOF.md` §1/§3).
+>   declared limit never overcharges the sponsor. The native
+>   sender-quota ledger is the other layer: it keeps the full
+>   reserve consumed on success or revert (fail-closed, no
+>   refund; the owner can re-grant), while the locked funds pay
+>   only the actual `gasUsed × fee`
+>   (`docs/BOUNDARY_PROOF.md` §1/§3).
 > - **About the 205 PROS lock.** 205 was the organizer's lock
 >   amount, not a GasPass requirement and not an amount spent: the
 >   proofs spent 0.001333252 PROS in total (0.00065% of the
@@ -366,7 +371,7 @@ Frost Blue live capture 2026-12-12) are kept as HISTORICAL records in
   | 6 | Per-selector reserve cap (binds only where the sponsor set a cap for that selector) | Decision 3 `SelectorCapExceeded` (local) | Lower `gasLimit × maxFeePerGas` to fit that selector's cap |
   | 7 | Per-transaction reserve cap (0 = no cap beyond the gas bound and budgets) | Decision 4 `PerTxCapExceeded` (local) | Lower the reserve, or ask the sponsor to raise the cap |
   | 8 | Per-sender budget (no grant = zero budget = decline; exact edge approves, +1 wei of reserve rejects) | Decision 9 `InsufficientBudget` | Lower the reserve, or ask the sponsor for budget |
-  | — | All rules pass | Decision 0 `Approved` | Reserve deducted upfront, kept even if the target reverts; settlement charges actual `gasUsed × fee` |
+  | — | All rules pass | Decision 0 `Approved` | Sender quota: full reserve deducted upfront and kept on success or revert (no refund; owner can re-grant); locked funds pay only actual `gasUsed × fee` |
 
   Codes 0/8/9 are the observed ChallengeSponsor parity codes; codes
   1/2/3/4/6/7 are GasPass-local extensions, labelled local everywhere
@@ -579,17 +584,18 @@ wei, what was spent and why anything else was declined.
 
 Sponsoring another user's gas means underwriting whatever their
 transaction declares. On Pharos this is sharper than on stock EVM
-chains, and the scope matters: **quota is reserved by declared
-`gasLimit`, while the fee actually charged settles on `gasUsed`**
+chains, and the scope matters: **native sender quota keeps the declared
+`gasLimit × maxFeePerGas` reserve, while locked funds are
+charged only the actual `gasUsed × fee`**
 (measured in the boundary/control evidence below — reserve
 150,000 × 1 gwei, vault charged exactly the ~34k-gas fee). So a
 transaction that declares a huge limit does not cost the sponsor
-the full declared amount in fees, but it does lock up that much
-*quota/budget* at approval time — and on the native rail an
-approved-then-reverted transaction keeps that quota reserve
-consumed. Without validation-time bounds, declared limits alone
-can exhaust a sponsor's budget headroom and crowd out legitimate
-users, even though settlement itself is gasUsed-based. Pharos has a native
+the full declared amount in fees, but it does consume that much
+sender *quota/budget* — kept on success or revert, with no
+refund (the owner can re-grant). Without validation-time
+bounds, declared limits alone can exhaust a sponsor's budget
+headroom and crowd out legitimate users, even though the
+locked-funds fee itself is gasUsed-based. Pharos has a native
 sponsored-transaction path (type `0x53`, exercised by the
 ChallengeSponsor evidence below), but no published "willPay"
 contract, RPC method, or interface in official sources
@@ -717,9 +723,11 @@ design/threat model: `docs/ARCHITECTURE.md`.
 
 - **Per op:** declared-gas bound + `maxSpendPerTx` + fee ceiling,
   enforced at validation — the last point an oversized charge can be
-  refused, since quota is reserved at the declared
-  `gasLimit × maxFeePerGas` even though settlement charges measured
-  `gasUsed × fee` only (reserve vs settlement, judge box above).
+  refused, since ERC-4337 quota is reserved at the declared
+  `gasLimit × maxFeePerGas` and settles measured `gasUsed × fee`
+  only. That is the ERC-4337 layer: native sender quota instead
+  keeps the full reserve on success or revert (no refund), while
+  locked native funds pay only the actual fee (judge box above).
 - **Per user/policy:** per-user cap, daily spend/tx limits, window
   rate limits, sponsor budget, defender global spend cap and
   spend-rate circuit breaker, emergency pause.
@@ -828,7 +836,7 @@ view returning an explanation-friendly `Decision` (reserve, exact
 shortfall, remaining budgets, effective cap); `consumeReserve` deducts
 `gasLimit × maxFeePerGas` upfront and `settleReservation` records
 success/revert with **no refund**, modelling the observed native
-semantics (reserve kept on revert, boundary tx above). Decision codes
+semantics (reserve kept on success or revert, boundary tx above). Decision codes
 `0` Approved / `8` GasLimitTooHigh (>300,000) / `9` InsufficientBudget
 match the ChallengeSponsor behaviour proven in the table above —
 including exact-edge approve leaving zero and +1-wei-fee reject with
@@ -1130,7 +1138,7 @@ checkable artifact (not a roadmap item):
 | Policy decides per transaction | Registry/policy/QuotaEngine, scoped EIP-712 grants, freeze controls | Security mechanism section above |
 | Preview before sending | Offline preflight + named decisions with remediation | `npx gaspass-sdk` (Developer section); `sdk/EXPLAINABILITY.md` |
 | User transacts paying 0 | Native boundary + control + 6 M-sequence + 5 F-sequence txs (13 total), sender delta 0 wei on all 13; ERC-4337 UserOps via direct `handleOps` and self-hosted bundler | Judge box; Deployment and live proof above |
-| Settle only actual gas | Reserve worst case, settle `gasUsed × fee` | `docs/VERIFY_EVERY_CLAIM.md` |
+| Pay only actual gas from locked funds | Native quota keeps the worst-case reserve (no refund); locked funds pay, and ERC-4337 quota settles, `gasUsed × fee` only | `docs/VERIFY_EVERY_CLAIM.md` |
 | Re-verify afterwards | Verify-All, claims check, judge-repro, `reconcileReceipt` | Try it / Evaluator paths above |
 | Watch spend and abuse | Dashboard (LIVE reads, UNKNOWN on failure) + deterministic intelligence suite | Live demo; AI section above |
 | Integrate as a developer | Published `gaspass-sdk` on npm, examples, templates, integration guide | Developer section; `sdk/INTEGRATION_GUIDE.md` |
@@ -1158,8 +1166,10 @@ Atlantic yet (self-hosted transport only), and there has been no
 independent external audit. The two rails also settle differently,
 and the distinction matters: native `willPay` deducts the full
 worst-case reserve (`gasLimit × maxFeePerGas`) from the sender's
-budget upfront and keeps that deduction on revert — there is no
-refund path, and native `settle` only records the outcome; the
+budget upfront and keeps that deduction on success or revert —
+there is no refund path (the owner can re-grant quota), native
+`settle` only records the outcome, and the locked funds pay
+only the actual `gasUsed × fee`; the
 ERC-4337 rail reserves worst-case quota and settles actual
 `gasUsed × fee` (the wei-exact I1 identity). Full limitation /
 impact / mitigation table: [`docs/LIMITATIONS.md`](https://github.com/Nsarosh/gaspass/blob/main/docs/LIMITATIONS.md);
