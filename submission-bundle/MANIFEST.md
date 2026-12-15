@@ -1,5 +1,7 @@
 # GasPass Submission Bundle — Manifest
 
+Audit-fix S2 docs contradiction (2026-12-15, base `96b387a`, branch `auditfix/s2-docs-contradiction-20261215`): extended native attempts scoped everywhere ambiguous (M 18 attempts / 18 landed, F 20 attempts / 18 landed, 38 / 36 total; README disclosure + audit guide + CHANGELOG shorthand); FAQ 8-then-13 sponsored sequence contradiction fixed and PHRS-vs-PROS naming note added (source-record label, wei amounts, no conversion); EVIDENCE_MAP judge-facing counts corrected to 42 hashes / 33 addresses (verify-claims recount); claims.json npm package version 0.1.30 -> 0.1.31; app/README historical-snapshot banner; static snapshot settlement split into sender-quota reserve (no refund) vs locked-funds actual fee; doc-claims gate bans the ambiguous/stale forms. Bundle mirrors PROJECT_README + feature-ui/FAQ + evidence/claims.json re-synced; manifest rows regenerated for changed files. Bundle file set unchanged: 143 files total (142 listed below + this MANIFEST.md). Counts unchanged: Foundry 1,954, SDK 976/976, app 2,071/2,071, claims 99/99, exports 357. No contract edit, form submit/email/wallet/live tx/npm publish/deploy in this pass.
+
 Docs-fix integration (2026-12-15, base `328ae3f`): reserve/refund two-layer wording separated everywhere it was conflated — native sender-quota ledger keeps the full reserve (`gasLimit x maxFeePerGas`) on success or revert with no refund (owner can re-grant), while locked funds pay only the actual fee (`gasUsed x fee`), wei-exact (205 - 0.001333252 = 204.998666748 PROS) — across README (first 4,000 characters shifted only by the wording, all key strings and Limits still inside), docs/FAQ.md, docs/BOUNDARY_PROOF.md and evidence/native-proof-extended-f/RESULT.md, with bundle mirrors synced; FAQ Foundry growth chain completed to 1,954 (the +52 step is disclosed as not itemised in docs/CI.md); docs/CI.md gains the grep-vs-runner test-count reconciliation (Foundry 1,623 + 349 - 18 = 1,954; SDK 804 declarations expanding to 976) and evidence/forge-summary-2026-12-15.md records the dated full forge run at `4ebb7ff` (1,954/0/0, 124 suites) because the CI log artifact is retained only 7 days. Counts/proof unchanged: Foundry 1,954, SDK 976/976 (52 files), published npm v0.1.31 suite 866 (+110 repo-only), app 2,071/2,071, exports 357, claims 99/99, judge-repro 7/7; native proof unchanged: 13 sponsored, sender delta 0 wei on all 13, locked 204.998666748 PROS, attempts 20/landed 18 disclosed, budgets 0/0 fail-closed. Bundle file set unchanged: 143 files total (142 listed below + this MANIFEST.md); changed rows regenerated from disk. No contract edit, form submit/email/wallet/live tx/npm publish/demo upload in this pass.
 
 Test-count reconciliation + dated forge summary (2026-12-15, base `4ebb7ff`): `docs/CI.md` gains a method section explaining why a source-text search counts fewer tests than the runner (Foundry 1,623 declarations + 349 inherited executions - 18 invariant grouping = 1,954; SDK 804 declarations, `it.each` and loop-generated cases expanding to 976), with the exact search/rerun commands; new `evidence/forge-summary-2026-12-15.md` (outside the bundle) records a dated full local `forge test` run at base `4ebb7ff` (1,954 passed / 0 failed / 0 skipped, 124 suites, exit 0) because the CI `forge-test-log` artifact is retained only 7 days, and `EVIDENCE_PACK_INDEX.md` cites it. No count or claim changed, no contract or README edit. Counts/proof unchanged: Foundry 1,954/0/0 (124 suites), SDK 976/976 (52 files), app 2,071/2,071, claims 99/99, judge-repro 7/7; native proof unchanged: 13 sponsored, sender delta 0 wei on all 13, locked 204.998666748 PROS. Bundle file set unchanged: 143 files total (142 listed below + this MANIFEST.md); changed rows regenerated from disk. No form submit/email/wallet/live tx/npm publish/demo upload in this pass.
@@ -202,7 +204,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 |---|---:|---|
 | `EVIDENCE_PACK_INDEX.md` | 24,014 | `471b3d9e77d18c8e` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 17,966 | `15003706c7c5ece4` |
-| `PROJECT_README.md` | 91,201 | `ab691b6c473e2212` |
+| `PROJECT_README.md` | 91,285 | `04361077d059dcd5` |
 | `README.md` | 8,595 | `415f7511a33d8e08` |
 | `SOURCE_REFERENCE.md` | 6,150 | `9db4fda789a22883` |
 | `SUBMISSION_CHECKLIST.md` | 18,259 | `1e5b35a28781a494` |
@@ -241,7 +243,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `evidence/challenge-sponsor/scripts/verify-receipts.mjs` | 3,764 | `a5114205616740f4` |
 | `evidence/challenge-sponsor/step0-results.json` | 17,428 | `c4da7c15a16e0155` |
 | `evidence/challenge-sponsor/verification.json` | 3,796 | `4e69993f9122c68f` |
-| `evidence/claims.json` | 26,666 | `c60dfa6e6107aa43` |
+| `evidence/claims.json` | 26,666 | `8a74a57147a84f7f` |
 | `evidence/full-stack-redeploy/GRANT_STEP19_S1.md` | 7,287 | `b2146f0610a2de79` |
 | `evidence/full-stack-redeploy/HANDLEOPS_S2.md` | 4,885 | `9866ac1f54a6a2fc` |
 | `evidence/full-stack-redeploy/PREFLIGHT.md` | 10,186 | `c6febb38d7333716` |
@@ -274,7 +276,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `feature-ui/EVALUATOR_CHECKLIST.md` | 26,100 | `c6495ec863fe6f57` |
 | `feature-ui/EXPLAINABILITY.md` | 6,447 | `fa5e20ef3ab047f2` |
 | `feature-ui/FAIRNESS_PARALLEL_SAFETY.md` | 8,292 | `ccdbe8fb6815d89e` |
-| `feature-ui/FAQ.md` | 40,108 | `a6428d795a0a4b23` |
+| `feature-ui/FAQ.md` | 40,776 | `eef47bc810c0bb41` |
 | `feature-ui/FEATURE_EXPANSION_REPORT.md` | 18,325 | `c5307c59cae192e5` |
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 3,324 | `65de9e36a3f0340c` |

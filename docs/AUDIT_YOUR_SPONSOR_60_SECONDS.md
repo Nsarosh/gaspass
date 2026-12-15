@@ -149,8 +149,10 @@ otherwise.
 Current recorded state to compare against (2026-12-15): 13 sponsored
 native transactions, sender delta 0 wei on all 13, cumulative fees
 0.001333252 PROS, 204.998666748 PROS still locked, sender budgets
-0/0 and fail-closed. Attempts are disclosed as 20 attempted /
-18 landed; the two that never landed and the one runner crash are
+0/0 and fail-closed. Extended-sequence attempts are disclosed
+with scope: M sequence 18 attempted / 18 landed and F sequence
+20 attempted / 18 landed, 38 attempted / 36 landed in total;
+the two F attempts that never landed and the one runner crash are
 recorded, not hidden — see [`BOUNDARY_PROOF.md`](BOUNDARY_PROOF.md).
 
 ## 3. Verify: did the sender really pay 0? (offline, ~15 seconds)

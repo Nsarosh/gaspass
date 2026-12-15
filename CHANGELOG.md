@@ -111,7 +111,7 @@
   doc-claims gate bans the stale 939/939 / +73 forms and requires
   the +22 recount step. Native proof unchanged: 13 sponsored,
   sender delta 0 wei on all 13, locked 204.998666748 PROS,
-  attempts 20/landed 18 disclosed. No form submit/email/wallet/
+  extended attempts 38/landed 36 disclosed (M 18/18, F 20/18). No form submit/email/wallet/
   live tx/npm publish/demo upload in this pass.
 
 ## Unreleased — Deep docs bug hunt S3 (2026-12-15)
@@ -153,7 +153,7 @@
   exports 357 and app **2,050/2,050** unchanged. Historical dated
   counts kept as history. Native proof unchanged: 13 sponsored,
   sender delta 0 wei on all 13, locked 204.998666748 PROS,
-  cumulative fees 0.001333252, attempts 20/landed 18 disclosed,
+  cumulative fees 0.001333252, extended attempts 38/landed 36 disclosed (M 18/18, F 20/18),
   budgets 0/0 fail-closed.
 
 ## Unreleased — Sponsor Safety Score gauge (2026-12-15)

@@ -184,12 +184,14 @@
         </li>
         <li>
           <strong>It settles only the gas actually used and records
-          the decision.</strong> Settlement is
-          <code>gasUsed &times; fee</code>, so a large declared limit
-          does not overcharge the sponsor; on the native rail an
-          approved-then-reverted transaction keeps its reserve
-          consumed (fail-closed), while ERC-4337 postOp accounting
-          returns the unspent part. In the recorded proof below the
+          the decision.</strong> Two layers, kept separate: on the
+          native rail the sender-quota ledger keeps the full
+          reserve (<code>gasLimit &times; maxFeePerGas</code>) on
+          success or revert, with no quota refund, while the
+          locked funds are charged only the actual fee
+          (<code>gasUsed &times; fee</code>), so a large declared
+          limit does not overcharge the locked balance. ERC-4337
+          postOp accounting separately returns the unspent part. In the recorded proof below the
           sender paid 0 wei on all thirteen sponsored transactions, and every headline
           number can be re-derived wei-exactly (Verify-All in the
           dashboard, <code>node scripts/verify-claims.mjs</code> from
@@ -247,7 +249,8 @@
         </li>
         <li>
           Boundary A <code>run(0)</code> — approved, then the target failed as
-          designed and the reserved money stayed reserved; sender delta <strong>0 wei</strong> (the user paid nothing):
+          designed; the sender-quota reserve stayed consumed (no
+          quota refund) while locked funds paid only the actual fee; sender delta <strong>0 wei</strong> (the user paid nothing):
           <a href="https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992" style="color:#2b4bff">tx 0x04507873…9d8992</a>
           (block 34,575,495, receipt status 0).
         </li>

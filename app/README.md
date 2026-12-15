@@ -1,5 +1,15 @@
 # GasPass Dashboard (Phase 8.5.81)
 
+> **Historical snapshot — not the current dashboard record.**
+> This file describes the Phase 8.5.81 dashboard era and is kept
+> as history. Its era details below (for example the dark-mode
+> design description, 16 sidebar items, op1–op4 proof scope, and
+> the 235/235 app battery) are **not current claims** and must
+> not be read as the present state. For current counts and proof
+> scope use the root `README.md` (app 2,071/2,071, 13 native
+> sponsored transactions) and `docs/LIMITATIONS.md` (including
+> R-23 status by unit).
+
 Read-only inspection dashboard for GasPass gas sponsorship on Pharos
 Atlantic Testnet. Local development only: **the dashboard deploys nothing; no wallet,
 no private keys, no transactions**. A verified GasPass deployment exists on Atlantic

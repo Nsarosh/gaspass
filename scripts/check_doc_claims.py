@@ -235,6 +235,10 @@ STALE = [
     "demo video v9",                  # ditto
     "published v0.1.29 on npm",       # npm latest is v0.1.31
     "published latest v0.1.30",        # npm latest is v0.1.31 (2026-12-14)
+    "extended native sequences took 20 attempts",  # F-only scope; extended total is 38 attempts / 36 landed (M 18/18, F 20/18)
+    "Attempts are disclosed as 20 attempted",  # ditto, audit-guide form
+    "27 hashes incl",                  # judge-facing hashes are 42 (verify-claims recount 2026-12-15)
+    "32 addresses, explorer links",    # judge-facing addresses are 33 (ditto)
     "gaspass-sdk@0.1.30",              # ditto, install-pin form
     "v0.1.30 is the published",        # ditto, FAQ form
     "published v0.1.30 on npm",        # ditto

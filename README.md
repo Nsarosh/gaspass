@@ -62,7 +62,7 @@ Audit your sponsor in 60 seconds: [`docs/AUDIT_YOUR_SPONSOR_60_SECONDS.md`](docs
 
 The live native proof behind these paths is 13 sponsored transactions with sender delta 0 wei on each, and 204.998666748 PROS still locked. The limits are part of the same picture: a single operator key (no multisig or timelock), no external audit yet, no public ERC-4337 bundler, and decline cases shown as read-only previews rather than broadcast transactions.
 
-Disclosure, up front: the extended native sequences took 20 attempts for 18 landed broadcasts (two FC10 attempts rejected before landing, one FC3 runner crash after broadcast, reconciled read-only and not retried) — full detail in the evidence record below. The SDK surface is 357 exports.
+Disclosure, up front: the extended native sequences took 38 attempts for 36 landed broadcasts in total (M sequence 18 attempts / 18 landed; F sequence 20 attempts / 18 landed — two FC10 attempts rejected before landing, one FC3 runner crash after broadcast, reconciled read-only and not retried) — full detail in the evidence record below. The SDK surface is 357 exports.
 
 **Judge map (read in this order):** [`docs/README.md`](docs/README.md) (docs index) → [`docs/REVIEWER_MANUAL.md`](docs/REVIEWER_MANUAL.md) (5/15/60-minute paths) → [`docs/EVIDENCE_MAP.md`](docs/EVIDENCE_MAP.md) (claim → evidence → re-check) → [`docs/EVALUATOR_CHECKLIST.md`](docs/EVALUATOR_CHECKLIST.md) (criterion → evidence) → [`docs/VERIFY_EVERY_CLAIM.md`](docs/VERIFY_EVERY_CLAIM.md) (hashes + one-command check). Developer entry: [`docs/QUICKSTART.md`](docs/QUICKSTART.md).
 

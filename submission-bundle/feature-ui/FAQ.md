@@ -353,6 +353,18 @@ files (`submission-bundle/MANIFEST.md`).
    (`docs/QUICKSTART.md` §3 gives those exact commands/counts).
 3. `docs/LIMITATIONS.md` before scoring depth.
 
+## Why do some records say PHRS and others PROS?
+
+Naming follows the source record, not a conversion. The Atlantic
+chain configuration in this repo names the native currency
+`PHRS` (`sdk/src/config.ts`; `docs/PHAROS_COMPATIBILITY.md`, which
+also records Pacific mainnet's token as `PROS`), and older
+ERC-4337 deposit records use `PHRS`. The organizer Track 1 /
+SponsorRegistry evidence records the locked amount and native
+quota amounts as `PROS`, so those amounts keep the `PROS` label
+here. Amounts are recorded in wei (18 decimals) under either
+label; do not apply an exchange rate between the two labels.
+
 ## Why 205 PROS locked — is that the capital requirement?
 
 No. 205 PROS was the organizer's lock amount after source/bytecode
@@ -503,8 +515,8 @@ review — Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: 
 policy ledger (holds no funds, pays no gas) plus the funded
 `ISponsor.willPay` sponsor at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`
 (registry cap 10 gwei; boundary `run(0)` [`0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) status 0, control
-`run(1)` [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) status 1, sender delta 0 both; extended 2026-12-15 to 8
-sponsored txs, sender delta 0 on all 13, locked 204.998666748
+`run(1)` [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) status 1, sender delta 0 both; extended 2026-12-15 first to 8 sponsored txs (M sequence),
+then to 13 sponsored txs (F sequence), sender delta 0 on all 13, locked 204.998666748
 PROS, budgets back to 0/0 fail-closed, config restored; vault remainder returns to Event Treasury
 `0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B` after judging). The ERC-4337 path is also proven live
 (op1–op6, I1 wei-exact on successes) (`docs/NATIVE_WILLPAY_ADAPTER.md`,

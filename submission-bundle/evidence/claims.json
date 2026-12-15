@@ -220,7 +220,7 @@
    "wei": {},
    "package": {
     "name": "gaspass-sdk",
-    "version": "0.1.30",
+    "version": "0.1.31",
     "bin": "gaspass-preflight",
     "url": "https://www.npmjs.com/package/gaspass-sdk",
     "install": "npm install gaspass-sdk",
