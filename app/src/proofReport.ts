@@ -2,10 +2,15 @@
  * proofReport.ts — exportable / printable / shareable Proof Report.
  *
  * Pure derivations over the verified evidence record
- * (`data/liveEvidence.ts` + `data/proofEvidence.ts`): no React, no
- * network, no adapter. The exported JSON is assembled from exactly the
- * values the Proof & Verification screen renders, with the I1 identity
- * COMPUTED per op and in total — never a hardcoded PASS.
+ * (`data/liveEvidence.ts` + `data/proofEvidence.ts` +
+ * `data/nativeProof.ts`, recomputed through `verifyAll.ts`): no
+ * React, no network, no adapter. The exported JSON/Markdown is
+ * assembled from exactly the values the Proof & Verification screen
+ * renders — I1 identity, Judge Verify-All (record + labelled tamper
+ * test) and the 13 native sponsored transactions all COMPUTED from
+ * the same record — never a hardcoded PASS or a retyped count.
+ * Imported only by the lazy Proof route, so the eager/homepage
+ * bundle carries none of this.
  *
  * Honesty rules:
  * - The report labels itself an EVIDENCE RECORD (verified historical
@@ -38,9 +43,23 @@ import {
   VERIFY_DEPLOYMENT,
   explorerAddress,
 } from './data/proofEvidence.ts';
+import {
+  NATIVE_F_SEQUENCE_DISCLOSURE,
+  NATIVE_LOCK,
+  NATIVE_PROOF_TXS,
+  formatPros,
+  nativeLockedAfterWei,
+  nativeRemainingWei,
+  nativeTotalFeesWei,
+} from './data/nativeProof.ts';
+import { NATIVE_SPONSOR_PROOF, runVerifyAll, verifyAllSummary, type VerifyAllResult } from './verifyAll.ts';
 import { parseTabParam } from './tabDeepLink.ts';
 
-export const PROOF_REPORT_SCHEMA = 'gaspass.proof-report/1';
+/** /2: adds verifyAll (record + tamper test), the 13 native
+ *  sponsored records with locked/fees/budgets, and the explicit
+ *  operator/multisig/audit/bundler/decline limitations. /1 fields
+ *  are unchanged. */
+export const PROOF_REPORT_SCHEMA = 'gaspass.proof-report/2';
 
 export const PROOF_REPORT_LABEL =
   'EVIDENCE RECORD — verified Pharos Atlantic deployment record. Not a live feed, not demo data. generatedAt is the export time only; no chain read was performed to produce this file.';
@@ -145,13 +164,137 @@ export interface ProofReport {
     attention: boolean;
     attentionReason: string;
   };
+  verifyAll: {
+    label: string;
+    record: VerifyAllExport;
+    tamperTest: VerifyAllExport & { description: string; failedCheckIds: string[] };
+  };
+  nativeProof: {
+    label: string;
+    sponsor: string;
+    registryCapGwei: number;
+    lockTx: { hash: string; block: number; explorerUrl: string };
+    lockedWei: string;
+    lockedPros: string;
+    cumulativeFeesWei: string;
+    cumulativeFeesPros: string;
+    remainingAfterRecordWei: string;
+    remainingAfterRecordPros: string;
+    /** No chain read is performed for this export — never restated. */
+    presentDayLockedBalance: 'UNKNOWN';
+    budgetsWei: { a: string; b: string };
+    budgetsFailClosed: boolean;
+    sponsoredCount: number;
+    succeeded: number;
+    revertedAsExpected: number;
+    allSenderDeltaZero: boolean;
+    fSequenceDisclosure: {
+      attempts: number;
+      landed: number;
+      configBroadcasts: number;
+      newSponsored: number;
+      rejectedNotLanded: number;
+      declinesBroadcast: number;
+      declinesPreviewOnly: boolean;
+      source: string;
+    };
+    transactions: Array<{
+      step: number;
+      label: string;
+      date: string;
+      hash: string;
+      block: number;
+      status: number;
+      expectedStatus: number;
+      gasUsed: number;
+      senderDeltaWei: string;
+      feeWei: string;
+      feePros: string;
+      lockedAfterWei: string;
+      lockedAfterPros: string;
+      explorerUrl: string;
+    }>;
+    source: string;
+  };
   openLimitations: Array<{ id: string; title: string; body: string }>;
   disclosures: string[];
 }
 
+interface VerifyAllExport {
+  verdict: 'PASS' | 'FAIL';
+  passed: number;
+  failed: number;
+  notApplicable: number;
+  total: number;
+  summary: string;
+  checks: Array<{
+    id: string;
+    label: string;
+    status: 'pass' | 'fail' | 'na';
+    computed: string;
+    expected: string;
+    detail: string;
+  }>;
+}
+
+function verifyAllExport(result: VerifyAllResult): VerifyAllExport {
+  return {
+    verdict: result.verdict,
+    passed: result.passed,
+    failed: result.failed,
+    notApplicable: result.notApplicable,
+    total: result.checks.length,
+    summary: verifyAllSummary(result),
+    checks: result.checks.map((c) => ({ ...c })),
+  };
+}
+
+/** Limitations that must travel with every export, on top of
+ *  OPEN_LIMITATIONS — an export that dropped any of these would
+ *  misrepresent the record. */
+const EXPORT_LIMITATIONS: Array<{ id: string; title: string; body: string }> = [
+  {
+    id: 'single-operator-key',
+    title: 'Single operator key',
+    body: 'Operations run under a single operator key (single-operator interim). There is no threshold signing protecting owner actions in the live record.',
+  },
+  {
+    id: 'no-multisig-timelock',
+    title: 'No multisig / timelock in the live record',
+    body: 'No multisig and no timelock govern the deployed units in this record; timelock readiness is implemented/tested locally, undeployed with no signers.',
+  },
+  {
+    id: 'no-external-audit',
+    title: 'No external audit',
+    body: 'No independent external audit exists. Audits in the repo are agent/model audits, labelled as such; they are not a substitute for an external audit.',
+  },
+  {
+    id: 'no-public-bundler',
+    title: 'No public bundler',
+    body: 'No public ERC-4337 bundler exists for Pharos Atlantic. Live ops used direct EntryPoint.handleOps, plus one self-hosted loopback bundler shim proof (op6) — not a hosted or public service.',
+  },
+  {
+    id: 'decline-preview-only',
+    title: 'Decline paths are preview-only, not broadcast',
+    body: 'Native decline paths were proven with checkPayment previews only; no decline transaction was broadcast and none is claimed (declinesBroadcast 0 in the F-sequence record).',
+  },
+  {
+    id: 'present-day-balance-unknown',
+    title: 'Present-day locked balance UNKNOWN',
+    body: 'This export performs no chain read. Locked/fees/remaining are the dated verified record after the last recorded sponsored transaction; the present-day locked balance is UNKNOWN here and is never estimated.',
+  },
+];
+
 export function buildProofReport(generatedAtIso: string): ProofReport {
   const totals = accountingTotals();
   const difference = totals.realisedGwei + totals.unspentGwei - totals.settledGwei;
+  // Same recomputation the Verify-All panel runs — record and the
+  // labelled +1 gwei tamper copy, so the export can never claim a
+  // verdict the screen would not produce.
+  const verifyRecord = runVerifyAll();
+  const verifyTamper = runVerifyAll({ tamper: true });
+  const lockedAfter = nativeLockedAfterWei();
+  const nativeSucceeded = NATIVE_PROOF_TXS.filter((tx) => tx.status === 1).length;
   return {
     schema: PROOF_REPORT_SCHEMA,
     label: PROOF_REPORT_LABEL,
@@ -260,11 +403,71 @@ export function buildProofReport(generatedAtIso: string): ProofReport {
       attention: MONITOR_SNAPSHOT.attention,
       attentionReason: MONITOR_SNAPSHOT.attentionReason,
     },
-    openLimitations: Object.entries(OPEN_LIMITATIONS).map(([id, l]) => ({
-      id,
-      title: l.title,
-      body: l.body,
-    })),
+    verifyAll: {
+      label:
+        'Judge Verify-All recomputed in-browser from the dated verified record (no chain read; present-day balances UNKNOWN). The tamper test is a labelled copy with op2 realised +1 gwei — it must FAIL, proving the verdicts are computed; the record itself is never mutated.',
+      record: verifyAllExport(verifyRecord),
+      tamperTest: {
+        ...verifyAllExport(verifyTamper),
+        description: 'Tamper test: op2 realised cost +1 gwei in a copy only.',
+        failedCheckIds: verifyTamper.checks.filter((c) => c.status === 'fail').map((c) => c.id),
+      },
+    },
+    nativeProof: {
+      label:
+        'Track 1 native (type 0x53) sponsored transactions — dated verified record, outside the op1–op5 I1 ledger. Present-day locked balance UNKNOWN (no live registry read).',
+      sponsor: NATIVE_LOCK.sponsor,
+      registryCapGwei: NATIVE_LOCK.registryCapGwei,
+      lockTx: {
+        hash: NATIVE_LOCK.lockTx,
+        block: NATIVE_LOCK.lockBlock,
+        explorerUrl: explorerTxUrl(NATIVE_LOCK.lockTx),
+      },
+      lockedWei: NATIVE_LOCK.lockedWei.toString(),
+      lockedPros: formatPros(NATIVE_LOCK.lockedWei),
+      cumulativeFeesWei: nativeTotalFeesWei().toString(),
+      cumulativeFeesPros: formatPros(nativeTotalFeesWei()),
+      remainingAfterRecordWei: nativeRemainingWei().toString(),
+      remainingAfterRecordPros: formatPros(nativeRemainingWei()),
+      presentDayLockedBalance: 'UNKNOWN',
+      budgetsWei: {
+        a: NATIVE_SPONSOR_PROOF.budgetAWei.toString(),
+        b: NATIVE_SPONSOR_PROOF.budgetBWei.toString(),
+      },
+      budgetsFailClosed:
+        NATIVE_SPONSOR_PROOF.budgetAWei === 0n && NATIVE_SPONSOR_PROOF.budgetBWei === 0n,
+      sponsoredCount: NATIVE_PROOF_TXS.length,
+      succeeded: nativeSucceeded,
+      revertedAsExpected: NATIVE_PROOF_TXS.length - nativeSucceeded,
+      allSenderDeltaZero: NATIVE_PROOF_TXS.every((tx) => tx.senderDeltaWei === 0n),
+      fSequenceDisclosure: { ...NATIVE_F_SEQUENCE_DISCLOSURE },
+      transactions: NATIVE_PROOF_TXS.map((tx, i) => ({
+        step: tx.step,
+        label: tx.label,
+        date: tx.date,
+        hash: tx.hash,
+        block: tx.block,
+        status: tx.status,
+        expectedStatus: tx.expectedStatus,
+        gasUsed: tx.gasUsed,
+        senderDeltaWei: tx.senderDeltaWei.toString(),
+        feeWei: tx.feeWei.toString(),
+        feePros: formatPros(tx.feeWei),
+        lockedAfterWei: lockedAfter[i].toString(),
+        lockedAfterPros: formatPros(lockedAfter[i]),
+        explorerUrl: explorerTxUrl(tx.hash),
+      })),
+      source:
+        'evidence/native-funding-live/ (steps 1–2) + evidence/native-proof-extended/ (steps 3–8) + evidence/native-proof-extended-f/ (steps 9–13), via app/src/data/nativeProof.ts',
+    },
+    openLimitations: [
+      ...Object.entries(OPEN_LIMITATIONS).map(([id, l]) => ({
+        id,
+        title: l.title,
+        body: l.body,
+      })),
+      ...EXPORT_LIMITATIONS,
+    ],
     disclosures: [
       'Streams are OFF on the dashboard-read live units; streams are ON only on the latched R-23 closure unit.',
       'R-23 is CLOSED on the closure unit only and OPEN-but-unarmed on legacy units; disclosed, not hidden.',
@@ -273,6 +476,9 @@ export function buildProofReport(generatedAtIso: string): ProofReport {
       'No public ERC-4337 bundler exists for Pharos Atlantic; live ops used direct EntryPoint.handleOps.',
       'PostOpRevertReason live decoding has no live instance and is not claimed.',
       'This export performs no chain read; verify hashes on the explorer before acting on them.',
+      `Native F sequence: ${NATIVE_F_SEQUENCE_DISCLOSURE.attempts} attempts, ${NATIVE_F_SEQUENCE_DISCLOSURE.landed} landed (${NATIVE_F_SEQUENCE_DISCLOSURE.configBroadcasts} config + ${NATIVE_F_SEQUENCE_DISCLOSURE.newSponsored} sponsored), ${NATIVE_F_SEQUENCE_DISCLOSURE.rejectedNotLanded} rejected-not-landed disclosed — not counted as landed.`,
+      'Decline paths are checkPayment previews only (0 decline broadcasts); single operator key, no multisig/timelock, no external audit, no public bundler — see openLimitations.',
+      'Present-day locked balance is UNKNOWN in this export; remainingAfterRecord is the dated record value only, never a live balance.',
     ],
   };
 }
@@ -281,10 +487,79 @@ export function serializeProofReport(generatedAtIso: string): string {
   return `${JSON.stringify(buildProofReport(generatedAtIso), null, 2)}\n`;
 }
 
-/** `gaspass-proof-report-2026-12-12.json` from an ISO timestamp. */
-export function proofReportFilename(generatedAtIso: string): string {
+const mdCell = (v: string): string => v.replace(/\|/g, '\\|');
+
+/**
+ * Human-readable Markdown summary rendered from the SAME
+ * buildProofReport object the JSON serializes — one derivation,
+ * two formats, so the numbers can never disagree.
+ */
+export function serializeProofReportMarkdown(generatedAtIso: string): string {
+  const r = buildProofReport(generatedAtIso);
+  const va = r.verifyAll;
+  const np = r.nativeProof;
+  const lines: string[] = [
+    '# GasPass — Proof Report (export)',
+    '',
+    `> ${r.label}`,
+    '',
+    `- Schema: \`${r.schema}\``,
+    `- Generated at (export time only): ${r.generatedAt}`,
+    `- Network: ${r.network.name} (chain ${r.network.chainId}, testnet)`,
+    `- Deployed commit: \`${r.deployedCommit}\``,
+    `- Evidence: ${r.evidenceSource} (${r.evidenceDate})`,
+    '',
+    '## Judge Verify-All (recomputed from the dated record)',
+    '',
+    `- Record: **${va.record.verdict} — ${va.record.passed} pass / ${va.record.failed} fail / ${va.record.notApplicable} N/A** (${va.record.total} checks)`,
+    `- ${va.tamperTest.description} **${va.tamperTest.verdict} — ${va.tamperTest.passed} pass / ${va.tamperTest.failed} fail / ${va.tamperTest.notApplicable} N/A**; failing checks: ${va.tamperTest.failedCheckIds.join(', ') || 'none'}`,
+    '',
+    '| Check | Verdict | Computed | Expected |',
+    '| --- | --- | --- | --- |',
+    ...va.record.checks.map(
+      (c) => `| ${mdCell(c.label)} | ${c.status.toUpperCase()} | ${mdCell(c.computed)} | ${mdCell(c.expected)} |`,
+    ),
+    '',
+    `## Track 1 native proof — ${np.sponsoredCount} sponsored transactions`,
+    '',
+    `- Sponsor: \`${np.sponsor}\` (registry cap ${np.registryCapGwei} gwei)`,
+    `- Locked: ${np.lockedPros} PROS (lock tx \`${np.lockTx.hash}\`, block ${np.lockTx.block})`,
+    `- Cumulative sponsored fees: ${np.cumulativeFeesPros} PROS`,
+    `- Remaining after the dated record: ${np.remainingAfterRecordPros} PROS`,
+    `- Present-day locked balance: **${np.presentDayLockedBalance}** (no chain read in this export)`,
+    `- Budgets: A ${np.budgetsWei.a} wei / B ${np.budgetsWei.b} wei (fail-closed: ${np.budgetsFailClosed ? 'yes' : 'no'})`,
+    `- Outcomes: ${np.succeeded} succeeded, ${np.revertedAsExpected} reverted as expected; sender delta 0 wei on all: ${np.allSenderDeltaZero ? 'yes' : 'no'}`,
+    `- F sequence disclosure: ${np.fSequenceDisclosure.attempts} attempts, ${np.fSequenceDisclosure.landed} landed, ${np.fSequenceDisclosure.rejectedNotLanded} rejected-not-landed; declines broadcast ${np.fSequenceDisclosure.declinesBroadcast} (preview-only: ${np.fSequenceDisclosure.declinesPreviewOnly ? 'yes' : 'no'})`,
+    '',
+    '| Step | Label | Date | Block | Status | Gas | Sender delta (wei) | Fee (PROS) | Locked after (PROS) | Tx |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    ...np.transactions.map(
+      (tx) =>
+        `| ${tx.step} | ${mdCell(tx.label)} | ${tx.date} | ${tx.block} | ${tx.status} | ${tx.gasUsed} | ${tx.senderDeltaWei} | ${tx.feePros} | ${tx.lockedAfterPros} | \`${tx.hash}\` |`,
+    ),
+    '',
+    '## I1 ledger (op1–op5)',
+    '',
+    `- Settled ops: ${r.i1Totals.settledOps}; realised ${r.i1Totals.realisedGwei} gwei + unspent ${r.i1Totals.unspentReserveGwei} gwei = settled ${r.i1Totals.settledGwei} gwei (difference ${r.i1Totals.differenceGwei} gwei, identity holds: ${r.i1Totals.identityHolds ? 'yes' : 'no'})`,
+    `- Deployment verification: ${r.verifyDeployment.result} (${r.verifyDeployment.pass} pass / ${r.verifyDeployment.failures} failures / ${r.verifyDeployment.warnings} warnings)`,
+    `- Tests: Foundry ${r.testEvidence.foundry}; SDK ${r.testEvidence.sdk}; app ${r.testEvidence.app}`,
+    '',
+    '## Open limitations — read before scoring',
+    '',
+    ...r.openLimitations.map((l) => `- **${l.title}.** ${l.body}`),
+    '',
+    '## Disclosures',
+    '',
+    ...r.disclosures.map((d) => `- ${d}`),
+    '',
+  ];
+  return `${lines.join('\n')}\n`;
+}
+
+/** `gaspass-proof-report-2026-12-12.json` (or `.md`) from an ISO timestamp. */
+export function proofReportFilename(generatedAtIso: string, ext: 'json' | 'md' = 'json'): string {
   const day = generatedAtIso.slice(0, 10);
   return /^\d{4}-\d{2}-\d{2}$/.test(day)
-    ? `gaspass-proof-report-${day}.json`
-    : 'gaspass-proof-report.json';
+    ? `gaspass-proof-report-${day}.${ext}`
+    : `gaspass-proof-report.${ext}`;
 }

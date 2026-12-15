@@ -55,6 +55,7 @@ import {
   proofReportFilename,
   proofShareUrl,
   serializeProofReport,
+  serializeProofReportMarkdown,
   type ProofTabId,
 } from '../proofReport';
 import { PostureBlock } from '../components/TrustStatus';
@@ -160,20 +161,25 @@ export function ProofVerification() {
     window.history.replaceState(null, '', `#/proof?tab=${next}`);
   };
   const report = useMemo(() => buildProofReport(new Date().toISOString()), []);
-  const exportJson = () => {
+  // Tamper-on must never leak into an export: while the panel's
+  // tamper test is ticked, export is disabled with a visible warning.
+  const [tamperOn, setTamperOn] = useState(false);
+  const exportReport = (format: 'json' | 'md') => {
+    if (tamperOn) return;
     const generatedAt = new Date().toISOString();
-    const blob = new Blob([serializeProofReport(generatedAt)], {
-      type: 'application/json;charset=utf-8',
-    });
+    const blob = new Blob(
+      [format === 'json' ? serializeProofReport(generatedAt) : serializeProofReportMarkdown(generatedAt)],
+      { type: format === 'json' ? 'application/json;charset=utf-8' : 'text/markdown;charset=utf-8' },
+    );
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = proofReportFilename(generatedAt);
+    a.download = proofReportFilename(generatedAt, format);
     a.click();
     URL.revokeObjectURL(url);
     push(
       'success',
-      'Proof report exported (JSON). It is the verified evidence record with computed I1 and open limitations — not a live read; verify hashes on the explorer.',
+      `Proof report exported (${format === 'json' ? 'JSON' : 'Markdown'}). It is the verified evidence record with computed I1, Verify-All, the 13 native sponsored records and open limitations — not a live read; present-day locked balance is UNKNOWN; verify hashes on the explorer.`,
     );
   };
   const copyTabLink = () => {
@@ -327,8 +333,11 @@ export function ProofVerification() {
       </div>
 
       <div className="proof-toolbar no-print" role="group" aria-label="Proof report actions">
-        <button type="button" className="btn premium-cta" onClick={exportJson}>
+        <button type="button" className="btn premium-cta" onClick={() => exportReport('json')} disabled={tamperOn}>
           <Icon name="download" size={14} /> Export proof report (JSON)
+        </button>
+        <button type="button" className="btn sm" onClick={() => exportReport('md')} disabled={tamperOn}>
+          <Icon name="download" size={14} /> Export summary (Markdown)
         </button>
         <button type="button" className="btn sm" onClick={() => window.print()}>
           Print proof report
@@ -336,8 +345,10 @@ export function ProofVerification() {
         <button type="button" className="btn sm" onClick={copyTabLink}>
           <Icon name="copy" size={14} /> Copy link to this tab
         </button>
-        <span className="muted text-12">
-          Export/print carry the computed I1 identity and open limitations; no chain read is performed.
+        <span className="muted text-12" role="status">
+          {tamperOn
+            ? 'Export disabled while the Verify-All tamper test is on — untick it below to export the untampered record.'
+            : 'Export/print carry computed I1, Verify-All (record + labelled tamper test), all 13 native sponsored records, locked/fees/budgets and open limitations; no chain read — present-day locked balance UNKNOWN.'}
         </span>
       </div>
 
@@ -355,7 +366,7 @@ export function ProofVerification() {
       </section>
 
       <div id="judge-verify-all" tabIndex={-1}>
-        <VerifyAllPanel />
+        <VerifyAllPanel onTamperChange={setTamperOn} />
       </div>
 
       <Tabs ariaLabel="Proof and verification sections" idPrefix="proof" tabs={TABS} value={tab} onChange={selectTab} />
@@ -886,6 +897,20 @@ export function ProofVerification() {
         P4 {report.b2Provenance.p4}. Live paymaster {report.contractSizes.livePaymasterBytes} B
         ({report.contractSizes.marginBytes} B under the {report.contractSizes.eip170LimitBytes} B
         EIP-170 limit).
+      </p>
+      <h2>Judge Verify-All &amp; Track 1 native proof</h2>
+      <p>
+        Verify-All record: {report.verifyAll.record.verdict} — {report.verifyAll.record.passed} pass /{' '}
+        {report.verifyAll.record.failed} fail / {report.verifyAll.record.notApplicable} N/A. Tamper test
+        (op2 realised +1 gwei, copy only): {report.verifyAll.tamperTest.verdict} —{' '}
+        {report.verifyAll.tamperTest.failed} fail ({report.verifyAll.tamperTest.failedCheckIds.join(', ')}).
+        Native proof: {report.nativeProof.sponsoredCount} sponsored ({report.nativeProof.succeeded} succeeded,{' '}
+        {report.nativeProof.revertedAsExpected} reverted as expected), sender delta 0 wei on all, fees{' '}
+        {report.nativeProof.cumulativeFeesPros} PROS, remaining after the dated record{' '}
+        {report.nativeProof.remainingAfterRecordPros} PROS, budgets {report.nativeProof.budgetsWei.a}/
+        {report.nativeProof.budgetsWei.b} wei fail-closed. Present-day locked balance:{' '}
+        {report.nativeProof.presentDayLockedBalance}. F sequence: {report.nativeProof.fSequenceDisclosure.attempts}{' '}
+        attempts / {report.nativeProof.fSequenceDisclosure.landed} landed, declines preview-only.
       </p>
       <h2>Live UserOps &amp; I1 identity — realised + unspent reserve = settled (gwei)</h2>
       <table>
