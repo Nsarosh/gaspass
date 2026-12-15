@@ -2,7 +2,7 @@
  *
  * Presentation only: every figure is the dated verified record
  * already stated on this screen (205 PROS locked 2026-12-13,
- * boundary/control sender delta 0 wei, claims 99/99, Verify-All
+ * 8 sponsored cumulative, sender delta 0 wei on all 8, claims 99/99, Verify-All
  * 17 PASS / 1 N/A). The transaction card is labelled HISTORICAL;
  * nothing here is a live read and no present-day balance is
  * claimed. The operational dashboard (lookup, verdict, KPIs)
@@ -116,9 +116,9 @@ export function HeroV3() {
               can&rsquo;t drain the budget past its limit.
             </p>
             <p className="v3-sub">
-              Empty wallet? The sponsor pays gas. On 2026-12-13:{' '}
-              <strong>205 PROS locked</strong>; <strong>sender delta 0</strong> in
-              boundary and control.
+              Empty wallet? The sponsor pays gas.{' '}
+              <strong>205 PROS locked</strong> (2026-12-13);{' '}
+              <strong>8 sponsored, sender delta 0</strong> each.
             </p>
             {/* Two ways in, kept apart: judges recompute the proof,
                 developers paste one command. GitHub stays as a quiet
@@ -180,8 +180,9 @@ export function HeroV3() {
               <rect x="452" y="92" width="36" height="36" rx="8" style={{ fill: 'var(--v3-hero-panel)', stroke: 'var(--v3-iso-chip)' }} transform="rotate(45 470 110)" />
             </svg>
 
-            {/* HeroReceipt (visual P1): the same dated boundary/control
-                record, presented as the sender's gas receipt. Before /
+            {/* HeroReceipt (visual P1): the dated native record
+                (Dec-13 boundary/control rows; 8 sponsored cumulative),
+                presented as the sender's gas receipt. Before /
                 After carry no invented balance — the measured fact is
                 the delta, so the receipt says "unchanged" and puts the
                 struck-through gas fee at 0 wei. HISTORICAL scope is
@@ -190,7 +191,7 @@ export function HeroV3() {
               <h2>
                 Sender gas receipt <span className="v3-tag">HISTORICAL</span>
               </h2>
-              <p className="receipt-scope">Boundary + control · dated record, not live</p>
+              <p className="receipt-scope">8 sponsored (2 Dec-13 + 6 Dec-15) · dated, not live</p>
               <dl className="receipt-rows">
                 <div className="receipt-row">
                   <dt>Before</dt>
@@ -244,7 +245,7 @@ export function HeroV3() {
         {/* Stat strip (benchmark S1): the four headline proof figures,
             large, directly under the hero story. Same dated record as
             before — 205 PROS locked 2026-12-13, HISTORICAL sender
-            delta 0, claims 99/99, Verify-All 17 PASS with 1 N/A kept
+            delta 0 on 8 sponsored, claims 99/99, Verify-All 17 PASS with 1 N/A kept
             visible. SDK/Foundry test counts remain stated in the
             proof record below; no figure changes here. */}
         <div className="v3-proof">
@@ -255,7 +256,7 @@ export function HeroV3() {
             </li>
             <li>
               <p className="v3-v">0<span> wei</span></p>
-              <p className="v3-l">sender paid · boundary + control (HISTORICAL)</p>
+              <p className="v3-l">sender paid · 8 sponsored (HISTORICAL)</p>
             </li>
             <li>
               <p className="v3-v"><CountUp value={99} suffix="/99" /></p>

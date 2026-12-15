@@ -24,8 +24,8 @@ export function Dec13LiveProofs() {
         <h2>Dec 13 live proofs</h2>
         <span className="tq-src">OUTSIDE I1 LEDGER</span>
         <span className="dec13-head-note">
-          Newer than the op1–op5 ledger — cited here so the first screen
-          never implies nothing exists beyond those five.
+          Newer than the op1–op5 ledger — cited so the first screen
+          never implies nothing exists beyond it.
         </span>
       </div>
       <div className="dec13-grid">

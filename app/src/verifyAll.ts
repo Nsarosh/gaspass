@@ -14,9 +14,9 @@
  *   are never restated here.
  * - op1 is N/A, never PASS: its bundle reverted (status 0, AA95)
  *   and there is no settlement to reconcile.
- * - Dec-13 proofs (op6 bundler, quota unit, native sponsor) sit
- *   OUTSIDE the op1–op5 I1 ledger and its totals; the native check
- *   is labelled as such.
+ * - Dec-13 proofs (op6 bundler, quota unit) and the Dec-13/15 native
+ *   sponsor proof (8 sponsored cumulative) sit OUTSIDE the op1–op5
+ *   I1 ledger and its totals; the native checks are labelled as such.
  * - Nothing is a hardcoded PASS: every verdict is computed from the
  *   values, and the tamper mode (+1 gwei to op2's realised cost, in
  *   a copy — the record itself is never mutated) flips the affected
@@ -40,22 +40,34 @@ import {
   VERIFY_DEPLOYMENT,
 } from './data/proofEvidence.ts';
 
-/** Track 1 native-sponsor proof (2026-12-13), structured form of the
- *  values stated in proofEvidence.ts (GasPassNativeSponsor row),
- *  judgeGuide.ts and the Overview native card: organizer locked
- *  205 PROS (lock tx 0xf0743e58…e850a8, block 34,574,573), boundary
- *  run(0) status 0 + control run(1) status 1, sender delta 0 wei on
- *  both, 0.000227419 PROS of sponsored fees from the locked balance
- *  leaving 204.999772581 PROS. Wei-exact bigints; the present-day
- *  locked balance is UNKNOWN (no live registry read). */
+/** Track 1 native-sponsor proof, cumulative (2026-12-13 + 2026-12-15),
+ *  structured form of the values stated in proofEvidence.ts
+ *  (GasPassNativeSponsor row), judgeGuide.ts and the Overview native
+ *  card: organizer locked 205 PROS (lock tx 0xf0743e58…e850a8, block
+ *  34,574,573). Dec-13 boundary run(0) status 0 + control run(1)
+ *  status 1 cost 0.000227419 PROS (historical; 204.999772581 PROS
+ *  locked then); the Dec-15 M sequence added 6 sponsored txs costing
+ *  0.000606092 PROS — 8 sponsored cumulative, sender delta 0 wei on
+ *  all 8, cumulative fees 0.000833511 PROS leaving 204.999166489
+ *  PROS, budgets 0/0 fail-closed. Wei-exact bigints; the present-day
+ *  locked balance is UNKNOWN (no live registry read). Evidence:
+ *  evidence/native-funding-live/ + evidence/native-proof-extended/. */
 export const NATIVE_SPONSOR_PROOF = {
   lockedWei: 205_000_000_000_000_000_000n,
-  feesWei: 227_419_000_000_000n,
-  remainingWei: 204_999_772_581_000_000_000n,
+  feesWei: 833_511_000_000_000n,
+  historicalFeesWei: 227_419_000_000_000n,
+  extendedFeesWei: 606_092_000_000_000n,
+  remainingWei: 204_999_166_489_000_000_000n,
+  sponsoredCount: 8,
+  historicalCount: 2,
+  extendedCount: 6,
   boundarySenderDeltaWei: 0n,
   controlSenderDeltaWei: 0n,
+  extendedSenderDeltaWei: 0n,
   boundaryStatus: 0,
   controlStatus: 1,
+  budgetAWei: 0n,
+  budgetBWei: 0n,
   registryCapGwei: 10,
 } as const;
 
@@ -192,31 +204,35 @@ export function runVerifyAll(options: { tamper?: boolean } = {}): VerifyAllResul
   const native = NATIVE_SPONSOR_PROOF;
   checks.push(check(
     'native-locked',
-    'Track 1 native sponsor — locked − fees = remaining (outside I1 ledger)',
-    eq(native.lockedWei - native.feesWei, native.remainingWei),
-    '205 PROS − 0.000227419 PROS = 204.999772581 PROS',
-    '204.999772581 PROS locked after the proof (2026-12-13)',
-    'Dated record only — present-day locked balance is UNKNOWN here.',
+    'Track 1 native sponsor — locked − cumulative fees = remaining (8 sponsored, outside I1 ledger)',
+    eq(native.lockedWei - native.feesWei, native.remainingWei)
+      && eq(native.historicalFeesWei + native.extendedFeesWei, native.feesWei)
+      && native.historicalCount + native.extendedCount === native.sponsoredCount
+      && native.budgetAWei === 0n && native.budgetBWei === 0n,
+    '205 PROS − 0.000833511 PROS = 204.999166489 PROS',
+    '204.999166489 PROS locked after 8 sponsored (2 Dec-13 + 6 Dec-15); budgets 0/0 fail-closed',
+    'Dec-15 sequence fees 0.000606092 PROS on top of the historical Dec-13 0.000227419 PROS. Dated record only — present-day locked balance is UNKNOWN here.',
   ));
   checks.push(check(
     'native-sender-delta',
-    'Track 1 boundary/control — sender delta 0 wei on both',
+    'Track 1 native — sender delta 0 wei on all 8 sponsored',
     native.boundarySenderDeltaWei === 0n
       && native.controlSenderDeltaWei === 0n
+      && native.extendedSenderDeltaWei === 0n
       && native.boundaryStatus === 0
       && native.controlStatus === 1,
-    'boundary run(0) status 0, Δ 0 wei · control run(1) status 1, Δ 0 wei',
-    'status 0 / status 1 with sender delta 0 wei on both',
-    'The reverting boundary call was sponsored too — the sender paid nothing either way.',
+    'boundary run(0) status 0, Δ 0 wei · control run(1) status 1, Δ 0 wei · 6 Dec-15 sponsored, Δ 0 wei each',
+    'sender delta 0 wei on all 8 sponsored transactions',
+    'The reverting calls were sponsored too — the sender paid nothing either way.',
   ));
   checks.push(check(
     'dec13-outside-ledger',
-    'Dec-13 proofs stay outside the I1 ledger',
+    'Dec-13/15 proofs stay outside the I1 ledger',
     LIVE_OPS.length === 5
       && DEC13_LIVE_PROOFS.op6Bundler.senderSpentWei === 0n
       && DEC13_LIVE_PROOFS.quotaUnit.consumedWei > 0n,
-    'ledger = op1–op5 · op6 sender spent 0 wei · quota unit consumed 1,018,738,000,000,000 wei',
-    'I1 totals unchanged by op6 / quota-unit proofs',
+    'ledger = op1–op5 · op6 sender spent 0 wei · quota unit consumed 1,018,738,000,000,000 wei · 8 native sponsored outside it',
+    'I1 totals unchanged by op6 / quota-unit / native proofs',
     'op6 ran through our own self-hosted bundler shim — no public bundler is claimed.',
   ));
 
@@ -325,6 +341,6 @@ export function filterVerifyChecks(
 export function verifyAllSummary(result: VerifyAllResult): string {
   return `GasPass Judge Verify-All${result.tampered ? ' (tamper test: op2 realised +1 gwei)' : ''}: `
     + `${result.verdict} — ${result.passed} pass / ${result.failed} fail / ${result.notApplicable} N/A (op1) `
-    + 'recomputed in-browser from the dated verified record (op1–op5 I1 ledger + Dec-13 proofs outside it; '
+    + 'recomputed in-browser from the dated verified record (op1–op5 I1 ledger + Dec-13/15 proofs outside it; '
     + 'no chain read, present-day balances UNKNOWN).';
 }

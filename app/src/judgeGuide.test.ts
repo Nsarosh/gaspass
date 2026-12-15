@@ -120,7 +120,10 @@ check('native FAQ pins funded proof: 205 locked, after-proof balance, txs, delta
     const native = FAQ_ENTRIES.find((e) => e.id === 'native-willpay');
     return !!native
       && native.answer.includes('205 PROS')
-      && native.answer.includes('204.999772581 PROS')
+      && native.answer.includes('204.999166489 PROS')
+      && native.answer.includes('8 sponsored cumulative')
+      && native.answer.includes('0.000833511 PROS')
+      && native.answer.includes('budgets 0/0 fail-closed')
       && native.answer.includes('10 gwei')
       && native.answer.includes('0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8')
       && native.answer.includes('0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992')
