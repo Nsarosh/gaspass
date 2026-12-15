@@ -1,6 +1,6 @@
 # GasPass Submission Bundle — Manifest
 
-Consistency S3 round (2026-12-16, base `1bf542d`, branch `strengthen-s3-consistency`): 21 sponsored breakdown corrected everywhere to 2 + 6 M + 5 F + 8 round-3 (fee components now sum to 0.002149196 with the 0.000815944 round-3 part); decline date 2026-12-18 -> 2026-12-16; eight (not six) decline broadcasts, Decisions 4/7 broadcast (no preview-only remainder); demo v13 predates-21-tx label on prominent mentions; AI-screen/intelligence-59/risk-signals-59 current claims removed (suite removed); bundle claims.json/TEST_EVIDENCE/native-sponsor.json re-synced byte-identical to sources; check_doc_claims.py check 12 + extra mirror pairs guard the class. Bundle file set unchanged 143.
+Strengthening merge (2026-12-16, base `1bf542d`, S1 judge-view + S3 consistency merged): sponsored breakdown unified to 21 (2 + 6 M + 5 F + 8 round-3) and declines 8/8 all decision codes on-chain (D4/D7 hashes from evidence/native-round3/RESULT.md) across README, form draft + frozen paste blocks (3-sentence short description), BOUNDARY_PROOF, evidence maps and submission docs; decline date corrected to 2026-12-16; fee breakdown completed with round-3 0.000815944 (cumulative 0.002149196); stale 2,100 app tests corrected to 1,880/1,880; AI-screen/intelligence-59/risk-signals-59 current claims removed (suite removed with the AI Intelligence Suite), Sponsor Intelligence screen naming kept; demo v13 predates-21-tx label on prominent mentions; competitor step-count clause replaced with own bounded-sequence limitation; negative repetition trimmed, limits stated once with mitigation; bundle claims.json/TEST_EVIDENCE/native-sponsor.json re-synced byte-identical to sources; check_doc_claims.py check 12 + extra mirror pairs guard the class. Counts unchanged: Foundry 1,954, SDK 981/981, app 1,880/1,880, claims 99/99, exports 357, npm `gaspass-sdk@0.1.32`; locked 204.997850804 PROS, budgets 0/0. Bundle mirrors re-synced; manifest rows regenerated from disk. Bundle file set unchanged: 143 files. No contract edit, form submit/email/wallet/live tx/npm publish/demo upload in this pass.
 
 RPC banner recovery fix (2026-12-16, base `9a2b0de`): QA screenshot banner was a headless-browser network artifact (RPC alive, CORS open), but probe transport timeout equalled the 6s UI deadline so a slow-but-alive endpoint could never recover in the background; probe transport now 12s, settled results push to the shell and are shared briefly, hung attempts watchdog-dropped, screen connection lines follow shell recovery. App 1,875/1,875 -> 1,880/1,880 (34 suites, +5 rpcProbe regression checks); count-sync across docs/form/app/claims/bundle. Bundle file set unchanged: 143 files.
 
@@ -232,14 +232,14 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 24,959 | `9f4db538aa551949` |
-| `FINAL_SUBMISSION_SUMMARY.md` | 18,742 | `4ae519e23fe67ff3` |
-| `PROJECT_README.md` | 89,212 | `222c8e3ba5e40517` |
+| `EVIDENCE_PACK_INDEX.md` | 25,078 | `300f4fef5528ef67` |
+| `FINAL_SUBMISSION_SUMMARY.md` | 18,663 | `c54747f50f278abf` |
+| `PROJECT_README.md` | 89,456 | `297770e40c06caa1` |
 | `README.md` | 8,632 | `ed978b1284b93b1c` |
 | `SOURCE_REFERENCE.md` | 6,153 | `1dba216e4117e265` |
-| `SUBMISSION_CHECKLIST.md` | 18,838 | `781954e172c83fbf` |
-| `SUBMISSION_PROOF.md` | 44,900 | `eb3778c140a3da06` |
-| `SUBMISSION_README.md` | 34,360 | `2b27033d3353e633` |
+| `SUBMISSION_CHECKLIST.md` | 18,828 | `18cda9b2a83dd2ae` |
+| `SUBMISSION_PROOF.md` | 44,890 | `51f9e9ce38fc3868` |
+| `SUBMISSION_README.md` | 34,350 | `3d592589697e1a02` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 11,325 | `9423c55bde80b3c8` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
@@ -366,8 +366,8 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 8,796 | `6e4392417174a1f3` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 8,403 | `9a95b9c8c2c4ec2c` |
 | `submission/EMAIL_FINAL_DRAFT_DEC15.md` | 6,740 | `fa81b036573dc8fc` |
-| `submission/FINAL_FORM_DRAFT.md` | 54,805 | `56bfdd5d91da5f4c` |
-| `submission/FORM_TRACK1_FROZEN.md` | 15,501 | `a359c11787a3bb30` |
+| `submission/FINAL_FORM_DRAFT.md` | 55,774 | `170f507a75b4c94b` |
+| `submission/FORM_TRACK1_FROZEN.md` | 16,415 | `94abc3614ae6023f` |
 | `submission/FULL_STACK_REDEPLOY_PLAN.md` | 19,997 | `54401a0c7188899a` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,438 | `027caafed6ab9c52` |
 | `submission/README.md` | 2,971 | `27e8c406663649d5` |

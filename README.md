@@ -166,7 +166,8 @@ postOp accounting (wei-exact, offline).
   npm v0.1.32, same suite) · app **1,880/1,880
   (34 suites)**.
 - **Limits:** native proof **21 sponsored transactions**
-  (2 on 2026-12-13 + 6 M-sequence + 5 F-sequence on 2026-12-15 + 8 round-3 on 2026-12-16;
+  (2 on 2026-12-13 + 6 M-sequence + 5 F-sequence on 2026-12-15
+  + 8 round-3 on 2026-12-16;
   8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7, type 0x53, status 0, sender paid, locked delta 0));
   **no public ERC-4337 bundler on Atlantic yet**
   (self-hosted needed, `docs/BUNDLER.md`); native rail uses
@@ -220,7 +221,7 @@ cases, not live production users; proof below.)
 > |---|---|---|
 > | 0:00–0:20 | Open the [live dashboard](https://nsarosh.github.io/gaspass/) | Live Pharos Atlantic reads: **205 PROS** organizer-locked for the native sponsor; unavailable data shows UNKNOWN, never fabricated |
 > | 0:20–0:40 | Open **Verify-All** (`#/proof`) | **17 PASS / 0 FAIL / 1 N/A**; the +1 gwei tamper test flips exactly **3** checks to FAIL — the proof re-derives live, it is not hard-coded |
-> | 0:40–1:00 | Read the native proof below | **13** sponsored transactions (2 + 6 + 5), **sender delta 0 wei on all 21**; spent **0.002149196 PROS** cumulative, **204.997850804 PROS** still locked |
+> | 0:40–1:00 | Read the native proof below | **21** sponsored transactions (2 + 6 + 5 + 8 round-3), **sender delta 0 wei on all 21**; spent **0.002149196 PROS** cumulative, **204.997850804 PROS** still locked |
 >
 > Then, at your own pace (outside the timed minute): `./judge-repro.sh` from a fresh clone
 > re-derives the claims (**7/7 PASS**, no wallet or keys;
@@ -249,7 +250,10 @@ cases, not live production users; proof below.)
 >   landed of 20 attempts — two FC10 pre-landing TX_OVER_SIZE
 >   rejects and an FC3 post-verify runner crash, disclosed in
 >   `docs/BOUNDARY_PROOF.md` §3), again sender delta 0 wei
->   on each — **21 sponsored txs in total**. Separately, **8 decline
+>   on each; a round-3 extension on 2026-12-16 added **8 more
+>   sponsored transactions** (2 node-rejected broadcasts disclosed in
+>   `evidence/native-round3/RESULT.md`), sender delta 0 wei on each —
+>   **21 sponsored txs in total** (2 + 6 + 5 + 8). Separately, **8 decline
 >   broadcasts landed 2026-12-16** (Decisions 9/6/8/3/2/1/4/7, type `0x53`,
 >   status 0, sender paid 0.000357495 PROS, locked delta 0; all 8 decision codes; decline 8/8, not in the 21 or
 >   the extended 38 attempts / 36 landed historical line). Cumulative fees
@@ -312,17 +316,16 @@ cases, not live production users; proof below.)
 >   judging (`docs/BOUNDARY_PROOF.md` §3).
 > - **Limits, plainly.** The live native proof is **21 sponsored
 >   transactions** (boundary + control on 2026-12-13; 11 more on
-> 2026-12-15: 6 M + 5 F, and 8 round-3 more on 2026-12-16), plus 8 decline broadcasts landed 2026-12-16
->   (Decisions 9/6/8/3/2/1/4/7) and the
->   re-runnable checks above — it is still not a long live
->   sequence, and a competitor's claimed 15-step (later claimed
->   46-step) native run, not rerun by us, may exercise more
->   distinct live transitions. The ERC-4337 op2–op6 coverage is
->   not counted as native proof.
->   There is **no public ERC-4337 bundler on Atlantic yet** and
->   **no external audit yet**; QuotaEngine's maximal configuration
->   is live on the quota unit only and advisory-only on legacy
->   units. Full list: `docs/LIMITATIONS.md`.
+>   2026-12-15: 6 M + 5 F; 8 round-3 on 2026-12-16), plus 8 decline
+>   broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7, all 8
+>   decision codes on-chain) and the re-runnable checks above — it is
+>   still a bounded live sequence, and a longer multi-step live run
+>   would exercise still more distinct live transitions; that
+>   remaining gap is conceded, and the ERC-4337 op2–op6 coverage is
+>   not counted as native proof. The standing limits (no public
+>   ERC-4337 bundler yet, single operator key, no external audit yet)
+>   are stated once with mitigations in "Limits, stated first" above;
+>   full list: `docs/LIMITATIONS.md`.
 >
 > Reading path: `docs/REVIEWER_MANUAL.md` ·
 > `docs/BOUNDARY_PROOF.md` (one-page boundary proof) ·
@@ -571,7 +574,7 @@ dashboard. Where GasPass is limited, the table says so.
 | Native Pharos sponsorship | Yes — native type `0x53` rail is the primary path (Track 1) | Is sponsorship native to Pharos, or only ERC-4337? |
 | ERC-4337 fallback | Yes — canonical EntryPoint v0.7 rail as fallback; **no public Atlantic bundler exists yet**, self-hosted loopback only (stated honestly) | Is there a fallback rail, and is bundler availability stated honestly? |
 | Real locked funding | **205 PROS** organizer-locked in SponsorRegistry, 10 gwei cap | Is funding actually locked on-chain, and how much? |
-| Live proof the sender paid nothing | **13** native sponsored transactions (2 + 6 + 5), **sender delta 0 wei on all 21**; spent 0.002149196 PROS cumulative, 204.997850804 PROS remaining | Can you see a live transaction where the sender's balance did not move? |
+| Live proof the sender paid nothing | **21** native sponsored transactions (2 + 6 + 5 + 8 round-3), **sender delta 0 wei on all 21**; spent 0.002149196 PROS cumulative, 204.997850804 PROS remaining | Can you see a live transaction where the sender's balance did not move? |
 | Named decline decisions | Every documented decline has a name and a next step (e.g. Decision 0 accept, Decision 9 quota shortfall, with remediation) | Does a declined transaction say *why*, and what would make it pass? |
 | Fairness bound, stated honestly | Per-sender budget isolation on the native rail (nobody can spend another sender's grant) + per-user caps and in-flight reservation protection on ERC-4337; **no guaranteed floor / no-starvation claim** — allocation is operator policy, gap and roadmap named in [`docs/FAIRNESS_PARALLEL_SAFETY.md`](docs/FAIRNESS_PARALLEL_SAFETY.md) | Does the entry claim a fairness floor? Is it enforced by contract, or is allocation operator policy? |
 | willPay determinism / parallel-safety | Native `willPay` decision reads no block timestamp/number, makes no external calls, and writes only per-sender slots (no global counter); source-verifiable, **no throughput benchmark claimed** | Can you verify the decision path in source — block-env reads, external calls, shared hot slots? |
@@ -1113,7 +1116,8 @@ it means approximately total loss of that paymaster's funds
 (`docs/THREAT_MODEL.md` T-02). Per-policy units confine a
 compromised *sponsor* to that policy's deposit (MED-1); they do not
 confine the owner. Native live proof is 21 sponsored
-transactions (boundary + control, then 11 more on 2026-12-15;
+transactions (boundary + control, then 11 more on 2026-12-15
+and 8 round-3 on 2026-12-16;
 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7)), there is no public ERC-4337 bundler on
 Atlantic yet (self-hosted transport only), and there has been no
 independent external audit. The two rails also settle differently,
