@@ -11,6 +11,7 @@
 import { useState } from 'react';
 import gaspassWordmark from '../assets/gaspass-wordmark.png';
 import { copyText } from '../clipboard';
+import { useResetTimer } from '../hooks';
 
 /** Developer quickstart (homepage): the same offline preflight the
  * README leads with. No wallet, keys or transaction — the first
@@ -26,7 +27,7 @@ npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0
  * animation — a mid-animation screenshot or print could otherwise
  * capture a wrong figure (e.g. "137 PROS"); reduced-motion readers
  * and assistive tech (aria-label) get the same final value. */
-function CountUp({ value, suffix }: { value: number; suffix?: string }) {
+function ProofFigure({ value, suffix }: { value: number; suffix?: string }) {
   const final = `${value.toLocaleString('en-US')}${suffix ?? ''}`;
   return (
     <span role="img" aria-label={final}>
@@ -40,6 +41,7 @@ function CountUp({ value, suffix }: { value: number; suffix?: string }) {
 
 export function HeroV3() {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const resetCopy = useResetTimer();
   const scrollToQuickstart = () => {
     document.getElementById('dev-quickstart')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     document.getElementById('dev-quickstart-title')?.focus({ preventScroll: true });
@@ -215,7 +217,7 @@ export function HeroV3() {
         <div className="v3-proof">
           <ul>
             <li>
-              <p className="v3-v"><CountUp value={205} suffix=" PROS" /></p>
+              <p className="v3-v"><ProofFigure value={205} suffix=" PROS" /></p>
               <p className="v3-l">locked · <span className="v3-nowrap">2026-12-13</span></p>
             </li>
             <li>
@@ -223,11 +225,11 @@ export function HeroV3() {
               <p className="v3-l">sender paid · 13 sponsored (HISTORICAL)</p>
             </li>
             <li>
-              <p className="v3-v"><CountUp value={99} suffix="/99" /></p>
+              <p className="v3-v"><ProofFigure value={99} suffix="/99" /></p>
               <p className="v3-l">machine-checked claims</p>
             </li>
             <li>
-              <p className="v3-v"><CountUp value={17} suffix=" PASS" /></p>
+              <p className="v3-v"><ProofFigure value={17} suffix=" PASS" /></p>
               <p className="v3-l">Verify-All · 1 N/A</p>
             </li>
           </ul>
@@ -263,13 +265,13 @@ export function HeroV3() {
                 onClick={async () => {
                   const ok = await copyText(QUICKSTART);
                   setCopyState(ok ? 'copied' : 'failed');
-                  if (ok) window.setTimeout(() => setCopyState('idle'), 1500);
+                  resetCopy(() => setCopyState('idle'));
                 }}
               >
                 {copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Failed' : 'Copy'}
               </button>
             </div>
-            <pre><code>{QUICKSTART}</code></pre>
+            <pre tabIndex={0} role="region" aria-label="Quickstart commands"><code>{QUICKSTART}</code></pre>
           </div>
         </section>
       </div>
