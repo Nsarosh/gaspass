@@ -8,7 +8,7 @@
  * claimed. The operational dashboard (lookup, verdict, KPIs)
  * follows immediately below, unchanged.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import gaspassWordmark from '../assets/gaspass-wordmark.png';
 import { copyText } from '../clipboard';
 
@@ -22,52 +22,16 @@ npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02
 npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0
 # Decision 9 — rejected`;
 
-/** CountUp (visual P1) — counts a proof-strip figure up once when it
- * first scrolls into view. The final value is what assistive tech
- * hears (aria-label on the wrapper, animated digits aria-hidden),
- * and prefers-reduced-motion (or no IntersectionObserver) shows the
- * final value immediately with no animation at all. */
+/** Proof-strip figure: the final verified value, always. No count-up
+ * animation — a mid-animation screenshot or print could otherwise
+ * capture a wrong figure (e.g. "137 PROS"); reduced-motion readers
+ * and assistive tech (aria-label) get the same final value. */
 function CountUp({ value, suffix }: { value: number; suffix?: string }) {
-  const [shown, setShown] = useState(0);
-  const ref = useRef<HTMLSpanElement>(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (
-      el === null ||
-      typeof IntersectionObserver === 'undefined' ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      setShown(value);
-      return;
-    }
-    let raf = 0;
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((e) => e.isIntersecting)) return;
-        io.disconnect();
-        const start = performance.now();
-        const tick = (now: number) => {
-          const t = Math.min(1, (now - start) / 900);
-          setShown(Math.round(value * (1 - (1 - t) ** 3)));
-          if (t < 1) raf = requestAnimationFrame(tick);
-        };
-        raf = requestAnimationFrame(tick);
-      },
-      { threshold: 0.4 },
-    );
-    io.observe(el);
-    return () => {
-      io.disconnect();
-      cancelAnimationFrame(raf);
-    };
-  }, [value]);
-
   const final = `${value.toLocaleString('en-US')}${suffix ?? ''}`;
   return (
-    <span ref={ref} role="img" aria-label={final}>
+    <span role="img" aria-label={final}>
       <span aria-hidden="true">
-        {shown.toLocaleString('en-US')}
+        {value.toLocaleString('en-US')}
         {suffix ? <span>{suffix}</span> : null}
       </span>
     </span>
@@ -293,6 +257,8 @@ export function HeroV3() {
             <div className="v3-qs-head">
               <button
                 type="button"
+                aria-live="polite"
+                aria-atomic="true"
                 onClick={async () => {
                   const ok = await copyText(QUICKSTART);
                   setCopyState(ok ? 'copied' : 'failed');
