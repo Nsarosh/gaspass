@@ -352,7 +352,7 @@ jobs:
       # judge-repro.sh, verify-claims pins, CI MIN_PASSED, README,
       # submission-bundle tree) and fails with file:line/field on
       # drift. It also pins the published npm suite (999 for
-      # 0.1.34; repo suite 1,030/1,030, +31 repo-only) and bans any
+      # 0.1.35; repo suite 1,030/1,030, published in v0.1.35) and bans any
       # judge-facing doc misstating the published count. Its mutation test
       # proves the gate can fail (locked +1 wei, sender delta
       # 1 wei, claims 98/99, previous npm version, misstated

@@ -153,7 +153,7 @@ export const TEST_EVIDENCE = {
   },
   sdk: {
     vitest: '1,030/1,030',
-    note: 'Current SDK suite: 1,030/1,030 (55 files; published npm v0.1.34 suite 999/999 — +31 bug-hunt 2026-12-16 regression tests are repo-only until a future publish, a separate decision; — the +115 tests since v0.1.31 (doctor/verify + A-Z/bug-hunt regressions + water-level warning + sponsor-audit CLI + preview-parity + audit-fix S3 gate/script regressions) shipped in v0.1.32; the +18 tests since v0.1.32 shipped in v0.1.33; the reconcile sighting-agreement fix shipped in v0.1.34 (999 published; repo now 1,030); previous v0.1.31 suite was 866, v0.1.30 suite was 814) (ERC-7677 paymaster RPC + ERC-7769 bundler identity; bundler transport live-proven via self-hosted loopback shim 2026-12-13, bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c, no public bundler); build/typecheck exit 0.',
+    note: 'Current SDK suite: 1,030/1,030 (55 files; published npm v0.1.35 suite 1,030/1,030 — the +31 bug-hunt 2026-12-16 regression tests shipped in v0.1.35; — the +115 tests since v0.1.31 (doctor/verify + A-Z/bug-hunt regressions + water-level warning + sponsor-audit CLI + preview-parity + audit-fix S3 gate/script regressions) shipped in v0.1.32; the +18 tests since v0.1.32 shipped in v0.1.33; the reconcile sighting-agreement fix shipped in v0.1.34 (999 published then; repo now 1,030, shipped in v0.1.35); previous v0.1.31 suite was 866, v0.1.30 suite was 814) (ERC-7677 paymaster RPC + ERC-7769 bundler identity; bundler transport live-proven via self-hosted loopback shim 2026-12-13, bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c, no public bundler); build/typecheck exit 0.',
   },
   app: {
     typecheck: 'exit 0',

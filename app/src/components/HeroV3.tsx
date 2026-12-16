@@ -17,7 +17,7 @@ import { useResetTimer } from '../hooks';
  * README leads with. No wallet, keys or transaction — the first
  * command fits the quota (Decision 0), the second does not
  * (Decision 9), so the cap is visible in one paste. */
-const QUICKSTART = `npm install gaspass-sdk@0.1.34
+const QUICKSTART = `npm install gaspass-sdk@0.1.35
 npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02
 # Decision 0 — accepted
 npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0
@@ -102,7 +102,7 @@ export function HeroV3() {
               tamper with one and watch it fail.
             </p>
             <p className="v3-install">
-              <strong>SDK + CLI, one package:</strong> <code>npm install gaspass-sdk@0.1.34</code> · CLI <code>audit</code>/<code>doctor</code>/preflight · Pharos Atlantic testnet ·{' '}
+              <strong>SDK + CLI, one package:</strong> <code>npm install gaspass-sdk@0.1.35</code> · CLI <code>audit</code>/<code>doctor</code>/preflight · Pharos Atlantic testnet ·{' '}
               <a href="https://github.com/Nsarosh/gaspass" target="_blank" rel="noreferrer" aria-label="GasPass repository on GitHub (opens in a new tab)">
                 GitHub <span aria-hidden="true">↗</span>
               </a>
@@ -238,8 +238,8 @@ export function HeroV3() {
 
         {/* Developer quickstart: one paste, offline, nothing sent.
             Version/count disclosure matches the README — published
-            v0.1.34 carries the 999-test published suite; the repo suite is 1,030
-            with bug-hunt regression tests not yet published. */}
+            v0.1.35 carries the 1,030-test published suite, the same
+            suite as the repo (bug-hunt regression tests included). */}
         <section
           className="v3-qs"
           id="dev-quickstart"
@@ -252,7 +252,7 @@ export function HeroV3() {
               No wallet, no keys. First it fits the quota; with none, it is refused.
             </p>
             <p className="v3-qs-note">
-              npm: <strong>gaspass-sdk v0.1.34</strong> (999 tests in that release; repo suite 1,030 — +31 bug-hunt regression tests not yet published).{' '}
+              npm: <strong>gaspass-sdk v0.1.35</strong> (1,030 tests in that release; same suite as the repo).{' '}
               <a href="#/developer?tab=quickstart">Developer Hub →</a>
             </p>
           </div>

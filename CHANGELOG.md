@@ -22,15 +22,15 @@
   other `format*` renderers already had (invented verdicts and
   verdicts contradicting their own checks are refused). SDK
   1,013 -> **1,030/1,030** (55 files; +17 regression tests, 1 new
-  file). Published npm `gaspass-sdk@0.1.34` suite stays 999/999;
-  the +31 bug-hunt tests are repo-only and a future publish is a
-  separate decision — no npm publish in this pass.
+  file). Published the same day as npm `gaspass-sdk@0.1.35`
+  (owner-approved; registry latest verified + clean-install
+  smoke), so published suite 1,030/1,030 = repo; no gap remains.
 - Sergeant 3 docs/gates fixes: LIMITATIONS 21-sponsored breakdown
   (2 + 6 M + 5 F + 8 round-3), gate false-pass fixes, bundle
   mirrors re-synced, stale label/version/link fixes.
 - Website/app count sync: hero and proof-evidence surfaces state
-  repo SDK 1,030 vs published 999 (+31 repo-only) instead of
-  "same suite as the repo". App count unchanged 1,897/1,897
+  repo SDK 1,030 = published 1,030 after the v0.1.35 publish
+  ("same suite as the repo"). App count unchanged 1,897/1,897
   (34 suites); detector 397/397, monitor 76/76, claims 99/99,
   Foundry 1,954 unchanged; native proof unchanged: 21 sponsored,
   8 declines, locked 204.997850804 PROS. No contract edit, form

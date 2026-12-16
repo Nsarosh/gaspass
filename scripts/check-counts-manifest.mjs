@@ -28,7 +28,7 @@
  *   README.md                         headline counts as published
  *   README.md + judge-facing docs     every "published ... suite N"
  *                                     claim equals publishedSdkTests
- *                                     (999 for npm 0.1.34, equal to
+ *                                     (999 for npm 0.1.35, equal to
  *                                     the repo SDK count 999; when
  *                                     they differ, repo-only tests
  *                                     are not in the published
@@ -82,8 +82,8 @@ export function countTestFiles(root, relDir) {
 
 /**
  * Extract every current published-suite count claim from a doc:
- * "published npm v0.1.34 suite 999/999", "published suite 999
- * tests", "published 999/999 suite". The scan stops at ';' and at
+ * "published npm v0.1.35 suite 1,030/1,030", "published suite 999
+ * tests", "published 1,030/1,030 suite". The scan stops at ';' and at
  * end-of-line, so a legitimate contrast form from a gap era
  * ("published suite 981/981; repo suite 999/999 (+18 repo-only...)")
  * yields only the published figure, and a bare "published SDK + ... 999 SDK (repo)" (no suite count
@@ -117,9 +117,9 @@ export function publishedSuiteClaims(textContent) {
  * published package with the repo suite count when the published
  * suite is smaller and the repo count includes repo-only tests
  * (the caller only applies this ban while the two counts differ;
- * at npm 0.1.34 both are 999, so the claim is then true).
+ * at npm 0.1.35 both are 999, so the claim is then true).
  * The tempered scan refuses to cross an intervening "N/N" pair, so the honest
- * contrast "published suite 999/999 (repo
+ * contrast "published suite 1,030/1,030 (repo
  * 999/999)" does not match — the first count after "published"
  * must be the repo count itself.
  */
@@ -226,7 +226,7 @@ export function checkCountsManifest({ root, manifest: m }) {
     `monitor ${m.monitorTests}/${m.monitorTests}`);
 
   // --- published npm suite vs repo SDK suite -----------------------
-  // The published tarball suite (999 for 0.1.34) equals the repo
+  // The published tarball suite (999 for 0.1.35) equals the repo
   // suite (999); when they differ, the gap is repo-only tests.
   // Crediting the published package with the repo count is a false
   // claim a judge can falsify with one clean install, so the two
