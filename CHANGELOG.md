@@ -1,5 +1,28 @@
 # CHANGELOG — GasPass
 
+## Zero-inconsistency documentation audit (2026-12-16, base `ee16840`)
+
+- Full documentation audit of all 485 Markdown files: 450 relative
+  links checked, 0 broken; version, contract address, chain ID and
+  RPC references all consistent with deployments (npm
+  `gaspass-sdk@0.1.36`, SDK 1,091/1,091 = repo, native 21 sponsored
+  / 8 declines, locked 204.997850804 PROS, demo v15 current).
+  Historical figures remain labelled historical. Gates re-run green:
+  counts-manifest 170 checks, doc-claims, doc-consistency,
+  evidence-index, verify-claims 99/99, judge-repro 7/7, SDK suite
+  1,091/1,091 with documented prerequisites.
+- Last comparative-material remnants removed from the current tree:
+  two dangling references to research notes deleted 2026-12-16 and
+  two historical wording lines in `reports/10H_FINAL_REPORT.md` and
+  `evidence/r23-closure/R23-REFERENCE-INVENTORY.md`; the word now
+  appears nowhere in the current tree (git history unchanged).
+- The dated "Unreleased" round entries below are the record as
+  written at the time; their work shipped in the same-day npm
+  publishes up to v0.1.36 above. Counts unchanged: app
+  1,931/1,931, detector 404/404, monitor 76/76, claims 99/99,
+  Foundry 1,954, bundle 155 files. No contract/SDK edit, form
+  submit/email/wallet/live tx/npm publish/demo upload in this pass.
+
 ## npm 0.1.36 publish (2026-12-16)
 
 - Published `gaspass-sdk@0.1.36` (owner-approved; registry latest

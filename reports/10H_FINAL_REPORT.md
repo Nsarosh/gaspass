@@ -8,7 +8,7 @@
 > `gaspass-sdk` v0.1.23; demo v6 (recording counts at `197068b`
 > disclosed vs current). Gmail organizer-reply re-check
 > 2026-12-12 ~13:16 Asia/Dhaka: **still no reply** (only the sent
-> cohort_50 email). Competitor web check Round 25: no public
+> cohort_50 email). External web check Round 25: no public
 > Track 1 submission delta found; Pharos agent/RWA
 > gas-sponsorship framing unchanged. Structure follows §18 (A–N)
 > of the supplied master prompt
@@ -180,8 +180,8 @@ live detector feed; generated API reference; demo video v6
 ## F. Research
 
 Primary sources (recorded in `reports/10H_R3_RESEARCH.md`,
-`reports/COMPETITOR_SCAN_2026-12-12.md`,
-`reports/COMPETITOR_DEEP_ANALYSIS.md`,
+(two ecosystem research notes removed from the tree
+2026-12-16),
 `reports/JUDGE_SIMULATION_R4_2026-12-12.md`): ERC-7769
 (https://ercs.ethereum.org/ERCS/erc-7769), ERC-7677
 (https://eips-wg.github.io/EIPs/7677/), Candide bundler/paymaster

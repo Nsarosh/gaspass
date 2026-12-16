@@ -435,7 +435,7 @@ unit record instead of editing its steps.
 - submission-bundle/MANIFEST.md:34 — Demo v4 prepared locally, NOT uploaded (2026-12-12, S1): 154 s 1080p60 Frost Blue re-render outside repo (sha256 99b3a010471bf306…, 13,879,844 bytes; AI suite +
 - submission-bundle/MANIFEST.md:38 — Demo v4 PUBLISHED (2026-12-12, owner-approved upload as-is): https://github.com/Nsarosh/gaspass/releases/tag/demo-v4 — gaspass-demo-v4.mp4 (154 s, 13,879,844 by
 - submission-bundle/MANIFEST.md:40 — Gap 1–4 integration (2026-12-12): registration/track owner pack + final Dec 15 email draft (registration/track UNCONFIRMED, nothing submitted/emailed), registra
-- submission-bundle/MANIFEST.md:42 — Competitor deep-analysis S3 (2026-12-12): claims.json prediction→receipt→wei + verifier (judge-repro step 6), README judging-criteria/bare-clone table, dashboar
+- submission-bundle/MANIFEST.md:42 — Ecosystem deep-analysis S3 (2026-12-12): claims.json prediction→receipt→wei + verifier (judge-repro step 6), README judging-criteria/bare-clone table, dashboar
 
 ### `submission-bundle/PROJECT_README.md`
 
