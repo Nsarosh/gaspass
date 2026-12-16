@@ -9,7 +9,7 @@
     "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^10.17.0",
     "tsx": "^4.23.15",
-    "typescript": "^5.7.0",
+    "typescript": "^7.0.2",
     "typescript-eslint": "^8.75.0",
     "vitest": "^4.1.12"
   },
