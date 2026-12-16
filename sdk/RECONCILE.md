@@ -35,7 +35,12 @@ result.outcome;       // { transactionHash, userOpHash, receiptStatus, success }
 
 Wei/gas fields accept `bigint` (preferred), safe-integer numbers, decimal
 strings, or `0x` hex quantities, so raw JSON-RPC evidence can be passed
-verbatim. Malformed evidence never throws — it becomes failed checks.
+verbatim. Malformed JSON-shaped evidence never throws — it becomes
+failed checks. (Hostile objects with throwing getters/Proxies are
+caller bugs, not evidence, and may still throw.) The same settlement
+or reserve seen in two sources (accounting record, decoded event,
+raw log) must agree field-for-field across sources, and a rejected
+or still-pending submission can never reconcile.
 
 ### Inputs
 

@@ -327,7 +327,17 @@ describe('synthetic GasPass UserOp', () => {
       ...base,
       submission: { ...base.submission, expectedSuccess: false },
       bundler: { ...(base.bundler as object), success: false },
-      chainReceipt: { ...base.chainReceipt, success: false },
+      chainReceipt: {
+        ...base.chainReceipt,
+        success: false,
+        // SpendSettled mode must say opReverted (1) for an inner
+        // revert; mode 0 here would contradict success=false (M2).
+        logs: [{ ...spendSettledLog, data: `0x${word(1n)}${word(900n)}${word(300n)}${word(750n)}${word(150n)}` }],
+      },
+      accounting: {
+        ...base.accounting,
+        settlements: [{ ...(base.accounting?.settlements?.[0] as object), mode: 'opReverted' } as never],
+      },
     });
     expect(r.verdict).toBe('reconciled');
     expect(r.outcome.success).toBe(false);
@@ -469,5 +479,196 @@ describe('adversarial malformed receipts', () => {
     const r = reconcileReceipt(null as never);
     expect(r.verdict).toBe('mismatch');
     expect(check(r, 'input.shape')?.status).toBe('fail');
+  });
+});
+
+// Fix-all round 2026-12-16 (Sergeant 1): additive fail-closed checks.
+// Every case below reconciled (or threw) before the fix.
+describe('fix-all 2026-12-16 cross-source and contradiction checks', () => {
+  it('M1: accounting settlement amounts differing from the SpendSettled log are a mismatch', () => {
+    const base = gasPass();
+    const r = reconcileReceipt({
+      ...base,
+      accounting: {
+        ...base.accounting,
+        // Internally consistent identity, but not the log's amounts.
+        settlements: [{ userOpHash: USER_OP_HASH, mode: 0, actualGasCostWei: 999n, streamPortionWei: 0n, basePortionWei: 1_149n, postOpGasReserveCostWei: 150n }],
+      },
+    });
+    expect(r.verdict).toBe('mismatch');
+    expect(check(r, 'settlement.cross-source')?.status).toBe('fail');
+  });
+
+  it('M1: decoded QuotaReserved disagreeing with the raw QuotaReserved log is a mismatch', () => {
+    const r = reconcileReceipt({
+      submission: { kind: 'directTransaction', transactionHash: BUNDLE_TX, sender: SENDER, nonce: 5n, expectedReserveWei: 100n },
+      chainReceipt: {
+        transactionHash: BUNDLE_TX,
+        status: 'success',
+        events: [{ name: 'QuotaReserved', sender: SENDER, nonce: 5n, reservedWei: 100n, remainingWei: 900n }],
+        logs: [{
+          address: SPONSOR,
+          topics: [QUOTA_RESERVED_TOPIC0, `0x${'0'.repeat(24)}${SENDER.slice(2).toLowerCase()}`, `0x${word(5n)}`],
+          data: `0x${word(777n)}${word(223n)}`,
+          transactionHash: BUNDLE_TX,
+        }],
+      },
+      accounting: { quotaBeforeWei: 1_000n, quotaAfterWei: 900n },
+    });
+    expect(r.verdict).toBe('mismatch');
+    expect(check(r, 'accounting.reserve-cross-source')?.status).toBe('fail');
+  });
+
+  it('M2: success/status/mode contradictions are mismatches', () => {
+    const base = gasPass();
+    // Chain success=true inside a reverted transaction.
+    const r1 = reconcileReceipt({
+      ...base,
+      submission: { ...base.submission, expectedSuccess: undefined, expectedReceiptStatus: undefined },
+      bundler: null,
+      chainReceipt: { ...base.chainReceipt, status: 'reverted', success: true },
+    });
+    expect(r1.verdict).toBe('mismatch');
+    expect(check(r1, 'chain.success-status')?.status).toBe('fail');
+    // Direct transaction: expectedSuccess=true but receipt reverted.
+    const r2 = reconcileReceipt({
+      submission: { kind: 'directTransaction', transactionHash: BUNDLE_TX, sender: SENDER, expectedSuccess: true },
+      chainReceipt: {
+        transactionHash: BUNDLE_TX,
+        status: 'reverted',
+        events: [{ name: 'QuotaReserved', sender: SENDER, reservedWei: 100n, remainingWei: 900n }],
+      },
+    });
+    expect(r2.verdict).toBe('mismatch');
+    expect(check(r2, 'chain.success-expected-status')?.status).toBe('fail');
+    // Settlement mode opReverted while chain success=true.
+    const r3 = reconcileReceipt({
+      ...base,
+      accounting: {
+        ...base.accounting,
+        settlements: [{ ...(base.accounting?.settlements?.[0] as object), mode: 'opReverted' } as never],
+      },
+    });
+    expect(r3.verdict).toBe('mismatch');
+    expect(check(r3, 'settlement.mode-success')?.status).toBe('fail');
+  });
+
+  it('M3: rejected/pending never reconcile, even with the chain-receipt requirement waived', () => {
+    const rejected = reconcileReceipt({
+      submission: { userOpHash: USER_OP_HASH, outcome: 'rejected' },
+      options: { requirements: { chainReceipt: false } },
+    });
+    expect(rejected.verdict).toBe('mismatch');
+    expect(check(rejected, 'submission.outcome-vs-evidence')?.status).toBe('fail');
+    const pending = reconcileReceipt({
+      submission: { userOpHash: USER_OP_HASH, outcome: 'pending' },
+      options: { requirements: { chainReceipt: false } },
+    });
+    expect(pending.verdict).toBe('inconclusive');
+    expect(check(pending, 'submission.pending-resolved')?.status).toBe('unknown');
+  });
+
+  it('M4: event/settlement transactionHash and settlement user must bind to the submission', () => {
+    const foreignTx = `0x${'44'.repeat(32)}`;
+    const base = gasPass();
+    const r1 = reconcileReceipt({
+      ...base,
+      chainReceipt: {
+        ...base.chainReceipt,
+        logs: undefined,
+        events: [{ name: 'SpendSettled', userOpHash: USER_OP_HASH, user: SENDER, transactionHash: foreignTx, mode: 0, actualGasCostWei: 900n, streamPortionWei: 300n, basePortionWei: 750n, postOpGasReserveCostWei: 150n }],
+      },
+    });
+    expect(r1.verdict).toBe('mismatch');
+    expect(check(r1, 'logs.event-transaction-hash-match')?.status).toBe('fail');
+    const r2 = reconcileReceipt({
+      ...base,
+      accounting: {
+        ...base.accounting,
+        settlements: [{ ...(base.accounting?.settlements?.[0] as object), transactionHash: foreignTx } as never],
+      },
+    });
+    expect(r2.verdict).toBe('mismatch');
+    expect(check(r2, 'settlement.transaction-hash-match')?.status).toBe('fail');
+    const r3 = reconcileReceipt({
+      ...base,
+      accounting: {
+        ...base.accounting,
+        settlements: [{ ...(base.accounting?.settlements?.[0] as object), user: SPONSOR } as never],
+      },
+    });
+    expect(r3.verdict).toBe('mismatch');
+    expect(check(r3, 'settlement.user-match')?.status).toBe('fail');
+  });
+
+  it('L1: an empty-shell SpendSettled (no amounts) is inconclusive, never reconciled', () => {
+    const base = gasPass();
+    const r = reconcileReceipt({
+      ...base,
+      bundler: null,
+      accounting: null,
+      options: { requirements: { accounting: false, settlement: true } },
+      chainReceipt: {
+        transactionHash: BUNDLE_TX,
+        status: 'success',
+        success: true,
+        events: [{ name: 'SpendSettled', userOpHash: USER_OP_HASH }],
+      },
+    });
+    expect(r.verdict).toBe('inconclusive');
+    expect(check(r, 'settlement.identity')?.status).toBe('unknown');
+  });
+
+  it('L2: garbage bundler log entries and garbage inner blockNumber are mismatches', () => {
+    const base = gasPass();
+    const r1 = reconcileReceipt({ ...base, bundler: { ...(base.bundler as object), logs: [123, 'garbage', null] } });
+    expect(r1.verdict).toBe('mismatch');
+    expect(check(r1, 'bundler.logs-present')?.status).toBe('fail');
+    const bundler = base.bundler as { receipt: object };
+    const r2 = reconcileReceipt({
+      ...base,
+      bundler: { ...bundler, receipt: { ...bundler.receipt, blockNumber: 'garbage' } },
+    });
+    expect(r2.verdict).toBe('mismatch');
+    expect(check(r2, 'bundler.receipt-block-number')?.status).toBe('fail');
+  });
+
+  it('L3: removed:"true", garbage topic padding, >uint256 amounts, and fee conflict are mismatches', () => {
+    const base = gasPass();
+    const r1 = reconcileReceipt({
+      ...base,
+      chainReceipt: { ...base.chainReceipt, logs: [{ ...spendSettledLog, removed: 'true' }] },
+    });
+    expect(r1.verdict).toBe('mismatch');
+    expect(check(r1, 'logs.integrity')?.status).toBe('fail');
+    const r2 = reconcileReceipt({
+      ...base,
+      chainReceipt: {
+        ...base.chainReceipt,
+        logs: [{
+          ...spendSettledLog,
+          topics: [SPEND_SETTLED_TOPIC0, `0x${'33'.repeat(32)}`, `0x${'ff'.repeat(12)}${SENDER.slice(2).toLowerCase()}`, USER_OP_HASH],
+        }],
+      },
+    });
+    expect(r2.verdict).toBe('mismatch');
+    expect(check(r2, 'logs.event-field-format')?.status).toBe('fail');
+    const huge = 1n << 300n;
+    const r3 = reconcileReceipt({
+      ...base,
+      accounting: {
+        ...base.accounting,
+        settlements: [{ userOpHash: USER_OP_HASH, mode: 0, actualGasCostWei: huge, streamPortionWei: 0n, basePortionWei: huge + 150n, postOpGasReserveCostWei: 150n }],
+      },
+    });
+    expect(r3.verdict).toBe('mismatch');
+    expect(check(r3, 'settlement.cost-nonnegative')?.status).toBe('fail');
+    const r4 = reconcileReceipt({
+      ...base,
+      chainReceipt: { ...base.chainReceipt, feeWei: 500n },
+      accounting: { ...base.accounting, feeWei: 999n },
+    });
+    expect(r4.verdict).toBe('mismatch');
+    expect(check(r4, 'accounting.fee-conflict')?.status).toBe('fail');
   });
 });
