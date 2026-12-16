@@ -3,9 +3,10 @@
 Send-ready documentation bundle for GasPass, native-first
 gas-sponsorship infrastructure on the Pharos Atlantic testnet
 (chain ID 688689). Track 1 `Custom willPay Policy Contract`
-(`GasPassNativeSponsor`, organizer-funded 205 PROS locked, 13
-sponsored native type-`0x53` transactions, sender delta 0 wei on
-all 21) is the primary, live-proven rail; the ERC-4337 paymaster
+(`GasPassNativeSponsor`, organizer-funded 205 PROS locked, 21
+sponsored native type-`0x53` transactions (2 on 2026-12-13 +
+6 M + 5 F on 2026-12-15 + 8 round-3 on 2026-12-16), sender
+delta 0 wei on all 21) is the primary, live-proven rail; the ERC-4337 paymaster
 system on the canonical EntryPoint v0.7.0 is the supporting,
 portable rail.
 
@@ -37,7 +38,7 @@ counts: Foundry 1,954/0/0, SDK 991/991 (53 files, 357 exports; published npm `ga
    formats, with ready / needs-user / needs-confirmation status.
 6. `SUBMISSION_ROUTE_AND_READINESS.md` — deadlines/forms/artifacts/
    judging/ChallengeSponsor + repo/LICENSE/demo/hosted prep.
-7. `SOURCE_REFERENCE.md` — bundle copies re-synced 2026-12-15
+7. `SOURCE_REFERENCE.md` — bundle copies re-synced 2026-12-16
    against `main` (final submitted commit recorded at submission),
    public repo
    https://github.com/Nsarosh/gaspass (MIT, clean-clone gate PASSED
@@ -86,9 +87,13 @@ counts: Foundry 1,954/0/0, SDK 991/991 (53 files, 357 exports; published npm `ga
   funding/sponsor, bundler-live (op6), quota-redeploy, R-23 closure,
   full-stack redeploy, live-target-call, scoped-authorization and
   native-willpay-adapter. The Dec-15 M/F extended-proof evidence
-  dirs (`evidence/native-proof-extended*/`) are repo-only; their
-  hashes are in `submission/FINAL_FORM_DRAFT.md` §9.
-- `deployment/` — byte-identical copies of all eight repo-root
+  dirs (`evidence/native-proof-extended*/`) and the Dec-16
+  round-3 / decline evidence dirs (`evidence/native-round3/`,
+  `evidence/native-decline-broadcasts/`) are repo-only and are
+  NOT copied into this bundle; their hashes are in
+  `submission/FINAL_FORM_DRAFT.md` §9 and
+  `submission/FORM_TRACK1_FROZEN.md`.
+- `deployment/` — byte-identical copies of all six repo-root
   `deployments/` records (singleton `atlantic-testnet.json`,
   scoped-proof, full-stack, R-23 closure, quota units, and
   `native-sponsor.json` — sponsor deployed 2026-12-12, 205 PROS locked 2026-12-13, live proof (21 sponsored txs), locked 204.997850804 PROS) plus `DEPLOYMENT_RECORD_NOTE.md`.

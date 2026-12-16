@@ -84,6 +84,15 @@ export function StatusStrip({
     error: verificationError,
     connection,
   });
+  // One environment kind for pill AND wording: "live chain reads"
+  // may only be stated when the RPC actually answered connected;
+  // a selected-but-unanswered live source is UNKNOWN, never LIVE
+  // (same wording rule as Settings).
+  const envKind = deriveEnvironmentKind({
+    source,
+    connectionStatus: connection?.status ?? null,
+    connectionLoading,
+  });
   const checkedAt = timeLabel(connection?.checkedAt);
   const freshness = !demo && now ? classifyFreshness(connection?.checkedAt, now) : null;
   const ageLabel = freshness ? formatAge(freshness.ageMs) : null;
@@ -106,17 +115,13 @@ export function StatusStrip({
           summary and the axes below are the detail). */}
       {variant === 'bar' ? (
       <div className="env-summary">
-        <EnvironmentPill
-          kind={deriveEnvironmentKind({
-            source,
-            connectionStatus: connection?.status ?? null,
-            connectionLoading,
-          })}
-        />
+        <EnvironmentPill kind={envKind} />
         <span className="env-summary-text">
           {demo
             ? 'Demo sample data — not chain reads'
-            : 'Live chain reads · read-only'}
+            : envKind === 'live'
+              ? 'Live chain reads · read-only'
+              : 'Live selected — RPC UNKNOWN · read-only'}
           {' · '}
           {rpc.state ? <TrustStatePill state={rpc.state} /> : null}{' '}
           {rpc.state === 'NOT CONNECTED'
@@ -148,19 +153,19 @@ export function StatusStrip({
       <div className={`env-cell ${demo ? 'demo' : 'live'}`}>
         <div className="env-label">Environment</div>
         <div className="env-value">
-          <EnvironmentPill
-            kind={deriveEnvironmentKind({
-              source,
-              connectionStatus: connection?.status ?? null,
-              connectionLoading,
-            })}
-          />{' '}
-          {demo ? 'Demo — sample data' : 'Live — chain reads'}
+          <EnvironmentPill kind={envKind} />{' '}
+          {demo
+            ? 'Demo — sample data'
+            : envKind === 'live'
+              ? 'Live — chain reads'
+              : 'Live selected — RPC UNKNOWN'}
         </div>
         <div className="env-detail">
           {demo
             ? 'Fixed sample values. No chain is read.'
-            : 'Read-only reads of the configured contracts. No wallet, no writes.'}
+            : envKind === 'live'
+              ? 'Read-only reads of the configured contracts. No wallet, no writes.'
+              : 'Live adapter selected, but the RPC check has not answered connected — values are UNKNOWN, not chain reads. No wallet, no writes.'}
         </div>
       </div>
 

@@ -47,9 +47,13 @@ Checks, offline, from the repo root:
    live bundler/native proof, PREFLIGHT_CLI still claiming the
    CLI assumes authorization, QUOTA_ENGINE_SPEC still claiming
    the maximal-config deadlock — fails here instead of shipping.
-10. Deep docs sweep (2026-12-15): the lock-spend percentage
-    recomputes from 0.002149196 / 205 (0.00041% was the M-era
-    figure under the 21-tx total); the current 981 SDK suite is
+10. Deep docs sweep (2026-12-15, percentage re-derived
+    2026-12-16): every lock-spend / returnable percentage in
+    judge docs + current bundle mirrors recomputes from
+    scripts/counts-manifest.json lockedWei against
+    deployments/native-sponsor.json fundingLockedWei (spent
+    0.001048%, remaining 99.99895% at the 21-tx total; the
+    13-tx-era 0.00065% / 99.99935% pair fails); the current 981 SDK suite is
     never paired with an old file count (53 files; dated
     911/919 recounts at 50 files, the 939 recount at 51 files and
     the 976 recount at 52 files stay legitimate history);
@@ -258,7 +262,7 @@ STALE = [
     "published latest v0.1.30",        # npm latest is v0.1.32 (2026-12-16)
     "extended native sequences took 20 attempts",  # F-only scope; extended total is 38 attempts / 36 landed (M 18/18, F 20/18)
     "Attempts are disclosed as 20 attempted",  # ditto, audit-guide form
-    "27 hashes incl",                  # judge-facing hashes are 42 (verify-claims recount 2026-12-15)
+    "27 hashes incl",                  # judge-facing hashes are 64 (verify-claims recount 2026-12-16)
     "32 addresses, explorer links",    # judge-facing addresses are 33 (ditto)
     "gaspass-sdk@0.1.30",              # ditto, install-pin form
     "v0.1.30 is the published",        # ditto, FAQ form
@@ -350,7 +354,13 @@ STALE = [
     "53-test gap",                 # 73-test gap vs npm 866 (bug-hunt recount)
     "docs now cite 2,002",         # docs cite 2,050 (health-gauge recount)
     "app count 2,002",             # current app is 2,050/2,050 (35 suites); plain 2,002 stays legitimate only as labelled recount history
-    "0.00041%",                    # 0.002149196/205 = 0.00065% (21-tx cumulative); 0.00041% was the M-era subtotal
+    "0.00041%",                    # M-era subtotal percentage; 21-tx cumulative spent is 0.001048%
+    "0.00065%",                    # 13-tx-era spent percentage (0.001333252/205); 21-tx cumulative is 0.001048%
+    "99.99935%",                   # 13-tx-era returnable percentage; 21-tx cumulative remaining is 99.99895%
+    "42 judge-facing hashes",      # judge-facing hashes are 64 (verify-claims recount 2026-12-16, incl. round-3 paste hashes)
+    "56 judge-facing hashes",      # ditto: 56 was pre-round-3-paste-hash count
+    "eight deployment record",     # six deployment records in deployments/ (2026-12-16)
+    "all eight repo-root",         # ditto, bundle README form
     "142 files",                   # bundle is 143 files (FORM_TRACK1_FROZEN paste source copied in, 2026-12-15)
     "939/939",                     # SDK is 961/961 (deep bug-hunt S1 +22, 2026-12-15); plain 939 stays legitimate as labelled recount history
     "SDK 939 / app 2,050 are",     # current headline is SDK 961 / app 2,050 (deep bug-hunt recount)
@@ -487,6 +497,11 @@ MIRROR_PAIRS = [
     ("docs/ARCHITECTURE_OVERVIEW.md",
      "submission-bundle/feature-ui/ARCHITECTURE_OVERVIEW.md"),
     ("TEST_EVIDENCE.md", "submission-bundle/audit/TEST_EVIDENCE.md"),
+    ("CHANGELOG.md", "submission-bundle/audit/CHANGELOG.md"),
+    ("docs/STATIC_ANALYSIS_REPORT.md",
+     "submission-bundle/audit/STATIC_ANALYSIS_REPORT.md"),
+    ("app/docs/DESIGN_SYSTEM.md",
+     "submission-bundle/feature-ui/UI_DESIGN_SYSTEM.md"),
 ]
 
 # "**N** <up to 60 non-paren chars> (a + b + ...)" — integers only,
@@ -799,21 +814,48 @@ def main():
     # Deep docs sweep (check 10, 2026-12-15).
     import hashlib
 
+    # Lock percentages derive from the manifest/deployment records,
+    # never from a hard-coded fee: spent = funding - locked.
+    counts_manifest = json.loads(read("scripts/counts-manifest.json"))
+    native_deployment = json.loads(read("deployments/native-sponsor.json"))
+    funding_wei = int(native_deployment["fundingLockedWei"])
+    locked_wei = int(counts_manifest["lockedWei"])
+    spent_pct = (funding_wei - locked_wei) / funding_wei * 100
+    remaining_pct = locked_wei / funding_wei * 100
+    pct_seen = {"spent": 0, "remaining": 0}
     for rel in JUDGE_DOCS + bundle_current:
         if not os.path.exists(os.path.join(ROOT, rel)):
             continue
         text = normalized(rel)
-        for m in re.finditer(
-            r"0\.001333252 PROS[^)]{0,80}?\((\d+\.\d+)% of the", text
-        ):
-            claimed_pct = float(m.group(1))
-            decimals = len(m.group(1).split(".")[1])
-            expected_pct = 0.002149196 / 205 * 100
+        claims_pct = []
+        for m in re.finditer(r"(\d+\.\d+)% of the lock", text):
+            kind = "spent" if float(m.group(1)) < 50 else "remaining"
+            claims_pct.append((kind, m.group(1)))
+        for m in re.finditer(r"(\d+\.\d+)% returnable", text):
+            claims_pct.append(("remaining", m.group(1)))
+        for m in re.finditer(r"\((\d+\.\d+)%, wei-exact\)", text):
+            claims_pct.append(("remaining", m.group(1)))
+        for kind, claimed in claims_pct:
+            pct_seen[kind] += 1
+            claimed_pct = float(claimed)
+            decimals = len(claimed.split(".")[1])
+            expected_pct = spent_pct if kind == "spent" else remaining_pct
             if abs(claimed_pct - expected_pct) > 0.5 * 10 ** -decimals + 1e-12:
                 failures.append(
-                    f"lock-spend percentage in {rel}: {claimed_pct}% != "
-                    f"0.002149196/205 = {expected_pct:.5f}%"
+                    f"lock {kind} percentage in {rel}: {claimed_pct}% != "
+                    f"manifest/deployment-derived {expected_pct:.6f}% "
+                    f"(funding {funding_wei} wei, locked {locked_wei} wei)"
                 )
+    if pct_seen["spent"] == 0 or pct_seen["remaining"] == 0:
+        failures.append(
+            f"lock percentage claims missing (spent {pct_seen['spent']}, "
+            f"remaining {pct_seen['remaining']}); deleting every "
+            f"percentage must not evade the derived check"
+        )
+    for rel in JUDGE_DOCS + bundle_current:
+        if not os.path.exists(os.path.join(ROOT, rel)):
+            continue
+        text = normalized(rel)
         for m in re.finditer(r"\((50|51|52) files\b", text):
             before = text[max(0, m.start() - 200):m.start()]
             counts = re.findall(r"\b(991|986|982|981|976|973|968|964|961|939|919|911|884)\b", before)
@@ -943,6 +985,20 @@ def main():
         r"M/F extensions to 21",
         r"extended 2026-12-15 \(M \+ F\) to 21",
     ]
+    # Unscoped "13 sponsored" as a current total (bundle README
+    # carried it beside "all 21"); scoped historical forms are
+    # always "to 13 sponsored" (Dec-15 M/F extension), so only the
+    # unscoped form fails. Judge docs + bundle only: app/index.html
+    # is the website surface, gated by its own suite.
+    for rel in JUDGE_DOCS + bundle_current:
+        if not os.path.exists(os.path.join(ROOT, rel)):
+            continue
+        if re.search(r"(?<!to )13 sponsored", normalized(rel)):
+            failures.append(
+                f"unscoped 13 sponsored in {rel}: current total is 21 "
+                f"(2 + 6 M + 5 F + 8 round-3); scope Dec-15 history "
+                f"as 'to 13 sponsored'"
+            )
     for rel in JUDGE_DOCS + bundle_current + ["app/index.html"]:
         if not os.path.exists(os.path.join(ROOT, rel)):
             continue

@@ -22,11 +22,13 @@ dated record of that day.
 **Update (2026-12-15):** CI exists (`.github/workflows/ci.yml`,
 7 jobs: 6 gating + 1 report-only; plus `pages.yml`), the read-only
 dashboard is hosted at https://nsarosh.github.io/gaspass/, and demo
-video v13 is public (it predates the 13-tx native proof; no v14 is
+video v13 is public (it predates the Dec-15 extension to 13 sponsored txs and the Dec-16 round-3 extension to 21; no v14 is
 uploaded as current). Track 1 is funded (205 PROS locked
-2026-12-13) with 13 sponsored native transactions live-proven
-(2 + 6 M + 5 F, sender delta 0 wei on all 13, locked
-204.998666748 PROS). The final form is still not submitted; owner
+2026-12-13), extended 2026-12-15 to 13 sponsored native
+transactions live-proven (2 + 6 M + 5 F, sender delta 0 wei on
+all 13, locked then 204.998666748 PROS), then 2026-12-16
+round-3 to 21 sponsored cumulative (2 + 6 M + 5 F + 8 round-3,
+sender delta 0 wei on all 21, locked 204.997850804 PROS). The final form is still not submitted; owner
 go + live-form screenshot remain hard gates. Sections below keep
 their dated decision record where labelled; §6 states current
 repo/CI/demo/hosted state.

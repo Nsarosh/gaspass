@@ -1,5 +1,813 @@
 # CHANGELOG — GasPass
 
+## Unreleased — Fix-all round 2, Sergeant 3 docs/gates (2026-12-16)
+
+- Lock percentages corrected everywhere current: spent
+  **0.001048%**, remaining **99.99895%** (21-tx cumulative fees
+  0.002149196 PROS, locked 204.997850804 PROS); the 13-tx-era
+  13-tx-era percentage pair is gone from current surfaces and the
+  doc-claims gate now derives both percentages from
+  counts-manifest `lockedWei` vs deployment `fundingLockedWei`.
+- Sponsored breakdown attribution fixed (2 on 2026-12-13 + 6 M +
+  5 F on 2026-12-15 + 8 round-3 on 2026-12-16 = 21) in README,
+  ARCHITECTURE, FAQ, EVIDENCE_PACK_INDEX, FINAL_FORM_DRAFT,
+  FORM_TRACK1_FROZEN, DEMO_V9 plan, SOURCE_REFERENCE and
+  SUBMISSION_CHECKLIST; unscoped "13 sponsored" current totals
+  corrected and banned by gate (scoped "to 13 sponsored" history
+  stays). Form paste blocks gained the 8 round-3 sponsored hashes;
+  "+6 config" scoped to the decline batch (round-3 a further 10
+  config broadcasts, hashes not recorded). EVIDENCE_MAP
+  judge-facing hashes 42 -> 64 (56 + 8 round-3 paste hashes, rows
+  added to VERIFY_EVERY_CLAIM).
+- Claims repo suite 986/+5 corrected to **991/+10** (bundle copy
+  too) and bound in the counts-manifest gate (143 checks).
+- Bundle mirrors re-synced (audit/CHANGELOG,
+  audit/STATIC_ANALYSIS_REPORT, feature-ui/UI_DESIGN_SYSTEM royal
+  blue + white, Frost Blue labelled history) with mirror pairs
+  added to the doc-claims gate; bundle evidence round-3/decline
+  dirs disclosed repo-only; SOURCE_REFERENCE byte-identical claim
+  corrected; deployment records eight -> six;
+  native-sponsor.json as-of labelled post-round-3, declineProof
+  totals updated (8 landed, all decisions, batch scope labelled).
+- CI Foundry gate made exact (`passed == MIN_PASSED`); Pages
+  gained the exact app test-count gate; CI.md SDK declaration
+  reconciliation re-measured (817 declarations + 174 net
+  expansion = 991); DEMO_SCRIPT counts unified + adapter scope;
+  stale dates/pointers fixed (README counts heading, TEST_EVIDENCE
+  monitor 76/76, engines >=20.19, coverage comment, bundler mock
+  36 tests, sdk CHANGELOG unreleased note, limits-stated-once
+  claim); competitor doc count fixes only (breakdown, 222 -> 11
+  root-level Markdown). Counts unchanged: SDK 991/991, app
+  1,895/1,895, detector 396/396, monitor 76/76, claims 99/99,
+  bundle 143 files. No form submit/email/wallet/live tx/npm
+  publish/demo upload in this pass.
+
+## Unreleased — Daily improve round (2026-12-16 11:40)
+
+- SDK: reconcile no longer reconciles a submission identified only
+  by `userOpHash` against an unrelated transaction's receipt — the
+  receipt must bind via its own `userOpHash`, a matching
+  `transactionHash`, or an event carrying the `userOpHash`;
+  explain's accept-contradiction guard now also fires on unknown
+  freshness and missing fee. SDK stays **991/991** (53 files;
+  published npm v0.1.32 suite 981/981, +10 repo-only).
+- Monitor: `rpc_url` host-only redaction no longer crashes on an
+  out-of-range port. Monitor stays **76/76**.
+- Website: hero receipt meter labelled as the ERC-4337 I1 ledger
+  (separate rail); streams-OFF scope qualifier (dashboard-read
+  units; ON only on the latched R-23 closure unit) in Overview,
+  Developer Hub and Settings. App stays **1,895/1,895** (34 suites).
+- Docs/form: BOUNDARY_PROOF decline count corrected to eight
+  broadcasts / all Decisions 9/6/8/3/2/1/4/7; form paste demo-v13
+  date attribution corrected (Dec-15 to 13 sponsored, Dec-16
+  round-3 to 21); 13-total-then-21 step restored in
+  VERIFY_EVERY_CLAIM and NATIVE_WILLPAY_ADAPTER (+ bundle mirrors,
+  manifest rows regenerated; bundle still 143 files). Native proof
+  unchanged: 21 sponsored, 8 declines, locked 204.997850804 PROS,
+  budgets 0/0.
+
+## Unreleased — Bug-hunt round (2026-12-16 10:30)
+
+- Detector: inverted/negative scan range is UNKNOWN, never HEALTHY
+  on an unscanned window; `chain_id` must be a positive int (not
+  bool) and `max_block_age_seconds` finite and > 0 (NaN disabled
+  staleness checks). Detector 395 -> **396/396**.
+- Monitor: `STORM_CLEARED` only on a HEALTHY clean run (UNKNOWN
+  keeps `storm_active`); explicit `max_log_span: 0` honoured (was
+  widened to 999); null config values keep defaults instead of
+  crashing; `rpc_url`/webhook printed host-only in logs and
+  `--print-config`. Monitor 72 -> **76/76**.
+- SDK: `eth_getCode` non-hex answers rejected (client init +
+  initCode decision); explain no longer reports non-quota
+  shortfalls as quota shortfalls; `decodePaymasterData` rejects a
+  zero `validUntil` anchor; `packUserOperation` rejects zero
+  paymaster gas limits. SDK 986 -> **991/991** (53 files, +5
+  regressions; published npm v0.1.32 suite remains 981/981, +10
+  repo-only until a future publish).
+- Website: native-first dual-rail scope line, "Sponsor
+  Intelligence is open" grammar, lookup label accuracy, claim-index
+  keywords derived from records. App 1,892 -> **1,895/1,895**
+  (34 suites, +3 checks).
+- Gates/docs: verify-claims cross-checks round-3 decline evidence
+  directly (8/8 decisions, status/locked-delta/sender-paid) with an
+  exact 99 pass / 20 claims assert; doc-claims bans stale
+  982/1,887/+1 repo-only and superseded counts, AI guard is
+  case-insensitive; stale bundle/docs counts and decomposition
+  arithmetic corrected everywhere. Native proof unchanged: 21
+  sponsored, 8 declines, locked 204.997850804 PROS. No contract
+  edit, form submit/email/wallet/live tx/npm publish/demo upload.
+
+## Unreleased — Bug-hunt round (2026-12-16 08:30)
+
+- Stale 13-transaction headings corrected to 21 sponsored / 8
+  declines; published npm suite misstated as 982 corrected to
+  published 981 / repo 986 / +5 repo-only; AI remnants removed; CI
+  exact suite-count asserts; Overview honest UNKNOWN label;
+  doctor/simulate/monitor validation regressions. SDK 982 ->
+  **986/986** (53 files, +4), app 1,887 -> **1,892/1,892**
+  (34 suites, +5). Native proof unchanged: 21 sponsored, 8
+  declines, locked 204.997850804 PROS.
+
+## Unreleased — Bug-hunt round (2026-12-16 06:30)
+
+- SDK: `execute()` now validates the call before queueing, so a
+  malformed call throws locally instead of first sending a stream
+  checkpoint (and possibly reservation) transaction. SDK
+  981 -> **982/982** (53 files; +1 regression test; published npm
+  v0.1.32 suite remains 981/981, so the +1 is repo-only until a
+  future publish).
+- Website: Proof tab native timeline corrected 13 -> 21
+  transactions with round-3 (steps 14-21) source attribution;
+  app count decomposition arithmetic completed (2,100 − 225
+  AI-suite removal + 5 RPC + 7 bug-hunt = **1,887/1,887**, 34
+  suites); quota-proof scenario denominator clarified (16 named
+  scenarios, 26 scenario tests); Developer Hub now foregrounds
+  the CLI (audit/doctor/preflight, same package) with the install
+  pinned to `gaspass-sdk@0.1.32`; RPC background watchdog margin
+  fixed (15s -> 18s, above retry delay + transport ceiling);
+  duplicate Sponsor Intelligence next-step card fixed; dead
+  AI-suite CSS remnants removed.
+- Gates: counts-manifest refuses unknown flags, checks app test
+  chain set equality against disk, and pins CI `MIN_PASSED` as an
+  exact line; verify-claims requires strict-true verification
+  flags and non-empty decline/config arrays; five gate scripts'
+  main guards resolve symlinks (a symlinked gate no longer exits
+  0 without running).
+- Docs: docs index orphan AI-suite fragment removed; count sync
+  SDK 982 / app 1,887 across judge docs, form drafts, app surface,
+  claims pins, bundle mirrors and preview generators; native
+  proof unchanged: 21 sponsored, 8 declines, locked
+  204.997850804 PROS. No contract edit, form submit/email/wallet/
+  live tx/npm publish/demo upload in this pass.
+
+## Unreleased — Improve2 integration (2026-12-16)
+
+- Docs/form/evidence: native-first 3-sentence form short
+  description (native type 0x53, 205 PROS locked, 13 sponsored,
+  sender delta 0 wei, locked 204.998666748 PROS, budgets 0/0) in
+  the form draft and Track 1 frozen paste source; EVIDENCE_MAP
+  links the Dec-13/M/F native evidence packs; table rendering
+  fixes; LIMITATIONS sync note; dated royal screenshot embedded
+  early in README outside the first 4,000 bytes.
+- Website: command palette finds Sponsor Inspector and Judge
+  Verify-All; dead dark-theme CSS removed (stylesheet margin
+  recovered); Risk Signals rename completed on user-visible
+  strings; aria-label, palette-focus and mobile table-scroll
+  fixes. App 2,090 -> **2,100/2,100** (36 suites, +10 regression
+  checks); count-sync across judge docs, form drafts, app
+  surface, claims pins, bundle mirrors and preview generators.
+- Gates/scripts: willPay preview matrix offline mode ignores
+  ambient RPC env (explicit --rpc only); judge-repro exit 3 is
+  SKIP only for the documented python3-missing skip; examples
+  index labels the live operator example honestly; invariant
+  catalogue gate wired into CI; counts-manifest counts test
+  files/suites on disk (53 checks); verify-claims reports a FAIL
+  verdict instead of crashing on missing/malformed claims.
+  SDK **981/981**, Foundry 1,954, claims 99/99, exports 357,
+  npm v0.1.32 unchanged; native proof unchanged. No contract
+  edit, form submit/email/wallet/live tx/npm publish/demo
+  upload in this pass.
+
+## npm 0.1.32 sync (2026-12-16)
+
+- Published npm `gaspass-sdk` v0.1.32 carries the same SDK suite
+  as the repo, **981/981** (53 files, 357 exports), closing the
+  +115 gap against v0.1.31 (published suite 866). Count-sync
+  across judge docs, form draft + frozen forms (version lines
+  only), app surface + pinned tests, claims pins, shipped SDK
+  guides, bundle mirrors and preview generators; doc-claims gate
+  bans the superseded repo-only-gap / v0.1.31-current forms
+  (dated recount history preserved). Foundry 1,954, app
+  2,090/2,090, claims 99/99 unchanged; native proof unchanged:
+  13 sponsored txs, sender delta 0 wei on all 13, locked
+  204.998666748 PROS. No contract edit, form submit/email/wallet/
+  live tx/demo upload in this pass.
+
+## Unreleased — Website-improve integration (2026-12-16)
+
+- Inspector stale sub-line/failures/copy follow the loading verdict
+  rule; Transaction Explorer renders UNKNOWN as unknown (not
+  not-reached) with status-aware no-rejection copy; Reservations
+  never claims inclusion for Failed/Released; DEMO icon contrast
+  2.39:1 -> 5.91:1, Why touch target 24px/44px mobile,
+  aria-controls target fix, shortcuts dialog 100dvh; Overview
+  native note states the reserve two layers (sender quota keeps
+  full reserve, no quota refund; locked charged only actual fee).
+  App 2,083 -> **2,090/2,090** (36 suites, +7 regression checks);
+  count-sync across judge docs, form drafts, app surface, claims
+  pins, bundle mirrors and preview generators; SDK **981/981**,
+  Foundry 1,954, claims 99/99 unchanged. No contract edit, form
+  submit/email/wallet/live tx/npm publish/demo upload in this pass.
+
+## Unreleased — Supplied-brief integration (2026-12-16)
+
+- Merged three branches onto main `5abe6e5`: S1 gate boundary
+  checks (`35f31ea`: doc-consistency/verify-claims boundary-aware
+  checks, willpay preview-matrix empty-evidence FAIL + encoder
+  validation, doc-claims reference-link check, SDK DX exports;
+  SDK count unchanged); S2 app fixes (`4868d9d`: claim-search
+  keyword derive, Inspector Reading hero, table landmarks,
+  health-gauge final value; app 2,078 -> **2,083/2,083**, 36
+  suites, +5 regression checks); S3 docs/evidence/security
+  (`b08597d`: TEST_EVIDENCE pointer + bundle mirror, THREAT_MODEL
+  residual correction + explicit no-external-audit /
+  no-public-bundler / native-reserve two-layer residuals,
+  SECURITY.md single-operator line, stale-headline gate).
+  Count-sync app 2,083 across judge docs, form drafts, app
+  surface, claims pins, bundle mirrors and preview generators
+  (social preview regenerated); SDK **981/981**, Foundry 1,954,
+  detector 420/420, exports 357, claims 99/99 unchanged;
+  published npm v0.1.31 suite 866 unchanged, gap +115 repo-only;
+  dated recount history preserved; doc-claims gate bans the
+  superseded 2,078/2,078 forms. No contract edit, form
+  submit/email/wallet/live tx/npm publish/demo upload in this
+  pass.
+
+## Unreleased — Audit-fix integration (2026-12-15)
+
+- Count-sync to the merged suites: SDK 976 -> **981/981** (53 files;
+  +5 audit-fix S3 gate/script regression tests in 1 new file;
+  published npm v0.1.31 suite 866 unchanged, gap +110 -> +115
+  repo-only), app 2,071 -> **2,078/2,078** (36 suites; +7 audit-fix
+  S3 RPC-persistence hardening checks); Foundry 1,954, detector
+  420/420, exports 357, claims 99/99 unchanged; extended native
+  attempts scoped everywhere ambiguous (M 18/18, F 20/18, 38/36
+  total). No contract edit, form submit/email/wallet/live tx/npm
+  publish/demo upload in this pass.
+
+## Unreleased — Top-1 improvement integration (2026-12-15)
+
+- Merged three branches onto main `4ebb7ff`: S1 doctor preview
+  parity (`3b67a78`: `checkPayment` reserve/remaining cross-check,
+  mismatch blocks even on Decision 0, absent parity warns, +3
+  tests); S2 Sponsor Inspector stale-verdict guard (`5ec550f`:
+  inputs-changed warning, copy summary, reset, Enter, aria-busy;
+  app count unchanged); S3 README judge-map pointer (`b0c0c87`,
+  add-only outside the first 4,000 bytes). Count-sync measured:
+  SDK 973 -> **976/976** (52 files; chain 884 + 27 + 8 + 20 + 22
+  + 7 + 5 + 3 = 976), app **2,071/2,071** (36 suites) unchanged,
+  across docs/app/claims pins/form draft+frozen/bundle
+  mirrors/preview generators + images regenerated; published npm
+  v0.1.31 suite 866 unchanged, gap +107 -> +110 repo-only;
+  exports 357, claims 99/99 unchanged; historical dated counts
+  kept as history; doc-claims gate bans the stale 973/973 / +107
+  forms and requires the +3 recount step. Native proof unchanged:
+  13 sponsored (2 + 6 + 5), sender delta 0 wei on all 13, locked
+  204.998666748 PROS, cap 10 gwei, budgets 0/0 fail-closed. No
+  contract edit, form submit/email/wallet/live tx/npm
+  publish/demo upload in this pass.
+
+## Unreleased — Audit/inspector integration (2026-12-15)
+
+- Merged three branches onto main `e04da2c`: S1 SDK sponsor-audit
+  CLI (`bb90f57`, `gaspass-sdk audit --sponsor <addr>`, read-only,
+  water-level/paused warnings never silent passes, `--json`, exit
+  0/2/3/1; repo-only, published npm v0.1.31 does not carry it);
+  S2 Sponsor Inspector (`4c80e8d`, lazy tab
+  `#/intelligence?tab=inspector` + alias `#/inspector`, read-only
+  RPC verdict READY/BLOCKED named decline/UNKNOWN, water-level
+  WARN); S3 audit-in-60-seconds guide (`7ff8fd9`), now with the
+  audit CLI as step 0 and the Inspector named (the guide's
+  not-yet section removed; README pointer appended add-only
+  outside the first 4,000 bytes, whose only change is the count
+  line below). Count-sync measured, not arithmetic: SDK
+  968 -> **973/973** (52 files; chain 884 + 27 + 8 + 20 + 22 + 7
+  + 5 = 973), app 2,050 -> **2,071/2,071** (36 suites; +21
+  sponsorInspector), across docs/app/claims pins/form
+  draft+frozen/bundle mirrors/preview generators + images
+  regenerated; published npm v0.1.31 suite 866 unchanged, gap
+  +102 -> +107 repo-only; exports 357, claims 99/99 unchanged;
+  historical dated counts kept as history; doc-claims gate bans
+  the stale 968/968 / 2,050/2,050 / +102 forms and requires the
+  +5 recount step. Native proof unchanged: 13 sponsored
+  (2 + 6 + 5), sender delta 0 wei on all 13, locked
+  204.998666748 PROS, cap 10 gwei, budgets 0/0 fail-closed. No
+  contract edit, form submit/email/wallet/live tx/npm
+  publish/demo upload in this pass.
+
+## Unreleased — Three-branch union integration (2026-12-15)
+
+- Union of the three local branches onto main `d6dc347`: starter-kit
+  field-by-field PaymentContext crosscheck merged (`077773f`);
+  limitations a-e already live on main (duplicate local branch not
+  re-merged); native-doctor water level now combines the live
+  `warn` status with caller-supplied `waterLevelWei` verification
+  (supplied level must be exceeded, equality fails; structured
+  `warning` field when unchecked; +4 tests). Count-sync: SDK
+  964 -> **968/968** (52 files; chain 884 + 27 + 8 + 20 + 22 + 7
+  = 968) across docs/app/claims pins/bundle mirrors/preview
+  generators + images regenerated; published npm v0.1.31 suite 866
+  unchanged, gap +98 -> +102 repo-only; exports 357, app
+  2,050/2,050 (35 suites), claims 99/99 unchanged; historical dated
+  counts kept as history; doc-claims gate bans the stale 964/964 /
+  +98 forms and requires the +7 recount step. Native proof
+  unchanged: 13 sponsored (2 + 6 + 5), sender delta 0 wei on all
+  13, locked 204.998666748 PROS, budgets 0/0 fail-closed. No
+  contract edit/redeploy, form submit/email/wallet/live tx/npm
+  publish/demo upload in this pass.
+
+## Unreleased — Three-task integration (2026-12-15)
+
+- Task 2: merged native-sponsor known-limitations docs (`b4079b0`:
+  ERC-165 interface ID, sender nonce pre-consume, revoked-budget
+  ledger gap, selector-cap whole-reserve, parity ledger vs live
+  sponsor). Task 1: native doctor locked-balance check now warns
+  instead of silently passing when the lock covers the reserve,
+  because the registry interface exposes no water-level getter;
+  warn alone does not change the overall verdict (+3 tests).
+  Task 3: deployed sponsor bytecode verified against a local
+  recompile — identical after stripping the CBOR metadata trailer
+  and masking the immutable chain-id ranges (see
+  `docs/NATIVE_WILLPAY_ADAPTER.md`). Count-sync: SDK
+  961 -> **964/964** (52 files; chain 884 + 27 + 8 + 20 + 22 + 3 = 964)
+  across docs, app, claims pins, bundle mirrors and preview
+  generators; published npm v0.1.31 suite 866 unchanged, gap
+  +95 -> +98 repo-only; exports 357, app 2,050/2,050 (35 suites),
+  claims 99/99 unchanged; dated historical counts kept as history;
+  doc-claims gate bans the stale 961/961 / +95 forms and requires
+  the +3 recount step. Native proof unchanged: 13 sponsored,
+  sender delta 0 wei on all 13, locked 204.998666748 PROS.
+  No contract edit/redeploy, form submit, email, wallet, live tx,
+  npm publish or demo upload in this pass.
+
+## Unreleased — Deep bug-hunt integration (2026-12-15)
+
+- Merged deep bug-hunt S1 code/SDK/security (`a884d31`: 20 probed
+  bugs fixed incl. false-verified native verify, authorize-gate
+  mutation bypass, bundler malformed-result double-submit risk,
+  secret-redaction label leaks; +22 regression tests in 1 new file)
+  and S3 docs (`388c02a`: percentage/file-count/duplicate-title/
+  route/SDK-README/bundle paste-source fixes). Count-sync: SDK
+  939 -> **961/961** (52 files; chain 884 + 27 + 8 + 20 + 22 = 961)
+  across docs, app, claims pins, bundle mirrors and preview
+  generators; published npm v0.1.31 suite 866 unchanged, gap
+  +73 -> +95 repo-only; exports 357, app 2,050/2,050 (35 suites),
+  claims 99/99 unchanged; dated historical counts kept as history;
+  doc-claims gate bans the stale 939/939 / +73 forms and requires
+  the +22 recount step. Native proof unchanged: 13 sponsored,
+  sender delta 0 wei on all 13, locked 204.998666748 PROS,
+  extended attempts 38/landed 36 disclosed (M 18/18, F 20/18). No form submit/email/wallet/
+  live tx/npm publish/demo upload in this pass.
+
+## Unreleased — Deep docs bug hunt S3 (2026-12-15)
+
+- README lock-spend percentage corrected 0.00041% -> **0.00065%**
+  (0.001333252 / 205, 13-tx cumulative; 0.00041% was the M-era
+  subtotal), duplicate README H1 + repeated intro removed
+  (first 4,000 chars unchanged), current 939 SDK suite file count
+  corrected 50 -> **51 files** in 7 places (dated 911/919 recounts
+  at 50 files kept as history), route doc §6 updated (CI 7 jobs,
+  demo v13 public, hosted dashboard live), SDK README now states
+  the **13 sponsored** native transactions, and the form paste
+  source `FORM_TRACK1_FROZEN.md` is copied into the submission
+  bundle (bundle 142 -> **143 files**, MANIFEST regenerated).
+  Doc-claims gate check 10 guards each class (percentage recompute,
+  939/50-file pairing, single README H1, route stale phrases,
+  SDK 13-tx statement, paste-source identity, MANIFEST vs disk);
+  it failed on the pre-fix tree listing each bug and passes after.
+  Counts unchanged: SDK 939/939 (51 files) vs published npm
+  v0.1.31 866 (+73 repo-only), app 2,050/2,050 (35 suites),
+  claims 99/99, native proof 13 sponsored / sender delta 0 wei /
+  locked 204.998666748 PROS. No form submit/email/wallet/live
+  tx/npm publish/demo upload.
+
+## Unreleased — Bug-hunt integration (2026-12-15)
+
+- Merged bug-hunt S1 code/SDK/security (`a298c34`), S2 app
+  (`cfd14b6`: prose-table wrap incl. LEVEL clip, timeline chip
+  state, export download, copy guards) and S3 docs (`c84dfde`:
+  bundle-mirror arithmetic/links/sync, garbled evidence number,
+  doc-claims gate) onto `eee8bb1`; no merge conflicts. App
+  `generate-abis.mjs` `--check`-rewrite bug fixed (any argument
+  refuses, exit 2, same as the SDK generators) and the SDK
+  generators' garbled usage strings corrected.
+- SDK count 919 -> **939/939** (51 files, +20 bug-hunt regression
+  tests; chain 884 + 27 + 8 + 20 = 939) synced across docs, app,
+  claims pins, bundle mirrors and preview generators; published
+  npm v0.1.31 suite 866 unchanged, gap +53 -> +73 repo-only;
+  exports 357 and app **2,050/2,050** unchanged. Historical dated
+  counts kept as history. Native proof unchanged: 13 sponsored,
+  sender delta 0 wei on all 13, locked 204.998666748 PROS,
+  cumulative fees 0.001333252, extended attempts 38/landed 36 disclosed (M 18/18, F 20/18),
+  budgets 0/0 fail-closed.
+
+## Unreleased — Sponsor Safety Score gauge (2026-12-15)
+
+- Security Center (lazy route only) gains the Sponsor Safety Score:
+  a heuristic 0-100 summary under the authoritative sponsor-risk
+  indicators (which keep NO numeric score by policy). ONE
+  conservative number — no range: unjudged inputs count as 0, with
+  coverage % and the full breakdown beside it; any critical
+  indicator caps it at 39; live RPC/verification failure shows
+  UNKNOWN with no number and no needle; DEMO reads are watermarked.
+  Animated semicircular gauge, no-overshoot easing (needle never
+  passes the score/cap), printed number always final,
+  prefers-reduced-motion respected, idle still.
+- App count 2,002 -> **2,050/2,050** (35 suites; +48 healthScore
+  checks, new suite; recount in `SUBMISSION_PROOF.md` section 6),
+  synced across current-count places and bundle mirrors; historical
+  counts unchanged. Native proof unchanged: 13 sponsored, sender
+  delta 0 wei, locked 204.998666748 PROS, budgets 0/0.
+
+## Integration merge (2026-12-14, base `79b26b4`)
+
+- Merged the five branches based on `79b26b4`, each one commit
+  ahead: `docs-form-consistency-fix` (cee347b),
+  `s3-qa-routes-1214eve` (05ea90a, fast RPC-recovery recheck so the
+  not-connected banner clears promptly), `s1-llmfix-evaluator-
+  reviewer-faq` (439b8d5, gas reserve-vs-settlement / funded-header /
+  FAQ track-quota contradictions), `s3-judge-presentation-readme`
+  (392c683, README judge box shortened, evidence-first) and
+  `consistency-s2-dates-topology-counts` (6a6ac7f, Dec-14 date
+  headings, six topologies, quota-paragraph dedup, 320-390px mobile
+  headline fix). Conflicts resolved for the truth: CHANGELOG and
+  doc-claims stale list unioned; evaluator checklist / FAQ kept the
+  S1 reserve-vs-settlement wording (the consistency branch's short
+  form reintroduced a duplicated "QuotaEngine" and a "fixed but not
+  deployed" line); manifest paragraphs unioned, rows regenerated
+  from disk. The Dependabot vite-8.4.2 major bump was not merged.
+- Remaining unqualified charge-by-limit wording brought to
+  reserve-vs-settlement language in judge-facing text:
+  `app/src/judgeGuide.ts` (narrative + FAQ answer), copilot /
+  rejections / quota-explainability / attack-scenario / Policies
+  tooltip strings, `docs/ARCHITECTURE_OVERVIEW.md`,
+  `docs/DEMO_SCRIPT.md` (also four -> six topologies, op1-op6,
+  bundler live-proven via self-hosted shim),
+  `docs/FAIRNESS_PARALLEL_SAFETY.md`, `docs/PHAROS_COMPATIBILITY.md`
+  design consequences, `FORM_TRACK2_FROZEN.md` short description and
+  the submission-preview generator; bundle mirrors synced.
+  Doc-claims gate now bans the charge-by-limit and four-topologies
+  forms. "Sergeant 2b" labels removed from the bundle README mirror
+  and `docs/LIMITATIONS.md`; README current-counts heading dated
+  2026-12-14. "sender delta 0 wei" kept on one line in
+  `app/index.html` / README / form draft so text extraction cannot
+  yield "delta0".
+- App count re-measured by an actual run: **2,002/2,002** (34
+  suites; liveFreshness 21 -> 27, +6 RPC-recovery checks; recount
+  arithmetic in `SUBMISSION_PROOF.md` section 6). Current-count
+  places synced across README, judge/form docs, claims pins
+  (`evidence/claims.json`, `scripts/verify-claims.mjs`),
+  `app/src/data/proofEvidence.ts`, doc-claims stale list (1,996
+  forms banned as current; plain 1,996 stays labelled recount
+  history), social-preview and submission-preview images
+  regenerated, bundle mirrors synced, manifest rows regenerated.
+  Historical labelled counts unchanged.
+- Bundle budget: index chunk brought back under its unchanged
+  63,000 B gzip budget by lazy-loading the JudgeChecklist (closed
+  details below the KPI row; measured 63,210 -> 62,473 B).
+  Stylesheet was already over budget at base (41,895 B measured
+  independently; 41,912 B after the mobile-headline CSS), so the
+  stylesheet budget was raised 40,800 -> 42,500 B and initial load
+  172,500 -> 175,000 B with the reason recorded in
+  `scripts/check-bundle-budget.mjs` (route-CSS split deliberately
+  deferred days before submission). Measured after: index 62,473 /
+  vendor 69,169 / stylesheet 41,912 / initial 173,554 B gzip, gate
+  PASS. Proof values and HISTORICAL/LIVE labels unchanged. No form
+  submit/email/wallet/tx/npm publish/contract deploy in this pass.
+
+## Docs/form consistency fix S2 (2026-12-14, base `79b26b4`)
+
+- Form draft truth-sync line no longer states the superseded
+  countsync-s1 app count as current: current app **1,996/1,996**
+  (34 suites) stated, labelled historical/recount counts unchanged.
+- Evaluator checklist: duplicated "QuotaEngine QuotaEngine" in the
+  limits paragraph fixed; screenshot-currency line now points at
+  the current royal blue + white UI (Frost Blue captures are
+  historical), same fix in `SUBMISSION_README.md`.
+- Doc-claims gate bans the four stale/duplicated phrases so they
+  cannot regress. Bundle mirrors re-synced byte-identical;
+  manifest rows regenerated for changed files. Bundle file set
+  unchanged: 142 files total. Proof values unchanged. No form
+  submit/email/wallet/tx/npm publish/deploy in this pass.
+## Consistency S2: dates / topology / quota-paragraph dedup / mobile headline (2026-12-14, base `79b26b4`, branch `consistency-s2-dates-topology-counts`)
+
+- Current-state date headings that carried 2026-12-14 data under a
+  2026-12-13 label moved to 2026-12-14, with the 2026-12-13 events
+  (op6, quota unit, funding) still dated as events:
+  `EVIDENCE_PACK_INDEX.md` header + consistency heading + SDK
+  884/884 label (2026-12-14 azfix recount 866+18),
+  `FINAL_SUBMISSION_SUMMARY.md` headline-numbers heading,
+  `docs/LIMITATIONS.md` header. Bundle mirrors synced.
+- Topology count unified at six: `SUBMISSION_CHECKLIST.md` said
+  "five topologies" / "all five deployment record copies" — now six
+  topologies (quota unit added, op1-op6) and six deployment record
+  copies (`atlantic-testnet.json` covers singleton + per-policy
+  unit); bundle deployment note now lists
+  `atlantic-quota-unit.json` and states the native proof as
+  executed (it still said NOT proven). Doc-claims gate now bans
+  "five topologies", "five deployment record copies" and the stale
+  current-state 2026-12-13 heading forms.
+- Copy-paste quota-unit paragraph reduced: the full canonical
+  paragraph (engine/policy/consumed/net) appeared 53 times; 42
+  secondary copies are now a short form (unit address + date +
+  advisory-only scope + pointer to
+  `evidence/quota-redeploy/RESULT.md`). Full text kept in
+  `README.md` limitations, `docs/LIMITATIONS.md` item 3,
+  `SUBMISSION_PROOF.md`, `SUBMISSION_README.md` limitations,
+  form-draft section 12, bundle mirrors of those, and the dated
+  CHANGELOG history entries (11 full copies remain).
+- App count verified against an actual run in a fresh clone at
+  `79b26b4`: `npm --prefix app test` exit 0, suite-sum
+  **1,996/1,996 (34 suites)** — matches the synced headline count;
+  no count change in this pass.
+- Mobile hero headline reproduced at 320-350px: "SPONSORS COVER"
+  wrapped onto two lines (old 1.85rem floor) and the eyebrow onto a
+  second line. `app/src/index.css` only: title scales with the
+  viewport at <=400px (`clamp(1.5rem,8vw,2.35rem)`), eyebrow
+  tightened at <=640px/<=400px, CTA label nowrap at <=400px.
+  Verified by rebuild + headless screenshots at 320/340/360/390px
+  (four headline lines, one eyebrow line). No copy/figure change.
+- Bundle mirrors re-synced (byte-identical or link-adjusted as
+  before), including `feature-ui/LIMITATIONS.md`, which had lagged
+  the source (26 KB stale copy still saying bundler transport
+  unproven) and is now synced from `docs/LIMITATIONS.md` (one
+  relative link made plain code text, as in the other mirrors);
+  manifest rows regenerated for changed files. Bundle
+  file set unchanged: 142 files total (141 listed + MANIFEST.md).
+  No form submit/email/wallet/tx/npm publish/deploy/merge in this
+  pass.
+
+## Reservation Monitor + topology/analytics merge (2026-12-14, base `211bc07`)
+
+- Merged `feature-audit-broken-partial` (`c2a5a5f`): live Reservation
+  Monitor bounded-window read — discovers the wired
+  SponsorshipReservation via `paymaster.reservation()`, scans a bounded
+  recent `ReservationCreated` window (chunked, policy-indexed), reads
+  each record back via `getReservation`, and labels coverage via
+  `PagedList.coverageNote` so the window is never read as full history;
+  zero reservation pointer stays honestly unavailable;
+  malformed/foreign logs or records fail closed. +33 app checks (new
+  `reservationLive` suite).
+- Merged `s2-topology-analytics-unknown` (`dd79173`): topology
+  protection matrix (all six units, fragmentation stated plainly, no
+  unified-deployment claim, present-day balances/wiring UNKNOWN) on
+  Security Center + Analytics UNKNOWN UX (unavailable series/values
+  render UNKNOWN, never zero or a bare dash). +5 analyticsS1 checks
+  (32 -> 37).
+- App headline count synced **1,958 -> 1,996/1,996** (34 suites;
+  1,958 + 33 + 5) across README, judge docs, form draft + frozen
+  forms, claims pins, verify-claims, doc-claims stale tokens, social
+  preview and submission-bundle mirrors; historical labelled counts
+  unchanged. No wallet tx/form submit/email/npm publish/contract
+  deploy in this pass.
+
+## Capital framing + count/link sync S2 (2026-12-14, base `b5bada4`)
+
+- Capital framing + count/link sync S2 (2026-12-14, base `b5bada4`, branch `s2-capital-count-sync`): canonical locked-is-not-spent paragraph (proof spent 0.000227419 PROS, 204.999772581 PROS returns to Event Treasury after judging, reserve `gasLimit × maxFeePerGas` vs settlement `gasUsed × fee`, 205 PROS not more capital-efficient per transaction ~68,333 vs ~75,000 max-size reserves) added where missing (FINAL_SUBMISSION_SUMMARY, SUBMISSION_PROOF, EVALUATOR_CHECKLIST, Overview native-sponsor card); README/FAQ reserve bullet disambiguated (34,233-gas fee = ChallengeSponsor kata §1; Track 1 own sponsor §3 settled 113,693/113,726-gas fees); stale SDK recount label fixed (884/884 is 2026-12-14 azfix 866+18, not 2026-12-13 manual-review); feature-ui FAQ/EVALUATOR_CHECKLIST mirrors re-synced byte-identical; manifest duplicate stale rows dropped (147 -> 141 rows, 142 files total) and all rows regenerated from disk; doc-claims gate bans the stale label + ambiguous boundary form. Counts unchanged: app 1,958/1,958 (33 suites), SDK 884/884, Foundry 1,954, claims 99/99, demo v13, npm gaspass-sdk v0.1.31; historical labelled counts untouched. No form submit/email/wallet/tx/npm publish/deploy.
+
+## Countsync S1 — README/docs/form app count 1,958 + Track 1 primary (2026-12-14, base `aff94f0`)
+
+- App headline count synced **1,905 -> 1,958/1,958** (33 suites;
+  1,905 + 53 checks added since the azfix recount) across README,
+  judge docs, form draft + frozen track forms, runbook, deadline
+  checklist, preview generator and submission-bundle mirrors.
+  Historical labelled counts (older CHANGELOG entries, recount
+  arithmetic, archive gas figures, `1,905,389` gas estimate) are
+  unchanged. App proof page / claims pins / verify-claims /
+  doc-claims stale tokens / social preview are Sergeant 2's branch
+  (`countsync-s2-app-proof-claims`); until it merges, the claims
+  gate fails its headline-count check against these docs.
+- Form-draft track contradiction fixed: paste block, track note and
+  owner-placeholder block now state **Track 1 `Custom willPay
+  Policy Contract` primary** (organizer-funded 205 PROS + live
+  proof 2026-12-13); preflight guard/monitor is a supporting
+  component, `FORM_TRACK2_FROZEN.md` superseded-but-kept. Runbook
+  track step fixed the same way.
+- "Pharos charges by limit" contradiction removed (README + form
+  draft): quota is reserved at declared `gasLimit × maxFeePerGas`,
+  settlement charges measured `gasUsed × fee` only.
+- Stale current-state dates moved 2026-12-13 -> 2026-12-14
+  (form-draft truth-sync line, evaluator checklist, reviewer
+  manual recount, runbook state line); dated historical events
+  unchanged. No form submit, email, spend, wallet, npm publish or
+  contract deploy in this pass.
+
+## Demo v13 current — S1 README/docs/form (2026-12-14, base `d364668`)
+
+- Current demo moved v9 -> **v13** (2:51/171 s, 7,912,987 bytes,
+  English voiceover + captions, asset `gaspass-demo-v13.mp4`):
+  https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 — current
+  royal blue + white UI, 205 PROS locked, sender delta 0 wei on
+  boundary/control, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1),
+  +1 gwei tamper flips exactly 3 checks to FAIL. README judge box +
+  headline + currency paragraphs, form draft §6A (+ §10/§13 pointers,
+  frozen track forms), and judge docs (evidence index/map, evaluator
+  checklist, FAQ, reviewer manual, verify-every-claim, submission
+  checklist/readme/summary/proof, competitor positioning, demo script
+  status, deadline/registration
+  packs, runbook, preview generator) now cite v13 as current.
+- False "v9 states current counts" claims corrected (FAQ,
+  VERIFY_EVERY_CLAIM, FINAL_FORM_DRAFT, DEADLINE checklist,
+  REVIEWER_MANUAL misreadings, EVALUATOR_CHECKLIST, make_preview
+  v9-URL/v8-asset mismatch, runbook v8-label/v9-URL mismatch): v9
+  states recording-time counts (claims 77/77, SDK 856/856, app
+  1,744/1,744, npm v0.1.30), predates the 2026-12-13 native funding,
+  and is history only. Historical records below (older CHANGELOG
+  entries, DEMO_V9_UPLOAD_PLAN, bundle MANIFEST entries, "v9
+  predates" banners) are unchanged.
+- Claims pin (`evidence/claims.json` demo claim + `verify-claims.mjs`
+  judge-box URL) is Sergeant 2's pass, not touched here — until it
+  lands, the claims gate fails its README judge-box demo-video check.
+  Bundle mirrors/app demo chip likewise not synced in this S1 pass.
+  No form submit, email, spend, wallet or npm publish in this pass.
+
+## Azfix integration — docs + examples/preflight (2026-12-14, base `b39d4cd`)
+
+- Merged S1 docs (`0db2ec1`: royal hero capture, native-first dual-rail,
+  gasLimit-reserve vs gasUsed-settlement, 205-vs-45 PROS, dedup,
+  223-root-docs fix; npm v0.1.31 preserved) and S2 examples/preflight
+  (`3afc20e`: slim `examples/pharos-gaspass-0x53/` — own 6 Foundry
+  boundary tests, counted separately outside root 1,954; real preflight
+  target/selector allowlist + `--tx-data` + hash-sealed proof bundle;
+  dated static proof snapshot in `app/index.html`).
+- Headline counts synced: SDK 866 -> **884/884** (48 files; published
+  npm v0.1.31 suite was 866, the +18 are repo-only until next publish),
+  app 1,900 -> **1,905/1,905** (33 suites), across README, form draft +
+  frozen forms, evidence, docs, submission-bundle mirrors, feature-ui
+  and `sdk/PREFLIGHT_CLI.md`; claims current counts + verify-claims pins
+  + doc-claims stale tokens moved in the same pass. Foundry 1,954,
+  claims 99/99 unchanged. No form submit, email, spend, wallet, npm
+  publish or demo upload in this pass.
+
+## A-Z integration S3 — docs/claims/CI count sync (2026-12-14, branch az-s3-docs-ci)
+
+- App count synced to the post-S2 battery everywhere current-facing:
+  **1,900/1,900 (33 suites)** = 1,860 + 35 Judge Verify-All checks
+  (new suite) + 5 keccak pad-edge differential lengths — README,
+  judge docs, form draft + frozen track forms, evidence map and
+  submission-bundle mirrors together, with `verify-claims.mjs`
+  COUNTS moved in the same commit so the headline-count gate cannot
+  drift. Stale 1,761 current-truth lines (the gate hole) and the
+  duplicate `SUBMISSION_PROOF.md` §6 heading / `SUBMISSION_README.md`
+  battery lines fixed; dated recount history below is unchanged.
+- CI wording corrected to the workflow as committed: **7 jobs
+  (6 gating + 1 report-only)** in README, evidence index, evaluator
+  checklist and `docs/CI.md` (report-only row added).
+- Doc-claims gate hole closed: stale tokens added for `1,761/1,761`,
+  `app 1,761`, `1,860/1,860`, `app 1,860`, `CI 6 jobs` / `6 jobs:`
+  and `141 files` (bundle is 142 files). The doc-consistency gate's
+  historical-line contradiction (its own test failed on main) is
+  fixed and the gate + test are now wired into the CI detector job.
+  No submission, email,
+  spend, wallet or npm action in this pass.
+
+## Root cleanup — reports archived (2026-12-14, branch cleanup-s1-root)
+
+- 212 dated phase/audit reports moved from the repository root to
+  `docs/archive/` (contents and filenames unchanged; map in
+  `docs/REPORT_ARCHIVE_INDEX.md`), plus `phase-8.5.7/`, `phase86/`
+  probe artifacts and the four initial-commit `dashboard-*.png`
+  captures. Root now carries the 11 current documents only.
+  Root Python helpers moved to `scripts/`
+  (`keccak_differential*.py`, `proof_semantics_b_vs_c1c6.py`, relative
+  `detector/` paths fixed). Current-facing citations, the
+  verify-claims corpus path and the recount-ledger path re-pointed to
+  `docs/archive/…`; dated-report prose, the frozen submission bundle
+  and evidence records untouched. No figure, proof, claim or honesty
+  label changed (claims 99/99, 205 PROS, app 1,860).
+
+## v3 full-site theme/shell (2026-12-14, branch v3full-s1-theme)
+
+- Light editorial navy is now the full dashboard identity and the
+  default theme (paper ground, white sidebar/topbar/panels, ink
+  text, navy-blue signature); dark is retained as the deep-navy
+  companion and a saved choice still wins. Tokens re-pointed in
+  both `html[data-theme]` blocks; shell (sidebar/topbar/nav/
+  search/status pill/bottom bar/primary action) consumes
+  `var(--)` only — no literal colour outside the token blocks and
+  the self-contained hero. `index.html` theme-color metas and
+  loading shell match the v3 tokens; Settings copy/reset follow
+  the light default. Honesty colours unchanged (LIVE green, DEMO
+  amber, UNKNOWN dashed muted, HISTORICAL dated tag) and every
+  exact figure is untouched. designSystem pins re-pointed to the
+  navy values with contrast checks kept, summary moved to the end
+  so the last four checks count (180/180); app 1,776/1,776
+  (31 suites), typecheck/lint/build/bundle-budget green.
+
+## v3 hero + new logo (2026-12-14)
+
+- Owner-approved light editorial navy hero at the top of Overview
+  (new droplet-check GasPass wordmark, favicon and touch icon;
+  isometric 205 PROS visual, HISTORICAL boundary/control proof card,
+  claims 99/99 · SDK 866 · Foundry 1,954 · 0 wei proof strip).
+  Presentation only — figures are the dated verified record, the
+  operational lookup/verdict/KPI dashboard follows unchanged, and
+  present-day locked balance stays UNKNOWN in the native card.
+  Bundle budgets raised with reason recorded in
+  `scripts/check-bundle-budget.mjs` (index 61,500 / stylesheet
+  38,500 / initial 169,000 B gzip).
+
+## Native funding + live proof (2026-12-13 evening)
+
+- Organizer Code Cao: sponsor source/bytecode review passed (funding review, not an external audit), **205 PROS
+  locked** in SponsorRegistry for `GasPassNativeSponsor`
+  `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (cap 10 gwei, lock tx
+  [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573). Conditions: final proof-pack form
+  before Dec 19 23:59 UTC+8; vault active until judging ends;
+  remainder returns to Event Treasury `0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B`.
+- Live native type-`0x53` proof: grant [`0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`](https://atlantic.pharosscan.xyz/tx/0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740); boundary `run(0)`
+  [`0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) status 0 gasUsed 113,693; control `run(1)` [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) status 1
+  gasUsed 113,726; sender delta 0 both; locked 204.999772581 PROS
+  wei-exact; budgets back to 0 (fail-closed). Track 1 is primary;
+  Track 2 form variant superseded-but-kept. Docs truth-synced;
+  counts now claims 99/99 (20 claims), SDK 866/866, app 1,767/1,767,
+  Foundry 1,954, npm v0.1.30, demo v9 recording-time state labelled
+  historical).
+
+## Improvement season (2026-12-13, branches season-s1-docs / season-s2-ui / season-s3-sdk)
+- Native funding + live proof integration (2026-12-13): organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573); boundary A run(0) type-0x53 status 0 + control B run(1) status 1, sender delta 0; locked now 204.999772581 PROS, cap 10 gwei, budgets 0. Judge docs/app/form/claims (89/89, 19 claims)/bundle (141 files) synced; demo v9 labelled historical (predates funding). No new tx/email/submit in this docs pass.
+
+- S1 docs: demo-v9-current truth-sync across judge docs, form drafts
+  and bundle mirrors (v9 2:57/177 s voiceover+captioned; superseded
+  v8 kept as labelled history); SUBMISSION_PROOF six live UserOps +
+  op6 self-hosted-bundler transport honesty; doc-claims gate extended
+  with demo-v8 / five-UserOps / stale-npm stale tokens.
+- S2 UI: dangling CSS selector fixed (build warning zero, settle
+  animation restored), heatmap/OutcomeTicks accessible names truthful
+  per bucket/op, mobile lookup 16px zoom floor, chart-table scroll
+  containment, offline vs RPC-UNKNOWN single root-cause banner,
+  prohibited aria-label removed, table-scan rAF-coalesced. App
+  **1,761/1,761** (31 suites; +17 season checks), axe targeted
+  0 violations / 0 overflow.
+- S3 SDK: bundler error-taxonomy consistency (HTTP 429/5xx, cause
+  chain), Retry-After parsing (`parseRetryAfterMs`), sanitize
+  redaction (Cookie/JWT/sk_live/labelled private key), preset/matrix
+  consistency, spurious legacy deprecation warning removed, CI
+  `npm pack --dry-run` package-contents gate. SDK **866/866**
+  (47 files; +10 hardening tests), API reference 341 exports.
+- Integration count sync: headline SDK 866 / app 1,761 swept across
+  judge docs, form, claims (demo v9 recording-time 856/1,744 kept
+  labelled), dashboard proof data and bundle mirrors; bundle
+  claims.json re-synced byte-identical to source; manifest rows
+  regenerated. No form submit/email/spend/deploy/wallet/npm publish
+  in this pass; native funding still pending (locked 0),
+  registration Discord/Telegram still owner-only.
+
+## Docs drift + presentation identity (2026-12-13, branch s1-docs-presentation-identity)
+
+- README hero is now the Carbon Mint capture with an explicit DEMO /
+  sample-data caption (in-frame strip predates op6; no Carbon Mint
+  live-state screenshot exists yet, Frost Blue live capture kept as
+  HISTORICAL). Duplicate/merged table rows split or removed in
+  README, `docs/EVIDENCE_MAP.md`, `docs/EVALUATOR_CHECKLIST.md`,
+  `docs/LIMITATIONS.md`; root Markdown count corrected 222 → 223.
+- New `docs/TOPOLOGY_MATRIX.md` (canonical six-topology matrix;
+  native sponsor/parity ledger separate, locked balance 0 / funding
+  pending UNKNOWN) and `docs/REPORT_ARCHIVE_INDEX.md` (all 223 root
+  Markdown files indexed; dated reports kept as provenance, nothing
+  moved or deleted).
+- Stale current-state counts swept to Foundry 1,954 / SDK 856 /
+  app 1,744 / npm `gaspass-sdk` v0.1.30 where current (recording-time
+  and published-suite 814 figures kept labelled as such): submission
+  runbook/checklist, preview generator, `evidence/claims.json`
+  current counts, dashboard proof data. Social preview regenerated
+  Carbon Mint with current counts and 6 live UserOps (owner upload
+  still pending; no repo settings changed).
+- Stale NOT DEPLOYED wording corrected where deployment superseded
+  it: `GasPassNativeSponsor` header comment (deployed 2026-12-12,
+  unfunded), QuotaEngine spec (maximal live on quota unit only),
+  native adapter/willPay matrix status, dashboard stream-controller
+  row (deployed on R-23 closure unit only). TrustRegistry/timelock
+  remain truthfully not deployed.
+- No submit/email/spend/deploy/wallet/npm publish in this pass.
+  Submission-bundle mirrors/manifest not regenerated here —
+  integrator to re-sync before submission.
+
+## Boundary proof + reproducibility + limitations (2026-12-13, branch 100x-s2-boundary)
+
+- New `docs/BOUNDARY_PROOF.md`: one page with boundary A `run(0)`
+  (status 0) / control B `run(1)` (status 1) exact values and direct
+  explorer tx links, op2-op5 I1 table (realised 2,536,130 + unspent
+  1,119,249 = settled 3,655,379 gwei), native sponsor deployed /
+  cap 10 gwei / locked balance 0 / funding pending (UNKNOWN),
+  proves vs does-not-prove, falsification list. Linked from README
+  judge box, EVIDENCE_MAP, REVIEWER_MANUAL, docs index.
+- `scripts/verify-claims.mjs`: I1 aggregate now recomputed from
+  per-op claims — claims 54 pass, 0 fail (16 claims); stale-token
+  gate extended; bundle mirror + manifest row re-synced.
+- `judge-repro.sh`: header now lists all 7 steps; new step 7 pins
+  BOUNDARY_PROOF hashes/totals/UNKNOWN statement and runs the
+  doc-claims gate (explicit SKIP without python3);
+  `JUDGE_REPRO_OFFLINE=1` fails fast instead of a network install;
+  PASS verdict prints explorer spot-check links. Doc-claims judge
+  set now includes BOUNDARY_PROOF + REVIEWER_MANUAL (20 docs).
+- `docs/LIMITATIONS.md`: 2-minute TL;DR table for items 1-14 above
+  the detail table; fixed blank lines that split detail rows
+  12-14 out of the table. No limitation weakened or removed.
+- No submit/email/spend/deploy/wallet/npm publish in this pass.
+## Manual-review code-quality pass 2026-12-13 (S3, branch `100x-s3-code`)
+
+- ESLint gates added for SDK and app (both clean; dead code and
+  stale eslint-disable directives removed), SDK `noUnusedLocals`/
+  `noUnusedParameters` enabled, SDK v8 coverage ratchet in CI
+  (measured 87.2/86.1/86.5/87.9, thresholds 85/84/83/86), forge-lint
+  130-warning triaged baseline gate for `contracts/`.
+- +38 SDK tests (37 error-taxonomy, 1 SpendSettled topic0 pin):
+  SDK **856/856** (46 files). App recount **1,744/1,744**
+  (30 suites) — headline counts had lagged the tree at 814/1,727;
+  judge docs, bundle mirrors and doc-claims stale tokens swept.
+  No contract source changed (verified-source hashes untouched),
+  no deploy/spend/submit/email/publish in this pass.
 ## Live bundler + QuotaEngine quota unit 2026-12-13 (docs integration)
 
 - Bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool. Reserve tx
@@ -27,7 +835,7 @@
   operator indexer seam, none hosted; no external audit, no real
   screen-reader session (axe + keyboard audits only).
 - Counts re-measured at integration: **Foundry 1,954/0/0 (124 suites),
-  SDK 814/814, app 1,715/1,715 (29 suites)**, detector 420/420,
+  SDK 814/814, app 1,727/1,727 (29 suites)**, detector 420/420,
   intelligence 59/59, monitor 72/72, claims 45/45. Demo v8 counts stay
   recording-time (HEAD `23c0949`: 1,942/808/1,696). Judge docs, form
   draft, claims, dashboard proof data and bundle mirrors swept;

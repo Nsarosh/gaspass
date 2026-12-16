@@ -92,7 +92,8 @@ is ON by default since Candidate B (a storm exits 4;
 the cursor pipeline daemon (`--cursor`).
 
 Exit codes: `0` HEALTHY, `2` BRICKED_SURPLUS or HALTED_SHORTFALL,
-`3` UNKNOWN or STALE_OR_CHANGED, `1` usage error.
+`3` UNKNOWN or STALE_OR_CHANGED, `4` fallback storm (storm alerting
+on), `1` usage error.
 
 ## Verdicts
 
@@ -132,8 +133,9 @@ S0 + delta] band (width 0.061 ether).
 forge test --match-path tests/detector/DetectorVerify.t.sol
 
 # Python (fake-transport unit tests + anvil integration tests)
-python3 tests/test_detector.py -v
+python3 detector/tests/test_detector.py -v
+python3 -m unittest discover -s detector/tests   # full detector suite
 ```
 
-See `DETECTOR_REPORT.md` (worktree root) for the full report: files, line
-references, exact commands, raw results, and known limitations.
+See `detector/monitor/README.md` for the monitor daemon (snapshot +
+cursor pipeline modes) and its test commands.

@@ -1,5 +1,47 @@
 # CHANGELOG — GasPass
 
+## Unreleased — Fix-all round 2, Sergeant 3 docs/gates (2026-12-16)
+
+- Lock percentages corrected everywhere current: spent
+  **0.001048%**, remaining **99.99895%** (21-tx cumulative fees
+  0.002149196 PROS, locked 204.997850804 PROS); the 13-tx-era
+  13-tx-era percentage pair is gone from current surfaces and the
+  doc-claims gate now derives both percentages from
+  counts-manifest `lockedWei` vs deployment `fundingLockedWei`.
+- Sponsored breakdown attribution fixed (2 on 2026-12-13 + 6 M +
+  5 F on 2026-12-15 + 8 round-3 on 2026-12-16 = 21) in README,
+  ARCHITECTURE, FAQ, EVIDENCE_PACK_INDEX, FINAL_FORM_DRAFT,
+  FORM_TRACK1_FROZEN, DEMO_V9 plan, SOURCE_REFERENCE and
+  SUBMISSION_CHECKLIST; unscoped "13 sponsored" current totals
+  corrected and banned by gate (scoped "to 13 sponsored" history
+  stays). Form paste blocks gained the 8 round-3 sponsored hashes;
+  "+6 config" scoped to the decline batch (round-3 a further 10
+  config broadcasts, hashes not recorded). EVIDENCE_MAP
+  judge-facing hashes 42 -> 64 (56 + 8 round-3 paste hashes, rows
+  added to VERIFY_EVERY_CLAIM).
+- Claims repo suite 986/+5 corrected to **991/+10** (bundle copy
+  too) and bound in the counts-manifest gate (143 checks).
+- Bundle mirrors re-synced (audit/CHANGELOG,
+  audit/STATIC_ANALYSIS_REPORT, feature-ui/UI_DESIGN_SYSTEM royal
+  blue + white, Frost Blue labelled history) with mirror pairs
+  added to the doc-claims gate; bundle evidence round-3/decline
+  dirs disclosed repo-only; SOURCE_REFERENCE byte-identical claim
+  corrected; deployment records eight -> six;
+  native-sponsor.json as-of labelled post-round-3, declineProof
+  totals updated (8 landed, all decisions, batch scope labelled).
+- CI Foundry gate made exact (`passed == MIN_PASSED`); Pages
+  gained the exact app test-count gate; CI.md SDK declaration
+  reconciliation re-measured (817 declarations + 174 net
+  expansion = 991); DEMO_SCRIPT counts unified + adapter scope;
+  stale dates/pointers fixed (README counts heading, TEST_EVIDENCE
+  monitor 76/76, engines >=20.19, coverage comment, bundler mock
+  36 tests, sdk CHANGELOG unreleased note, limits-stated-once
+  claim); competitor doc count fixes only (breakdown, 222 -> 11
+  root-level Markdown). Counts unchanged: SDK 991/991, app
+  1,895/1,895, detector 396/396, monitor 76/76, claims 99/99,
+  bundle 143 files. No form submit/email/wallet/live tx/npm
+  publish/demo upload in this pass.
+
 ## Unreleased — Daily improve round (2026-12-16 11:40)
 
 - SDK: reconcile no longer reconciles a submission identified only

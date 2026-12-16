@@ -330,8 +330,8 @@ landed of 20); decline broadcasts **8/8 landed + 6 config**
 organizer's chosen lock amount after source/bytecode review, not a
 GasPass funding requirement and not capital GasPass raised or
 consumed. The proofs spent **0.002149196 PROS** in fees
-cumulatively (0.00065% of the lock); **204.997850804 PROS**
-(99.99935%, wei-exact) stayed
+cumulatively (0.001048% of the lock); **204.997850804 PROS**
+(99.99895%, wei-exact) stayed
 locked and returns to the Event Treasury after judging, and both
 sender budgets are back to 0 (fail-closed). Comparable Track 1
 entries cite smaller locks (~45 PROS at a 2 gwei cap); a lock of

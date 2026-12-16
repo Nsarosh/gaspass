@@ -94,8 +94,10 @@ unknown/stale/error, `4` storm, `1` usage error. Precedence
 ## Honest limits
 
 - The dashboard does **not** consume this pipeline yet — the hosted
-  demo's live adapter reads the chain directly and detector/monitor
-  figures there remain a dated snapshot (see `docs/LIMITATIONS.md`
+  demo's live adapter reads the chain directly. The dashboard's
+  detector feed is a separate bounded browser-local scan (Sponsor
+  Intelligence screen, UNKNOWN on failure); the monitor snapshot
+  card there remains a dated record (see `docs/LIMITATIONS.md`
   #7). This daemon core is proven by fake-transport tests plus a
   short live read-only soak; it is not a hosted service and has no
   uptime claim.
@@ -109,8 +111,8 @@ unknown/stale/error, `4` storm, `1` usage error. Precedence
 ## Tests
 
 ```bash
-python3 -m unittest discover -s detector/monitor/tests   # 72 tests
-python3 -m unittest discover -s detector/tests           # 420 tests
+python3 -m unittest discover -s detector/monitor/tests   # 76 tests
+python3 -m unittest discover -s detector/tests           # 397 tests
 python3 -m unittest discover -s detector/tests_adversarial
 # 83/85 — F3 (unshipped fallback events) and F7 (floor/trunc) remain
 # documented expected-fail findings; F2/F4/F6 are fixed.

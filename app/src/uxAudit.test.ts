@@ -27,6 +27,7 @@ const proofExtras = read('./components/ProofExtras.tsx');
 const claimIndex = read('./data/claimIndex.ts');
 const developerHub = read('./screens/DeveloperHub.tsx');
 const sdkReference = read('./data/sdkReference.ts');
+const charts = read('./components/charts.tsx');
 
 let passed = 0;
 let failed = 0;
@@ -223,6 +224,17 @@ check('Developer Hub foregrounds CLI audit/doctor/preflight with pinned install'
   sdkReference.includes('npm install gaspass-sdk@0.1.32 viem'));
 check('no dead AI-suite CSS remnants shipped',
   !/copilot/i.test(css) && !css.includes('.badge.ai'));
+
+/* Fix-all round 2 S2: UNKNOWN wording + chart segment sanitize. */
+check('status bar never states live chain reads while RPC is UNKNOWN',
+  statusBar.includes("'Live selected — RPC UNKNOWN'") &&
+  statusBar.includes("envKind === 'live'") &&
+  !statusBar.includes("demo ? 'Demo — sample data' : 'Live — chain reads'"));
+check('donut/stacked charts sanitize segment values before rendering',
+  charts.includes('function sanitizeChartSegments') &&
+  charts.includes('const usable = sanitizeChartSegments(segments)') &&
+  !charts.includes('segments.map((seg)') &&
+  !charts.includes('{segments.map((s)'));
 
 console.log(`uxAudit: ${passed} passed, ${failed} failed`);
 for (const f of failures) console.log(f);

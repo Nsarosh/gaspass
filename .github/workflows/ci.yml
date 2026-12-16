@@ -6,7 +6,8 @@ name: CI
 # constraints). Read docs/CI.md for how to interpret results. Since
 # Phase 8.5.96 the Foundry suite is fully green (now 1,954 passed /
 # 0 failed / 0 skipped) and the Foundry job gates on exactly that:
-# any failure, any skip, or any lost passing test fails CI. A green
+# any failure, any skip, any lost passing test, or any extra
+# passing test (count moved without the manifest) fails CI. A green
 # workflow therefore means every suite, Foundry included, passes.
 #
 # Supply chain (docs/THREAT_MODEL.md T-15): every action is pinned to
@@ -44,7 +45,7 @@ jobs:
         with:
           submodules: recursive
 
-      # SDK declares Node >=20 (sdk/package.json engines). Node 22 is
+      # SDK declares Node >=20.19 (sdk/package.json engines). Node 22 is
       # used for both Node jobs so SDK and app share one runtime; it
       # satisfies the SDK floor and the app's >=22.18 floor.
       - name: Set up Node 22
@@ -107,8 +108,10 @@ jobs:
         run: npm --prefix sdk run lint
 
       # Same vitest suite as `npm --prefix sdk test`, plus the v8
-      # coverage ratchet in sdk/vitest.config.ts (thresholds ~2
-      # points below the 2026-12-13 measurement: 87/86/85/88).
+      # coverage ratchet in sdk/vitest.config.ts (thresholds
+      # 85/84/83/86, below the dated 2026-12-13 measurement
+      # 87.16/86.14/86.48/87.94 — a historical measurement, not a
+      # current-coverage claim).
       # Exact test-case count gate (same pattern as the app job):
       # the log is parsed by scripts/check-suite-test-count.mjs and
       # must equal counts-manifest sdkTests/sdkTestFiles exactly
@@ -411,7 +414,8 @@ jobs:
   foundry:
     # Exact green gate (Phase 8.5.96): the suite is 1,954 passed /
     # 0 failed / 0 skipped. The parser below fails CI on any failure,
-    # any skip, any drop in passing count, a non-zero forge exit, or
+    # any skip, any change in passing count (lost or extra test
+    # without a manifest update), a non-zero forge exit, or
     # an unparseable log — no continue-on-error, nothing hidden. The
     # full log is printed, summarised, and uploaded as an artifact.
     name: Foundry (exact green gate — 1,954 passed / 0 failed / 0 skipped)
@@ -459,9 +463,10 @@ jobs:
 
           # Exact green gate (README.md "Test evidence",
           # docs/QUICKSTART.md §3, docs/CI.md): 1,954 passed /
-          # 0 failed / 0 skipped since Phase 8.5.96. Passing may
-          # grow with new tests (then raise MIN_PASSED in the same
-          # commit); failed/skipped must stay exactly 0.
+          # 0 failed / 0 skipped since Phase 8.5.96. Passing must
+          # equal MIN_PASSED exactly: new tests raise MIN_PASSED and
+          # the counts manifest in the same commit, or CI fails;
+          # failed/skipped must stay exactly 0.
           MIN_PASSED = 1954
           forge_exit = int(os.environ.get("FORGE_EXIT", "1"))
 
@@ -494,7 +499,7 @@ jobs:
           passed, failed, skipped = (int(v.replace(",", "")) for v in matches[-1])
           ok = (
               forge_exit == 0
-              and passed >= MIN_PASSED
+              and passed == MIN_PASSED
               and failed == 0
               and skipped == 0
           )
@@ -502,11 +507,11 @@ jobs:
               "## Foundry exact green gate: " + ("PASS" if ok else "FAIL"),
               "",
               f"- This run: **{passed} passed / {failed} failed / {skipped} skipped** (forge exit {forge_exit})",
-              f"- Gate: passed >= {MIN_PASSED}, failed = 0, skipped = 0, forge exit = 0",
+              f"- Gate: passed = {MIN_PASSED} exactly, failed = 0, skipped = 0, forge exit = 0",
               "",
               "The Foundry suite is fully green since Phase 8.5.96 "
               "(README.md, docs/CI.md, docs/FAQ.md). Any failure, skip, "
-              "lost passing test, or non-zero forge exit fails CI.",
+              "changed passing count, or non-zero forge exit fails CI.",
           ])
           sys.exit(0 if ok else 1)
           PY

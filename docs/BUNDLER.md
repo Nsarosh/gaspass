@@ -459,7 +459,7 @@ details) and exponential receipt-poll backoff
 fixed cadence preserved by default).
 
 Evidence is **local/mock only**: `sdk/test/bundler-transport.test.ts`
-(32 tests) runs the client over real HTTP against a scriptable local
+(36 tests: 13 plain + 23 taxonomy cases) runs the client over real HTTP against a scriptable local
 mock bundler fixture (`sdk/test/fixtures/mock-bundler.ts`) — round-trip,
 malformed/non-JSON/wrong-shape responses, HTTP 429/500, send-vs-estimate
 timeout ambiguity, backoff timing, transient poll errors, and the full

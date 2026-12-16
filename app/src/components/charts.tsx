@@ -345,6 +345,17 @@ export interface ChartSegment {
   detail?: string;
 }
 
+/** Segment values sanitized once for total AND rendering: a NaN /
+ *  negative / infinite segment must not reach aria-labels, legends
+ *  or stroke geometry as "NaN%" while the total silently excludes
+ *  it. Non-finite or negative values chart as 0. */
+function sanitizeChartSegments(segments: ChartSegment[]): ChartSegment[] {
+  return segments.map((s) => ({
+    ...s,
+    value: Number.isFinite(s.value) ? Math.max(0, s.value) : 0,
+  }));
+}
+
 /** Multi-segment donut with a centre label and a legend. */
 export function DonutChart({
   segments,
@@ -363,17 +374,18 @@ export function DonutChart({
   emptyBody?: string;
   provenance?: Provenance;
 }) {
-  const total = segments.reduce((a, s) => a + (Number.isFinite(s.value) ? Math.max(0, s.value) : 0), 0);
-  if (segments.length === 0 || total <= 0) return <ChartEmpty title={emptyTitle} body={emptyBody} />;
+  const usable = sanitizeChartSegments(segments);
+  const total = usable.reduce((a, s) => a + s.value, 0);
+  if (usable.length === 0 || total <= 0) return <ChartEmpty title={emptyTitle} body={emptyBody} />;
   const r = 62;
   const c = 2 * Math.PI * r;
   let offset = 0;
   return (
     <div>
     <div className="row-flex" style={{ alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
-      <svg width={size} height={size} viewBox="0 0 168 168" role="img" aria-label={`${centerLabel}${centerSub ? ` ${centerSub}` : ''}: ${segments.map((seg) => `${seg.label} ${((seg.value / total) * 100).toFixed(1)} percent`).join(', ')}`} style={{ flex: 'none', maxWidth: '100%', height: 'auto' }}>
+      <svg width={size} height={size} viewBox="0 0 168 168" role="img" aria-label={`${centerLabel}${centerSub ? ` ${centerSub}` : ''}: ${usable.map((seg) => `${seg.label} ${((seg.value / total) * 100).toFixed(1)} percent`).join(', ')}`} style={{ flex: 'none', maxWidth: '100%', height: 'auto' }}>
         <circle cx="84" cy="84" r={r} fill="none" stroke="var(--chart-track)" strokeWidth="16" />
-        {segments.map((s) => {
+        {usable.map((s) => {
           const len = (c * s.value) / total;
           const el = (
             <circle
@@ -398,7 +410,7 @@ export function DonutChart({
         ) : null}
       </svg>
       <ul className="list-plain" style={{ fontSize: 13, margin: 0 }}>
-        {segments.map((s) => (
+        {usable.map((s) => (
           <li key={s.label} style={{ marginBottom: 6 }}>
             <span
               aria-hidden="true"
@@ -431,16 +443,17 @@ export function StackedBudgetChart({
   emptyBody?: string;
   provenance?: Provenance;
 }) {
-  const total = segments.reduce((a, s) => a + (Number.isFinite(s.value) ? Math.max(0, s.value) : 0), 0);
-  if (segments.length === 0 || total <= 0) return <ChartEmpty title={emptyTitle} body={emptyBody} />;
+  const usable = sanitizeChartSegments(segments);
+  const total = usable.reduce((a, s) => a + s.value, 0);
+  if (usable.length === 0 || total <= 0) return <ChartEmpty title={emptyTitle} body={emptyBody} />;
   return (
     <div>
       <div
         role="img"
-        aria-label={segments.map((s) => `${s.label} ${s.value.toLocaleString('en-US')}`).join(', ')}
+        aria-label={usable.map((s) => `${s.label} ${s.value.toLocaleString('en-US')}`).join(', ')}
         style={{ display: 'flex', height: 26, borderRadius: 8, overflow: 'hidden', border: '1px solid var(--border)' }}
       >
-        {segments.map((s) => {
+        {usable.map((s) => {
           const share = (s.value / total) * 100;
           return (
           <div
@@ -460,7 +473,7 @@ export function StackedBudgetChart({
         <span className="num" style={{ fontSize: 12.5 }}>Total {total.toLocaleString('en-US')}</span>
       </div>
       <ul className="list-plain" style={{ fontSize: 13, marginTop: 10, marginBottom: 0 }}>
-        {segments.map((s) => (
+        {usable.map((s) => (
           <li key={s.label} style={{ marginBottom: 4 }}>
             <span aria-hidden="true" style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: s.color, marginRight: 8 }} />
             <strong>{s.label}</strong>{' '}
