@@ -336,7 +336,7 @@ export function buildPolicyFromTemplate(
     : undefined;
   if (template === undefined) {
     throw new ConfigurationError(
-      `Unknown policy template ${JSON.stringify(templateName)}. Known templates: ${Object.keys(POLICY_TEMPLATES).join(', ')}.`,
+      `Unknown policy template (known templates: ${Object.keys(POLICY_TEMPLATES).join(', ')}).`,
     );
   }
   if (bindings.overrides !== undefined) {
@@ -489,7 +489,7 @@ export async function listPolicyIds(
   const registry = assertNonZeroAddress(registryAddress, 'registryAddress');
   const maxPolicies = opts?.maxPolicies === undefined ? DEFAULT_MAX_POLICIES : opts.maxPolicies;
   if (!Number.isSafeInteger(maxPolicies) || maxPolicies <= 0 || maxPolicies > 10_000) {
-    throw new ConfigurationError(`maxPolicies must be an integer in 1..10000, got: ${String(maxPolicies)}.`);
+    throw new ConfigurationError(`maxPolicies must be an integer in 1..10000, got: ${typeof maxPolicies === 'number' ? String(maxPolicies) : typeof maxPolicies}.`);
   }
   const ids: Hex[] = [];
   for (let nonce = 1; nonce <= maxPolicies; nonce++) {
@@ -1103,7 +1103,7 @@ export async function activateSponsorshipOnce(
     const windowSeconds = config.defenderWindowSeconds === undefined ? 3600 : config.defenderWindowSeconds;
     if (!Number.isInteger(windowSeconds) || windowSeconds <= 0 || windowSeconds > 86_400) {
       throw new ConfigurationError(
-        `defenderWindowSeconds must be an integer in 1..86400 (the funding derivation window bound), got: ${String(windowSeconds)}.`,
+        `defenderWindowSeconds must be an integer in 1..86400 (the funding derivation window bound), got: ${typeof windowSeconds === 'number' ? String(windowSeconds) : typeof windowSeconds}.`,
       );
     }
     if (defenderAddress === zeroAddress) {

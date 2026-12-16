@@ -69,9 +69,9 @@ export function HeroV3() {
           <div className="v3-copy">
             <p className="v3-eyebrow">Capped gas sponsorship</p>
             <h1 className="v3-title">
-              Your users
-              <span className="v3-blue">transact.</span>
-              <span className="v3-thin">Sponsors cover</span>
+              Your users{' '}
+              <span className="v3-blue">transact.</span>{' '}
+              <span className="v3-thin">Sponsors cover</span>{' '}
               the gas.
             </h1>
             {/* Problem -> solution, one sentence: the fear every sponsor
@@ -239,7 +239,7 @@ export function HeroV3() {
         {/* Developer quickstart: one paste, offline, nothing sent.
             Version/count disclosure matches the README — published
             v0.1.35 carries the 1,030-test published suite; repo suite
-            is 1,050/1,050 (+20 repo-only A-Z regression tests). */}
+            is 1,077/1,077 (+47 repo-only A-Z regression tests). */}
         <section
           className="v3-qs"
           id="dev-quickstart"
@@ -252,7 +252,7 @@ export function HeroV3() {
               No wallet, no keys. First it fits the quota; with none, it is refused.
             </p>
             <p className="v3-qs-note">
-              npm: <strong>gaspass-sdk v0.1.35</strong> (1,030 tests in that release; repo suite 1,050/1,050, +20 repo-only).{' '}
+              npm: <strong>gaspass-sdk v0.1.35</strong> (1,030 tests in that release; repo suite 1,077/1,077, +47 repo-only).{' '}
               <a href="#/developer?tab=quickstart">Developer Hub →</a>
             </p>
           </div>

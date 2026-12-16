@@ -76,7 +76,7 @@ review, not an external audit. `npm audit` status is unverified
 unaudited testnet code with extensive tests, because that is what
 it is. (§"Has it been audited? What did Slither find?")
 
-**Is the live native proof only 2 transactions? No — it is 13.**
+**Is the live native proof only 2 transactions? No — it is 21.**
 Boundary `run(0)` (status 0, approved-then-reverted, reserve
 kept) and control `run(1)` (status 1) on 2026-12-13, then 11 more
 sponsored transactions on 2026-12-15 (6 M-sequence: partial-budget
@@ -341,8 +341,8 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **1,050/1,050**, dashboard app **1,907/1,907**, detector **403/397**, monitor **76/76** (provenance and commands: `README.md` "Test
-evidence", `docs/QUICKSTART.md` §3). The submission bundle is 143
+SDK **1,077/1,077**, dashboard app **1,911/1,911**, detector **404/404**, monitor **76/76** (provenance and commands: `README.md` "Test
+evidence", `docs/QUICKSTART.md` §3). The submission bundle is 155
 files (`submission-bundle/MANIFEST.md`).
 
 ## Judge first 2 minutes — what should I look at?
@@ -433,7 +433,7 @@ Verify-All panel (18 UI checks at
 https://nsarosh.github.io/gaspass/#/proof, the 1 N/A being the
 historical failed Op1). Same subject, different checks, different
 counts; neither total contains the other. Headline counts elsewhere
-(Foundry 1,954 · SDK 1,030 · app 1,907 · npm `gaspass-sdk` v0.1.35 ·
+(Foundry 1,954 · SDK 1,077 · app 1,911 · npm `gaspass-sdk` v0.1.35 ·
 demo v13) are the current set; v9 recording-time counts are
 labelled historical wherever they appear.
 
@@ -600,7 +600,7 @@ explainability, integration, forecast, policy optimizer, and
 ERC-7677 paymaster RPC — `PAYMASTER_RPC.md`).
 Registry/paymaster addresses are config, never hardcoded defaults;
 the SDK never takes a raw private key. v0.1.35 is the published
-version (latest on the registry, published 2026-12-16, published suite 1,030/1,030; repo suite 1,050/1,050, +20 repo-only; previous v0.1.31 clean-install + `npx
+version (latest on the registry, published 2026-12-16, published suite 1,030/1,030; repo suite 1,077/1,077, +47 repo-only; previous v0.1.31 clean-install + `npx
 gaspass-sdk` Decision 0 verified 2026-12-14).
 
 ## Is this mainnet / production ready?

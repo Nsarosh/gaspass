@@ -93,6 +93,7 @@ import {
   assertNonNegativeBigint,
   assertNonZeroAddress,
   assertPositiveBigint,
+  assertUint256Amount,
 } from './validation.js';
 
 // ---------------------------------------------------------------------------
@@ -442,7 +443,11 @@ function capViolation(
   sponsorCap: bigint,
 ): AgentSubsetViolation | null {
   if (agentCap === undefined) return null;
-  assertNonNegativeBigint(agentCap, label);
+  // uint256 bound (bug-hunt round 2): with an unlimited (0) sponsor
+  // cap, an agent cap above uint256 returned ok:true — a cap no
+  // on-chain field can hold is not a subset of anything.
+  assertUint256Amount(agentCap, label);
+  assertUint256Amount(sponsorCap, `envelope.${label}`);
   if (sponsorCap === 0n) return null; // sponsor unlimited: any agent cap fits
   if (agentCap === 0n) {
     return {
@@ -494,28 +499,57 @@ export function checkAgentPermissionSubset(
     'dailySpendLimitWei', 'dailyTxLimit', 'txCountCap', 'expiry',
   ]);
   assertNonZeroAddress(envelope.sponsorAddress, 'envelope.sponsorAddress');
-  assertPositiveBigint(envelope.maxCumulativeBudgetWei, 'envelope.maxCumulativeBudgetWei');
+  // Every cap/budget/expiry fits uint256 (bug-hunt round 2): values
+  // above it cannot exist on-chain, and accepting them let a subset
+  // check pass against an envelope no contract could enforce.
+  assertUint256Amount(envelope.maxCumulativeBudgetWei, 'envelope.maxCumulativeBudgetWei', { positive: true });
   for (const field of ['maxSpendPerTxWei', 'dailySpendLimitWei', 'dailyTxLimit', 'txCountCap', 'maxExpiry'] as const) {
-    assertNonNegativeBigint(envelope[field], `envelope.${field}`);
+    assertUint256Amount(envelope[field], `envelope.${field}`);
   }
   const target = assertNonZeroAddress(request.target, 'request.target');
   const selector = assertSelector(request.selector, 'request.selector');
-  assertPositiveBigint(request.maxCostWei, 'request.maxCostWei');
-  assertPositiveBigint(request.expiry, 'request.expiry');
+  assertUint256Amount(request.maxCostWei, 'request.maxCostWei', { positive: true });
+  assertUint256Amount(request.expiry, 'request.expiry', { positive: true });
 
   const violations: AgentSubsetViolation[] = [];
-  const allowedTargets = (envelope.allowedTargets ?? []).map((t, i) =>
+  // Allowlist shape/size bound (bug-hunt round 2): a non-array
+  // allowlist crashed with a raw TypeError, and an unbounded one
+  // was validated entry-by-entry then joined whole into the
+  // violation's sponsorLimit — megabyte amplification from one
+  // check. 1024 entries is far above any policy allowlist.
+  for (const [field, list] of [
+    ['allowedTargets', envelope.allowedTargets],
+    ['allowedSelectors', envelope.allowedSelectors],
+  ] as const) {
+    if (!Array.isArray(list)) {
+      throw new ValidationError(`envelope.${field} must be an array.`);
+    }
+    if (list.length > 1024) {
+      throw new ValidationError(
+        `envelope.${field} has ${list.length} entries, above the 1024-entry allowlist bound.`,
+      );
+    }
+  }
+  const allowedTargets = envelope.allowedTargets.map((t, i) =>
     assertNonZeroAddress(t, `envelope.allowedTargets[${i}]`),
   );
-  const allowedSelectors = (envelope.allowedSelectors ?? []).map((s, i) =>
+  const allowedSelectors = envelope.allowedSelectors.map((s, i) =>
     assertSelector(s, `envelope.allowedSelectors[${i}]`),
   );
+  // Bounded sponsorLimit rendering: first entries + exact count,
+  // never the whole list joined into a log-bound string.
+  const summarizeAllowlist = (entries: readonly string[]): string =>
+    entries.length === 0
+      ? '(empty allowlist)'
+      : entries.length <= 8
+        ? entries.join(', ')
+        : `${entries.slice(0, 8).join(', ')}, … (${entries.length} entries total)`;
   if (!allowedTargets.some((t) => sameAddress(t, target))) {
     violations.push({
       rule: 'target-allowlist',
       message: `Agent target ${target} is not in the sponsor envelope allowlist; a grant can only narrow, never widen.`,
       agentValue: target,
-      sponsorLimit: allowedTargets.join(', ') || '(empty allowlist)',
+      sponsorLimit: summarizeAllowlist(allowedTargets),
     });
   }
   if (!allowedSelectors.includes(selector)) {
@@ -523,7 +557,7 @@ export function checkAgentPermissionSubset(
       rule: 'selector-allowlist',
       message: `Agent selector ${selector} is not in the sponsor envelope allowlist; a grant can only narrow, never widen.`,
       agentValue: selector,
-      sponsorLimit: allowedSelectors.join(', ') || '(empty allowlist)',
+      sponsorLimit: summarizeAllowlist(allowedSelectors),
     });
   }
   if (request.maxCostWei > envelope.maxCumulativeBudgetWei) {
@@ -803,7 +837,7 @@ export interface AgentScopedGrant {
 function assertChainId(value: number | undefined): number {
   const chainId = value === undefined ? PHAROS_ATLANTIC_CHAIN_ID : value;
   if (!Number.isSafeInteger(chainId) || chainId <= 0) {
-    throw new ValidationError(`chainId must be a positive integer, got: ${String(value)}.`, {
+    throw new ValidationError(`chainId must be a positive integer, got: ${typeof value === 'number' ? String(value) : typeof value}.`, {
       details: { chainId: value },
     });
   }
@@ -1416,7 +1450,7 @@ export function buildAgentBudgetView(args: AgentBudgetViewArgs): AgentBudgetView
       );
     }
     if (!POLICY_STATUS_NAMES.includes(policy.status)) {
-      throw new ValidationError(`policy.status must be one of ${POLICY_STATUS_NAMES.join('/')}, got: ${String(policy.status)}.`);
+      throw new ValidationError(`policy.status must be one of ${POLICY_STATUS_NAMES.join('/')}, got: ${typeof policy.status === 'number' ? String(policy.status) : typeof policy.status}.`);
     }
     if (!Array.isArray(policy.allowedTargets) || !Array.isArray(policy.allowedSelectors)) {
       throw new ValidationError('policy.allowedTargets and policy.allowedSelectors must be arrays.');

@@ -5,7 +5,7 @@
  * Pins the IA decisions from the S2 route audit:
  *  - judge critical path first (Judge path: Overview -> Proof ->
  *    Developer Hub, numbered), then question groups (Monitor/
- *    Policies/Security/Insights/System), same 17 routes/hashes,
+ *    Policies/Security/Insights/System), same 16 routes/hashes,
  *    unique icon per route, collapsible groups
  *  - every route has a curated onward path (no dead ends), and the
  *    onward targets are real routes, never the route itself

@@ -204,12 +204,12 @@ export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
                     </td>
                     <td className="num">{op.handleOpsTx.block}</td>
                     <td className="mono">
-                      <a href={explorerTxUrl(op.handleOpsTx.hash)} target="_blank" rel="noreferrer" aria-label={`View ${op.tag} handleOps transaction ${op.handleOpsTx.hash} on the Pharos Atlantic explorer (opens in a new tab)`}>
+                      <a href={explorerTxUrl(op.handleOpsTx.hash)} target="_blank" rel="noreferrer" aria-label={`${shortAddress(op.handleOpsTx.hash)} — view ${op.tag} handleOps transaction ${op.handleOpsTx.hash} on the Pharos Atlantic explorer (opens in a new tab)`}>
                         {shortAddress(op.handleOpsTx.hash)}
                       </a>
                     </td>
                     <td className="mono">
-                      <a href={explorerTxUrl(op.reserveTx.hash)} target="_blank" rel="noreferrer" aria-label={`View ${op.tag} reserve transaction ${op.reserveTx.hash} on the Pharos Atlantic explorer (opens in a new tab)`}>
+                      <a href={explorerTxUrl(op.reserveTx.hash)} target="_blank" rel="noreferrer" aria-label={`${shortAddress(op.reserveTx.hash)} — view ${op.tag} reserve transaction ${op.reserveTx.hash} on the Pharos Atlantic explorer (opens in a new tab)`}>
                         {shortAddress(op.reserveTx.hash)}
                       </a>
                       <div className="muted text-12">block {op.reserveTx.block}</div>

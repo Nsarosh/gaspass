@@ -51,6 +51,19 @@ const DEFAULT_MAX_GAS_LIMIT = 300000n;
 const WEI_PER_PROS = 10n ** 18n;
 export class PreflightUsageError extends Error {
 }
+/**
+ * Describe a rejected CLI value WITHOUT echoing it (bug-hunt round
+ * 2): usage errors land in scrollback/CI logs, and a value pasted
+ * into the wrong flag can be a credential. Length is enough to fix
+ * the invocation. Likewise an unknown argument is echoed only when
+ * it is flag-shaped; a positional secret is described, not printed.
+ */
+function describeCliValue(raw) {
+    return `(value of length ${raw.length} not echoed)`;
+}
+function describeUnknownArg(arg) {
+    return /^--[a-z][a-z0-9-]{0,63}$/.test(arg) ? arg : describeCliValue(arg);
+}
 export const PREFLIGHT_HELP = `GasPass preflight guard — PREFLIGHT ONLY, no transaction sent.
 
 Usage:
@@ -133,7 +146,7 @@ function stripGroupedSeparators(raw, flag) {
         throw new PreflightUsageError(`${flag} value is implausibly long (${raw.length} characters, max ${MAX_NUMERIC_LENGTH}).`);
     }
     if (!GROUPED_INTEGER.test(raw)) {
-        throw new PreflightUsageError(`${flag} has misplaced thousands separators: ${raw} ` +
+        throw new PreflightUsageError(`${flag} has misplaced thousands separators ${describeCliValue(raw)} ` +
             '(use plain digits or grouped thousands like 150,000; ' +
             'a comma is never a decimal point — write 0.02, not 0,02)');
     }
@@ -146,19 +159,22 @@ export function parseDecimalScaled(raw, scaleDecimals, flag) {
     }
     const match = /^([0-9,_]+)(?:\.(\d+))?$/.exec(raw);
     if (match === null) {
-        throw new PreflightUsageError(`${flag} expects a non-negative decimal number, got: ${raw}`);
+        throw new PreflightUsageError(`${flag} expects a non-negative decimal number ${describeCliValue(raw)}`);
     }
     const whole = stripGroupedSeparators(match[1], flag);
     const frac = match[2] ?? '';
     if (frac.length > scaleDecimals) {
-        throw new PreflightUsageError(`${flag} supports at most ${scaleDecimals} decimal places (exact integer arithmetic, no rounding), got: ${raw}`);
+        throw new PreflightUsageError(`${flag} supports at most ${scaleDecimals} decimal places (exact integer arithmetic, no rounding) ${describeCliValue(raw)}`);
     }
     const scale = 10n ** BigInt(scaleDecimals);
     return BigInt(whole) * scale + BigInt(frac.padEnd(scaleDecimals, '0') || '0');
 }
 function parseInteger(raw, flag) {
+    if (raw.length > MAX_NUMERIC_LENGTH) {
+        throw new PreflightUsageError(`${flag} value is implausibly long (${raw.length} characters, max ${MAX_NUMERIC_LENGTH}).`);
+    }
     if (!/^[0-9,_]+$/.test(raw)) {
-        throw new PreflightUsageError(`${flag} expects a non-negative integer, got: ${raw}`);
+        throw new PreflightUsageError(`${flag} expects a non-negative integer ${describeCliValue(raw)}`);
     }
     return BigInt(stripGroupedSeparators(raw, flag));
 }
@@ -192,13 +208,13 @@ const SELECTOR_RE = /^0x[0-9a-fA-F]{8}$/;
 const MAX_TX_DATA_BYTES = 32_768;
 function parseAddress(raw, flag) {
     if (!ADDRESS_RE.test(raw)) {
-        throw new PreflightUsageError(`${flag} expects a 0x address (40 hex chars), got: ${raw}`);
+        throw new PreflightUsageError(`${flag} expects a 0x address (40 hex chars) ${describeCliValue(raw)}`);
     }
     return raw;
 }
 function parseSelector(raw, flag) {
     if (!SELECTOR_RE.test(raw)) {
-        throw new PreflightUsageError(`${flag} expects a 0x 4-byte selector (8 hex chars), got: ${raw}`);
+        throw new PreflightUsageError(`${flag} expects a 0x 4-byte selector (8 hex chars) ${describeCliValue(raw)}`);
     }
     return raw.toLowerCase();
 }
@@ -210,7 +226,7 @@ function parseSelector(raw, flag) {
  */
 export function parseTxData(raw) {
     if (!/^0x(?:[0-9a-fA-F]{2})+$/.test(raw)) {
-        throw new PreflightUsageError(`--tx-data expects even-length 0x hex calldata, got: ${raw.slice(0, 66)}`);
+        throw new PreflightUsageError(`--tx-data expects even-length 0x hex calldata ${describeCliValue(raw)}`);
     }
     const bytes = (raw.length - 2) / 2;
     if (bytes < 4) {
@@ -236,10 +252,21 @@ export function parsePreflightArgs(argv) {
         }
         authorized = value;
     };
+    // Set-backed dedupe (bug-hunt round 2): list.some() per entry was
+    // quadratic in the number of --allow-* flags, and the list itself
+    // was unbounded. 1024 entries is far above a real allowlist.
+    const seenAllowTargets = new Set();
+    const seenAllowSelectors = new Set();
     const addAllowlist = (flag, value) => {
         const list = flag === '--allow-target' ? allowTargets : allowSelectors;
+        const seen = flag === '--allow-target' ? seenAllowTargets : seenAllowSelectors;
         const parsed = flag === '--allow-target' ? parseAddress(value, flag) : parseSelector(value, flag);
-        if (!list.some((entry) => entry.toLowerCase() === parsed.toLowerCase())) {
+        const key = parsed.toLowerCase();
+        if (!seen.has(key)) {
+            if (list.length >= 1024) {
+                throw new PreflightUsageError(`${flag} given more than 1024 distinct values.`);
+            }
+            seen.add(key);
             list.push(parsed);
         }
     };
@@ -286,7 +313,7 @@ export function parsePreflightArgs(argv) {
                 throw new PreflightUsageError(`${name} takes no value.`);
             }
             if (!VALUE_FLAGS.has(name) && !REPEATABLE_FLAGS.has(name)) {
-                throw new PreflightUsageError(`Unknown argument: ${name} (try --help)`);
+                throw new PreflightUsageError(`Unknown argument: ${describeUnknownArg(name)} (try --help)`);
             }
             if (value === '')
                 throw new PreflightUsageError(`${name} needs a value.`);
@@ -300,7 +327,7 @@ export function parsePreflightArgs(argv) {
             }
         }
         else {
-            throw new PreflightUsageError(`Unknown argument: ${arg} (try --help)`);
+            throw new PreflightUsageError(`Unknown argument: ${describeUnknownArg(arg)} (try --help)`);
         }
     }
     if (help) {
@@ -415,6 +442,11 @@ export function runPreflight(options, nowSeconds = BigInt(Math.floor(Date.now() 
 }
 /** Exact PROS rendering of a wei amount (no floats, trailing zeros trimmed). */
 export function formatPros(wei) {
+    // Magnitude bound (bug-hunt round 2): toString() on a bigint with
+    // millions of digits amplifies into output/logs.
+    if (wei > 10n ** 200n || wei < -(10n ** 200n)) {
+        throw new PreflightUsageError('formatPros value is implausibly large.');
+    }
     const sign = wei < 0n ? '-' : '';
     const abs = wei < 0n ? -wei : wei;
     const whole = abs / WEI_PER_PROS;
@@ -454,14 +486,25 @@ export function effectiveAllowlist(options) {
 }
 /** Canonical JSON: recursively sorted keys, no whitespace. */
 export function canonicalJson(value) {
-    if (value === null || typeof value !== 'object')
-        return JSON.stringify(value) ?? 'null';
-    if (Array.isArray(value))
-        return `[${value.map(canonicalJson).join(',')}]`;
-    const entries = Object.entries(value)
-        .filter(([, v]) => v !== undefined)
-        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(',')}}`;
+    // Depth/node bounds (bug-hunt round 2): unbounded recursion on a
+    // deeply nested value overflowed the stack. Proof bundles are
+    // small; these bounds are generous.
+    let nodes = 0;
+    const walk = (v, depth) => {
+        nodes += 1;
+        if (nodes > 8192 || depth > 64) {
+            throw new PreflightUsageError('canonicalJson value is too large or too deeply nested.');
+        }
+        if (v === null || typeof v !== 'object')
+            return JSON.stringify(v) ?? 'null';
+        if (Array.isArray(v))
+            return `[${v.map((item) => walk(item, depth + 1)).join(',')}]`;
+        const entries = Object.entries(v)
+            .filter(([, entry]) => entry !== undefined)
+            .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+        return `{${entries.map(([k, entry]) => `${JSON.stringify(k)}:${walk(entry, depth + 1)}`).join(',')}}`;
+    };
+    return walk(value, 0);
 }
 /**
  * Hash-sealed proof bundle: the exact inputs, the exact reserve model
@@ -806,7 +849,7 @@ export function parseDoctorArgs(argv) {
                 throw new PreflightUsageError(`${name} takes no value.`);
             }
             if (!DOCTOR_VALUE_FLAGS.has(name)) {
-                throw new PreflightUsageError(`Unknown argument: ${name} (try doctor --help)`);
+                throw new PreflightUsageError(`Unknown argument: ${describeUnknownArg(name)} (try doctor --help)`);
             }
             if (value === '')
                 throw new PreflightUsageError(`${name} needs a value.`);
@@ -815,7 +858,7 @@ export function parseDoctorArgs(argv) {
             values.set(name, value);
         }
         else {
-            throw new PreflightUsageError(`Unknown argument: ${arg} (try doctor --help)`);
+            throw new PreflightUsageError(`Unknown argument: ${describeUnknownArg(arg)} (try doctor --help)`);
         }
     }
     const base = {
@@ -1061,6 +1104,9 @@ function auditAddress(value, name) {
 }
 /** Exact gwei rendering of a wei amount (no floats). */
 export function formatGwei(wei) {
+    if (wei > 10n ** 200n || wei < -(10n ** 200n)) {
+        throw new PreflightUsageError('formatGwei value is implausibly large.');
+    }
     const sign = wei < 0n ? '-' : '';
     const abs = wei < 0n ? -wei : wei;
     const whole = abs / 1000000000n;
@@ -1274,7 +1320,7 @@ export function parseAuditArgs(argv) {
                 throw new PreflightUsageError(`${name} takes no value.`);
             }
             if (!AUDIT_VALUE_FLAGS.has(name)) {
-                throw new PreflightUsageError(`Unknown argument: ${name} (try audit --help)`);
+                throw new PreflightUsageError(`Unknown argument: ${describeUnknownArg(name)} (try audit --help)`);
             }
             if (value === '')
                 throw new PreflightUsageError(`${name} needs a value.`);
@@ -1283,7 +1329,7 @@ export function parseAuditArgs(argv) {
             values.set(name, value);
         }
         else {
-            throw new PreflightUsageError(`Unknown argument: ${arg} (try audit --help)`);
+            throw new PreflightUsageError(`Unknown argument: ${describeUnknownArg(arg)} (try audit --help)`);
         }
     }
     const base = {
@@ -1480,6 +1526,85 @@ export async function runAudit(options, client) {
 }
 /** Render a sponsor audit report as plain text for terminals/logs. */
 export function formatSponsorAuditReport(report) {
+    // Tamper guard (bug-hunt round 2): this renderer previously had
+    // none — a hand-built report rendered verdict 'healthy' beside
+    // failing checks, newline-forged detail lines, a credential-
+    // bearing rpcHost, and unbounded bigint/array amplification.
+    // Refuse anything evaluateSponsorAudit could not have produced:
+    // verdict derived from checks, known check ids/statuses, clean
+    // bounded text, uint256-or-null figures, boolean-or-null flags,
+    // water-level status consistent with locked/supplied, warnings
+    // exactly the checks' warnings, provenance source earned by a
+    // block number, bare rpcHost.
+    const bad = () => {
+        throw new PreflightUsageError('formatSponsorAuditReport expects a well-formed report; refusing to render it.');
+    };
+    const cleanText = (v) => typeof v === 'string' && v.length <= 4096 && !/[\u0000-\u001f\u007f]/.test(v);
+    const optUint = (v) => v === null || (typeof v === 'bigint' && v >= 0n && v <= MAX_UINT256_AUDIT);
+    const optBool = (v) => v === null || typeof v === 'boolean';
+    const optAddress = (v) => v === null || (typeof v === 'string' && ADDRESS_RE.test(v));
+    if (report === null || typeof report !== 'object' ||
+        typeof report.sponsor !== 'string' || !ADDRESS_RE.test(report.sponsor) ||
+        report.sponsor.toLowerCase() === ZERO_ADDRESS ||
+        !['healthy', 'healthy-with-warnings', 'blocked', 'unknown'].includes(report.verdict) ||
+        !Array.isArray(report.checks) || report.checks.length === 0 || report.checks.length > 64 ||
+        !Array.isArray(report.warnings) || report.warnings.length > 64 ||
+        !report.warnings.every(cleanText) ||
+        !(report.chainId === null || (Number.isSafeInteger(report.chainId) && report.chainId > 0)) ||
+        !optUint(report.lockedBalanceWei) || !optUint(report.registryCapWei) ||
+        !optUint(report.pendingExitWei) || !optUint(report.perTxReserveCapWei) ||
+        !optBool(report.frozen) || !optBool(report.paused) ||
+        !optBool(report.targetAllowlistEnabled) ||
+        !optAddress(report.owner) || !optAddress(report.sponsorRegistry) ||
+        report.waterLevel === null || typeof report.waterLevel !== 'object' ||
+        !['unknown', 'verified-above', 'not-above'].includes(report.waterLevel.status) ||
+        !optUint(report.waterLevel.suppliedWei) ||
+        !(report.waterLevel.warning === null || cleanText(report.waterLevel.warning)) ||
+        report.provenance === null || typeof report.provenance !== 'object' ||
+        !['live-read', 'supplied'].includes(report.provenance.source) ||
+        (report.provenance.source === 'live-read') !== (report.provenance.blockNumber !== undefined) ||
+        (report.provenance.blockNumber !== undefined &&
+            (typeof report.provenance.blockNumber !== 'bigint' ||
+                report.provenance.blockNumber < 0n ||
+                report.provenance.blockNumber > MAX_UINT256_AUDIT)) ||
+        (report.provenance.rpcHost !== undefined &&
+            (typeof report.provenance.rpcHost !== 'string' ||
+                report.provenance.rpcHost.length > 255 ||
+                /[\s/@?#]/.test(report.provenance.rpcHost) ||
+                report.provenance.rpcHost.includes('://'))))
+        bad();
+    const checkIds = new Set();
+    for (const c of report.checks) {
+        if (c === null || typeof c !== 'object' ||
+            !['chain', 'sponsor-code', 'locked-balance', 'registry-cap', 'vault-not-exiting', 'not-frozen', 'not-paused', 'target-allowlist'].includes(c.id) ||
+            checkIds.has(c.id) ||
+            !['pass', 'warn', 'fail', 'unknown'].includes(c.status) ||
+            !cleanText(c.detail) ||
+            (c.fix !== undefined && !cleanText(c.fix)) ||
+            (c.warning !== undefined && !cleanText(c.warning)))
+            bad();
+        checkIds.add(c.id);
+    }
+    const derivedVerdict = report.checks.some((c) => c.status === 'fail')
+        ? 'blocked'
+        : report.checks.some((c) => c.status === 'unknown')
+            ? 'unknown'
+            : report.checks.some((c) => c.status === 'warn')
+                ? 'healthy-with-warnings'
+                : 'healthy';
+    const derivedWarnings = report.checks.flatMap((c) => (c.warning === undefined ? [] : [c.warning]));
+    if (report.verdict !== derivedVerdict ||
+        derivedWarnings.length !== report.warnings.length ||
+        derivedWarnings.some((w, i) => w !== report.warnings[i]))
+        bad();
+    const wl = report.waterLevel;
+    const derivedWater = wl.suppliedWei === null || report.lockedBalanceWei === null
+        ? 'unknown'
+        : report.lockedBalanceWei > wl.suppliedWei
+            ? 'verified-above'
+            : 'not-above';
+    if (wl.status !== derivedWater)
+        bad();
     const locked = report.lockedBalanceWei === null
         ? 'UNKNOWN (not read)'
         : `${report.lockedBalanceWei} wei (${formatPros(report.lockedBalanceWei)} PROS)`;

@@ -89,7 +89,7 @@ export function verifyNativeSponsoredTx(
     : assertNonZeroAddress(evidence.expectedSponsor, 'evidence.expectedSponsor');
   if (evidence.status !== undefined && evidence.status !== '0x0' && evidence.status !== '0x1') {
     throw new ValidationError(
-      `evidence.status must be '0x0' or '0x1', got ${String(evidence.status)}.`,
+      `evidence.status must be '0x0' or '0x1', got ${typeof evidence.status === 'number' ? String(evidence.status) : typeof evidence.status}.`,
       { details: { status: evidence.status } },
     );
   }

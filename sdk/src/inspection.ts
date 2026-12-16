@@ -113,6 +113,7 @@ import {
   assertHttpUrl,
   assertNonZeroAddress,
   MAX_TIMER_TIMEOUT_MS,
+  describeUnknownKey,
 } from './validation.js';
 import { warnLegacyScopeBlindRead } from './topology.js';
 
@@ -208,7 +209,7 @@ function reqBigint(value: unknown, what: string): bigint {
 
 function reqBytes32(value: unknown, what: string): Hex {
   if (typeof value === 'string' && isHex(value) && value.length === 66) return value;
-  throw shapeError(`${what} (expected bytes32, got ${String(value)})`);
+  throw shapeError(`${what} (expected bytes32, got ${typeof value === 'string' ? `a string of length ${value.length}` : typeof value})`);
 }
 
 function reqNonZeroAddress(value: unknown, what: string): Address {
@@ -234,12 +235,12 @@ function reqBoolean(value: unknown, what: string): boolean {
 
 function reqAddress(value: unknown, what: string): Address {
   if (typeof value === 'string' && isAddress(value)) return getAddress(value);
-  throw shapeError(`${what} (expected address, got ${String(value)})`);
+  throw shapeError(`${what} (expected address, got ${typeof value === 'string' ? `a string of length ${value.length}` : typeof value})`);
 }
 
 function reqHex(value: unknown, what: string): Hex {
   if (typeof value === 'string' && isHex(value) && value.length % 2 === 0) return value;
-  throw shapeError(`${what} (expected even-length hex, got ${String(value)})`);
+  throw shapeError(`${what} (expected even-length hex, got ${typeof value === 'string' ? `a string of length ${value.length}` : typeof value})`);
 }
 
 function reqString(value: unknown, what: string): string {
@@ -267,7 +268,7 @@ function reqSelectorArray(value: unknown, what: string): readonly Hex[] {
   }
   const selectors = value.map((v) => {
     if (typeof v !== 'string' || !isHex(v) || v.length !== 10 || v === '0x00000000') {
-      throw shapeError(`${what} (expected non-zero 4-byte selectors, got ${String(v)})`);
+      throw shapeError(`${what} (expected non-zero 4-byte selectors, got ${typeof v === 'string' ? `a string of length ${v.length}` : typeof v})`);
     }
     return v;
   });
@@ -457,7 +458,7 @@ export class GasPassInspector {
     for (const key of Object.keys(config)) {
       if (!KNOWN_CONFIG_KEYS.includes(key)) {
         throw new ConfigurationError(
-          `GasPassInspector config has unknown option "${key}" (allowed: ${KNOWN_CONFIG_KEYS.join(', ')}); refusing to silently ignore it — check for a typo.`,
+          `GasPassInspector config has unknown option ${describeUnknownKey(key)} (allowed: ${KNOWN_CONFIG_KEYS.join(', ')}); refusing to silently ignore it — check for a typo.`,
         );
       }
     }
@@ -468,7 +469,7 @@ export class GasPassInspector {
       for (const key of Object.keys(config.polling)) {
         if (key !== 'intervalMs' && key !== 'timeoutMs') {
           throw new ConfigurationError(
-            `polling has unknown option "${key}" (allowed: intervalMs, timeoutMs); refusing to silently ignore it — check for a typo.`,
+            `polling has unknown option ${describeUnknownKey(key)} (allowed: intervalMs, timeoutMs); refusing to silently ignore it — check for a typo.`,
           );
         }
       }
@@ -519,7 +520,7 @@ export class GasPassInspector {
     }
     const chainId = config.chainId === undefined ? PHAROS_ATLANTIC_CHAIN_ID : config.chainId;
     if (!Number.isSafeInteger(chainId) || chainId <= 0) {
-      throw new ConfigurationError(`chainId must be a positive integer, got: ${String(chainId)}.`);
+      throw new ConfigurationError(`chainId must be a positive integer, got: ${typeof chainId === 'number' ? String(chainId) : typeof chainId}.`);
     }
     // Wrong-chain default (deep hunt): non-Atlantic chainId with no
     // rpcUrl read Atlantic state under another chain's identity.
@@ -1486,7 +1487,7 @@ export class GasPassInspector {
   }> {
     const chainIdRaw = await this.client.getChainId();
     if (!Number.isSafeInteger(chainIdRaw) || chainIdRaw <= 0) {
-      throw shapeError(`chainId (expected positive integer, got ${String(chainIdRaw)})`);
+      throw shapeError(`chainId (expected positive integer, got ${typeof chainIdRaw === 'number' ? String(chainIdRaw) : typeof chainIdRaw})`);
     }
     const chainId = chainIdRaw;
     const hasCode = async (address: Address): Promise<boolean> => {
@@ -2120,7 +2121,7 @@ function assertRateWindow(windowSeconds: bigint): void {
 
 function assertNonNegativeBigintLocal(value: unknown, name: string): bigint {
   if (typeof value !== 'bigint' || value < 0n) {
-    throw new ValidationError(`${name} must be a non-negative bigint, got ${String(value)}.`, {
+    throw new ValidationError(`${name} must be a non-negative bigint, got ${typeof value === 'number' ? String(value) : typeof value}.`, {
       details: { [name]: String(value) },
     });
   }
@@ -2132,7 +2133,7 @@ function assertHexSelector(value: unknown, name: string): Hex {
   // length and prefix but is not a selector.
   if (typeof value !== 'string' || !isHex(value) || value.length !== 10) {
     throw new ValidationError(
-      `${name} must be a 4-byte function selector (0x + 8 hex characters), got: ${typeof value === 'string' ? value : typeof value}.`,
+      `${name} must be a 4-byte function selector (0x + 8 hex characters), got: ${typeof value === 'string' ? `a string of length ${value.length}` : typeof value}.`,
       { details: { [name]: value } },
     );
   }

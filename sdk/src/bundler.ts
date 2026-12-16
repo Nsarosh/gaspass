@@ -67,9 +67,13 @@ class BundlerResponseTooLarge extends Error {}
 async function readBundlerJson(res: Response): Promise<unknown> {
   const declared = res.headers?.get?.('content-length');
   if (declared !== null && declared !== undefined && /^\d+$/.test(declared.trim())) {
-    if (BigInt(declared.trim()) > BigInt(MAX_BUNDLER_RESPONSE_BYTES)) {
+    // Digit-count bound before BigInt (bug-hunt round 2): a hostile
+    // header with megabytes of digits must not be converted (or
+    // echoed into the error) whole.
+    const digits = declared.trim().replace(/^0+/, '');
+    if (digits.length > 10 || BigInt(digits || '0') > BigInt(MAX_BUNDLER_RESPONSE_BYTES)) {
       throw new BundlerResponseTooLarge(
-        `content-length ${declared.trim()} exceeds ${MAX_BUNDLER_RESPONSE_BYTES} bytes`,
+        `content-length exceeds ${MAX_BUNDLER_RESPONSE_BYTES} bytes`,
       );
     }
   }
@@ -382,7 +386,7 @@ export function classifyBundlerError(error: unknown): BundlerErrorClassification
   let current: unknown = error;
   for (let depth = 0; depth <= 4; depth++) {
     if (typeof current === 'string') {
-      text += ` ${current}`;
+      text += ` ${current.slice(0, 4096)}`;
       break;
     }
     if (current === null || typeof current !== 'object' || seen.has(current)) break;
@@ -396,18 +400,20 @@ export function classifyBundlerError(error: unknown): BundlerErrorClassification
       rpcCode = code;
     }
     const message = safeGet(o, 'message');
-    if (typeof message === 'string') text += ` ${message}`;
+    // Bound classification text (bug-hunt round 2): megabyte
+    // messages were concatenated whole and regex-scanned.
+    if (typeof message === 'string') text += ` ${message.slice(0, 4096)}`;
     const data = safeGet(o, 'data');
-    if (typeof data === 'string') text += ` ${data}`;
+    if (typeof data === 'string') text += ` ${data.slice(0, 4096)}`;
     // Nested data object (R2-S1): bundlers commonly nest the EntryPoint
     // reason as data: { message: 'AA31 ...' } (or data.data). One bounded
     // level only — classification stays total and cannot recurse forever
     // on a cyclic/hostile error object.
     if (data !== null && typeof data === 'object') {
       const dMessage = safeGet(data, 'message');
-      if (typeof dMessage === 'string') text += ` ${dMessage}`;
+      if (typeof dMessage === 'string') text += ` ${dMessage.slice(0, 4096)}`;
       const dData = safeGet(data, 'data');
-      if (typeof dData === 'string') text += ` ${dData}`;
+      if (typeof dData === 'string') text += ` ${dData.slice(0, 4096)}`;
       const dCode = safeGet(data, 'code');
       if (rpcCode === null && typeof dCode === 'number' && Number.isInteger(dCode)) {
         rpcCode = dCode;
@@ -544,15 +550,31 @@ const sleep = async (ms: number): Promise<void> => {
   }
 };
 
-/** Parse an ERC-4337 hex quantity strictly: `0x` + hex digits, nothing else. */
+/**
+ * Parse an ERC-4337 hex quantity strictly: `0x` + hex digits,
+ * nothing else — with a length bound BEFORE BigInt() (bug-hunt
+ * round 2, HIGH): the 8 MiB response cap still allowed a quantity
+ * with millions of hex digits, and BigInt conversion of that is
+ * super-linear CPU (plus the uint128/uint256 error then echoed the
+ * whole decimal expansion). Leading zeros are stripped so a
+ * zero-padded quantity still parses; more than 64 significant hex
+ * digits exceeds uint256 and is refused without constructing it.
+ */
 function parseHexQuantity(value: unknown, what: string): bigint {
   if (typeof value !== 'string' || !/^0x[0-9a-fA-F]+$/.test(value)) {
     throw new BundlerError(
-      `Bundler returned a malformed ${what}: expected a hex quantity (0x...), got ${typeof value === 'string' ? sanitizeErrorText(value).slice(0, 64) : typeof value}.`,
+      `Bundler returned a malformed ${what}: expected a hex quantity (0x...), got ${typeof value === 'string' ? `a string of length ${value.length}` : typeof value}.`,
       { details: { field: what } },
     );
   }
-  return BigInt(value);
+  const digits = value.slice(2).replace(/^0+/, '');
+  if (digits.length > 64) {
+    throw new BundlerError(
+      `Bundler returned ${what} with ${digits.length} significant hex digits, above uint256; refusing to convert it.`,
+      { details: { field: what, significantHexDigits: digits.length } },
+    );
+  }
+  return digits === '' ? 0n : BigInt(`0x${digits}`);
 }
 
 function parseUint128Quantity(value: unknown, what: string): bigint {
@@ -621,6 +643,15 @@ function parseBundlerBytes(value: unknown, what: string): Hex {
       details: { field: what },
     });
   }
+  // Byte-field bound (bug-hunt round 2): callData/factoryData/
+  // signature/paymasterData beyond 512 KiB cannot be a real v0.7 op
+  // field and only amplifies downstream hashing/encoding.
+  if (value.length > 2 + 2 * 512 * 1024) {
+    throw new BundlerError(
+      `Bundler returned ${what} of ${(value.length - 2) / 2} bytes, above the 512 KiB field bound.`,
+      { details: { field: what } },
+    );
+  }
   return value as Hex;
 }
 
@@ -650,7 +681,7 @@ export class BundlerClient {
       // out", and a send would report ambiguous forever. Refuse it
       // here instead of silently inverting the caller's intent.
       throw new ConfigurationError(
-        `requestTimeoutMs must be a positive integer (ms) no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${String(timeout)}.`,
+        `requestTimeoutMs must be a positive integer (ms) no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${typeof timeout === 'number' ? String(timeout) : typeof timeout}.`,
       );
     }
     this.requestTimeoutMs = timeout;
@@ -685,7 +716,7 @@ export class BundlerClient {
     } catch (cause) {
       throw new BundlerError(
         `Bundler request for ${method} is not JSON-serializable; nothing was sent.`,
-        { cause, ambiguousSubmission: false, details: { method } },
+        { cause: sanitizeErrorValue(cause), ambiguousSubmission: false, details: { method } },
       );
     }
     let res: Response;
@@ -755,7 +786,7 @@ export class BundlerClient {
         });
       }
       throw new BundlerError(`Bundler at ${displayUrl} returned non-JSON for ${method}.`, {
-        cause,
+        cause: sanitizeErrorValue(cause),
         ambiguousSubmission: ambiguous,
       });
     }
@@ -771,7 +802,7 @@ export class BundlerClient {
     const rpc = body as { result?: T; error?: unknown; id?: unknown };
     if (rpc.id !== undefined && rpc.id !== id) {
       throw new BundlerError(
-        `Bundler at ${displayUrl} answered ${method} with mismatched JSON-RPC id (sent ${id}, got ${String(rpc.id)}); refusing to trust the response.`,
+        `Bundler at ${displayUrl} answered ${method} with a mismatched JSON-RPC id (sent ${id}); refusing to trust the response.`,
         { details: { method, sentId: id }, ambiguousSubmission: ambiguous },
       );
     }
@@ -858,6 +889,12 @@ export class BundlerClient {
         details: { method: 'eth_supportedEntryPoints' },
       });
     }
+    if (raw.length > 64) {
+      throw new BundlerError(
+        `Bundler eth_supportedEntryPoints returned ${raw.length} entries, above the 64-entry bound.`,
+        { details: { method: 'eth_supportedEntryPoints' } },
+      );
+    }
     return raw.map((ep, i) => parseBundlerAddress(ep, `supportedEntryPoints[${i}]`));
   }
 
@@ -891,7 +928,7 @@ export class BundlerClient {
     assertNonZeroAddress(expected.entryPoint, 'assertIdentity entryPoint');
     if (!Number.isSafeInteger(expected.chainId) || expected.chainId <= 0) {
       throw new ConfigurationError(
-        `assertIdentity chainId must be a positive integer, got: ${String(expected.chainId)}.`,
+        `assertIdentity chainId must be a positive integer, got: ${typeof expected.chainId === 'number' ? String(expected.chainId) : typeof expected.chainId}.`,
       );
     }
     const reportedChainId = await this.chainId();
@@ -1120,6 +1157,12 @@ export class BundlerClient {
         details: { userOpHash: hash },
       });
     }
+    if (r.logs.length > 4096) {
+      throw new BundlerError(
+        `Bundler returned a UserOp receipt with ${r.logs.length} logs, above the 4096-log bound.`,
+        { details: { userOpHash: hash } },
+      );
+    }
     const inner = r.receipt;
     if (inner === null || typeof inner !== 'object' || Array.isArray(inner)) {
       throw new BundlerError('Bundler returned a malformed UserOp receipt (missing inner receipt).', {
@@ -1194,12 +1237,12 @@ export class BundlerClient {
   ): Promise<UserOperationReceipt> {
     if (!Number.isInteger(timeoutMs) || timeoutMs <= 0 || timeoutMs > MAX_TIMER_TIMEOUT_MS) {
       throw new ConfigurationError(
-        `timeoutMs must be a positive integer (ms) no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${String(timeoutMs)}.`,
+        `timeoutMs must be a positive integer (ms) no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${typeof timeoutMs === 'number' ? String(timeoutMs) : typeof timeoutMs}.`,
       );
     }
     if (!Number.isInteger(pollMs) || pollMs <= 0 || pollMs > MAX_TIMER_TIMEOUT_MS) {
       throw new ConfigurationError(
-        `pollMs must be a positive integer (ms) no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${String(pollMs)}.`,
+        `pollMs must be a positive integer (ms) no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${typeof pollMs === 'number' ? String(pollMs) : typeof pollMs}.`,
       );
     }
     if (options !== undefined) {
@@ -1214,7 +1257,7 @@ export class BundlerClient {
     const maxPollMs = options?.maxPollMs === undefined ? pollMs : options.maxPollMs;
     if (!Number.isInteger(maxPollMs) || maxPollMs < pollMs) {
       throw new ConfigurationError(
-        `maxPollMs must be an integer >= pollMs (${pollMs}), got: ${String(options?.maxPollMs)}.`,
+        `maxPollMs must be an integer >= pollMs (${pollMs}), got: ${typeof options?.maxPollMs === 'number' ? String(options?.maxPollMs) : typeof options?.maxPollMs}.`,
       );
     }
     const backoffMultiplier = options?.backoffMultiplier === undefined ? 1.5 : options.backoffMultiplier;
@@ -1224,7 +1267,7 @@ export class BundlerClient {
       backoffMultiplier <= 1
     ) {
       throw new ConfigurationError(
-        `backoffMultiplier must be a finite number > 1, got: ${String(options?.backoffMultiplier)}.`,
+        `backoffMultiplier must be a finite number > 1, got: ${typeof options?.backoffMultiplier === 'number' ? String(options?.backoffMultiplier) : typeof options?.backoffMultiplier}.`,
       );
     }
     assertBytes32(userOpHash, 'userOpHash');
@@ -1263,8 +1306,13 @@ export class BundlerClient {
               timeoutMs,
               ...(lastPollError !== undefined
                 ? {
-                    lastPollError:
-                      lastPollError instanceof Error ? lastPollError.message : String(lastPollError),
+                    lastPollError: sanitizeErrorText(
+                      lastPollError instanceof Error
+                        ? lastPollError.message
+                        : typeof lastPollError === 'string'
+                          ? lastPollError
+                          : 'poll error',
+                    ),
                   }
                 : {}),
             },

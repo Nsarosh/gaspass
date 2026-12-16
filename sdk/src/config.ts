@@ -42,6 +42,7 @@ import {
   assertHttpUrl,
   assertNonZeroAddress,
   assertPositiveBigint,
+  describeUnknownKey,
 } from './validation.js';
 
 /** Pharos Atlantic Testnet — verified network facts (docs/PHAROS_COMPATIBILITY.md). */
@@ -292,7 +293,7 @@ function assertKnownConfigKeys(value: object, label: string, allowed: readonly s
   for (const key of Object.keys(value)) {
     if (!allowed.includes(key)) {
       throw new ConfigurationError(
-        `${label} has unknown option "${key}" (allowed: ${allowed.join(', ')}); refusing to silently ignore it — check for a typo.`,
+        `${label} has unknown option ${describeUnknownKey(key)} (allowed: ${allowed.join(', ')}); refusing to silently ignore it — check for a typo.`,
       );
     }
   }
@@ -387,7 +388,7 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
   // reaches the validator below and throws, like every other field.
   const chainId = sponsorshipProvider.chainId === undefined ? PHAROS_ATLANTIC_CHAIN_ID : sponsorshipProvider.chainId;
   if (!Number.isSafeInteger(chainId) || chainId <= 0) {
-    throw new ConfigurationError(`sponsorshipProvider.chainId must be a positive integer, got: ${String(chainId)}.`);
+    throw new ConfigurationError(`sponsorshipProvider.chainId must be a positive integer, got: ${typeof chainId === 'number' ? String(chainId) : typeof chainId}.`);
   }
   // Wrong-chain default (deep hunt 2026-12-15): chainId 1 with no
   // rpcUrl silently resolved to the Atlantic RPC under a chain-1
@@ -481,7 +482,7 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
     validityWindowSeconds > MAX_VALIDITY_WINDOW_SECONDS
   ) {
     throw new ConfigurationError(
-      `validityWindowSeconds must be an integer in ${MIN_VALIDITY_WINDOW_SECONDS}..${MAX_VALIDITY_WINDOW_SECONDS} (paymaster deploy bounds, GasPassPaymaster.sol), got: ${String(config.validityWindowSeconds)}.`,
+      `validityWindowSeconds must be an integer in ${MIN_VALIDITY_WINDOW_SECONDS}..${MAX_VALIDITY_WINDOW_SECONDS} (paymaster deploy bounds, GasPassPaymaster.sol), got: ${typeof config.validityWindowSeconds === 'number' ? String(config.validityWindowSeconds) : typeof config.validityWindowSeconds}.`,
     );
   }
 
@@ -503,7 +504,7 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
   const reservationTtlSeconds = config.reservation?.ttlSeconds === undefined ? 900 : config.reservation.ttlSeconds;
   if (!Number.isInteger(reservationTtlSeconds) || reservationTtlSeconds <= 0 || reservationTtlSeconds > 3600) {
     throw new ConfigurationError(
-      `reservation.ttlSeconds must be an integer in 1..3600 (contract MAX_RESERVATION_TTL), got: ${String(reservationTtlSeconds)}.`,
+      `reservation.ttlSeconds must be an integer in 1..3600 (contract MAX_RESERVATION_TTL), got: ${typeof reservationTtlSeconds === 'number' ? String(reservationTtlSeconds) : typeof reservationTtlSeconds}.`,
     );
   }
   const reservation = Object.freeze({
@@ -561,14 +562,14 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
     userOpReceiptTimeoutMs <= 0 ||
     userOpReceiptTimeoutMs > MAX_TIMER_TIMEOUT_MS
   ) {
-    throw new ConfigurationError(`userOpReceiptTimeoutMs must be a positive integer (ms) no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${String(userOpReceiptTimeoutMs)}.`);
+    throw new ConfigurationError(`userOpReceiptTimeoutMs must be a positive integer (ms) no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${typeof userOpReceiptTimeoutMs === 'number' ? String(userOpReceiptTimeoutMs) : typeof userOpReceiptTimeoutMs}.`);
   }
   if (
     !Number.isSafeInteger(userOpReceiptPollMs) ||
     userOpReceiptPollMs <= 0 ||
     userOpReceiptPollMs > MAX_TIMER_TIMEOUT_MS
   ) {
-    throw new ConfigurationError(`userOpReceiptPollMs must be a positive integer (ms) no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${String(userOpReceiptPollMs)}.`);
+    throw new ConfigurationError(`userOpReceiptPollMs must be a positive integer (ms) no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${typeof userOpReceiptPollMs === 'number' ? String(userOpReceiptPollMs) : typeof userOpReceiptPollMs}.`);
   }
   if (
     !Number.isSafeInteger(bundlerRequestTimeoutMs) ||
@@ -577,7 +578,7 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
   ) {
     // Upper bound mirrors BundlerClient (daily1214 S1): above 2^31-1
     // the AbortSignal timer overflows to 1 ms, inverting the intent.
-    throw new ConfigurationError(`bundlerRequestTimeoutMs must be a positive integer (ms) no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${String(bundlerRequestTimeoutMs)}.`);
+    throw new ConfigurationError(`bundlerRequestTimeoutMs must be a positive integer (ms) no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${typeof bundlerRequestTimeoutMs === 'number' ? String(bundlerRequestTimeoutMs) : typeof bundlerRequestTimeoutMs}.`);
   }
   if (config.signUserOp !== undefined && typeof config.signUserOp !== 'function') {
     throw new ConfigurationError('signUserOp must be a function ({ userOpHash, account }) => Promise<Hex>.');

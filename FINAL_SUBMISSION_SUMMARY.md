@@ -116,8 +116,8 @@ live transitions that never happened. Full accounting:
 
 - Foundry **1,954 passed / 0 failed / 0 skipped** (124 suites, exit 0,
   fully green since Phase 8.5.96).
-- SDK **1,050/1,050** (55 files, 357 exports; published npm `gaspass-sdk@0.1.35` suite 1,030/1,030 (repo 1,050/1,050, +20 repo-only)), app **1,907/1,907** (typecheck + build exit 0; SDK  typecheck:examples + offline quickstart also exit 0), detector
-  **403/403**, monitor **76/76**.
+- SDK **1,077/1,077** (57 files, 357 exports; published npm `gaspass-sdk@0.1.35` suite 1,030/1,030 (repo 1,077/1,077, +47 repo-only)), app **1,911/1,911** (typecheck + build exit 0; SDK  typecheck:examples + offline quickstart also exit 0), detector
+  **404/404**, monitor **76/76**.
 - Elite hardening: **42 findings, 34 fixed, 0 CRITICAL / 5 HIGH** remaining
   disclosed. Paymaster runtime at HEAD **24,281 B** (295 B under
   EIP-170, gated by `scripts/check-contract-sizes.mjs`); the
@@ -146,8 +146,8 @@ wallet, no signing, no transactions.
 - **Detector feed scope**: the Sponsor Intelligence screen scans live
   Atlantic events in-browser (bounded 10,000-block window (singleton plus unit/proof
   paymasters when configured),
-  UNKNOWN on RPC failure/empty window); D2/Sponsor-Intelligence detector
-  sections and monitor figures remain a dated snapshot, and the Python
+  UNKNOWN on RPC failure/empty window); the D2 snapshot sections and
+  daemon monitor figures elsewhere remain a dated snapshot, and the Python
   monitor daemon is operator-run — no hosted monitoring is claimed.
 - **Streams OFF on dashboard-read units** (ON only on the closure
   unit, where stream-settled I1 is proven live via direct handleOps);

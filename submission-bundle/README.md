@@ -23,7 +23,7 @@ The submission form has not been submitted; organizer reply received 2026-12-12 
 (https://github.com/Nsarosh/gaspass, `main`, MIT), hosted read-only
 demo (https://nsarosh.github.io/gaspass/), demo v13 (2:51/171 s, English voiceover + captions)
 and npm `gaspass-sdk` v0.1.35 are live (owner-approved). Current
-counts: Foundry 1,954/0/0, SDK 1,050/1,050 (55 files, 357 exports; published npm `gaspass-sdk@0.1.35` suite 1,030/1,030), app 1,907/1,907, detector 403/403, monitor 76/76, claims 99/99 (20 claims).
+counts: Foundry 1,954/0/0, SDK 1,077/1,077 (57 files, 357 exports; published npm `gaspass-sdk@0.1.35` suite 1,030/1,030), app 1,911/1,911, detector 404/404, monitor 76/76, claims 99/99 (20 claims).
 
 ## Start here
 
@@ -80,17 +80,18 @@ counts: Foundry 1,954/0/0, SDK 1,050/1,050 (55 files, 357 exports; published npm
   plan, submission-day runbook, local rehearsal preview PNG + its
   generator, and index README.
   Preparation only — form not submitted; Track 1 funded 2026-12-13, live native proof in evidence/native-funding-live/.
-- `evidence/` — 36 files: `challenge-sponsor/` executed Step 2
+- `evidence/` — 48 files: `challenge-sponsor/` executed Step 2
   evidence (RESULTS, Step 0 gate, boundary/control receipt/state
   JSON, reproducible read-only/execution/verification scripts, no
   secrets), `claims.json`, and RESULT records for native
   funding/sponsor, bundler-live (op6), quota-redeploy, R-23 closure,
   full-stack redeploy, live-target-call, scoped-authorization and
-  native-willpay-adapter. The Dec-15 M/F extended-proof evidence
-  dirs (`evidence/native-proof-extended*/`) and the Dec-16
-  round-3 / decline evidence dirs (`evidence/native-round3/`,
-  `evidence/native-decline-broadcasts/`) are repo-only and are
-  NOT copied into this bundle; their hashes are in
+  native-willpay-adapter, plus the Dec-15 M/F extended-proof
+  evidence dirs (`evidence/native-proof-extended/`,
+  `evidence/native-proof-extended-f/`) and the Dec-16 round-3 /
+  decline evidence dirs (`evidence/native-round3/`,
+  `evidence/native-decline-broadcasts/`), copied byte-identical
+  from the repo `evidence/` tree; their hashes are also in
   `submission/FINAL_FORM_DRAFT.md` §9 and
   `submission/FORM_TRACK1_FROZEN.md`.
 - `deployment/` — byte-identical copies of all six repo-root
@@ -112,11 +113,11 @@ counts: Foundry 1,954/0/0, SDK 1,050/1,050 (55 files, 357 exports; published npm
 ## Current verified numbers
 
 Foundry 1,954 passed / 0 failed / 0 skipped (124 suites);
-SDK 1,050/1,050 (55 files, 357 exports; published npm
+SDK 1,077/1,077 (57 files, 357 exports; published npm
 `gaspass-sdk@0.1.35` suite 1,030/1,030; bundler transport
 live-proven via self-hosted shim (op6), no public bundler);
-app 1,907/1,907; detector 403/403; monitor 76/76;
-WCAG 2.2 AA. npm `gaspass-sdk@0.1.35` published (latest).
+app 1,911/1,911; detector 404/404; monitor 76/76;
+WCAG 2.2 AA contrast recomputation (no screen-reader session; not a full conformance claim). npm `gaspass-sdk@0.1.35` published (latest).
 Realistic QuotaEngine `check()` 57,109 gas (2,891 margin); paymaster
 24,281 B at HEAD (295 B margin; 23,520 B is the pre-scope-fix
 historical build). Elite hardening: 42 findings,
@@ -132,7 +133,7 @@ sender delta 0 wei on all 21, locked 204.997850804 PROS,
 budgets 0/0 fail-closed, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7). R-23 CLOSED on the R-23 closure
 unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed
 on old units (streams OFF), residual on legacy/unlatched units.
-Bundle: 143 files (see MANIFEST.md). Demo v13 (2:51, 171 s) is the
+Bundle: 155 files (see MANIFEST.md). Demo v13 (2:51, 171 s) is the
 current demo: https://github.com/Nsarosh/gaspass/releases/tag/demo-v13
 (direct asset
 https://github.com/Nsarosh/gaspass/releases/download/demo-v13/gaspass-demo-v13.mp4);

@@ -219,7 +219,7 @@ export function diagnoseNativeSponsorship(reads: NativeDoctorReads): NativeDocto
 
   const chainId = reads.chainId;
   if (chainId !== undefined && (!Number.isSafeInteger(chainId) || chainId <= 0)) {
-    throw new ValidationError(`reads.chainId must be a positive integer, got ${String(chainId)}.`, {
+    throw new ValidationError(`reads.chainId must be a positive integer, got ${typeof chainId === 'number' ? String(chainId) : typeof chainId}.`, {
       details: { chainId },
     });
   }
@@ -229,7 +229,7 @@ export function diagnoseNativeSponsorship(reads: NativeDoctorReads): NativeDocto
     (!Number.isSafeInteger(previewDecision) || previewDecision < 0 || previewDecision > 255)
   ) {
     throw new ValidationError(
-      `reads.previewDecision must be a uint8 Decision code, got ${String(previewDecision)}.`,
+      `reads.previewDecision must be a uint8 Decision code, got ${typeof previewDecision === 'number' ? String(previewDecision) : typeof previewDecision}.`,
       { details: { previewDecision } },
     );
   }
@@ -453,30 +453,50 @@ export function formatNativeDoctorReport(report: NativeDoctorReport): string {
     report === null || typeof report !== 'object' ||
     !['ready', 'blocked', 'unknown'].includes(report.overall) ||
     typeof report.reserveWei !== 'bigint' || report.reserveWei < 0n ||
+    report.reserveWei > MAX_UINT256 ||
     report.provenance === null || typeof report.provenance !== 'object' ||
     !Array.isArray(report.checks) ||
     // Empty-checks / rendered-field guard (A-Z S1): checks: []
     // derived 'ready' from no evidence at all, and id/detail/
     // warning/fix/provenance rendered verbatim (newline forging).
-    report.checks.length === 0 ||
+    report.checks.length === 0 || report.checks.length > 64 ||
     !['live-read', 'supplied'].includes(report.provenance.source) ||
+    // Provenance consistency (bug-hunt round 2): 'live-read' is
+    // earned by a pinned block number; claiming it without one (or
+    // 'supplied' with one) is a forged provenance label. rpcHost
+    // must be a bare host — userinfo@host rendered credentials.
+    (report.provenance.source === 'live-read') !==
+      (report.provenance.blockNumber !== undefined) ||
     (report.provenance.blockNumber !== undefined &&
-      (typeof report.provenance.blockNumber !== 'bigint' || report.provenance.blockNumber < 0n)) ||
+      (typeof report.provenance.blockNumber !== 'bigint' ||
+        report.provenance.blockNumber < 0n ||
+        report.provenance.blockNumber > MAX_UINT256)) ||
     (report.provenance.rpcHost !== undefined &&
       (typeof report.provenance.rpcHost !== 'string' ||
-        /[\u0000-\u001f\u007f\s]/.test(report.provenance.rpcHost))) ||
+        report.provenance.rpcHost.length > 255 ||
+        /[\u0000-\u001f\u007f\s/@?#]/.test(report.provenance.rpcHost) ||
+        report.provenance.rpcHost.includes('://'))) ||
     report.checks.some(
       (c) =>
         c === null || typeof c !== 'object' ||
         !['pass', 'warn', 'fail', 'unknown'].includes(c.status) ||
-        typeof c.id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(c.id) ||
-        typeof c.detail !== 'string' || /[\u0000-\u001f\u007f]/.test(c.detail) ||
+        typeof c.id !== 'string' || !/^[a-z][a-z0-9-]{0,63}$/.test(c.id) ||
+        typeof c.detail !== 'string' || c.detail.length > 4096 ||
+        /[\u0000-\u001f\u007f]/.test(c.detail) ||
         (c.warning !== undefined &&
-          (typeof c.warning !== 'string' || /[\u0000-\u001f\u007f]/.test(c.warning))) ||
+          (typeof c.warning !== 'string' || c.warning.length > 4096 ||
+            /[\u0000-\u001f\u007f]/.test(c.warning))) ||
         (c.fix !== undefined &&
-          (typeof c.fix !== 'string' || /[\u0000-\u001f\u007f]/.test(c.fix))),
+          (typeof c.fix !== 'string' || c.fix.length > 4096 ||
+            /[\u0000-\u001f\u007f]/.test(c.fix))),
     )
   ) {
+    throw new ValidationError('formatNativeDoctorReport expects a well-formed report; refusing to render it.');
+  }
+  // Duplicate check ids (bug-hunt round 2): the builder emits each
+  // check once; a duplicated id let a forged report bury a fail
+  // under repeated passes with the same name.
+  if (new Set(report.checks.map((c) => c.id)).size !== report.checks.length) {
     throw new ValidationError('formatNativeDoctorReport expects a well-formed report; refusing to render it.');
   }
   const derivedOverall = report.checks.some((c) => c.status === 'fail')
@@ -695,7 +715,7 @@ export async function fetchNativeDoctorReads(
   const timeoutMs = args.timeoutMs === undefined ? 30_000 : args.timeoutMs;
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0 || timeoutMs > MAX_TIMER_TIMEOUT_MS) {
     throw new ValidationError(
-      `args.timeoutMs must be a positive integer (ms) no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${String(timeoutMs)}.`,
+      `args.timeoutMs must be a positive integer (ms) no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${typeof timeoutMs === 'number' ? String(timeoutMs) : typeof timeoutMs}.`,
     );
   }
   // uint64 (bughunt-s1): a wider nonce was accepted, then viem's

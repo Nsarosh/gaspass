@@ -1,7 +1,7 @@
 # GasPass — Evidence Pack Index
 
 Index of the evidence behind `SUBMISSION_README.md`, current at
-**2026-12-16 (native proof extended M + F (2026-12-15) and round-3 (2026-12-16) to 21 sponsored transactions, 8 decline broadcasts landed 2026-12-16 Decisions 9/6/8/3/2/1/4/7 with all 8 decisions broadcast, sender delta 0 wei on all 21, locked 204.997850804 PROS; counts synced 2026-12-15, npm synced 2026-12-16 — SDK repo 1,050/1,050, published npm v0.1.35 suite 1,030/1,030; demo v13 predates the Dec-15 extension; op6 live self-hosted bundler transport and the QuotaEngine maximal quota unit landed 2026-12-13; full-stack redeploy steps 1–19 incl. grant + op5, R-23 closure unit, Option A+B live proof + scoped proof unit included)**; final submitted commit recorded at
+**2026-12-16 (native proof extended M + F (2026-12-15) and round-3 (2026-12-16) to 21 sponsored transactions, 8 decline broadcasts landed 2026-12-16 Decisions 9/6/8/3/2/1/4/7 with all 8 decisions broadcast, sender delta 0 wei on all 21, locked 204.997850804 PROS; counts synced 2026-12-15, npm synced 2026-12-16 — SDK repo 1,077/1,077, published npm v0.1.35 suite 1,030/1,030; demo v13 predates the Dec-15 extension; op6 live self-hosted bundler transport and the QuotaEngine maximal quota unit landed 2026-12-13; full-stack redeploy steps 1–19 incl. grant + op5, R-23 closure unit, Option A+B live proof + scoped proof unit included)**; final submitted commit recorded at
 submission. Paths are relative to the repository root
 (https://github.com/Nsarosh/gaspass, `main`) unless marked
 **external**. Deployment /
@@ -44,7 +44,7 @@ One-page claim → evidence → re-check map: `docs/EVIDENCE_MAP.md`.
 | `docs/WILLPAY_PREVIEW_MATRIX.md` + `scripts/willpay-preview-matrix.mjs` | Exact-edge eth_call preview matrix for deployed willPay ledger (offline re-derivation; --rpc read-only) |
 | `docs/FAIRNESS_PARALLEL_SAFETY.md` | Per-policy isolation bound + storage-keying parallel-safety note (evidence-backed) |
 | `judge-repro.sh` + `sdk/PREFLIGHT_CLI.md` | One-command judge reproduction (quickstart + curated tests + Decision parity, PASS/FAIL verdict) and preflight-guard CLI reference (Phase 8.5.97) |
-| `evidence/challenge-sponsor/KATA_EVIDENCE.md` | Kata-format per-case pack: boundary → prediction → receipt → `remainingBudgetWei` before/after → verdict, all eight cases |
+| `evidence/challenge-sponsor/KATA_EVIDENCE.md` | Kata-format per-case pack: boundary → prediction → receipt → `remainingBudgetWei` before/after → verdict, all six cases |
 | `docs/NATIVE_WILLPAY_ADAPTER.md` + `contracts/native/` | Original native willPay policy adapter — deployed 2026-12-11 at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` as an own-funded policy ledger (Decision parity only, holds no funds, pays no gas, ABI mismatch disclosed; live native via funded GasPassNativeSponsor 205 PROS + proof 2026-12-13), 35 Foundry tests |
 | `evidence/live-target-call/` | Option A kata record: prediction + RESULT + results.json — ReferenceApp `run(1)` through the unit paymaster via direct `handleOps` (tx `0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168`, block 34,421,761), I1 wei-exact, deviation disclosed; no bundler claim |
 | `evidence/native-willpay-adapter/` | Option B kata record: prediction + RESULT + results.json + execution script — deploy/config/consume/settle receipts, 6/6 boundary checks, honest labelling, deviation disclosed |
@@ -106,7 +106,7 @@ preserved as history, not rewritten.
 |---|---|
 | `docs/archive/UI_DESIGN_SYSTEM.md` | Design system, light + dark themes |
 | `docs/archive/ACCESSIBILITY_REPORT.md` | WCAG 2.2 AA assessment (contrast recomputation; no screen-reader session) |
-| `docs/archive/UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 1,907/1,907) |
+| `docs/archive/UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 1,911/1,911) |
 | `docs/archive/DASHBOARD_GUIDE.md`, `app/DASHBOARD_GUIDE.md` | Dashboard guide incl. live UserOps and verification figures |
 | `docs/archive/FRONTEND_ARCHITECTURE.md`, `docs/archive/COMPONENT_INVENTORY.md` | Frontend structure and component inventory |
 | `app/README.md` | App overview |
@@ -147,11 +147,11 @@ preserved as history, not rewritten.
   ScopedAuthorization fix added 37 scope-enforcement tests; 8.5.96 fixed the
   failures + 2 skips (21 test-rig setup, 35 outdated expectations,
   0 contract bugs; changes only under `tests/`).
-- SDK `npm test` (vitest): **1,050/1,050** (56 files; 2026-12-15 recount 884 + 27 doctor/verify in 2 new files + 8 A-Z regression + 20 bug-hunt S1 regression in 1 new file + 22 deep bug-hunt regression in 1 new file + 7 native-doctor water-level (warn + supplied-level verify) + 5 sponsor-audit CLI + 3 doctor preview-parity + 5 audit-fix S3 gate/script regression in 1 new file + 1 execute() call-validation regression test (bug-hunt 2026-12-16 06:30) + 4 validation regression tests (08:30 round) + 5 bug-hunt 10:30 regression tests + 14 bug-hunt Sergeant-1 regression tests in 1 new file  + 17 bug-hunt integration residual regression tests in 1 new file + 20 A-Z bug-hunt 2026-12-16 regression tests in 1 new file (= 1,050), published npm v0.1.35 suite 1,030/1,030; repo 1,050/1,050 (+20 repo-only; previous v0.1.31 suite was 866); recount in
+- SDK `npm test` (vitest): **1,077/1,077** (57 files; 2026-12-15 recount 884 + 27 doctor/verify in 2 new files + 8 A-Z regression + 20 bug-hunt S1 regression in 1 new file + 22 deep bug-hunt regression in 1 new file + 7 native-doctor water-level (warn + supplied-level verify) + 5 sponsor-audit CLI + 3 doctor preview-parity + 5 audit-fix S3 gate/script regression in 1 new file + 1 execute() call-validation regression test (bug-hunt 2026-12-16 06:30) + 4 validation regression tests (08:30 round) + 5 bug-hunt 10:30 regression tests + 14 bug-hunt Sergeant-1 regression tests in 1 new file  + 17 bug-hunt integration residual regression tests in 1 new file + 20 A-Z bug-hunt 2026-12-16 regression tests in 1 new file + 27 bug-hunt round-2 regression tests in 1 new file (= 1,077), published npm v0.1.35 suite 1,030/1,030; repo 1,077/1,077 (+47 repo-only; previous v0.1.31 suite was 866); recount in
   `SUBMISSION_PROOF.md` §6; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool), exit 0;
   `typecheck`, `typecheck:examples`, `example:quickstart`, and build
   exit 0.
-- Detector Python: **403/403** (`detector/tests`), monitor **76/76**
+- Detector Python: **404/404** (`detector/tests`), monitor **76/76**
   (`detector/monitor/tests`); adversarial 83/85, 2 expected-fail
   findings remaining (F3, F7; documented in
   `detector/tests_adversarial/README.md`).
@@ -163,9 +163,9 @@ preserved as history, not rewritten.
   last re-evaluated 8.5.80: **5 PASS / 3 PARTIAL / 0 OPEN**; readiness
   then **6 PASS / 0 FAIL / 3 PARTIAL / 2 PASS-with-note** (not re-scored
   at HEAD).
-- App tests: **1,907/1,907** (34 suites; recount in  `SUBMISSION_PROOF.md` §6),
+- App tests: **1,911/1,911** (34 suites; recount in  `SUBMISSION_PROOF.md` §6),
   typecheck exit 0,
-  build exit 0, WCAG 2.2 AA PASS; 23 overhaul + 6 final screenshots.
+  build exit 0, WCAG 2.2 AA contrast recomputation (no screen-reader session; not a full conformance claim); 23 overhaul + 6 final screenshots.
 - Contract runtime sizes at HEAD (EIP-170 limit 24,576 B, gated by
   `scripts/check-contract-sizes.mjs`): paymaster 24,281 B (margin
   295 B), library 24,498 B (78 B), registry 18,794 B,

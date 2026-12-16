@@ -36,7 +36,7 @@
  * - The guard never claims a cap binds spend it cannot see.
  */
 import { ValidationError } from './errors.js';
-import { MAX_UINT256, assertNonNegativeBigint } from './validation.js';
+import { MAX_UINT256, assertNonNegativeBigint, describeUnknownKey } from './validation.js';
 
 export interface QuotaCapChangeInput {
   /** Human label for the level, e.g. "sponsor budget" (for messages). */
@@ -107,7 +107,7 @@ const KNOWN_KEYS = [
 function assertUint256(value: bigint, name: string): bigint {
   if (value > MAX_UINT256) {
     throw new ValidationError(
-      `${name} exceeds uint256 (${value}); no on-chain cap or counter can hold it, so the figure cannot describe this level.`,
+      `${name} exceeds uint256; no on-chain cap or counter can hold it, so the figure cannot describe this level.`,
     );
   }
   return value;
@@ -126,12 +126,15 @@ export function assessQuotaCapChange(input: QuotaCapChangeInput): QuotaCapChange
   for (const key of Object.keys(input)) {
     if (!(KNOWN_KEYS as readonly string[]).includes(key)) {
       throw new ValidationError(
-        `assessQuotaCapChange input has unknown option "${key}" (allowed: ${KNOWN_KEYS.join(', ')}); refusing to silently ignore it — check for a typo.`,
+        `assessQuotaCapChange input has unknown option ${describeUnknownKey(key)} (allowed: ${KNOWN_KEYS.join(', ')}); refusing to silently ignore it — check for a typo.`,
       );
     }
   }
-  if (typeof input.level !== 'string' || input.level.trim().length === 0) {
-    throw new ValidationError('level must be a non-empty string naming the cap level (it labels every warning).');
+  if (
+    typeof input.level !== 'string' || input.level.trim().length === 0 ||
+    input.level.length > 128 || /[\u0000-\u001f\u007f]/.test(input.level)
+  ) {
+    throw new ValidationError('level must be a non-empty string of at most 128 characters with no control characters, naming the cap level (it labels every warning).');
   }
   if (
     input.unreservedSpendVerified !== undefined &&
@@ -300,18 +303,39 @@ export function formatQuotaCapChange(a: QuotaCapChangeAssessment): string {
   // true only for 'safe').
   if (
     a === null || typeof a !== 'object' ||
-    typeof a.level !== 'string' || a.level.length === 0 ||
+    typeof a.level !== 'string' || a.level.length === 0 || a.level.length > 128 ||
     !['safe', 'exhausted-on-set', 'binds-live-reservations', 'verify-unreserved-spend', 'loosening', 'unknown', 'no-change'].includes(a.verdict) ||
     a.safeToSet !== (a.verdict === 'safe') ||
-    !(a.headroomAfterWei === null || typeof a.headroomAfterWei === 'bigint') ||
-    !Array.isArray(a.warnings) ||
+    !(a.headroomAfterWei === null ||
+      (typeof a.headroomAfterWei === 'bigint' &&
+        a.headroomAfterWei >= -MAX_UINT256 && a.headroomAfterWei <= MAX_UINT256)) ||
+    !(a.usedWei === null ||
+      (typeof a.usedWei === 'bigint' && a.usedWei >= 0n && a.usedWei <= 2n * MAX_UINT256)) ||
+    !Array.isArray(a.warnings) || a.warnings.length > 16 ||
+    !Array.isArray(a.requiredActions) || a.requiredActions.length > 16 ||
+    // Verdict/headroom consistency (bug-hunt round 2), mirroring
+    // assessQuotaCapChange: exhausted-on-set means headroom < 0;
+    // binds/verify mean headroom >= 0 was computed; loosening has
+    // no headroom; safe/unknown/no-change never carry the
+    // contradictions below. Warnings/actions are bounded clean text.
+    (a.verdict === 'exhausted-on-set' &&
+      (a.headroomAfterWei === null || a.headroomAfterWei >= 0n)) ||
+    ((a.verdict === 'binds-live-reservations' ||
+      a.verdict === 'verify-unreserved-spend') &&
+      (a.headroomAfterWei === null || a.headroomAfterWei < 0n)) ||
+    (a.verdict === 'loosening' && a.headroomAfterWei !== null) ||
+    (a.verdict === 'safe' && a.requiredActions.length !== 0) ||
+    (a.verdict !== 'safe' && a.requiredActions.length === 0) ||
+    !a.requiredActions.every(
+      (w) => typeof w === 'string' && w.length <= 4096 && !/[\u0000-\u001f\u007f]/.test(w),
+    ) ||
     // Rendered-field guard (A-Z S1): level/warnings rendered
     // verbatim into a one-line summary — newline/comma forging —
     // and 'safe' beside a negative headroom is a contradiction
     // (safe means proposed covers spent + committed).
     /[\u0000-\u001f\u007f]/.test(a.level) ||
     !a.warnings.every(
-      (w) => typeof w === 'string' && !/[\u0000-\u001f\u007f]/.test(w),
+      (w) => typeof w === 'string' && w.length <= 4096 && !/[\u0000-\u001f\u007f]/.test(w),
     ) ||
     (a.verdict === 'safe' && a.headroomAfterWei !== null && a.headroomAfterWei < 0n)
   ) {

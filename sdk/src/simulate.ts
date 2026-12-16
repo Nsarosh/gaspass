@@ -345,12 +345,12 @@ export function simulatePolicy(input: SimulatePolicyInput): SimulationResult {
   const capturedAt = assertNonNegativeBigint(snap.capturedAt, 'snapshot.capturedAt');
   if (!SOURCES.includes(snap.source)) {
     throw new ValidationError(
-      `snapshot.source must be one of ${SOURCES.join(', ')}, got: ${String(snap.source)}. Provenance is never guessed.`,
+      `snapshot.source must be one of ${SOURCES.join(', ')}, got: ${typeof snap.source === 'number' ? String(snap.source) : typeof snap.source}. Provenance is never guessed.`,
       { details: { source: snap.source } },
     );
   }
   if (snap.kind !== undefined && snap.kind !== 'challenge-sponsor' && snap.kind !== 'gaspass-policy') {
-    throw new ValidationError(`snapshot.kind must be 'challenge-sponsor' or 'gaspass-policy', got: ${String(snap.kind)}.`);
+    throw new ValidationError(`snapshot.kind must be 'challenge-sponsor' or 'gaspass-policy', got: ${typeof snap.kind === 'number' ? String(snap.kind) : typeof snap.kind}.`);
   }
   const kind = snap.kind ?? 'gaspass-policy';
   const blockNumber = assertOptionalWei(snap.blockNumber, 'snapshot.blockNumber');
@@ -363,7 +363,7 @@ export function simulatePolicy(input: SimulatePolicyInput): SimulationResult {
   const authorized = assertOptionalBoolean(snap.authorized, 'snapshot.authorized');
   const paused = assertOptionalBoolean(snap.paused, 'snapshot.paused');
   if (snap.policyStatus !== undefined && !STATUSES.includes(snap.policyStatus)) {
-    throw new ValidationError(`snapshot.policyStatus must be one of ${STATUSES.join(', ')}, got: ${String(snap.policyStatus)}.`);
+    throw new ValidationError(`snapshot.policyStatus must be one of ${STATUSES.join(', ')}, got: ${typeof snap.policyStatus === 'number' ? String(snap.policyStatus) : typeof snap.policyStatus}.`);
   }
   let allowedTargets: Address[] | undefined;
   if (snap.allowedTargets !== undefined) {

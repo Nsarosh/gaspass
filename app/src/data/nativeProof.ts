@@ -12,6 +12,9 @@
  *   RESULT.md + results.json (S4/S6/S7/S9/S10; registry-cap,
  *   selector-cap and per-tx-cap
  *   exact edges, per-sender freeze isolation + recovery).
+ * - Steps 14–21 (2026-12-16): evidence/native-round3/RESULT.md
+ *   + results.json (round-3 sponsored sequence, incl. the two
+ *   disclosed service-restart resume reruns at steps 20–21).
  *
  * Imported ONLY by the Proof screen (lazy chunk) and verifyAll.ts,
  * so the homepage/index bundle carries none of this. This is a dated
@@ -97,7 +100,7 @@ export const NATIVE_F_SEQUENCE_DISCLOSURE = {
  * All 8 decision codes broadcast. Source:
  * evidence/native-decline-broadcasts/RESULT.md + results.json.
  * Extended sequences 38 attempts / 36 landed (2026-12-15) are a
- * separate historical line from decline 6/6 + 6 config.
+ * separate historical line from the decline 8/8 + 6 config.
  */
 export interface NativeDeclineTx {
   decision: number;

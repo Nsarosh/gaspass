@@ -207,6 +207,28 @@ interface Cleaned {
   malformed: boolean;
 }
 
+/**
+ * Hostile-input reads (bug-hunt round 2): these builders promise
+ * never to throw, but a throwing getter on input/error/provenance/
+ * window/details, or a hostile toString, broke that promise.
+ * safeGet treats an unreadable field as absent (unknown), never as
+ * a fabricated value.
+ */
+function safeGet(obj: unknown, key: string): unknown {
+  try {
+    return obj !== null && (typeof obj === 'object' || typeof obj === 'function')
+      ? (obj as Record<string, unknown>)[key]
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+function safeText(value: unknown, max = 256): string {
+  // Sanitize + bound caller text that lands in summaries/warnings/
+  // provenance (log-forging + credential echo guard).
+  return typeof value === 'string' ? sanitizeErrorText(value).slice(0, max) : '';
+}
+
 function cleanBigint(value: unknown, name: string, warnings: string[], positive = false): Cleaned {
   if (value === undefined || value === null) return { value: null, malformed: false };
   if (typeof value !== 'bigint') {
@@ -216,7 +238,10 @@ function cleanBigint(value: unknown, name: string, warnings: string[], positive 
     return { value: null, malformed: true };
   }
   if (value < 0n) {
-    warnings.push(`${name} was negative (${value.toString()}) — treated as unknown, not as zero.`);
+    // Digit-count only: a negative bigint with millions of digits
+    // must not amplify into the warning text.
+    const digits = value.toString();
+    warnings.push(`${name} was negative (${digits.length <= 80 ? digits : `${digits.length} digits`}) — treated as unknown, not as zero.`);
     return { value: null, malformed: true };
   }
   if (positive && value === 0n) {
@@ -247,12 +272,18 @@ function buildProvenance(
   defaultSource: string,
   warnings: string[],
 ): { provenance: ExplanationProvenance; nowSeconds: bigint | null } {
-  const captured = cleanBigint(input?.capturedAt, 'capturedAt', warnings);
-  const block = cleanBigint(input?.blockNumber, 'blockNumber', warnings);
-  const nowIn = cleanBigint(input?.nowSeconds, 'nowSeconds', warnings);
-  const staleAfter = cleanBigint(input?.staleAfterSeconds, 'staleAfterSeconds', warnings).value ?? 60n;
+  const captured = cleanBigint(safeGet(input, 'capturedAt'), 'capturedAt', warnings);
+  const block = cleanBigint(safeGet(input, 'blockNumber'), 'blockNumber', warnings);
+  const nowIn = cleanBigint(safeGet(input, 'nowSeconds'), 'nowSeconds', warnings);
+  const staleAfter = cleanBigint(safeGet(input, 'staleAfterSeconds'), 'staleAfterSeconds', warnings).value ?? 60n;
+  // Provenance source is interpolated into warnings/summaries and
+  // rendered into logs (bug-hunt round 2): sanitize + bound it so a
+  // newline/credential-bearing source cannot forge log lines.
+  const rawSource = safeGet(input, 'source');
   const source =
-    typeof input?.source === 'string' && input.source.length > 0 ? input.source : defaultSource;
+    typeof rawSource === 'string' && safeText(rawSource).length > 0
+      ? safeText(rawSource)
+      : defaultSource;
   if (captured.value === null) {
     return {
       provenance: {
@@ -469,21 +500,27 @@ export interface ExplainChallengeSponsorInput {
  */
 export function explainChallengeSponsorDecision(input: ExplainChallengeSponsorInput): QuotaExplanation {
   const warnings: string[] = [];
-  const rawCode: unknown = (input as { decisionCode?: unknown } | null)?.decisionCode;
+  const rawCode: unknown = safeGet(input, 'decisionCode');
   const decisionCodeRaw =
-    rawCode === undefined || rawCode === null ? null : String(rawCode);
+    rawCode === undefined || rawCode === null
+      ? null
+      : typeof rawCode === 'number' || typeof rawCode === 'bigint' || typeof rawCode === 'boolean'
+        ? String(rawCode).slice(0, 32)
+        : typeof rawCode === 'string'
+          ? safeText(rawCode, 32)
+          : `(unreadable ${typeof rawCode})`;
 
   let code: number | null = null;
   if (typeof rawCode === 'bigint' && rawCode >= 0n && rawCode <= 255n) code = Number(rawCode);
   else if (typeof rawCode === 'number' && Number.isInteger(rawCode) && rawCode >= 0 && rawCode <= 255) code = rawCode;
   else warnings.push(`Decision code ${decisionCodeRaw ?? '(missing)'} is not an integer in 0..255 — outcome unknown.`);
 
-  const gasLimit = cleanBigint(input?.gasLimit, 'gasLimit', warnings, true).value;
-  const fee = cleanBigint(input?.maxFeePerGasWei, 'maxFeePerGasWei', warnings).value;
-  const bound = cleanBigint(input?.maxGasLimitPerTx, 'maxGasLimitPerTx', warnings, true).value;
-  const quotaIn = cleanBigint(input?.quotaRemainingWei, 'quotaRemainingWei', warnings).value;
-  const authorized = cleanBoolean(input?.authorized, 'authorized', warnings);
-  const { provenance } = buildProvenance(input?.provenance, 'challenge-sponsor-checkPayment', warnings);
+  const gasLimit = cleanBigint(safeGet(input, 'gasLimit'), 'gasLimit', warnings, true).value;
+  const fee = cleanBigint(safeGet(input, 'maxFeePerGasWei'), 'maxFeePerGasWei', warnings).value;
+  const bound = cleanBigint(safeGet(input, 'maxGasLimitPerTx'), 'maxGasLimitPerTx', warnings, true).value;
+  const quotaIn = cleanBigint(safeGet(input, 'quotaRemainingWei'), 'quotaRemainingWei', warnings).value;
+  const authorized = cleanBoolean(safeGet(input, 'authorized'), 'authorized', warnings);
+  const { provenance } = buildProvenance(safeGet(input, 'provenance') as ExplainProvenanceInput | undefined, 'challenge-sponsor-checkPayment', warnings);
   const reserve = reserveOf(gasLimit, fee, warnings);
   const reserveWei = reserve?.reserveWei ?? null;
   const unlimited = quotaIn === null ? null : quotaIn === UNLIMITED;
@@ -796,7 +833,7 @@ function detailsRecord(details: unknown): Record<string, unknown> | null {
  */
 export function explainGasPassRejection(input: ExplainGasPassRejectionInput): QuotaExplanation {
   const warnings: string[] = [];
-  const rawError: unknown = (input as { error?: unknown } | null)?.error;
+  const rawError: unknown = safeGet(input, 'error');
 
   let code: string | null = null;
   let revertName: string | null = null;
@@ -805,24 +842,31 @@ export function explainGasPassRejection(input: ExplainGasPassRejectionInput): Qu
   let ambiguous = false;
 
   if (rawError instanceof GasPassError) {
-    code = rawError.code;
-    revertName = rawError.revertName ?? null;
-    reason = rawError.message;
-    details = rawError.details;
-    ambiguous = rawError.ambiguousSubmission;
+    code = typeof safeGet(rawError, 'code') === 'string' ? (safeGet(rawError, 'code') as string) : null;
+    revertName = typeof safeGet(rawError, 'revertName') === 'string' ? (safeGet(rawError, 'revertName') as string) : null;
+    reason = typeof safeGet(rawError, 'message') === 'string' ? (safeGet(rawError, 'message') as string) : null;
+    details = safeGet(rawError, 'details');
+    ambiguous = safeGet(rawError, 'ambiguousSubmission') === true;
   } else if (
     rawError !== null &&
     typeof rawError === 'object' &&
     !(rawError instanceof Error) &&
-    typeof (rawError as { code?: unknown }).code === 'string'
+    typeof safeGet(rawError, 'code') === 'string'
   ) {
-    const rec = rawError as { code: string; revertName?: unknown; message?: unknown; details?: unknown };
-    code = rec.code;
-    revertName = typeof rec.revertName === 'string' ? rec.revertName : null;
-    reason = typeof rec.message === 'string' ? rec.message : null;
-    details = rec.details;
+    code = safeGet(rawError, 'code') as string;
+    revertName = typeof safeGet(rawError, 'revertName') === 'string' ? (safeGet(rawError, 'revertName') as string) : null;
+    reason = typeof safeGet(rawError, 'message') === 'string' ? (safeGet(rawError, 'message') as string) : null;
+    details = safeGet(rawError, 'details');
   } else if (rawError !== undefined && rawError !== null) {
-    const decoded = decodeSponsorshipError(rawError);
+    let decoded: GasPassError;
+    try {
+      decoded = decodeSponsorshipError(rawError);
+    } catch {
+      decoded = new GasPassError(
+        GasPassErrorCode.UNKNOWN_ERROR,
+        'Unknown failure (undecodable error value)',
+      );
+    }
     code = decoded.code;
     revertName = decoded.revertName ?? null;
     reason = decoded.message;
@@ -841,19 +885,20 @@ export function explainGasPassRejection(input: ExplainGasPassRejectionInput): Qu
     revertName = /^[A-Za-z][A-Za-z0-9_]{0,79}$/.test(revertName) ? revertName : null;
   }
 
-  const { provenance, nowSeconds } = buildProvenance(input?.provenance, 'gaspass-rejection', warnings);
-  const gasLimit = cleanBigint(input?.gasLimit, 'gasLimit', warnings, true).value;
-  const fee = cleanBigint(input?.maxFeePerGasWei, 'maxFeePerGasWei', warnings).value;
-  const quotaIn = cleanBigint(input?.quotaRemainingWei, 'quotaRemainingWei', warnings).value;
+  const { provenance, nowSeconds } = buildProvenance(safeGet(input, 'provenance') as ExplainProvenanceInput | undefined, 'gaspass-rejection', warnings);
+  const gasLimit = cleanBigint(safeGet(input, 'gasLimit'), 'gasLimit', warnings, true).value;
+  const fee = cleanBigint(safeGet(input, 'maxFeePerGasWei'), 'maxFeePerGasWei', warnings).value;
+  const quotaIn = cleanBigint(safeGet(input, 'quotaRemainingWei'), 'quotaRemainingWei', warnings).value;
   const reserve = reserveOf(gasLimit, fee, warnings);
   const reserveWei = reserve?.reserveWei ?? null;
   const unlimited = quotaIn === null ? null : quotaIn === UNLIMITED;
   const quotaBefore = unlimited ? null : quotaIn;
 
-  const winNow = cleanBigint(input?.window?.nowSeconds, 'window.nowSeconds', warnings).value ?? nowSeconds;
-  const windowSeconds = cleanBigint(input?.window?.windowSeconds, 'window.windowSeconds', warnings).value;
-  const dailyResetsAt = cleanBigint(input?.window?.dailyResetsAt, 'window.dailyResetsAt', warnings).value;
-  const windowResetsAt = cleanBigint(input?.window?.windowResetsAt, 'window.windowResetsAt', warnings).value;
+  const win = safeGet(input, 'window');
+  const winNow = cleanBigint(safeGet(win, 'nowSeconds'), 'window.nowSeconds', warnings).value ?? nowSeconds;
+  const windowSeconds = cleanBigint(safeGet(win, 'windowSeconds'), 'window.windowSeconds', warnings).value;
+  const dailyResetsAt = cleanBigint(safeGet(win, 'dailyResetsAt'), 'window.dailyResetsAt', warnings).value;
+  const windowResetsAt = cleanBigint(safeGet(win, 'windowResetsAt'), 'window.windowResetsAt', warnings).value;
 
   const raw: RawOutcome = {
     decisionCode: null,
@@ -913,12 +958,12 @@ export function explainGasPassRejection(input: ExplainGasPassRejectionInput): Qu
       if (curKey === limKey) {
         // Amount-only record (e.g. StreamDebitFailed amount): preserve
         // the current value; the limit stays unknown, never invented.
-        const only = cleanBigint(rec[curKey], `details.${curKey}`, warnings).value;
+        const only = cleanBigint(safeGet(rec, curKey), `details.${curKey}`, warnings).value;
         if (only !== null && current === null) current = only;
         continue;
       }
-      const cur = cleanBigint(rec[curKey], `details.${curKey}`, warnings).value;
-      const lim = cleanBigint(rec[limKey], `details.${limKey}`, warnings).value;
+      const cur = cleanBigint(safeGet(rec, curKey), `details.${curKey}`, warnings).value;
+      const lim = cleanBigint(safeGet(rec, limKey), `details.${limKey}`, warnings).value;
       if (cur !== null && lim !== null) {
         current = cur;
         limit = lim;
@@ -1053,11 +1098,14 @@ export function explainSimulation(
 ): QuotaExplanation {
   const warnings: string[] = [];
   const r = result as Partial<SimulationResult> | null;
+  const verdict = safeGet(r, 'verdict');
+  const rawChecks = safeGet(r, 'checks');
   if (
     r === null ||
     typeof r !== 'object' ||
-    (r.verdict !== 'accept' && r.verdict !== 'reject' && r.verdict !== 'limited') ||
-    !Array.isArray(r.checks)
+    (verdict !== 'accept' && verdict !== 'reject' && verdict !== 'limited') ||
+    !Array.isArray(rawChecks) ||
+    rawChecks.length > 256
   ) {
     return {
       outcome: 'inconclusive',
@@ -1076,47 +1124,57 @@ export function explainSimulation(
     };
   }
 
-  const prov = r.provenance;
-  const capturedAt = cleanBigint(prov?.capturedAt, 'provenance.capturedAt', warnings).value;
-  const ageSeconds = cleanBigint(prov?.ageSeconds, 'provenance.ageSeconds', warnings).value;
-  const stale = typeof prov?.stale === 'boolean' ? prov.stale : null;
+  const prov = safeGet(r, 'provenance');
+  const capturedAt = cleanBigint(safeGet(prov, 'capturedAt'), 'provenance.capturedAt', warnings).value;
+  const ageSeconds = cleanBigint(safeGet(prov, 'ageSeconds'), 'provenance.ageSeconds', warnings).value;
+  const staleRaw = safeGet(prov, 'stale');
+  const stale = typeof staleRaw === 'boolean' ? staleRaw : null;
   if (stale === null) warnings.push('Simulation provenance staleness missing — freshness unknown, not assumed fresh.');
+  const provSource = safeGet(prov, 'source');
   const provenance: ExplanationProvenance = {
-    source: typeof prov?.source === 'string' ? prov.source : 'simulation',
+    // Sanitized/bounded like buildProvenance (log-forging guard).
+    source: typeof provSource === 'string' && safeText(provSource).length > 0 ? safeText(provSource) : 'simulation',
     capturedAt,
-    blockNumber: cleanBigint(prov?.blockNumber ?? undefined, 'provenance.blockNumber', warnings).value,
+    blockNumber: cleanBigint(safeGet(prov, 'blockNumber'), 'provenance.blockNumber', warnings).value,
     ageSeconds,
     stale,
     note: stale ? 'Stale snapshot — verdict already downgraded by simulatePolicy; re-read state before acting.' : null,
   };
-  if (Array.isArray(r.warnings)) {
-    for (const w of r.warnings) if (typeof w === 'string') warnings.push(w);
+  const rawWarnings = safeGet(r, 'warnings');
+  if (Array.isArray(rawWarnings)) {
+    for (const w of rawWarnings.slice(0, 64)) {
+      if (typeof w === 'string') warnings.push(safeText(w, 1024));
+    }
   }
 
+  const optWin = safeGet(options, 'window');
   const evalNow =
-    cleanBigint(options?.window?.nowSeconds, 'window.nowSeconds', warnings).value ??
+    cleanBigint(safeGet(optWin, 'nowSeconds'), 'window.nowSeconds', warnings).value ??
     (capturedAt !== null && ageSeconds !== null ? capturedAt + ageSeconds : null);
-  const windowSeconds = cleanBigint(options?.window?.windowSeconds, 'window.windowSeconds', warnings).value;
-  const dailyResetsAt = cleanBigint(options?.window?.dailyResetsAt, 'window.dailyResetsAt', warnings).value;
-  const windowResetsAt = cleanBigint(options?.window?.windowResetsAt, 'window.windowResetsAt', warnings).value;
+  const windowSeconds = cleanBigint(safeGet(optWin, 'windowSeconds'), 'window.windowSeconds', warnings).value;
+  const dailyResetsAt = cleanBigint(safeGet(optWin, 'dailyResetsAt'), 'window.dailyResetsAt', warnings).value;
+  const windowResetsAt = cleanBigint(safeGet(optWin, 'windowResetsAt'), 'window.windowResetsAt', warnings).value;
 
   const boundaries: BoundaryExplanation[] = [];
   let malformedChecks = 0;
   let quotaLimitExplicitNull = false;
-  for (const check of r.checks as unknown[]) {
+  for (const check of rawChecks as unknown[]) {
     const c = check as Partial<SimulationCheck> | null;
+    const checkId = safeGet(c, 'id');
+    const checkStatus = safeGet(c, 'status');
     if (
       c === null ||
       typeof c !== 'object' ||
-      typeof c.id !== 'string' ||
-      (c.status !== 'pass' && c.status !== 'fail' && c.status !== 'unknown')
+      typeof checkId !== 'string' ||
+      !/^[a-z][a-z0-9-]{0,63}$/.test(checkId) ||
+      (checkStatus !== 'pass' && checkStatus !== 'fail' && checkStatus !== 'unknown')
     ) {
       warnings.push('A malformed simulation check was skipped — its boundary is unknown, not passed.');
       malformedChecks += 1;
       continue;
     }
-    if (c.id === 'quota' && c.limit === null) quotaLimitExplicitNull = true;
-    const windowKind = SIM_RULE_WINDOW[c.id as SimulationCheck['id']];
+    if (checkId === 'quota' && safeGet(c, 'limit') === null) quotaLimitExplicitNull = true;
+    const windowKind = SIM_RULE_WINDOW[checkId as SimulationCheck['id']];
     const window =
       windowKind === 'daily'
         ? dailyWindow(evalNow, dailyResetsAt, warnings)
@@ -1125,29 +1183,30 @@ export function explainSimulation(
           : null;
     boundaries.push(
       boundary({
-        rule: c.id,
-        label: typeof c.boundary === 'string' ? c.boundary : c.id,
-        status: c.status,
-        current: cleanBigint(c.current ?? undefined, `check.${c.id}.current`, warnings).value,
-        limit: cleanBigint(c.limit ?? undefined, `check.${c.id}.limit`, warnings).value,
+        rule: checkId,
+        label: typeof safeGet(c, 'boundary') === 'string' ? safeText(safeGet(c, 'boundary'), 256) : checkId,
+        status: checkStatus as SimulationCheck['status'],
+        current: cleanBigint(safeGet(c, 'current'), `check.${checkId}.current`, warnings).value,
+        limit: cleanBigint(safeGet(c, 'limit'), `check.${checkId}.limit`, warnings).value,
         remainingAfter: (() => {
           // remaining may legitimately be negative (shortfall) — keep sign.
-          const v: unknown = c.remaining;
+          const v: unknown = safeGet(c, 'remaining');
           if (v === null || v === undefined) return null;
           if (typeof v !== 'bigint') {
-            warnings.push(`check.${c.id}.remaining was a ${typeof v}, not a bigint — treated as unknown.`);
+            warnings.push(`check.${checkId}.remaining was a ${typeof v}, not a bigint — treated as unknown.`);
             return null;
           }
-          return v;
+          // Bound magnitude: remaining is a difference of uint256s.
+          return v >= -MAX_UINT256 && v <= MAX_UINT256 ? v : null;
         })(),
-        unit: c.unit === 'gas' || c.unit === 'wei' || c.unit === 'count' ? c.unit : 'none',
-        message: typeof c.message === 'string' ? c.message : '',
+        unit: (['gas', 'wei', 'count'].includes(safeGet(c, 'unit') as string) ? safeGet(c, 'unit') : 'none') as BoundaryExplanation['unit'],
+        message: typeof safeGet(c, 'message') === 'string' ? safeText(safeGet(c, 'message'), 1024) : '',
         window,
         remediation:
-          typeof c.remediation === 'string' && c.remediation.length > 0
+          typeof safeGet(c, 'remediation') === 'string' && (safeGet(c, 'remediation') as string).length > 0
             ? remediation(
-                c.status === 'unknown' ? 'Supply the missing snapshot field' : 'Fix this boundary',
-                c.remediation,
+                checkStatus === 'unknown' ? 'Supply the missing snapshot field' : 'Fix this boundary',
+                safeText(safeGet(c, 'remediation'), 1024),
                 {
                   waitUntil:
                     window !== null && window.secondsUntilReset !== null
@@ -1160,10 +1219,10 @@ export function explainSimulation(
     );
   }
 
-  const gasLimit = cleanBigint(r.gasLimit, 'gasLimit', warnings, true).value;
-  const fee = cleanBigint(r.maxFeePerGas, 'maxFeePerGas', warnings).value;
+  const gasLimit = cleanBigint(safeGet(r, 'gasLimit'), 'gasLimit', warnings, true).value;
+  const fee = cleanBigint(safeGet(r, 'maxFeePerGas'), 'maxFeePerGas', warnings).value;
   const reserve = reserveOf(gasLimit, fee, warnings);
-  const reportedReserve = cleanBigint(r.reserveWei, 'reserveWei', warnings).value;
+  const reportedReserve = cleanBigint(safeGet(r, 'reserveWei'), 'reserveWei', warnings).value;
   if (reserve !== null && reportedReserve !== null && reserve.reserveWei !== reportedReserve) {
     warnings.push(
       `Simulation reserveWei (${reportedReserve.toString()}) does not equal gasLimit x maxFeePerGas (${reserve.reserveWei?.toString() ?? 'unknown'}) — result may be hand-built; arithmetic shown is recomputed.`,
@@ -1171,8 +1230,8 @@ export function explainSimulation(
   }
 
   const quotaCheck = boundaries.find((b) => b.rule === 'quota');
-  const quotaAfterRaw: unknown = r.quotaRemainingAfterWei;
-  const quotaAfter = typeof quotaAfterRaw === 'bigint' ? quotaAfterRaw : null;
+  const quotaAfterRaw: unknown = safeGet(r, 'quotaRemainingAfterWei');
+  const quotaAfter = typeof quotaAfterRaw === 'bigint' && quotaAfterRaw >= -MAX_UINT256 && quotaAfterRaw <= MAX_UINT256 ? quotaAfterRaw : null;
   // Unlimited is claimed only for the explicit shape simulatePolicy
   // emits (passing quota check with limit === null). A missing or
   // malformed limit cleans to null too, but that is unknown — it
@@ -1202,7 +1261,7 @@ export function explainSimulation(
   // inconclusive — the module does not pick a winner.
   let contradiction: string | null = null;
   if (
-    r.verdict === 'accept' &&
+    verdict === 'accept' &&
     (firstFail !== undefined ||
       firstUnknown !== undefined ||
       malformedChecks > 0 ||
@@ -1213,10 +1272,10 @@ export function explainSimulation(
   ) {
     contradiction =
       'Simulation verdict is accept, but its checks/provenance do not support an accept (failing, unknown, malformed, missing, stale-or-unknown-freshness, or missing/zero fee) — outcome inconclusive.';
-  } else if (r.verdict === 'reject' && firstFail === undefined) {
+  } else if (verdict === 'reject' && firstFail === undefined) {
     contradiction =
       'Simulation verdict is reject, but no check fails — outcome inconclusive.';
-  } else if (r.verdict === 'limited' && firstFail !== undefined) {
+  } else if (verdict === 'limited' && firstFail !== undefined) {
     contradiction =
       'Simulation verdict is limited, but a check fails (that is a reject in simulatePolicy) — outcome inconclusive.';
   }
@@ -1224,15 +1283,16 @@ export function explainSimulation(
   const outcome: QuotaOutcome =
     contradiction !== null
       ? 'inconclusive'
-      : r.verdict === 'accept'
+      : verdict === 'accept'
         ? 'accepted'
-        : r.verdict === 'reject'
+        : verdict === 'reject'
           ? 'rejected'
           : 'limited';
+  const rawSummary = safeGet(safeGet(r, 'explanation'), 'summary');
   const summary =
-    typeof r.explanation?.summary === 'string'
-      ? r.explanation.summary
-      : `Simulation verdict: ${r.verdict}. No transaction was sent.`;
+    typeof rawSummary === 'string'
+      ? safeText(rawSummary, 1024)
+      : `Simulation verdict: ${verdict}. No transaction was sent.`;
 
   return {
     outcome,
@@ -1252,9 +1312,14 @@ export function explainSimulation(
     quota,
     remediation: triggered?.remediation ?? null,
     raw: {
-      decisionCode: typeof r.decisionCode === 'number' ? r.decisionCode : null,
-      decisionCodeRaw: r.decisionCode === null || r.decisionCode === undefined ? null : String(r.decisionCode),
-      decisionName: typeof r.decisionName === 'string' ? r.decisionName : null,
+      decisionCode: typeof safeGet(r, 'decisionCode') === 'number' ? (safeGet(r, 'decisionCode') as number) : null,
+      decisionCodeRaw:
+        typeof safeGet(r, 'decisionCode') === 'number' ? String(safeGet(r, 'decisionCode')) : null,
+      decisionName:
+        typeof safeGet(r, 'decisionName') === 'string' &&
+        ['Approved', 'GasLimitTooHigh', 'InsufficientBudget'].includes(safeGet(r, 'decisionName') as string)
+          ? (safeGet(r, 'decisionName') as string)
+          : null,
       errorCode: null,
       revertName: null,
       reason: null,
@@ -1307,15 +1372,32 @@ export function formatQuotaExplanation(explanation: QuotaExplanation): string {
   const bad = (): never => {
     throw new ValidationError('formatQuotaExplanation expects a well-formed explanation; refusing to render it.');
   };
+  // Length/magnitude bounds (bug-hunt round 2): unbounded text,
+  // boundary/warning counts and bigint magnitudes amplified the
+  // rendered log output.
   const cleanText = (v: unknown): boolean =>
-    typeof v === 'string' && !/[\u0000-\u001f\u007f]/.test(v);
+    typeof v === 'string' && v.length <= 4096 && !/[\u0000-\u001f\u007f]/.test(v);
   const optBigint = (v: unknown, nonNegative = false): boolean =>
-    v === null || (typeof v === 'bigint' && (!nonNegative || v >= 0n));
+    v === null ||
+    (typeof v === 'bigint' && v <= MAX_UINT256 && v >= -MAX_UINT256 &&
+      (!nonNegative || v >= 0n));
   const optText = (v: unknown): boolean => v === null || cleanText(v);
   if (
     !cleanText(e.headline) || !cleanText(e.summary) ||
     !optText(e.triggeredRule) || !optText(e.bindingRule) ||
+    e.boundaries.length > 256 || e.warnings.length > 256 ||
     !e.warnings.every(cleanText) ||
+    // Outcome/boundary consistency: rejected needs a failing
+    // boundary; accepted needs every boundary passing; triggered
+    // rule must name a boundary that exists.
+    // Code-only reported outcomes carry unknown-status boundaries
+    // (no arithmetic context), so rejected requires a failing
+    // boundary OR a named triggered rule, and accepted requires
+    // only the absence of a failing boundary (checked below).
+    (e.outcome === 'rejected' && e.triggeredRule === null &&
+      !e.boundaries.some((b) => b?.status === 'fail')) ||
+    (e.triggeredRule !== null &&
+      !e.boundaries.some((b) => b !== null && typeof b === 'object' && b.rule === e.triggeredRule)) ||
     (e.outcome === 'inconclusive') !== (e.confidence === 'inconclusive') ||
     (e.outcome !== 'inconclusive' && e.boundaries.length === 0)
   ) bad();

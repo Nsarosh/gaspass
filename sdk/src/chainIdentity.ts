@@ -40,15 +40,15 @@
  */
 import { zeroAddress, type Address, type Chain, type PublicClient, type WalletClient } from 'viem';
 import { PHAROS_ATLANTIC_CHAIN_ID, pharosAtlanticChain } from './config.js';
-import { ConfigurationError, decodeSponsorshipError } from './errors.js';
+import { ConfigurationError, decodeSponsorshipError, sanitizeErrorValue } from './errors.js';
 import { assertAddress } from './validation.js';
 
 /** Validate an `expectedChainId` config value (positive safe integer). */
 export function assertExpectedChainId(value: unknown, what: string): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value <= 0) {
     throw new ConfigurationError(
-      `${what} expectedChainId must be a positive integer chain ID, got: ${String(value)}.`,
-      { details: { expectedChainId: value } },
+      `${what} expectedChainId must be a positive integer chain ID, got: ${typeof value === 'number' ? String(value) : typeof value}.`,
+      { details: { expectedChainId: typeof value === 'number' ? value : typeof value } },
     );
   }
   return value;
@@ -86,8 +86,8 @@ export function resolveExpectedChainId(config: ChainIdentityConfig): number {
     if (id === undefined) continue;
     if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
       throw new ConfigurationError(
-        `${what}: ${source}.id is not a valid chain ID (${String(id)}); refusing to write with a malformed chain identity.`,
-        { details: { source, declaredChainId: id, expectedChainId: expected } },
+        `${what}: ${source}.id is not a valid chain ID; refusing to write with a malformed chain identity.`,
+        { details: { source, expectedChainId: expected } },
       );
     }
     if (id !== expected) {
@@ -137,13 +137,13 @@ async function liveChainId(
   } catch (err) {
     throw new ConfigurationError(
       `${what}: could not read the live chain ID from ${source} (eth_chainId failed); refusing to write on an unverified chain.`,
-      { details: { source }, cause: err },
+      { details: { source }, cause: sanitizeErrorValue(err) },
     );
   }
   if (typeof raw !== 'number' || !Number.isSafeInteger(raw) || raw <= 0) {
     throw new ConfigurationError(
-      `${what}: ${source} reported a malformed chain ID (${String(raw)}); refusing to write.`,
-      { details: { source, reportedChainId: raw } },
+      `${what}: ${source} reported a malformed chain ID; refusing to write.`,
+      { details: { source } },
     );
   }
   return raw;
@@ -200,7 +200,7 @@ export async function assertContractCode(
   } catch (err) {
     throw new ConfigurationError(
       `${what}: could not read code at ${label} address ${address}; refusing to write.`,
-      { details: { label, address }, cause: err },
+      { details: { label, address }, cause: sanitizeErrorValue(err) },
     );
   }
   if (
@@ -244,7 +244,7 @@ export async function readIdentityAddress(
   } catch (err) {
     throw new ConfigurationError(
       `${label} returned a malformed address (${typeof raw === 'string' ? raw : typeof raw}); refusing to write against a fabricated identity read.`,
-      { details: { label, address }, cause: err },
+      { details: { label, address }, cause: sanitizeErrorValue(err) },
     );
   }
   if (options?.allowZero !== true && value === zeroAddress) {

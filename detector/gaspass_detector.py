@@ -2546,6 +2546,18 @@ class GasPassDetector:
             # oversized request.
             end = b1 if to_block is None else to_block
             start = max(0, end - (DEFAULT_SCAN_BLOCKS - 1)) if from_block is None else from_block
+            # Bug-hunt round 2 2026-12-16: an explicit to_block beyond
+            # the latest head claims a window that includes blocks
+            # that do not exist yet. Some RPCs error (fail-closed),
+            # others silently return logs up to head, so the report
+            # would claim [start, end] was scanned when the tail
+            # never was. Same fail-closed rule as the inverted range.
+            if end > b1:
+                raise MalformedResponse(
+                    f"scan end {end} is beyond latest block {b1} — "
+                    f"refusing to report on a window that includes "
+                    f"unmined blocks"
+                )
             if start > end:
                 raise MalformedResponse(
                     f"inverted scan range: start {start} > end {end} "

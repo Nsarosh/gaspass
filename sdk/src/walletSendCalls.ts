@@ -40,13 +40,15 @@
  */
 import { isHex, toHex, type Address, type Hex } from 'viem';
 import { PHAROS_ATLANTIC_CHAIN_ID } from './config.js';
-import { GasPassError, GasPassErrorCode, ValidationError, sanitizeErrorText } from './errors.js';
+import { GasPassError, GasPassErrorCode, ValidationError, sanitizeErrorText, sanitizeErrorValue } from './errors.js';
 import { buildPaymasterServiceCapability } from './paymasterRpc.js';
 import {
   MAX_TIMER_TIMEOUT_MS,
   assertBytes32,
   assertExecuteCall,
   assertNonZeroAddress,
+  describeRejectedValue,
+  describeUnknownKey,
 } from './validation.js';
 
 /** Minimal EIP-1193 provider shape this helper needs. */
@@ -123,9 +125,27 @@ function assertProvider(provider: unknown): Eip1193Provider {
 
 function assertChainId(chainId: number): number {
   if (!Number.isSafeInteger(chainId) || chainId <= 0) {
-    throw new ValidationError(`chainId must be a positive integer, got: ${String(chainId)}.`);
+    // No raw echo: String() on a hostile object can throw or return
+    // a credential; type/length is enough (bug-hunt round 2).
+    throw new ValidationError(
+      `chainId must be a positive integer, got: ${typeof chainId === 'number' ? String(chainId) : describeRejectedValue(chainId)}.`,
+    );
   }
   return chainId;
+}
+
+/**
+ * Parse a wallet-supplied hex quantity with a length bound BEFORE
+ * BigInt() (bug-hunt round 2): an unbounded hex string (megabytes of
+ * digits from a hostile/broken wallet) made BigInt chew quadratic
+ * time. Leading zeros are stripped first so a zero-padded quantity
+ * still parses; more than 64 significant hex digits exceeds uint256
+ * and is rejected as null without ever constructing the bigint.
+ */
+function parseBoundedHexQuantity(value: string): bigint | null {
+  const digits = value.slice(2).replace(/^0+/, '');
+  if (digits.length > 64) return null;
+  return digits === '' ? 0n : BigInt(`0x${digits}`);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -143,7 +163,7 @@ function assertKnownKeys(value: Record<string, unknown>, allowed: readonly strin
   for (const key of Object.keys(value)) {
     if (!allowed.includes(key)) {
       throw new ValidationError(
-        `${label} has unknown option "${key}" (allowed: ${allowed.join(', ')}); refusing to silently ignore it — check for a typo.`,
+        `${label} has unknown option ${describeUnknownKey(key)} (allowed: ${allowed.join(', ')}); refusing to silently ignore it — check for a typo.`,
       );
     }
   }
@@ -161,11 +181,23 @@ function assertKnownKeys(value: Record<string, unknown>, allowed: readonly strin
  */
 function cloneJsonRecord(value: Record<string, unknown>, label: string): Record<string, unknown> {
   const seen = new Set<object>();
-  const clone = (v: unknown, path: string): unknown => {
+  // Depth/node/string bounds (bug-hunt round 2): unbounded recursion
+  // on a deeply nested capability object overflowed the stack with a
+  // raw RangeError, and an unbounded node count amplified memory.
+  // Capabilities/context are small JSON; these bounds are generous.
+  let nodes = 0;
+  const clone = (v: unknown, path: string, depth = 0): unknown => {
+    nodes += 1;
+    if (nodes > 4096 || depth > 32) {
+      throw new ValidationError(`${label} is too deeply nested or too large; EIP-5792 capabilities must be small plain JSON.`);
+    }
+    if (typeof v === 'string' && v.length > 65_536) {
+      throw new ValidationError(`${path} is a string of length ${v.length}, above the 65536-character capability bound.`);
+    }
     if (v === null || typeof v === 'string' || typeof v === 'boolean') return v;
     if (typeof v === 'number') {
       if (!Number.isFinite(v)) {
-        throw new ValidationError(`${path} must be a finite JSON number, got: ${String(v)}.`);
+        throw new ValidationError(`${path} must be a finite JSON number, got: ${typeof v === 'number' ? String(v) : typeof v}.`);
       }
       return v;
     }
@@ -201,7 +233,7 @@ function cloneJsonRecord(value: Record<string, unknown>, label: string): Record<
           if (Object.keys(v).length !== v.length) {
             throw new ValidationError(`${path} must be a dense JSON array (no holes, no extra named properties); holes would serialize as null.`);
           }
-          return v.map((item, i) => clone(item, `${path}[${i}]`));
+          return v.map((item, i) => clone(item, `${path}[${i}]`, depth + 1));
         }
         const entries: Array<[string, unknown]> = [];
         for (const key of Object.getOwnPropertyNames(v)) {
@@ -212,7 +244,7 @@ function cloneJsonRecord(value: Record<string, unknown>, label: string): Record<
           if (!('value' in desc)) {
             throw new ValidationError(`${path}.${key} is a getter; EIP-5792 capabilities must be plain JSON data, not computed accessors.`);
           }
-          entries.push([key, clone(desc.value, `${path}.${key}`)]);
+          entries.push([key, clone(desc.value, `${path}.${key}`, depth + 1)]);
         }
         return Object.fromEntries(entries);
       } finally {
@@ -273,9 +305,17 @@ export function buildSponsoredSendCallsParams(
   if (!Array.isArray(options.calls) || options.calls.length === 0) {
     throw new ValidationError('calls must be a non-empty array of { to, data, value? }.');
   }
+  // Hard caller-array bound (bug-hunt round 2): maxCalls is opt-in,
+  // so without this an unbounded calls array was validated/cloned
+  // entry by entry. 1024 is far above any wallet batch.
+  if (options.calls.length > 1024) {
+    throw new ValidationError(
+      `calls has ${options.calls.length} entries, above the 1024-call batch bound. Split the batch.`,
+    );
+  }
   if (options.maxCalls !== undefined) {
     if (!Number.isSafeInteger(options.maxCalls) || options.maxCalls <= 0) {
-      throw new ValidationError(`maxCalls must be a positive integer, got: ${String(options.maxCalls)}.`);
+      throw new ValidationError(`maxCalls must be a positive integer, got: ${typeof options.maxCalls === 'number' ? String(options.maxCalls) : typeof options.maxCalls}.`);
     }
     if (options.calls.length > options.maxCalls) {
       throw new ValidationError(
@@ -365,13 +405,32 @@ export function buildSponsoredSendCallsParams(
 
 /** Wrap a provider rejection, preserving its numeric code (e.g. 4001 user-rejected, 5700 unsupported capability). */
 function providerError(method: string, err: unknown): GasPassError {
+  // Hostile provider errors (bug-hunt round 2): code/message may be
+  // throwing getters, message may carry credentials, and the raw
+  // cause carried nested credentials (err.data.apiKey) into logs
+  // even though the top-level message was sanitized. Read safely,
+  // sanitize the message, and attach only a sanitized cause copy.
+  const safeGet = (key: string): unknown => {
+    try {
+      return isRecord(err) ? err[key] : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const rawCode = safeGet('code');
   const code =
-    isRecord(err) && typeof err.code === 'number' ? err.code : undefined;
-  const message = sanitizeErrorText(err instanceof Error ? err.message : String(err));
+    typeof rawCode === 'number' && Number.isInteger(rawCode) ? rawCode : undefined;
+  let rawMessage: string;
+  try {
+    rawMessage = err instanceof Error ? err.message : typeof err === 'string' ? err : 'provider error';
+  } catch {
+    rawMessage = 'provider error (unreadable message)';
+  }
+  const message = sanitizeErrorText(rawMessage);
   return new GasPassError(
     GasPassErrorCode.WALLET_PROVIDER_ERROR,
     `${method} failed${code !== undefined ? ` (provider code ${code})` : ''}: ${message}`,
-    { details: { method, providerCode: code }, cause: err },
+    { details: { method, providerCode: code }, cause: sanitizeErrorValue(err) },
   );
 }
 
@@ -414,7 +473,7 @@ export async function sendSponsoredCalls(
     throw new GasPassError(
       GasPassErrorCode.WALLET_PROVIDER_ERROR,
       'wallet_sendCalls returned no batch id; the outcome is unknown — check the wallet before re-sending, the batch may already be submitted.',
-      { details: { method: 'wallet_sendCalls', result } },
+      { details: { method: 'wallet_sendCalls', result: sanitizeErrorValue(result) } },
     );
   }
   if (id.length > MAX_SPONSORED_CALLS_ID_LENGTH) {
@@ -435,7 +494,7 @@ export async function sendSponsoredCalls(
     // mismatch. The batch may be live under the returned id.
     throw new GasPassError(
       GasPassErrorCode.WALLET_PROVIDER_ERROR,
-      `wallet_sendCalls returned batch id "${id}" instead of the caller-supplied id "${params.id}"; the batch may already be submitted under the returned id — record it and poll that id, do not re-send.`,
+      `wallet_sendCalls returned a different batch id than the caller-supplied id "${params.id}" (returned id in details); the batch may already be submitted under the returned id — record it and poll that id, do not re-send.`,
       { details: { method: 'wallet_sendCalls', requestedId: params.id, returnedId: id } },
     );
   }
@@ -524,7 +583,7 @@ export async function getSponsoredCallsStatus(
     throw new GasPassError(
       GasPassErrorCode.WALLET_PROVIDER_ERROR,
       'wallet_getCallsStatus returned a malformed status (expected an object with an integer status code); treating the batch outcome as unknown, not successful.',
-      { details: { method: 'wallet_getCallsStatus', id, result } },
+      { details: { method: 'wallet_getCallsStatus', id, result: sanitizeErrorValue(result) } },
     );
   }
   if (result.id !== undefined && result.id !== id) {
@@ -533,8 +592,8 @@ export async function getSponsoredCallsStatus(
     // app its sponsored calls landed when they may not have.
     throw new GasPassError(
       GasPassErrorCode.WALLET_PROVIDER_ERROR,
-      `wallet_getCallsStatus answered for batch "${String(result.id)}" instead of the requested "${id}"; treating this batch's outcome as unknown, not as the other batch's status.`,
-      { details: { method: 'wallet_getCallsStatus', id, returnedId: result.id } },
+      `wallet_getCallsStatus answered for a different batch than the requested "${id}" (returned id in details); treating this batch's outcome as unknown, not as the other batch's status.`,
+      { details: { method: 'wallet_getCallsStatus', id, returnedId: sanitizeErrorValue(result.id) } },
     );
   }
   // Present-but-malformed identity fields must not silently vanish:
@@ -546,15 +605,15 @@ export async function getSponsoredCallsStatus(
   if (result.version !== undefined && result.version !== '2.0.0') {
     throw new GasPassError(
       GasPassErrorCode.WALLET_PROVIDER_ERROR,
-      `wallet_getCallsStatus answered with version "${String(result.version)}" instead of "2.0.0"; treating the batch outcome as unknown, not as a v2 status.`,
-      { details: { method: 'wallet_getCallsStatus', id, version: result.version } },
+      'wallet_getCallsStatus answered with a version other than "2.0.0" (returned version in details); treating the batch outcome as unknown, not as a v2 status.',
+      { details: { method: 'wallet_getCallsStatus', id, version: sanitizeErrorValue(result.version) } },
     );
   }
   if (result.atomic !== undefined && typeof result.atomic !== 'boolean') {
     throw new GasPassError(
       GasPassErrorCode.WALLET_PROVIDER_ERROR,
       'wallet_getCallsStatus atomic must be a boolean when present; treating the batch outcome as unknown.',
-      { details: { method: 'wallet_getCallsStatus', id, atomic: result.atomic } },
+      { details: { method: 'wallet_getCallsStatus', id, atomic: sanitizeErrorValue(result.atomic) } },
     );
   }
   let chainId: number | undefined;
@@ -563,15 +622,16 @@ export async function getSponsoredCallsStatus(
       throw new GasPassError(
         GasPassErrorCode.WALLET_PROVIDER_ERROR,
         'wallet_getCallsStatus chainId must be a hex quantity when present; treating the batch outcome as unknown.',
-        { details: { method: 'wallet_getCallsStatus', id, chainId: result.chainId } },
+        { details: { method: 'wallet_getCallsStatus', id, chainId: sanitizeErrorValue(result.chainId) } },
       );
     }
-    const parsed = Number(BigInt(result.chainId));
+    const quantity = parseBoundedHexQuantity(result.chainId);
+    const parsed = quantity === null ? NaN : Number(quantity);
     if (!Number.isSafeInteger(parsed) || parsed <= 0) {
       throw new GasPassError(
         GasPassErrorCode.WALLET_PROVIDER_ERROR,
-        `wallet_getCallsStatus chainId "${result.chainId}" is not a positive safe-integer chain; treating the batch outcome as unknown.`,
-        { details: { method: 'wallet_getCallsStatus', id, chainId: result.chainId } },
+        'wallet_getCallsStatus chainId is not a positive safe-integer chain; treating the batch outcome as unknown.',
+        { details: { method: 'wallet_getCallsStatus', id, chainId: sanitizeErrorValue(result.chainId) } },
       );
     }
     chainId = parsed;
@@ -605,6 +665,13 @@ export async function getSponsoredCallsStatus(
         { details: { method: 'wallet_getCallsStatus', id } },
       );
     }
+    if (result.receipts.length > 1024) {
+      throw new GasPassError(
+        GasPassErrorCode.WALLET_PROVIDER_ERROR,
+        `wallet_getCallsStatus returned ${result.receipts.length} receipts, above the 1024-receipt bound; treating the batch outcome as unknown.`,
+        { details: { method: 'wallet_getCallsStatus', id } },
+      );
+    }
     for (const receipt of result.receipts) {
       if (
         isRecord(receipt) &&
@@ -628,22 +695,22 @@ export async function getSponsoredCallsStatus(
       // is exactly the misclassification that makes an app re-send a
       // batch whose calls already landed (that case is 6xx partial).
       if (isRecord(receipt) && receipt.status !== undefined) {
-        if (
-          typeof receipt.status !== 'string' ||
-          !/^0x[0-9a-fA-F]+$/.test(receipt.status) ||
-          BigInt(receipt.status) > 1n
-        ) {
+        const receiptQuantity =
+          typeof receipt.status === 'string' && /^0x[0-9a-fA-F]+$/.test(receipt.status)
+            ? parseBoundedHexQuantity(receipt.status)
+            : null;
+        if (receiptQuantity === null || receiptQuantity > 1n) {
           throw new GasPassError(
             GasPassErrorCode.WALLET_PROVIDER_ERROR,
             'wallet_getCallsStatus receipt status must be 0x0 or 0x1 when present; treating the batch outcome as unknown.',
-            { details: { method: 'wallet_getCallsStatus', id, receiptStatus: receipt.status } },
+            { details: { method: 'wallet_getCallsStatus', id, receiptStatus: sanitizeErrorValue(receipt.status) } },
           );
         }
-        const receiptOk = BigInt(receipt.status) === 1n;
+        const receiptOk = receiptQuantity === 1n;
         if ((state === 'success' && !receiptOk) || (state === 'failure' && receiptOk)) {
           throw new GasPassError(
             GasPassErrorCode.WALLET_PROVIDER_ERROR,
-            `wallet_getCallsStatus verdict "${state}" (status ${result.status}) contradicts a receipt with status ${receipt.status}; treating the batch outcome as unknown — reconcile the receipts on-chain before any re-send, some calls may already have landed.`,
+            `wallet_getCallsStatus verdict "${state}" (status ${result.status}) contradicts a receipt status; treating the batch outcome as unknown — reconcile the receipts on-chain before any re-send, some calls may already have landed.`,
             { details: { method: 'wallet_getCallsStatus', id, statusCode: result.status, receiptStatus: receipt.status } },
           );
         }
@@ -743,12 +810,12 @@ export async function waitForSponsoredCalls(
   // immediately instead of honouring the caller's budget.
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0 || timeoutMs > MAX_TIMER_TIMEOUT_MS) {
     throw new ValidationError(
-      `timeoutMs must be a positive integer no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${String(timeoutMs)}.`,
+      `timeoutMs must be a positive integer no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${typeof timeoutMs === 'number' ? String(timeoutMs) : typeof timeoutMs}.`,
     );
   }
   if (!Number.isSafeInteger(pollMs) || pollMs <= 0 || pollMs > MAX_TIMER_TIMEOUT_MS) {
     throw new ValidationError(
-      `pollMs must be a positive integer no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${String(pollMs)}.`,
+      `pollMs must be a positive integer no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${typeof pollMs === 'number' ? String(pollMs) : typeof pollMs}.`,
     );
   }
   if (options.sleep !== undefined && typeof options.sleep !== 'function') {
@@ -766,7 +833,7 @@ export async function waitForSponsoredCalls(
   const readClock = (): number => {
     const t = nowMs();
     if (typeof t !== 'number' || !Number.isFinite(t)) {
-      throw new ValidationError(`nowMs must return a finite millisecond timestamp, got: ${String(t)}.`);
+      throw new ValidationError(`nowMs must return a finite millisecond timestamp, got: ${typeof t === 'number' ? String(t) : typeof t}.`);
     }
     return t;
   };
@@ -874,11 +941,9 @@ export function assessPaymasterServiceSupport(
   const chainEntries = Object.entries(capabilities)
     .filter(([key]) => {
       if (!/^0x[0-9a-fA-F]+$/.test(key)) return false;
-      try {
-        return BigInt(key) === BigInt(chainId);
-      } catch {
-        return false;
-      }
+      // Length-bound before BigInt (bug-hunt round 2): a hostile
+      // capabilities object could carry megabyte hex keys.
+      return parseBoundedHexQuantity(key) === BigInt(chainId);
     })
     .map(([, value]) => value);
   if (chainEntries.length > 1) {
@@ -932,7 +997,9 @@ export function assessPaymasterServiceSupport(
   }
   const atomic = isRecord(chainEntry.atomic) ? chainEntry.atomic : undefined;
   const atomicStatus =
-    atomic !== undefined && typeof atomic.status === 'string' ? atomic.status : undefined;
+    atomic !== undefined && typeof atomic.status === 'string'
+      ? sanitizeErrorText(atomic.status).slice(0, 64)
+      : undefined;
   const paymasterService = chainEntry.paymasterService;
   if (isRecord(paymasterService) && paymasterService.supported === true) {
     // Sponsorship support alone does not make the default send path
@@ -946,7 +1013,7 @@ export function assessPaymasterServiceSupport(
         : atomicStatus === 'ready'
           ? ' Note: atomic batching is only "ready" — the account may need an upgrade before the default atomicRequired: true batch can execute, so expect an upgrade prompt or send a single call.'
           : atomicStatus !== undefined && atomicStatus !== 'supported'
-            ? ` Note: the wallet reports an unrecognized atomic status "${atomicStatus}" (expected supported/ready/unsupported), so whether the default atomicRequired: true batch is accepted is unconfirmed.`
+            ? ` Note: the wallet reports an unrecognized atomic status "${sanitizeErrorText(atomicStatus).slice(0, 32)}" (expected supported/ready/unsupported), so whether the default atomicRequired: true batch is accepted is unconfirmed.`
             : '';
     return {
       support: 'supported',
@@ -983,10 +1050,21 @@ export async function checkPaymasterServiceSupport(
       params: [account, [toHex(chainId)]],
     });
   } catch (err) {
-    const code = isRecord(err) && typeof err.code === 'number' ? err.code : undefined;
+    // Sanitized like providerError (bug-hunt round 2): this reason
+    // string is rendered to users/logs and previously echoed the raw
+    // provider message — credentials included.
+    let code: number | undefined;
+    let rawMessage = 'provider error';
+    try {
+      const rawCode = isRecord(err) ? err.code : undefined;
+      code = typeof rawCode === 'number' && Number.isInteger(rawCode) ? rawCode : undefined;
+    } catch { code = undefined; }
+    try {
+      rawMessage = err instanceof Error ? err.message : typeof err === 'string' ? err : 'provider error';
+    } catch { rawMessage = 'provider error (unreadable message)'; }
     return {
       support: 'unknown',
-      reason: `wallet_getCapabilities failed${code !== undefined ? ` (provider code ${code})` : ''}: ${err instanceof Error ? err.message : String(err)}. Sponsorship support is unconfirmed.`,
+      reason: `wallet_getCapabilities failed${code !== undefined ? ` (provider code ${code})` : ''}: ${sanitizeErrorText(rawMessage)}. Sponsorship support is unconfirmed.`,
     };
   }
   return assessPaymasterServiceSupport(capabilities, chainId);

@@ -312,6 +312,17 @@ class TestDefaultWindowD5Obs1(unittest.TestCase):
             report = make_detector(chain).run(**kwargs)
             self.assertEqual(report["verdict"], "UNKNOWN", kwargs)
 
+    def test_future_to_block_is_unknown_not_healthy(self):
+        # Bug-hunt round 2 2026-12-16: an explicit to_block beyond
+        # the latest head claimed a window including unmined blocks;
+        # RPCs that silently cap at head would let the report claim
+        # the tail was scanned. Fail closed: UNKNOWN.
+        chain = WindowedChain(block_number=5000)
+        report = make_detector(chain).run(from_block=4000, to_block=5001)
+        self.assertEqual(report["verdict"], "UNKNOWN")
+        self.assertTrue(any("beyond latest block" in r
+                            for r in report["reasons"]))
+
     def test_bad_chain_id_and_block_age_are_usage_errors(self):
         # Bug-hunt 2026-12-16 10:30: chain_id=True passed as chain 1;
         # NaN/inf/<=0 max_block_age disabled staleness checks.

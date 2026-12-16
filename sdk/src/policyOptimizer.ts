@@ -241,8 +241,8 @@ export function optimizeSponsorshipPolicy(
   // Per-user evidence, validated element-wise; copied, never mutated.
   let perUserSpend: bigint[] | null = null;
   if (input.perUserSpendWei !== undefined) {
-    if (!Array.isArray(input.perUserSpendWei)) {
-      throw new ValidationError('perUserSpendWei must be an array of bigint wei amounts.');
+    if (!Array.isArray(input.perUserSpendWei) || input.perUserSpendWei.length > 100_000) {
+      throw new ValidationError('perUserSpendWei must be an array of at most 100000 bigint wei amounts.');
     }
     perUserSpend = input.perUserSpendWei.map((v, i) =>
       assertUint256Amount(v, `perUserSpendWei[${i}]`),
@@ -496,23 +496,54 @@ export function formatPolicyOptimization(o: SponsorshipPolicyOptimization): stri
       'optimization safety flags are not appliesAutomatically=false / requiresOwnerApproval=true; refusing to render it.',
     );
   }
+  // Consistency guard (bug-hunt round 2): empty/duplicate-field
+  // lists, action contradicting current/recommended (tighten that
+  // raises, keep with a different recommended, unknown-confidence
+  // with a value), delta mismatch, wrong unit for the field, and
+  // above-uint256 figures all rendered as fact.
+  if (o.recommendations.length === 0 || o.recommendations.length > 5) {
+    throw new ValidationError('optimization recommendations must name 1..5 fields; refusing to render it.');
+  }
+  const seenFields = new Set<string>();
   for (const r of o.recommendations) {
     if (
       r === null || typeof r !== 'object' ||
       !['maxSpendPerTx', 'perUserCap', 'dailySpendLimit', 'dailyTxLimit', 'sponsorBudget'].includes(r.field) ||
+      seenFields.has(r.field) ||
       !['tighten', 'raise', 'keep', 'unknown'].includes(r.action) ||
-      (r.current !== null && (typeof r.current !== 'bigint' || r.current < 0n)) ||
-      (r.recommended !== null && (typeof r.recommended !== 'bigint' || r.recommended < 0n)) ||
+      (r.current !== null && (typeof r.current !== 'bigint' || r.current < 0n || r.current > MAX_UINT256)) ||
+      (r.recommended !== null && (typeof r.recommended !== 'bigint' || r.recommended <= 0n || r.recommended > MAX_UINT256)) ||
       // Rendered-field guard (A-Z S1): unit/confidence/currentUnlimited
       // were rendered verbatim, so a tampered object could print an
       // invented unit/confidence or 'unlimited' beside a finite cap.
       !['wei', 'count'].includes(r.unit) ||
+      (r.field === 'dailyTxLimit') !== (r.unit === 'count') ||
       !['high', 'medium', 'low', 'unknown'].includes(r.confidence) ||
       typeof r.currentUnlimited !== 'boolean' ||
-      (r.currentUnlimited && r.current !== null)
+      (r.currentUnlimited && r.current !== null) ||
+      // Action/direction consistency, mirroring push(): tighten
+      // sets a finite cap below current (or where unlimited), raise
+      // exceeds a finite current, keep recommends nothing, unknown
+      // claims no direction (value only when current is unknown).
+      (r.action === 'tighten' &&
+        (r.recommended === null ||
+          (!r.currentUnlimited && (r.current === null || r.recommended >= r.current)))) ||
+      (r.action === 'raise' &&
+        (r.recommended === null || r.current === null || r.currentUnlimited ||
+          r.recommended <= r.current)) ||
+      (r.action === 'keep' && r.recommended !== null) ||
+      (r.action === 'unknown' && r.recommended !== null &&
+        (r.current !== null || r.currentUnlimited)) ||
+      (r.recommended === null && r.confidence !== 'unknown' && r.action === 'unknown') ||
+      // delta is recommended - current when both finite, else null.
+      (r.delta !==
+        (r.recommended !== null && r.current !== null
+          ? r.recommended - r.current
+          : null))
     ) {
       throw new ValidationError('optimization contains a malformed recommendation; refusing to render it.');
     }
+    seenFields.add(r.field);
   }
   const lines = o.recommendations.map((r) => {
     const cur = r.currentUnlimited ? 'unlimited' : r.current === null ? 'unknown' : r.current.toString();

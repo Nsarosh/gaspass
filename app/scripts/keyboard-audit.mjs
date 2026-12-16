@@ -52,7 +52,7 @@ const theme = 'light';
 const ROUTES = [
   'overview', 'sponsorship', 'policies', 'streams', 'entitlements',
   'transactions', 'reservations', 'security', 'trust', 'analytics',
-  'intelligence', 'ai', 'optimizer', 'accounting', 'developer',
+  'intelligence', 'optimizer', 'accounting', 'developer',
   'proof', 'settings', 'bogus-route',
 ];
 
@@ -221,7 +221,7 @@ for (const route of (process.env.KB_ONLY ? [] : ROUTES)) {
   const where = `#/${route}`;
 
   const statics = await evaluate(`(() => ({
-    h1: [...document.querySelectorAll('h1')].filter((h) => !h.closest('[aria-hidden="true"]') && getComputedStyle(h).display !== 'none' && h.offsetParent !== null || h.classList.contains('sr-only')).length,
+    h1: [...document.querySelectorAll('h1')].filter((h) => !h.closest('[aria-hidden="true"]') && getComputedStyle(h).display !== 'none' && (h.offsetParent !== null || h.classList.contains('sr-only'))).length,
     title: document.title,
     positiveTabindex: [...document.querySelectorAll('[tabindex]')]
       .filter((el) => el.tabIndex > 0).map((el) => el.tagName + '.' + String(el.className).slice(0, 40)),

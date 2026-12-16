@@ -376,7 +376,7 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
                   <tr key={op.tag}>
                     <td><strong>{op.tag}</strong><div className="muted text-12">{op.paymasterKind} paymaster</div></td>
                     <td className="mono">
-                      <a href={explorerTxUrl(op.reserveTx.hash)} target="_blank" rel="noreferrer" aria-label={`View ${op.tag} reserve transaction ${op.reserveTx.hash} on the Pharos Atlantic explorer (opens in a new tab)`}>
+                      <a href={explorerTxUrl(op.reserveTx.hash)} target="_blank" rel="noreferrer" aria-label={`${shortAddress(op.reserveTx.hash)} — view ${op.tag} reserve transaction ${op.reserveTx.hash} on the Pharos Atlantic explorer (opens in a new tab)`}>
                         {shortAddress(op.reserveTx.hash)}
                       </a>
                     </td>

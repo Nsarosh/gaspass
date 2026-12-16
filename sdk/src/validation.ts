@@ -42,8 +42,39 @@ export const MAX_TIMER_TIMEOUT_MS = 2_147_483_647;
  * credential into an address/hex field must not have it reflected
  * back verbatim. Type + length is enough to fix the call.
  */
-function describeRejectedValue(value: unknown): string {
+export function describeRejectedValue(value: unknown): string {
   return typeof value === 'string' ? `a string of length ${value.length}` : typeof value;
+}
+
+/**
+ * Render an unknown option key for an error WITHOUT echoing it raw
+ * (bug-hunt round 2): a key can itself be a pasted credential or
+ * carry newlines that forge log lines. Identifier-shaped keys (the
+ * typo case this guard exists for) stay visible; anything else is
+ * described by length only.
+ */
+export function describeUnknownKey(key: string): string {
+  // Identifier-shaped is not enough: a pasted secret key
+  // (sk_live_..., ghp_...) is identifier-shaped too. Only short,
+  // non-credential-looking identifiers (the typo case) are echoed.
+  const credentialLike =
+    /^(?:sk|rk|ghp|gho|ghu|ghs|ghr|xox[baprs]|akia|aiza)/i.test(key) ||
+    /(?:secret|password|passwd|token|api[-_]?key|private[-_]?key|mnemonic|credential)/i.test(key) ||
+    /\d{8,}/.test(key);
+  return /^[A-Za-z_$][A-Za-z0-9_$.-]{0,39}$/.test(key) && !credentialLike
+    ? `"${key}"`
+    : `(unrecognized key, length ${key.length})`;
+}
+
+/**
+ * Bounded bigint rendering for error messages: a hostile caller can
+ * hand in a bigint with millions of digits and `toString()` would
+ * amplify it into the log. Values within uint256-ish digit counts
+ * render exactly; larger ones are described by digit count.
+ */
+export function describeBigint(value: bigint): string {
+  const digits = value.toString();
+  return digits.length <= 80 ? digits : `${digits.slice(0, 20)}…(${digits.length} digits)`;
 }
 
 /** Validate an Ethereum address; returns the EIP-55 checksummed form. */
@@ -70,7 +101,7 @@ export function assertNonZeroAddress(value: unknown, name: string): Address {
   const address = assertAddress(value, name);
   if (address === zeroAddress) {
     throw new ValidationError(`${name} must not be the zero address.`, {
-      details: { [name]: value },
+      details: { [name]: 'zero-address' },
     });
   }
   return address;
@@ -133,7 +164,7 @@ export function assertMinedReceipt(
   }
   const r = receipt as Record<string, unknown>;
   if (r.status !== 'success' && r.status !== 'reverted') {
-    fail(`status must be 'success' or 'reverted', got ${typeof r.status === 'string' ? JSON.stringify(r.status) : typeof r.status}`);
+    fail(`status must be 'success' or 'reverted', got ${describeRejectedValue(r.status)}`);
   }
   if (r.transactionHash !== undefined) {
     const txHash = assertBytes32(r.transactionHash, 'receipt.transactionHash');
@@ -172,7 +203,7 @@ export function assertNonZeroBytes32(value: unknown, name: string): Hex {
   if (bytes32.toLowerCase() === ZERO_BYTES32) {
     throw new ValidationError(
       `${name} must not be zero; the registry assigns real policy IDs at creation.`,
-      { details: { [name]: value } },
+      { details: { [name]: 'zero-bytes32' } },
     );
   }
   return bytes32;
@@ -202,8 +233,8 @@ export function assertNonNegativeBigint(value: unknown, name: string): bigint {
     );
   }
   if (value < 0n) {
-    throw new ValidationError(`${name} must not be negative, got: ${value.toString()}.`, {
-      details: { [name]: value.toString() },
+    throw new ValidationError(`${name} must not be negative, got: ${describeBigint(value)}.`, {
+      details: { [name]: describeBigint(value) },
     });
   }
   return value;
@@ -232,8 +263,8 @@ export function assertNoUnknownKeys(
   for (const key of Object.keys(value)) {
     if (!allowed.includes(key)) {
       throw new ValidationError(
-        `${label} has unknown option "${key}" (allowed: ${allowed.join(', ')}); refusing to silently ignore it — check for a typo.`,
-        { details: { [label]: key } },
+        `${label} has unknown option ${describeUnknownKey(key)} (allowed: ${allowed.join(', ')}); refusing to silently ignore it — check for a typo.`,
+        { details: { [label]: describeUnknownKey(key) } },
       );
     }
   }
@@ -253,8 +284,8 @@ export function assertUint256Amount(
     ? assertPositiveBigint(value, name)
     : assertNonNegativeBigint(value, name);
   if (v > MAX_UINT256) {
-    throw new ValidationError(`${name} exceeds uint256, got: ${v.toString()}.`, {
-      details: { [name]: v.toString() },
+    throw new ValidationError(`${name} exceeds uint256, got: ${describeBigint(v)}.`, {
+      details: { [name]: describeBigint(v) },
     });
   }
   return v;
@@ -264,7 +295,7 @@ export function assertUint256Amount(
 export function assertHttpUrl(value: unknown, name: string): string {
   if (typeof value !== 'string') {
     throw new ValidationError(`${name} must be an HTTP(S) URL string, got ${typeof value}.`, {
-      details: { [name]: value },
+      details: { [name]: describeRejectedValue(value) },
     });
   }
   let url: URL;
@@ -383,8 +414,8 @@ export function redactUrlForDisplay(value: string): string {
 export function assertExpiry(value: unknown, name = 'expiry'): bigint {
   const expiry = assertNonNegativeBigint(value, name);
   if (expiry > MAX_UINT256) {
-    throw new ValidationError(`${name} exceeds uint256 (the registry expiry field), got: ${expiry.toString()}.`, {
-      details: { [name]: expiry.toString() },
+    throw new ValidationError(`${name} exceeds uint256 (the registry expiry field), got: ${describeBigint(expiry)}.`, {
+      details: { [name]: describeBigint(expiry) },
     });
   }
   if (expiry !== 0n) {
@@ -412,7 +443,7 @@ export interface ExecuteCall {
 export function assertExecuteCall(call: unknown): ExecuteCall {
   if (call === null || typeof call !== 'object' || Array.isArray(call)) {
     throw new ValidationError(`execute() expects an object { to, data, value? }, got ${typeof call}.`, {
-      details: { call },
+      details: { call: describeRejectedValue(call) },
     });
   }
   // Typo guard (A-Z S2): `{ valu: 5n }` must fail loudly, not
@@ -424,13 +455,13 @@ export function assertExecuteCall(call: unknown): ExecuteCall {
   if (size(validData) < 4) {
     throw new ValidationError(
       'data must be at least 4 bytes (a function selector). The paymaster reverts EmptyCallData on an inner call with no selector — a value-only sponsored call is not allowed.',
-      { details: { data: validData } },
+      { details: { data: `hex(${validData.length} chars)` } },
     );
   }
   const validValue = value === undefined ? 0n : assertNonNegativeBigint(value, 'value');
   if (validValue > MAX_UINT256) {
-    throw new ValidationError(`value exceeds uint256 (the EVM word size), got: ${validValue.toString()}.`, {
-      details: { value: validValue.toString() },
+    throw new ValidationError(`value exceeds uint256 (the EVM word size), got: ${describeBigint(validValue)}.`, {
+      details: { value: describeBigint(validValue) },
     });
   }
   return { to: validTo, data: validData, value: validValue };

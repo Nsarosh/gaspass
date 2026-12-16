@@ -1,5 +1,27 @@
 # CHANGELOG — GasPass
 
+## Unreleased — Bug-hunt round 2 (2026-12-16, base `9bec2c1`)
+
+- SDK: wallet provider errors sanitized (no raw message/cause
+  credential leak), bundler hex-quantity length bound (hostile
+  bundler BigInt DoS), SVG icon benign-check bypasses closed
+  (entity encoding, unquoted href, slash separators), ERC-7677
+  handler bounds, `__proto__`/key sanitization, CLI raw flag echo
+  removed, agent subset uint256 caps, format tamper guards. SDK
+  1,050 -> **1,077/1,077** (57 files; +27 regression tests, 1 new
+  file; published npm v0.1.35 suite stays 1,030/1,030, +47
+  repo-only).
+- Website/detector: detector future-window fail-closed, vacuous
+  heading check made real, axe label-content-name-mismatch fixed
+  (0 violations), dead 'ai' audit route removed. App
+  1,907 -> **1,911/1,911** (34 suites); detector
+  403 -> **404/404**; monitor 76/76 unchanged.
+- Docs/gates: FAQ heading 13 -> 21 with gate check 14, bundle
+  evidence completed (143 -> 155 files) with completeness gate,
+  form +47 gap disclosure gated, WCAG claim scoped to contrast
+  recomputation. Native proof unchanged: 21 sponsored, 8
+  declines, locked 204.997850804 PROS.
+
 ## Unreleased — A-Z bug hunt (2026-12-16, base `4717eca`)
 
 - SDK: `sanitizeErrorText` leak paths closed (quoted/capitalized

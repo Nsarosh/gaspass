@@ -13,8 +13,9 @@ Canonical route/deadline/readiness reconcile:
 https://forms.gle/MZh3wVj4VYKg8qb36 (registration
 https://forms.gle/7hU3vY5B9r3NMEKi7; email requests by 16 Dec 21:59
 Asia/Dhaka to `code@pharos.xyz`). Guide shows campaign 7–17 Dec, now
-superseded for planning. **Plan: ready Tue 15 Dec, submit Fri 18 Dec
-with Sat 19 Dec buffer**, after final go + live-form screenshot.
+superseded for planning. **Plan (ready-by date Tue 15 Dec has
+passed): submit Fri 18 Dec with Sat 19 Dec buffer**, after final
+go + live-form screenshot.
 Cohort_50 confirmed active 2026-12-12; **Track 1 funded 2026-12-13 (205 PROS locked, live native proof executed)**; final proof-pack form not yet submitted (due before Dec 19 23:59 UTC+8). Guide:
 https://daffy-helicona-72b.notion.site/Build-Gasless-on-Pharos-Developer-Challenge-42be6346f1e880538bc4d1da4389ca72?pvs=73.
 The form has not been
@@ -45,15 +46,15 @@ Status key: **ready** = done/in bundle · **needs-user** = owner decision/action
 | Audit / security evidence | ready | `submission-bundle/audit/` (11 deliverables incl. Phase 8.5.84 elite hardening report: 42 findings, 34 fixed, 0 CRITICAL / 5 HIGH). Audit-time docs are preserved as history; owner decisions of 2026-12-11 supersede MED-1/QuotaEngine statuses. |
 | Screenshots | ready | `submission-bundle/screenshots/` — 23 numbered PNGs (dark/light/mobile) + 6 final live/demo PNGs + 5 Frost Blue live PNGs + `playground-full.png` (35 PNGs) + `screenshot-report.json` (report covers shots 01–21; 22–23 and finals noted in bundle README). |
 | Deployment proof (addresses, chain, verification) | ready | Filled historical record on branch: `deployments/atlantic-testnet.json` (`verified: true`, historical commit `91998ce`, Atlantic 688689, VerifyDeployment 24/0/0) + bundle copy/note; six topologies (singleton, per-policy unit, scoped proof unit, full-stack unit, latched R-23 closure unit, quota unit) and op1-op6 proof (op4 unit + op5 full-stack real target calls, op6 self-hosted bundler) in `SUBMISSION_README.md`. Historical evidence, not current RPC health. |
-| Test evidence | ready | `submission-bundle/audit/TEST_EVIDENCE.md` + 8.5.84 report: current Foundry 1,954/0/0, SDK 1,050/1,050 (55 files; published npm `gaspass-sdk@0.1.35` suite 1,030/1,030 (repo 1,050/1,050, +20 repo-only)), app 1,907/1,907, detector 403/403, monitor 76/76 (8.5.84 report counts are audit-time history), WCAG 2.2 AA. |
-| Source snapshot reference | ready | `submission-bundle/SOURCE_REFERENCE.md` — bundle copies re-synced 2026-12-16 against `main` (21 sponsored native txs: 2 + 6 M + 5 F + 8 round-3, round-3 on 2026-12-16); the final submitted commit is recorded at submission, not pre-claimed here. Bundle is 143 files (`submission-bundle/MANIFEST.md`). |
+| Test evidence | ready | `submission-bundle/audit/TEST_EVIDENCE.md` + 8.5.84 report: current Foundry 1,954/0/0, SDK 1,077/1,077 (57 files; published npm `gaspass-sdk@0.1.35` suite 1,030/1,030 (repo 1,077/1,077, +47 repo-only)), app 1,911/1,911, detector 404/404, monitor 76/76 (8.5.84 report counts are audit-time history), WCAG 2.2 AA contrast recomputation (no screen-reader session). |
+| Source snapshot reference | ready | `submission-bundle/SOURCE_REFERENCE.md` — bundle copies re-synced 2026-12-16 against `main` (21 sponsored native txs: 2 + 6 M + 5 F + 8 round-3, round-3 on 2026-12-16); the final submitted commit is recorded at submission, not pre-claimed here. Bundle is 155 files (`submission-bundle/MANIFEST.md`). |
 | ChallengeSponsor boundary/control evidence | **ready** | ChallengeSponsor `0xfa219F1493D5ee63cEbC266327E40F0A299D431B`, ReferenceApp `0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983`, SponsorRegistry `0x6971878d08a820dcd2ac83a879752788ade4f6c5`; A boundary + zero-spend boundaries + B control executed, receipts independently verified; bundle copy under `evidence/challenge-sponsor/`. |
 | Verification scripts | ready | `scripts/VerifyDeployment.s.sol`, offline `npm --prefix sdk run example:quickstart`, simulation/explainability/reconcile test suites, and receipt checks per `evidence/challenge-sponsor/TX_PLAN.md` + `sdk/RECONCILE.md`. |
 | Repository link | **ready** | https://github.com/Nsarosh/gaspass — public, default branch `main`, MIT license (root `LICENSE`, Copyright (c) 2026 Noman Siddik Arosh), detected as MIT by GitHub. Initial push of integration commit `be75f5c` and logged-out verification (fresh unauthenticated clone, README rendered, offline quickstart exit 0) completed 2026-12-11 (Phase 8.5.93 Session 8); clean-clone gate PASSED Session 7. |
 | Demo video | **ready** | Demo v13 (predates the 21-tx proof and 8 decline broadcasts; recording-time native counts), 2:51 (171 s), 7,912,987 bytes, English voiceover + captions, published as GitHub Release asset (current royal blue + white UI, 205 PROS locked, sender delta 0 wei on boundary/control, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1), +1 gwei tamper flips exactly 3 checks to FAIL; no public ERC-4337 bundler / no external audit disclosed): https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 — direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v13/gaspass-demo-v13.mp4. Script record: `docs/DEMO_SCRIPT.md`. Superseded v9 (recording-time counts claims 77/77, SDK 856/856, app 1,744/1,744, npm v0.1.30; predates native funding) and earlier are history. |
 | Live demo URL (hosted dashboard) | **ready** | https://nsarosh.github.io/gaspass/ — GitHub Pages, deployed 2026-12-11 (owner-approved), LIVE-default upgrade same day. Read-only; opens with live read-only Atlantic RPC reads (chain 688689), no wallet/signing/transactions; LIVE only where actually read, RPC failure NOT CONNECTED/UNKNOWN (never fake live); demo/sample data via Settings toggle, DEMO-labelled. Stream/trust UNCONFIGURED (streams OFF, no TrustRegistry) without blocking core reads; Sponsor-Intelligence-screen live detector feed wired (browser read-only log scan; D2 snapshot figures remain dated); deployment record labelled historical; not a live-health guarantee. Plan/record: `docs/HOSTED_DEMO_PLAN.md`. |
 | Submission / registration forms | ready (links) | Submission https://forms.gle/MZh3wVj4VYKg8qb36 · registration https://forms.gle/7hU3vY5B9r3NMEKi7. Not submitted/registered by S2; confirm registration status + exact field list from live guide. |
-| Deadline | **ready** | Owner-confirmed 19 Dec 2026, 21:59 Asia/Dhaka; ready 15 Dec, submit 18 Dec. Email cutoff 16 Dec 21:59 Asia/Dhaka (`code@pharos.xyz`), clarification-only draft ready/unsent, decide by Dec 15. |
+| Deadline | **ready** | Owner-confirmed 19 Dec 2026, 21:59 Asia/Dhaka; submit 18 Dec (ready-by 15 Dec plan date passed). The 16 Dec 21:59 Asia/Dhaka email cutoff (`code@pharos.xyz`) has passed; the clarification-only draft stayed unsent, so no email decision remains open. |
 | Form fields (draft values below) | **needs-confirmation** + needs-user | Confirm exact fields from live guide/form; owner supplies team/contact details and approves wording. Judging: usefulness, boundary verification, reproducibility. |
 | License | **ready** | MIT; root `LICENSE` (Copyright (c) 2026 Noman Siddik Arosh), `sdk/package.json` and `app/package.json` declare MIT; third-party components retain their own licenses (route doc §6.2). |
 | Final go-ahead + pre-submission screenshot | **needs-user** | Hard gate above. |
@@ -118,23 +119,26 @@ wording; nothing here asserts eligibility.
 
 Full list with sizes and SHA-256 hashes: `submission-bundle/MANIFEST.md`.
 
-- Top level (10 files): README, SUBMISSION_PROOF,
+- Top level (10 files incl. MANIFEST.md; 9 listed in it): README, SUBMISSION_PROOF,
   FINAL_SUBMISSION_SUMMARY, SUBMISSION_README, EVIDENCE_PACK_INDEX,
   SUBMISSION_CHECKLIST (copy of this file),
   SUBMISSION_ROUTE_AND_READINESS, SOURCE_REFERENCE, PROJECT_README,
   MANIFEST
 - `audit/` — 11 audit/hardening deliverables (incl. SUBMISSION_READINESS)
 - `feature-ui/` — 31 feature/UI/SDK/evaluator docs
-- `evidence/` — 36 files: ChallengeSponsor kata pack, claims index,
+- `evidence/` — 48 files: ChallengeSponsor kata pack, claims index,
   native funding/sponsor, bundler-live, quota-redeploy, R-23 closure,
-  full-stack, live-target-call, scoped-authorization and
-  native-willpay-adapter records (the Dec-15 M/F extended-proof
-  evidence dirs are repo-only; their hashes are in the form draft)
+  full-stack, live-target-call, scoped-authorization,
+  native-willpay-adapter, and the Dec-15 M/F extended-proof
+  (`native-proof-extended/`, `native-proof-extended-f/`), Dec-16
+  decline-broadcast (`native-decline-broadcasts/`) and round-3
+  (`native-round3/`) evidence dirs, copied byte-identical from the
+  repo `evidence/` tree
 - `submission/` — 12 submission-preparation files (form paste source `FORM_TRACK1_FROZEN.md`, form draft,
   checklists, runbook, owner pack; preparation only, form not sent)
 - `deployment/` — all six deployment record copies (byte-identical to repo-root `deployments/`, incl. `native-sponsor.json`; `atlantic-testnet.json` covers singleton + per-policy unit) + provenance note (7 files)
 - `screenshots/` — 35 PNGs (23 numbered + 6 final + 5 Frost Blue + playground-full.png) + screenshot-report.json (36 files)
-- Total: 143 files (142 listed in MANIFEST.md + MANIFEST.md itself)
+- Total: 155 files (154 listed in MANIFEST.md + MANIFEST.md itself)
 
 `docs/archive/SUBMISSION_ROUTE_AND_READINESS.md` (route/deadlines/readiness) is in
 the bundle top level. `FINAL_SUBMISSION_SUMMARY.md` and the 6 `final-*.png` screenshots
@@ -147,17 +151,21 @@ it travels by repo link or archive once the owner chooses the route
 
 ## Secret scan
 
-Re-run at Phase 8.5.91 Session 6 license/doc integration over 53 bundle
-text files (non-printing credential-value pattern scan; hit counts
-only, no contents printed, logged, or saved): **0 hits**. Re-run before sending
+Re-run 2026-12-16 (bug-hunt round 2, after the bundle evidence
+completion) over all 119 bundle text files of the 155-file bundle
+(non-printing credential-value pattern scan; hit counts only, no
+contents printed, logged, or saved): **0 hits**. (The earlier
+Phase 8.5.91 Session 6 run covered the then-53 text files.)
+Re-run before sending
 if any bundle file changes. No
 `.env`/credential files are in the bundle; the deployment record
 contains only public on-chain addresses/IDs.
 
 ## Coordinator re-sync warning
 
-Bundle files are copies, last re-synced 2026-12-15 (A-Z
-docs/proof sync: native-first summary, SDK repo-vs-npm counts,
-checklist/bundle description, evidence-index date) with
+Bundle files are copies, last re-synced 2026-12-16 (bug-hunt
+round 2 docs/evidence pass: FAQ 21-tx heading, SDK 56-file count,
+app recount arithmetic, detector-feed scope, WCAG scope, bundle
+evidence completed with the M/F/decline/round-3 dirs) with
 `MANIFEST.md` regenerated (sizes + SHA-256). If any source changes
 afterwards, re-copy and regenerate the manifest again before sending.

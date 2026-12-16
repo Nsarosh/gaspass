@@ -51,6 +51,7 @@ import {
   assertNonZeroAddress,
   assertNonZeroBytes32,
   assertSecureHttpUrl,
+  describeUnknownKey,
 } from './validation.js';
 
 /** The unsigned UserOperation shape ERC-7677 wallets send (v0.7 fields). */
@@ -121,6 +122,81 @@ class RpcRejection extends Error {
 
 const invalidParams = (message: string): RpcRejection => new RpcRejection(-32602, message);
 
+/**
+ * Bounded deep snapshot of a JSON-shaped request value (bug-hunt
+ * round 2): the ERC-7677 handler previously handed the caller's
+ * userOperation/context objects to hooks by reference with no
+ * size/depth bound — a deeply nested context overflowed hooks that
+ * stringify it, a huge callData/string amplified memory, getters
+ * could answer differently on the read that matters, and a
+ * `toJSON` could rewrite the validated policyId at serialization
+ * time. Only plain JSON data survives: plain objects/arrays,
+ * strings, finite numbers, booleans, null; getters, symbol keys,
+ * non-enumerable properties, class instances (Date/Map/...),
+ * functions (incl. toJSON), bigint/undefined and cycles refuse.
+ * Depth, node count and string length are all bounded.
+ */
+function snapshotJson(
+  value: unknown,
+  label: string,
+  bounds: { maxDepth: number; maxNodes: number; maxString: number },
+): unknown {
+  let nodes = 0;
+  const seen = new Set<object>();
+  const walk = (v: unknown, depth: number): unknown => {
+    nodes += 1;
+    if (nodes > bounds.maxNodes || depth > bounds.maxDepth) {
+      throw invalidParams(`${label} is too large or too deeply nested.`);
+    }
+    if (v === null || typeof v === 'boolean') return v;
+    if (typeof v === 'string') {
+      if (v.length > bounds.maxString) {
+        throw invalidParams(`${label} contains a string above the ${bounds.maxString}-character bound.`);
+      }
+      return v;
+    }
+    if (typeof v === 'number') {
+      if (!Number.isFinite(v)) throw invalidParams(`${label} must contain only finite JSON numbers.`);
+      return v;
+    }
+    if (Array.isArray(v) || (v !== null && typeof v === 'object')) {
+      if (seen.has(v)) throw invalidParams(`${label} is circular; JSON values only.`);
+      if (!Array.isArray(v)) {
+        const proto: unknown = Object.getPrototypeOf(v);
+        if (proto !== Object.prototype && proto !== null) {
+          throw invalidParams(`${label} must contain plain JSON objects only.`);
+        }
+      }
+      if (Object.getOwnPropertySymbols(v).length > 0) {
+        throw invalidParams(`${label} must not contain symbol-keyed properties.`);
+      }
+      seen.add(v);
+      try {
+        if (Array.isArray(v)) {
+          if (Object.keys(v).length !== v.length) {
+            throw invalidParams(`${label} arrays must be dense JSON arrays.`);
+          }
+          return v.map((item) => walk(item, depth + 1));
+        }
+        const entries: Array<[string, unknown]> = [];
+        for (const key of Object.getOwnPropertyNames(v)) {
+          if (key.length > 256) throw invalidParams(`${label} contains an over-long key.`);
+          const desc = Object.getOwnPropertyDescriptor(v, key);
+          if (desc === undefined || !desc.enumerable || !('value' in desc)) {
+            throw invalidParams(`${label} must contain plain JSON data, not getters or hidden properties.`);
+          }
+          entries.push([key, walk(desc.value, depth + 1)]);
+        }
+        return Object.fromEntries(entries);
+      } finally {
+        seen.delete(v);
+      }
+    }
+    throw invalidParams(`${label} must contain JSON values only.`);
+  };
+  return walk(value, 0);
+}
+
 function parseUserOperation(value: unknown): PaymasterRpcUserOperation {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     throw invalidParams('params[0] (userOperation) must be an object.');
@@ -179,14 +255,66 @@ function isBenignSvgDataUri(icon: string): boolean {
   } catch {
     return false;
   }
-  if (!/<svg[\s>]/i.test(svg)) return false;
-  return !(
-    /<!doctype|<!entity|<script[\s>]|<foreignobject[\s>]|<iframe[\s>]|<object[\s>]|<embed[\s>]|<a[\s>]/i.test(svg) ||
-    /\son\w+\s*=/i.test(svg) ||
-    /(?:href|xlink:href|src)\s*=\s*["']\s*(?:javascript:|data:text\/html|https?:|\/\/)/i.test(svg) ||
-    /url\(\s*["']?\s*(?:javascript:|https?:|\/\/)/i.test(svg) ||
-    /@import/i.test(svg)
-  );
+  // Entity-decode before checking (bug-hunt round 2, HIGH): XML/HTML
+  // parsers decode character references in attribute values, so
+  // href="&#106;avascript:..." or href="jav&#x09;ascript:..." is a
+  // javascript: URL to the parser but invisible to a raw regex.
+  // Decode numeric (dec/hex) and the common named references,
+  // repeatedly for double-encoding, then check the decoded text.
+  const named: Record<string, string> = {
+    amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", colon: ':',
+    tab: '\t', newline: '\n', sol: '/', bsol: '\\', equals: '=',
+    lpar: '(', rpar: ')', semi: ';', num: '#',
+  };
+  for (let round = 0; round < 3; round += 1) {
+    const decoded = svg
+      .replace(/&#x([0-9a-fA-F]+);?/g, (_m, hex: string) => {
+        const n = parseInt(hex, 16);
+        return n <= 0x10ffff ? String.fromCodePoint(n) : '';
+      })
+      .replace(/&#(\d+);?/g, (_m, dec: string) => {
+        const n = parseInt(dec, 10);
+        return n <= 0x10ffff ? String.fromCodePoint(n) : '';
+      })
+      .replace(/&([A-Za-z]+);/g, (m, name: string) => named[name.toLowerCase()] ?? m);
+    if (decoded === svg) break;
+    svg = decoded;
+  }
+  if (!/<svg[\s/>]/i.test(svg)) return false;
+  // Scriptable elements. The separator class includes '/' (bug-hunt
+  // round 2): HTML parsing treats <svg/onload=...> and
+  // <script/src=...> as the element with attributes, so requiring
+  // whitespace after the tag name / before an attribute was a bypass.
+  if (
+    /<!doctype|<!entity|<\?xml-stylesheet/i.test(svg) ||
+    /<(?:script|foreignobject|iframe|object|embed|a|animate|set|handler|form|base|link|meta|mpath|discard)[\s/>]/i.test(svg)
+  ) {
+    return false;
+  }
+  // Event-handler attributes, whitespace- or slash-separated.
+  if (/[\s/]on\w+\s*=/i.test(svg)) return false;
+  // href/src-style attributes: quoted OR unquoted (bug-hunt round 2:
+  // <image href=https://evil> bypassed the quote-requiring check).
+  // Only same-document fragments (#id) and raster data URIs are
+  // benign references for an icon; every scheme (javascript:,
+  // https:, data:text/html, //host, relative paths) refuses.
+  const refRe =
+    /[\s/](?:xlink:href|href|src|srcset|poster|action|formaction|data)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
+  for (let m = refRe.exec(svg); m !== null; m = refRe.exec(svg)) {
+    const raw = (m[1] ?? m[2] ?? m[3] ?? '').replace(/[\u0000-\u0020\u007f]/g, '');
+    if (raw.startsWith('#')) continue;
+    if (/^data:image\/(?:png|jpeg|gif|webp);/i.test(raw)) continue;
+    return false;
+  }
+  // CSS references: only url(#fragment) is benign; @import and
+  // expression() never are.
+  if (/@import|expression\s*\(/i.test(svg)) return false;
+  const urlRe = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\)/gi;
+  for (let m = urlRe.exec(svg); m !== null; m = urlRe.exec(svg)) {
+    const raw = (m[1] ?? m[2] ?? m[3] ?? '').trim().replace(/[\u0000-\u0020\u007f]/g, '');
+    if (!raw.startsWith('#')) return false;
+  }
+  return true;
 }
 
 /**
@@ -215,7 +343,7 @@ export function createPaymasterRpcHandler(
   for (const key of Object.keys(config)) {
     if (!CONFIG_KEYS.has(key)) {
       throw new ConfigurationError(
-        `Unknown createPaymasterRpcHandler config key: ${key} (typo? it would otherwise be ignored silently).`,
+        `Unknown createPaymasterRpcHandler config key: ${describeUnknownKey(key)} (typo? it would otherwise be ignored silently).`,
       );
     }
   }
@@ -250,7 +378,7 @@ export function createPaymasterRpcHandler(
   }
   const chainId = config.chainId === undefined ? PHAROS_ATLANTIC_CHAIN_ID : config.chainId;
   if (!Number.isSafeInteger(chainId) || chainId <= 0) {
-    throw new ConfigurationError(`chainId must be a positive integer, got: ${String(chainId)}.`);
+    throw new ConfigurationError(`chainId must be a positive integer, got: ${typeof chainId === 'number' ? String(chainId) : typeof chainId}.`);
   }
   const validityWindowSeconds = config.validityWindowSeconds === undefined ? DEFAULT_VALIDITY_WINDOW_SECONDS : config.validityWindowSeconds;
   if (
@@ -259,7 +387,7 @@ export function createPaymasterRpcHandler(
     validityWindowSeconds > MAX_VALIDITY_WINDOW_SECONDS
   ) {
     throw new ConfigurationError(
-      `validityWindowSeconds must be an integer in ${MIN_VALIDITY_WINDOW_SECONDS}..${MAX_VALIDITY_WINDOW_SECONDS}, got: ${String(validityWindowSeconds)}.`,
+      `validityWindowSeconds must be an integer in ${MIN_VALIDITY_WINDOW_SECONDS}..${MAX_VALIDITY_WINDOW_SECONDS}, got: ${typeof validityWindowSeconds === 'number' ? String(validityWindowSeconds) : typeof validityWindowSeconds}.`,
     );
   }
   const verificationGas = config.paymasterVerificationGasLimit === undefined ? PAYMASTER_VERIFICATION_GAS_FLOOR : config.paymasterVerificationGasLimit;
@@ -303,9 +431,10 @@ export function createPaymasterRpcHandler(
       typeof config.sponsor !== 'object' ||
       typeof config.sponsor.name !== 'string' ||
       config.sponsor.name.length === 0 ||
-      config.sponsor.name.length > 128
+      config.sponsor.name.length > 128 ||
+      /[\u0000-\u001f\u007f]/.test(config.sponsor.name)
     ) {
-      throw new ConfigurationError('sponsor.name must be a non-empty string of at most 128 characters.');
+      throw new ConfigurationError('sponsor.name must be a non-empty string of at most 128 characters with no control characters.');
     }
     // Image data URI only (Round 18): any `data:` was accepted, so
     // `data:text/html,...` would be handed to wallets as the sponsor
@@ -380,7 +509,14 @@ export function createPaymasterRpcHandler(
         throw invalidParams('params must be [userOperation, entryPoint, chainId, context?].');
       }
       const [rawOp, rawEntryPoint, rawChainId, rawContext] = req.params as unknown[];
-      const userOperation = parseUserOperation(rawOp);
+      // Bounded snapshot before any hook sees it (bug-hunt round 2):
+      // callData is the one legitimately large string (128 KiB hex
+      // bound); everything else in a v0.7 op is short.
+      const userOperation = parseUserOperation(
+        snapshotJson(rawOp, 'params[0] (userOperation)', {
+          maxDepth: 8, maxNodes: 512, maxString: 262_144,
+        }),
+      );
       if (typeof rawEntryPoint !== 'string' || !isAddress(rawEntryPoint)) {
         throw invalidParams('params[1] (entryPoint) must be a valid address.');
       }
@@ -401,14 +537,23 @@ export function createPaymasterRpcHandler(
           `Unsupported chainId ${rawChainId}; this service sponsors on chain ${chainId} only.`,
         );
       }
-      const context =
+      if (
+        rawContext !== undefined &&
+        (rawContext === null || typeof rawContext !== 'object' || Array.isArray(rawContext))
+      ) {
+        throw invalidParams('params[3] (context) must be an object when present.');
+      }
+      // Snapshot (bug-hunt round 2): hooks receive this copy, so a
+      // getter/toJSON cannot answer the policyId pin check one way
+      // and the authorize/resolve read another, and depth/size are
+      // bounded before sponsor code touches it.
+      const context = (
         rawContext === undefined
           ? {}
-          : rawContext !== null && typeof rawContext === 'object' && !Array.isArray(rawContext)
-            ? (rawContext as Record<string, unknown>)
-            : (() => {
-                throw invalidParams('params[3] (context) must be an object when present.');
-              })();
+          : snapshotJson(rawContext, 'params[3] (context)', {
+              maxDepth: 8, maxNodes: 512, maxString: 8192,
+            })
+      ) as Record<string, unknown>;
 
       let policyId: Hex;
       if (pinnedPolicyId !== undefined) {
@@ -493,18 +638,26 @@ export function buildPaymasterServiceCapability(
   if (context === null || typeof context !== 'object' || Array.isArray(context)) {
     throw new ConfigurationError('paymasterService context must be an object when given.');
   }
-  if (context.policyId !== undefined) {
-    assertNonZeroBytes32(context.policyId, 'paymasterService context.policyId');
-  }
-  // Deep copy (deep hunt): a shallow copy let nested mutation
-  // (context.nested.tier = 'admin') rewrite the validated context.
-  // Context rides to the wallet as JSON, so non-JSON values are a
-  // config error here, not a surprise at the wallet.
+  // Bounded plain-JSON snapshot (bug-hunt round 2): JSON.stringify
+  // invoked a caller-supplied toJSON, so the policyId validated
+  // above could be swapped for a different one in the serialized
+  // capability the wallet actually receives. The snapshot rejects
+  // toJSON/getters/class instances outright, and policyId is
+  // validated on the SNAPSHOT — the exact object handed out.
   let contextCopy: Record<string, unknown>;
   try {
-    contextCopy = JSON.parse(JSON.stringify(context)) as Record<string, unknown>;
-  } catch {
-    throw new ConfigurationError('paymasterService context must be JSON-serializable.');
+    contextCopy = snapshotJson(context, 'paymasterService context', {
+      maxDepth: 8, maxNodes: 512, maxString: 8192,
+    }) as Record<string, unknown>;
+  } catch (err) {
+    throw new ConfigurationError(
+      err instanceof RpcRejection
+        ? err.message
+        : 'paymasterService context must be plain JSON data.',
+    );
+  }
+  if (contextCopy.policyId !== undefined) {
+    assertNonZeroBytes32(contextCopy.policyId, 'paymasterService context.policyId');
   }
   return {
     paymasterService: {

@@ -46,7 +46,7 @@ const ROUTES = routesIdx >= 0
   : [
       'overview', 'sponsorship', 'policies', 'streams', 'entitlements',
       'transactions', 'reservations', 'security', 'trust', 'analytics',
-      'intelligence', 'ai', 'optimizer', 'accounting', 'developer',
+      'intelligence', 'optimizer', 'accounting', 'developer',
       'proof', 'settings',
       // Unknown hash: the honest 404 is a route too (improve2 S2).
       'bogus-route',
@@ -171,6 +171,7 @@ await cdp('Page.addScriptToEvaluateOnNewDocument', {
 if (shotsDir) mkdirSync(shotsDir, { recursive: true });
 let totalViolations = 0;
 let totalOverflow = 0;
+let totalMissingH1 = 0;
 let totalIncomplete = 0;
 const incompleteByRule = new Map();
 const summary = [];
@@ -221,8 +222,13 @@ for (const viewport of VIEWPORTS) {
       incompleteByRule.set(v.id, cur);
     }
     if (report.overflowX) totalOverflow += 1;
+    // Bug-hunt round 2 2026-12-16: the h1 was only printed, never
+    // asserted — and axe's page-has-heading-one is best-practice,
+    // outside the WCAG tag set above, so a heading-less route
+    // passed vacuously. A missing/empty h1 is a failure now.
+    if (!report.h1) totalMissingH1 += 1;
     summary.push({ route, viewport: viewport.name, ...report });
-    const flag = report.violations.length || report.overflowX ? 'FAIL' : 'ok  ';
+    const flag = report.violations.length || report.overflowX || !report.h1 ? 'FAIL' : 'ok  ';
     console.log(
       `${flag} ${viewport.name.padEnd(7)} #/${route.padEnd(13)} h1=${JSON.stringify(report.h1)} ` +
       `violations=${report.violations.reduce((s, v) => s + v.count, 0)} overflowX=${report.overflowX} scroll=${report.scrollWidth}/${report.clientWidth}`,
@@ -248,7 +254,7 @@ if (incompleteByRule.size > 0) {
 console.log(
   `\na11y-audit (${live ? 'live' : 'demo'}/${theme}): ${summary.length} route/viewport checks, ` +
   `${totalViolations} axe violation node(s), ${totalOverflow} horizontal-overflow case(s), ` +
-  `${totalIncomplete} axe incomplete node(s) (undecided, not passes)`,
+  `${totalIncomplete} axe incomplete node(s) (undecided, not passes), ${totalMissingH1} route/viewport case(s) with no h1`,
 );
 cleanup();
-process.exit(totalViolations > 0 || totalOverflow > 0 ? 1 : 0);
+process.exit(totalViolations > 0 || totalOverflow > 0 || totalMissingH1 > 0 ? 1 : 0);

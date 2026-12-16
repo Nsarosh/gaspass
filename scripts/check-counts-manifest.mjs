@@ -29,7 +29,7 @@
  *   README.md + judge-facing docs     every "published ... suite N"
  *                                     claim equals publishedSdkTests
  *                                     (1,030 for npm 0.1.35;
- *                                     repo SDK count 1,050, +20 repo-only; when
+ *                                     repo SDK count 1,077, +47 repo-only; when
  *                                     they differ, repo-only tests
  *                                     are not in the published
  *                                     tarball suite); the
@@ -90,7 +90,7 @@ export function countTestFiles(root, relDir) {
  * end-of-line, so a legitimate contrast form from a gap era
  * ("published suite 981/981; repo suite 999/999 (+18 repo-only...)",
  * the v0.1.32-published / 999-repo era) yields only the published
- * figure, and a bare "published SDK + ... 1,050 SDK (repo)" (no
+ * figure, and a bare "published SDK + ... 1,077 SDK (repo)" (no
  * suite count claimed for the published package) yields nothing.
  * Historical published-suite figures live in CHANGELOG.md, which is history
  * and deliberately not scanned; every scanned doc states current
@@ -101,7 +101,7 @@ export function publishedSuiteClaims(textContent) {
   const patterns = [
     // Tempered: the gap may not cross another "suite", or the
     // reversed honest form "1,030/1,030 published suite, repo
-    // suite 1,050/1,050" would credit published with the repo count.
+    // suite 1,077/1,077" would credit published with the repo count.
     /published(?:(?!\bsuite\b)[^;\n]){0,80}?\bsuite\s+(?:is\s+|remains\s+)?(\d[\d,]*)(?:\s*\/\s*(\d[\d,]*))?/gi,
     /published(?:(?!\bsuite\b)[^;\n]){0,80}?\b(\d[\d,]*)\s*\/\s*(\d[\d,]*)\s+suite\b/gi,
     /\b(\d[\d,]*)\s*\/\s*(\d[\d,]*)\s+published\s+suite\b/gi,
@@ -125,7 +125,7 @@ export function publishedSuiteClaims(textContent) {
  * published package with the repo suite count when the published
  * suite is smaller and the repo count includes repo-only tests
  * (the caller only applies this ban while the two counts differ;
- * at npm 0.1.35 published is 1,030 and repo is 1,050, so the claim is false).
+ * at npm 0.1.35 published is 1,030 and repo is 1,077, so the claim is false).
  * The tempered scan refuses to cross an intervening "N/N" pair, so the honest
  * contrast "published suite 999/999 (repo
  * 1,030/1,030)" (a gap-era form) does not match — the first count
@@ -235,7 +235,7 @@ export function checkCountsManifest({ root, manifest: m }) {
 
   // --- published npm suite vs repo SDK suite -----------------------
   // The published tarball suite (1,030 for 0.1.35) vs the repo
-  // suite (1,050); the gap is +20 repo-only tests.
+  // suite (1,077); the gap is +47 repo-only tests.
   // Crediting the published package with the repo count is a false
   // claim a judge can falsify with one clean install, so the two
   // numbers are separate manifest fields and every current

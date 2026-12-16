@@ -97,6 +97,16 @@ Checks, offline, from the repo root:
     table cell "| 999/999 |", "999/999 published suite",
     "`gaspass-sdk@0.1.35` suite 999/999" and the counts-list form
     "+ 999/999 +" all passed while stale.
+14. Bug-hunt round 2 meaning checks (2026-12-16): a rhetorical
+    native-proof heading ("only 2 transactions? No — it is N")
+    must state the counts-manifest nativeSponsored total (the FAQ
+    heading said 13 beside a correct 21 body); the current SDK
+    headline must pair with the current test-file count
+    (1,050/1,050 beside "(55 files" after file 56 landed); the
+    send-ready bundle must carry the cited native-proof evidence
+    dirs (M/F extended, decline, round-3) byte-identical to the
+    repo evidence tree; and the form paste blocks must disclose
+    the published-suite / repo-only gap beside the repo count.
 
 Exit 0 = pass, 1 = fail (each failure printed). No network, no writes.
 """
@@ -465,11 +475,17 @@ STALE = [
     "+18 repo-only",               # gap closed by npm v0.1.33 publish (999 = repo then; 1,030 = repo at v0.1.35, 2026-12-16)
     "SDK 999/999",                 # repo SDK is 1,030/1,030 (bug-hunt integration 2026-12-16, published in v0.1.35); plain 999 stays legitimate as the v0.1.33/v0.1.34 published suite / labelled recount step (check 13)
     "SDK **999/999**",             # ditto, headline form
-    "999/999 (53 files",           # current repo suite is 1,050/1,050 (56 files); plain 999 stays legitimate as the v0.1.33/v0.1.34 published suite / labelled recount step
+    "999/999 (53 files",           # current repo suite is 1,077/1,077 (57 files); plain 999 stays legitimate as the v0.1.33/v0.1.34 published suite / labelled recount step
     "| 999/999 |",                 # bare table-cell form (EVALUATOR_CHECKLIST SDK-suite row, A-Z S3 2026-12-16); check 13 covers the other bare forms
     "999/999 published suite",     # reversed published form (FAQ/PREFLIGHT_CLI, A-Z S3); published v0.1.35 suite is 1,030/1,030
     "+ 999/999 +",                 # counts-list form (submission README index, A-Z S3)
     "(999 repo = published)",      # unscoped equality form (sdk/README reconcile line mislabelled v0.1.35, A-Z S3); "(999 repo = published then)" stays legitimate history
+    "SDK 1,050/1,050",              # repo SDK is 1,077/1,077 (bug-hunt round 2, 2026-12-16); plain 1,050 stays legitimate as labelled recount history
+    "SDK **1,050/1,050**",          # ditto, headline form
+    "1,050/1,050 (56 files",        # ditto, file-count form; current is 1,077/1,077 (57 files)
+    "1,907/1,907",                  # app is 1,911/1,911 (bug-hunt round 2); plain 1,907 stays legitimate as labelled recount history
+    "403/403",                      # detector is 404/404 (bug-hunt round 2); plain 403 stays legitimate as labelled recount history
+    "+20 repo-only",                # published 1,030 vs repo 1,077 is +47 repo-only (bug-hunt round 2); "+20 repo-only then" stays legitimate history
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately
@@ -669,6 +685,15 @@ def main():
         if not rel.startswith("submission-bundle/audit/")
         and rel != "submission-bundle/MANIFEST.md"
     ]
+    # Current-claim sweeps exclude bundle evidence/: those copies
+    # are dated records of their era (a Dec-15 RESULT stating the
+    # then-13 total is history, not a current claim), byte-identical
+    # to the repo evidence tree and enforced as such by check 14(c).
+    # Arithmetic checks below still cover them.
+    bundle_current_claims = [
+        rel for rel in bundle_current
+        if not rel.startswith("submission-bundle/evidence/")
+    ]
     # Whitespace-normalized search: a stale phrase split across a
     # line break ("detector/D2\nunavailable live") must still trip.
     def normalized(rel):
@@ -712,7 +737,7 @@ def main():
         r"no decline transaction was broadcast",
         r"decline cases were read-only previews, not broadcast",
     ]
-    for rel in JUDGE_DOCS + bundle_current:
+    for rel in JUDGE_DOCS + bundle_current_claims:
         if not os.path.exists(os.path.join(ROOT, rel)):
             continue
         text = normalized(rel)
@@ -1036,7 +1061,7 @@ def main():
     # always "to 13 sponsored" (Dec-15 M/F extension), so only the
     # unscoped form fails. Judge docs + bundle only: app/index.html
     # is the website surface, gated by its own suite.
-    for rel in JUDGE_DOCS + bundle_current:
+    for rel in JUDGE_DOCS + bundle_current_claims:
         if not os.path.exists(os.path.join(ROOT, rel)):
             continue
         if re.search(r"(?<!to )13 sponsored", normalized(rel)):
@@ -1045,7 +1070,7 @@ def main():
                 f"(2 + 6 M + 5 F + 8 round-3); scope Dec-15 history "
                 f"as 'to 13 sponsored'"
             )
-    for rel in JUDGE_DOCS + bundle_current + ["app/index.html"]:
+    for rel in JUDGE_DOCS + bundle_current_claims + ["app/index.html"]:
         if not os.path.exists(os.path.join(ROOT, rel)):
             continue
         text = normalized(rel)
@@ -1156,10 +1181,99 @@ def main():
                     continue
                 failures.append(
                     f"superseded SDK suite count in {rel}: '999/999' "
-                    f"without a history label (repo and published "
-                    f"npm v0.1.35 suite are both 1,030/1,030; label "
+                    f"without a history label (repo suite is "
+                    f"1,050/1,050, published npm v0.1.35 suite "
+                    f"1,030/1,030; label "
                     f"v0.1.33/v0.1.34 history as such): "
                     f"{text[max(0, m.start() - 60):m.end() + 60]!r}"
+                )
+
+    # Bug-hunt round 2 (check 14): meaning-level stale claims that
+    # literal-token bans missed.
+    # (a) A rhetorical heading answering its own count question
+    # ("only 2 transactions? No — it is 13") must state the current
+    # native sponsored total from counts-manifest, not a superseded
+    # extension total; the body being correct does not excuse the
+    # heading a judge reads first.
+    native_total = counts_manifest.get("nativeSponsored")
+    for rel in dict.fromkeys(JUDGE_DOCS + bundle_current_claims):
+        if not os.path.exists(os.path.join(ROOT, rel)):
+            continue
+        text = normalized(rel)
+        for m in re.finditer(
+            r"only \d+ transactions\?\s*No\s*[—-]\s*it is (\d+)", text
+        ):
+            if int(m.group(1)) != native_total:
+                failures.append(
+                    f"stale native-proof heading in {rel}: heading "
+                    f"says 'it is {m.group(1)}' but counts-manifest "
+                    f"nativeSponsored is {native_total}"
+                )
+        # (b) The current SDK headline must pair with the current
+        # test-file count (1,050/1,050 shipped beside "(55 files"
+        # after the 56th file landed).
+        sdk_headline = f"{counts_manifest.get('sdkTests', 0):,}"
+        for m in re.finditer(
+            re.escape(sdk_headline) + r"/" + re.escape(sdk_headline)
+            + r"\*{0,2}\s*\((\d+) files",
+            text,
+        ):
+            if int(m.group(1)) != counts_manifest.get("sdkTestFiles"):
+                failures.append(
+                    f"stale SDK file count in {rel}: headline "
+                    f"{sdk_headline}/{sdk_headline} paired with "
+                    f"({m.group(1)} files but counts-manifest "
+                    f"sdkTestFiles is "
+                    f"{counts_manifest.get('sdkTestFiles')}"
+                )
+    # (c) A bundle that calls itself send-ready must contain the
+    # native-proof evidence it cites: the Dec-15 M/F extended, the
+    # Dec-16 decline and the round-3 dirs, byte-identical to the
+    # repo evidence tree (they were repo-only while the checklist
+    # called the bundle send-ready).
+    for ev_dir in (
+        "native-proof-extended",
+        "native-proof-extended-f",
+        "native-decline-broadcasts",
+        "native-round3",
+    ):
+        src_dir = os.path.join(ROOT, "evidence", ev_dir)
+        for name in sorted(os.listdir(src_dir)) if os.path.isdir(
+            src_dir
+        ) else []:
+            src = os.path.join(src_dir, name)
+            mirror = os.path.join(
+                ROOT, "submission-bundle", "evidence", ev_dir, name
+            )
+            if not os.path.isfile(src):
+                continue
+            if not os.path.isfile(mirror) or open(src, "rb").read() != open(
+                mirror, "rb"
+            ).read():
+                failures.append(
+                    f"bundle evidence incomplete: submission-bundle/"
+                    f"evidence/{ev_dir}/{name} missing or differs "
+                    f"from evidence/{ev_dir}/{name} (send-ready "
+                    f"bundle must carry the cited proof)"
+                )
+    # (d) The form paste block must disclose the repo-vs-published
+    # SDK suite gap beside the repo count it pastes.
+    gap = counts_manifest.get("sdkTests", 0) - counts_manifest.get(
+        "publishedSdkTests", 0
+    )
+    if gap:
+        published_fmt = f"{counts_manifest['publishedSdkTests']:,}"
+        for rel in (
+            "docs/submission/FORM_TRACK1_FROZEN.md",
+            "docs/submission/FINAL_FORM_DRAFT.md",
+        ):
+            text = read(rel)
+            if published_fmt not in text or f"+{gap} repo-only" not in text:
+                failures.append(
+                    f"form paste gap disclosure missing in {rel}: "
+                    f"paste counts must state published suite "
+                    f"{published_fmt} and +{gap} repo-only beside "
+                    f"the repo SDK count"
                 )
 
     if failures:

@@ -168,12 +168,12 @@ function reqNumber(value: unknown, what: string): number {
 
 function reqAddress(value: unknown, what: string): Address {
   if (typeof value === 'string' && isAddress(value)) return getAddress(value);
-  throw shapeError(`${what} (expected address, got ${String(value)})`);
+  throw shapeError(`${what} (expected address, got ${typeof value === 'number' ? String(value) : typeof value})`);
 }
 
 function reqBytes32(value: unknown, what: string): Hex {
   if (typeof value === 'string' && isHex(value) && value.length === 66) return value;
-  throw shapeError(`${what} (expected bytes32, got ${String(value)})`);
+  throw shapeError(`${what} (expected bytes32, got ${typeof value === 'number' ? String(value) : typeof value})`);
 }
 
 function reqBoolean(value: unknown, what: string): boolean {

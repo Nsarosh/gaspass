@@ -16,6 +16,7 @@
  * config (src/config.ts address policy), never baked in here.
  */
 import { ConfigurationError } from './errors.js';
+import { describeUnknownKey } from './validation.js';
 
 export type GasPassTopologyName =
   | 'per-policy-unit'
@@ -137,7 +138,7 @@ export function getTopologyPreset(name: GasPassTopologyName): GasPassTopologyPre
     : undefined;
   if (!preset) {
     throw new ConfigurationError(
-      `Unknown GasPass topology "${String(name)}" (known: ${TOPOLOGY_NAMES.join(', ')}). ` +
+      `Unknown GasPass topology (known: ${TOPOLOGY_NAMES.join(', ')}). ` +
         'Refusing to guess a topology — its safety properties differ per deployment.',
     );
   }
@@ -208,7 +209,7 @@ export function topologyUseWarnings(
   for (const key of Object.keys(use)) {
     if (!['scopedGrants', 'streams', 'sharedDepositOk'].includes(key)) {
       throw new ConfigurationError(
-        `topologyUseWarnings use has unknown option "${key}" (allowed: scopedGrants, streams, sharedDepositOk); refusing to silently ignore it — check for a typo.`,
+        `topologyUseWarnings use has unknown option ${describeUnknownKey(key)} (allowed: scopedGrants, streams, sharedDepositOk); refusing to silently ignore it — check for a typo.`,
       );
     }
     if (typeof (use as Record<string, unknown>)[key] !== 'boolean') {
@@ -259,6 +260,20 @@ export function warnLegacyScopeBlindRead(
   method: 'getAuthorization' | 'isAuthorized',
   sink: (message: string) => void = (m) => console.warn(m),
 ): boolean {
+  // Runtime allowlist (bug-hunt round 2): the TS union does not stop
+  // a JS caller passing arbitrary strings — each unique one grew
+  // the warned-set without bound and was interpolated into the
+  // warning, so a newline-bearing "method" forged log lines. Only
+  // the two real methods warn; anything else is a caller bug and
+  // the raw value is never echoed.
+  if (method !== 'getAuthorization' && method !== 'isAuthorized') {
+    throw new ConfigurationError(
+      "warnLegacyScopeBlindRead method must be 'getAuthorization' or 'isAuthorized'.",
+    );
+  }
+  if (typeof sink !== 'function') {
+    throw new ConfigurationError('warnLegacyScopeBlindRead sink must be a function.');
+  }
   if (warnedScopeBlindMethods.has(method)) return false;
   // Mark warned only after the sink accepts it (bughunt-s1): a
   // throwing sink previously consumed the once-per-process warning,

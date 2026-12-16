@@ -316,6 +316,19 @@ check('reservation lifecycle never claims inclusion for Failed/Released',
   && reservations.includes('validation/preflight failed first')
   && !reservations.includes('failed after inclusion'));
 
+/* ---- bug-hunt round 2 (2026-12-16): audit-script honesty ---- */
+const kbAudit = read('../scripts/keyboard-audit.mjs');
+check('audit scripts do not audit the removed ai route (404 duplicate)',
+  !audit.includes("'ai',") && !kbAudit.includes("'ai',"));
+check('a11y-audit asserts the h1 (missing heading fails, not vacuous)',
+  audit.includes('totalMissingH1') && audit.includes('!report.h1'));
+check('keyboard-audit h1 filter parentheses (aria-hidden sr-only not counted)',
+  kbAudit.includes("&& (h.offsetParent !== null || h.classList.contains('sr-only'))"));
+
+check('explorer links carry visible short-hash in aria-label (label-in-name)',
+  ['Accounting', 'Reservations', 'SecurityCenter', 'Streams'].every((n) =>
+    read(`./screens/${n}.tsx`).includes('aria-label={`${shortAddress(')));
+
 console.log(`uxA11yPerf: ${passed} passed, ${failed} failed`);
 for (const f of failures) console.log(f);
 // Throw (not process.exit): the app has no @types/node — suite convention.

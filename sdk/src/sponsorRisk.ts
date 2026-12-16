@@ -29,7 +29,7 @@
  *   reader can disagree with a threshold without distrusting the data.
  * - Stale evidence is itself an indicator; it also caps confidence.
  */
-import { ValidationError } from './errors.js';
+import { ValidationError, sanitizeErrorText } from './errors.js';
 import {
   assertNoUnknownKeys,
   assertNonNegativeBigint,
@@ -299,6 +299,17 @@ export function assessSponsorRisk(input: AssessSponsorRiskInput): SponsorRiskAss
   }
   if (provenance.detail !== undefined && typeof provenance.detail !== 'string') {
     throw new ValidationError('provenance.detail must be a string when supplied.');
+  }
+  // Provenance log-forging guard (bug-hunt round 2): source/detail
+  // are interpolated into summary/notes and rendered into logs; a
+  // newline-bearing or credential-bearing source forged log lines
+  // or leaked. Sanitize + bound both, like error text.
+  provenance.source = sanitizeErrorText(provenance.source).slice(0, 256);
+  if (provenance.source.length === 0) {
+    throw new ValidationError('provenance.source must be a non-empty string.');
+  }
+  if (provenance.detail !== undefined) {
+    provenance.detail = sanitizeErrorText(provenance.detail).slice(0, 1024);
   }
   if (input.reservedScope !== undefined && typeof input.reservedScope !== 'string') {
     throw new ValidationError('reservedScope must be a string when supplied.');
@@ -762,12 +773,34 @@ export function formatSponsorRiskAssessment(a: SponsorRiskAssessment): string {
   // or log lines in the one-line rendering, and a known/total
   // completeness that disagrees with the unknown list is foreign.
   const idLike = (v: unknown): boolean =>
-    typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(v);
+    typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(v);
+  // Consistency guard (bug-hunt round 2): completeness.unknown and
+  // coverageBps were unchecked, worstKnownLevel could contradict
+  // overallLevel (overall 'low' beside unknown indicators renders
+  // healthy where the builder says UNKNOWN), and duplicate /
+  // overlapping / unbounded driver lists amplified the one line.
+  const unique = (list: string[]): boolean => new Set(list).size === list.length;
   if (
+    a.drivers.length > 64 || a.unknownIndicators.length > 64 ||
     !a.drivers.every(idLike) ||
     !a.unknownIndicators.every(idLike) ||
+    !unique(a.drivers) || !unique(a.unknownIndicators) ||
+    a.drivers.some((d) => a.unknownIndicators.includes(d)) ||
     a.completeness.total !== a.completeness.known + a.unknownIndicators.length ||
-    a.completeness.total === 0
+    a.completeness.total === 0 ||
+    a.completeness.unknown !== a.unknownIndicators.length ||
+    a.completeness.coverageBps !==
+      Math.floor((a.completeness.known * 10_000) / a.completeness.total) ||
+    !['low', 'moderate', 'elevated', 'critical', null].includes(a.worstKnownLevel) ||
+    (a.worstKnownLevel === null) !== (a.completeness.known === 0) ||
+    (a.overallLevel !== 'unknown' &&
+      (a.worstKnownLevel !== a.overallLevel || a.drivers.length === 0)) ||
+    // Builder: worst-known low + any unknown indicator => overall
+    // UNKNOWN, never low.
+    (a.overallLevel === 'low' && a.unknownIndicators.length > 0) ||
+    (a.overallLevel === 'unknown' &&
+      a.worstKnownLevel !== null &&
+      (a.worstKnownLevel !== 'low' || a.unknownIndicators.length === 0))
   ) {
     throw new ValidationError('formatSponsorRiskAssessment expects a well-formed assessment; refusing to render it.');
   }

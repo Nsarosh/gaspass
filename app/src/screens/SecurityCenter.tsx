@@ -831,7 +831,7 @@ export function SecurityCenter({ adapter, query, refreshTick, connectionTick }: 
                     <dt>UserOp hash</dt><dd className="mono">{selectedOp.userOpHash} <CopyButton value={selectedOp.userOpHash} label="Copy" /></dd>
                     <dt>Reserve tx</dt>
                     <dd>
-                      <a className="mono" href={explorerTxUrl(selectedOp.reserveTx.hash)} target="_blank" rel="noreferrer" aria-label={`View reserve transaction ${selectedOp.reserveTx.hash} on the Pharos Atlantic explorer (opens in a new tab)`}>
+                      <a className="mono" href={explorerTxUrl(selectedOp.reserveTx.hash)} target="_blank" rel="noreferrer" aria-label={`${shortAddress(selectedOp.reserveTx.hash)} — view reserve transaction ${selectedOp.reserveTx.hash} on the Pharos Atlantic explorer (opens in a new tab)`}>
                         {shortAddress(selectedOp.reserveTx.hash)}
                       </a>{' '}
                       <span className="muted">block {selectedOp.reserveTx.block} · worst case {formatGwei(selectedOp.worstCaseGwei)}</span>

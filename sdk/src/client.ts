@@ -61,6 +61,7 @@ import {
   GasPassError,
   ReservationRequiredError,
   UserOpRevertedError,
+  sanitizeErrorValue,
 } from './errors.js';
 import { executeSponsoredCall, buildSignedUserOp, type ExecuteResult, type SignedUserOperation, type PreReservationHooks } from './userOp.js';
 import { GasPassReservationClient, resolveReservationAddress } from './reservation.js';
@@ -565,7 +566,7 @@ export class GasPass {
     } catch (err) {
       throw new ConfigurationError(
         `Could not reach the RPC at ${redactUrlForDisplay(this.cfg.rpcUrl)} to verify the chain. Check the URL and network access.`,
-        { cause: err },
+        { cause: sanitizeErrorValue(err) },
       );
     }
     if (chainId !== this.cfg.chainId) {
@@ -584,7 +585,7 @@ export class GasPass {
       try {
         code = await getCode(this.publicClient, { address });
       } catch (err) {
-        throw new ConfigurationError(`Could not read code at ${name} address ${address}.`, { cause: err });
+        throw new ConfigurationError(`Could not read code at ${name} address ${address}.`, { cause: sanitizeErrorValue(err) });
       }
       // Non-hex code (bug-hunt 2026-12-16 10:30): a malformed RPC
       // answer like '0xZZ' has even length and used to pass as

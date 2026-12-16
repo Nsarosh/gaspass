@@ -133,7 +133,7 @@ function ceilDiv(a: bigint, b: bigint): bigint {
 function assertDerivedUint256(value: bigint, name: string): bigint {
   if (value > MAX_UINT256) {
     throw new ValidationError(
-      `${name} exceeds uint256 (${value}); the inputs describe amounts no on-chain field can hold, so no forecast figure is claimed.`,
+      `${name} exceeds uint256; the inputs describe amounts no on-chain field can hold, so no forecast figure is claimed.`,
     );
   }
   return value;
@@ -141,13 +141,13 @@ function assertDerivedUint256(value: bigint, name: string): bigint {
 
 function validateThresholds(raw: readonly number[] | undefined): number[] {
   const list = raw === undefined ? DEFAULT_ALERT_THRESHOLDS_BPS : raw;
-  if (!Array.isArray(list) || list.length === 0) {
-    throw new ValidationError('alertThresholdsBps must be a non-empty array of bps values.');
+  if (!Array.isArray(list) || list.length === 0 || list.length > 64) {
+    throw new ValidationError('alertThresholdsBps must be a non-empty array of at most 64 bps values.');
   }
   const seen = new Set<number>();
   for (const t of list) {
     if (!Number.isInteger(t) || t < 1 || t > 10_000) {
-      throw new ValidationError(`alertThresholdsBps entries must be integers in 1..10000, got: ${t}.`);
+      throw new ValidationError('alertThresholdsBps entries must be integers in 1..10000.');
     }
     if (seen.has(t)) throw new ValidationError(`alertThresholdsBps contains duplicate threshold: ${t}.`);
     seen.add(t);
@@ -209,6 +209,11 @@ export function forecastSponsorshipRunway(
   // not "no history" (bug-hunt 2026-12-16).
   const samples = input.samples === undefined ? [] : input.samples;
   if (!Array.isArray(samples)) throw new ValidationError('samples must be an array.');
+  // Caller-array bound (bug-hunt round 2): samples are validated,
+  // summed and sorted; an unbounded array is a memory/CPU amplifier.
+  if (samples.length > 100_000) {
+    throw new ValidationError(`samples has ${samples.length} entries, above the 100000-sample bound.`);
+  }
   let totalObservedSpendWei: bigint | null = null;
   let observedWindowSeconds: bigint | null = null;
   let meanCostPerOpWei: bigint | null = null;
@@ -429,27 +434,29 @@ export function formatRunwayForecast(f: SponsorshipRunwayForecast): string {
   if (f === null || typeof f !== 'object') {
     throw new ValidationError('formatRunwayForecast expects a forecast object.');
   }
+  // No raw echo of the rejected enum (bug-hunt round 2): a hostile
+  // object's toString could throw or return a credential.
   if (!['exhausted', 'critical', 'warning', 'healthy', 'unknown'].includes(f.status)) {
-    throw new ValidationError(`forecast.status is not a known runway status: ${String(f.status)}.`);
+    throw new ValidationError('forecast.status is not a known runway status.');
   }
   if (!['high', 'medium', 'low', 'unknown'].includes(f.confidence)) {
-    throw new ValidationError(`forecast.confidence is not a known confidence: ${String(f.confidence)}.`);
+    throw new ValidationError('forecast.confidence is not a known confidence.');
   }
   if (!['observed', 'planned', 'max(observed,planned)', 'none'].includes(f.burnBasis)) {
-    throw new ValidationError(`forecast.burnBasis is not a known burn basis: ${String(f.burnBasis)}.`);
+    throw new ValidationError('forecast.burnBasis is not a known burn basis.');
   }
   for (const [name, v] of [
     ['runwaySeconds', f.runwaySeconds],
     ['opsRemaining', f.opsRemaining],
   ] as const) {
-    if (v !== null) assertNonNegativeBigint(v, `forecast.${name}`);
+    if (v !== null) assertUint256Amount(v, `forecast.${name}`);
   }
   if (
     f.utilizationBps !== null &&
     (!Number.isInteger(f.utilizationBps) || f.utilizationBps < 0 || f.utilizationBps > 10_000)
   ) {
     throw new ValidationError(
-      `forecast.utilizationBps must be an integer in 0..10000 or null, got: ${String(f.utilizationBps)}.`,
+      'forecast.utilizationBps must be an integer in 0..10000 or null.',
     );
   }
   // Consistency guard (A-Z S1): a tampered forecast could render
@@ -464,7 +471,7 @@ export function formatRunwayForecast(f: SponsorshipRunwayForecast): string {
       f.runwaySeconds !== null && f.runwaySeconds >= SECONDS_PER_DAY &&
       (f.utilizationBps === null || f.utilizationBps < 9_000)) ||
     (f.nextAlert !== null && typeof f.nextAlert === 'object' && f.nextAlert.crossed === true) ||
-    !Array.isArray(f.alerts) ||
+    !Array.isArray(f.alerts) || f.alerts.length > 64 ||
     f.alerts.some(
       (a) =>
         a === null || typeof a !== 'object' ||
@@ -475,6 +482,18 @@ export function formatRunwayForecast(f: SponsorshipRunwayForecast): string {
     )
   ) {
     throw new ValidationError('forecast status/alerts contradict its figures; refusing to render it.');
+  }
+  // nextAlert is the first uncrossed alert (bug-hunt round 2): a
+  // tampered forecast could name a later/nonexistent alert as next
+  // while an earlier uncrossed threshold was already due.
+  const firstUncrossed = f.alerts.find((a) => !a.crossed) ?? null;
+  if (
+    (firstUncrossed === null) !== (f.nextAlert === null) ||
+    (firstUncrossed !== null && f.nextAlert !== null &&
+      (firstUncrossed.thresholdBps !== f.nextAlert.thresholdBps ||
+        firstUncrossed.projectedAtSeconds !== f.nextAlert.projectedAtSeconds))
+  ) {
+    throw new ValidationError('forecast.nextAlert contradicts its alerts; refusing to render it.');
   }
   if (f.nextAlert !== null) {
     const a = f.nextAlert;

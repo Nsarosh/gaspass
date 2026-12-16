@@ -230,50 +230,87 @@ export function sanitizeErrorValue(
   depth = 0,
   seen: Set<object> = new Set(),
 ): unknown {
-  if (typeof value === 'string') return sanitizeErrorText(value);
-  if (
-    value === null || value === undefined ||
-    typeof value === 'number' || typeof value === 'boolean' ||
-    typeof value === 'bigint'
-  ) return value;
-  if (typeof value !== 'object') return `[${typeof value}]`;
-  if (value instanceof GasPassError) return value;
-  if (depth > 6) return '[truncated]';
-  if (seen.has(value)) return '[circular]';
-  seen.add(value);
-  try {
-    if (value instanceof Date) return value.toISOString();
-    if (Array.isArray(value)) {
-      return value.slice(0, 100).map((entry) => sanitizeErrorValue(entry, depth + 1, seen));
-    }
-    if (value instanceof Error) {
-      const clean = new Error(sanitizeErrorText(value.message));
-      clean.name = value.name;
-      const cause = (value as { cause?: unknown }).cause;
-      if (cause !== undefined) {
-        (clean as { cause?: unknown }).cause = sanitizeErrorValue(cause, depth + 1, seen);
+  // Total-node budget (bug-hunt round 2): depth (<=7) and breadth
+  // (<=100 per level) alone still allow 100^7 nodes from a hostile
+  // error graph. One shared counter bounds the whole walk.
+  const budget = { nodes: 0 };
+  const walk = (v: unknown, d: number): unknown => {
+    budget.nodes += 1;
+    if (budget.nodes > 2000) return '[truncated]';
+    if (typeof v === 'string') return sanitizeErrorText(v);
+    if (
+      v === null || v === undefined ||
+      typeof v === 'number' || typeof v === 'boolean' ||
+      typeof v === 'bigint'
+    ) return v;
+    if (typeof v !== 'object') return `[${typeof v}]`;
+    if (v instanceof GasPassError) return v;
+    if (d > 6) return '[truncated]';
+    if (seen.has(v)) return '[circular]';
+    seen.add(v);
+    try {
+      if (v instanceof Date) {
+        // An invalid Date's toISOString() throws RangeError.
+        return Number.isNaN(v.getTime()) ? '[invalid-date]' : v.toISOString();
       }
-      for (const key of Object.keys(value).slice(0, 100)) {
-        if (key === 'cause') continue;
+      if (Array.isArray(v)) {
+        return v.slice(0, 100).map((entry) => walk(entry, d + 1));
+      }
+      // Keys are untrusted text too (bug-hunt round 2): a key can BE
+      // the credential ("sk_live_...": ...) or carry newlines that
+      // forge log lines, so keys go through the same sanitizer and
+      // length bound as values. Identifier-shaped keys pass through
+      // unchanged, which is every legitimate error field.
+      const cleanKey = (key: string): string =>
+        // Identifier-shaped secrets (sk_live_...) are still secrets.
+        /^[A-Za-z_$][A-Za-z0-9_$.-]{0,39}$/.test(key) &&
+        !/^(?:sk|rk|ghp|gho|ghu|ghs|ghr|xox[baprs]|akia|aiza)/i.test(key) &&
+        !/(?:secret|password|passwd|token|api[-_]?key|private[-_]?key|mnemonic|credential)/i.test(key) &&
+        !/\d{8,}/.test(key)
+          ? key
+          : sanitizeErrorText(key).slice(0, 64) || '[key]';
+      // Assign without invoking setters / prototype mutation: a
+      // "__proto__" key assigned with `out[key] = ...` silently
+      // replaced the output object's prototype (and a downstream
+      // merge could then pollute Object.prototype); defineProperty
+      // makes it an ordinary own data property.
+      const assign = (target: object, key: string, entry: unknown): void => {
+        Object.defineProperty(target, key, {
+          value: entry, enumerable: true, writable: true, configurable: true,
+        });
+      };
+      if (v instanceof Error) {
+        const clean = new Error(sanitizeErrorText(v.message));
+        // name is attacker-controlled text like message: a hostile
+        // error named "x\nFAKE LOG LINE" or carrying a credential
+        // was copied verbatim (bug-hunt round 2).
+        clean.name = sanitizeErrorText(String(v.name)).slice(0, 64) || 'Error';
+        let cause: unknown;
+        try { cause = (v as { cause?: unknown }).cause; } catch { cause = undefined; }
+        if (cause !== undefined) {
+          assign(clean, 'cause', walk(cause, d + 1));
+        }
+        for (const key of Object.keys(v).slice(0, 100)) {
+          if (key === 'cause') continue;
+          let entry: unknown;
+          try { entry = (v as unknown as Record<string, unknown>)[key]; } catch { continue; }
+          assign(clean, cleanKey(key), isCredentialKey(key) ? '[redacted]' : walk(entry, d + 1));
+        }
+        return clean;
+      }
+      const out: Record<string, unknown> = {};
+      for (const key of Object.keys(v).slice(0, 100)) {
+        if (isCredentialKey(key)) { assign(out, cleanKey(key), '[redacted]'); continue; }
         let entry: unknown;
-        try { entry = (value as unknown as Record<string, unknown>)[key]; } catch { continue; }
-        (clean as unknown as Record<string, unknown>)[key] = isCredentialKey(key)
-          ? '[redacted]'
-          : sanitizeErrorValue(entry, depth + 1, seen);
+        try { entry = (v as Record<string, unknown>)[key]; } catch { assign(out, cleanKey(key), '[unreadable]'); continue; }
+        assign(out, cleanKey(key), walk(entry, d + 1));
       }
-      return clean;
+      return out;
+    } finally {
+      seen.delete(v);
     }
-    const out: Record<string, unknown> = {};
-    for (const key of Object.keys(value).slice(0, 100)) {
-      if (isCredentialKey(key)) { out[key] = '[redacted]'; continue; }
-      let entry: unknown;
-      try { entry = (value as Record<string, unknown>)[key]; } catch { out[key] = '[unreadable]'; continue; }
-      out[key] = sanitizeErrorValue(entry, depth + 1, seen);
-    }
-    return out;
-  } finally {
-    seen.delete(value);
-  }
+  };
+  return walk(value, depth);
 }
 
 /** Stable, machine-readable code for every failure the SDK can report. */
