@@ -163,9 +163,14 @@ contains only public on-chain addresses/IDs.
 
 ## Coordinator re-sync warning
 
-Bundle files are copies, last re-synced 2026-12-16 (bug-hunt
-round 2 docs/evidence pass: FAQ 21-tx heading, SDK 56-file count,
-app recount arithmetic, detector-feed scope, WCAG scope, bundle
-evidence completed with the M/F/decline/round-3 dirs) with
-`MANIFEST.md` regenerated (sizes + SHA-256). If any source changes
-afterwards, re-copy and regenerate the manifest again before sending.
+Bundle files are copies. The bug-hunt round 2 docs/evidence pass
+(2026-12-16: FAQ 21-tx heading, app recount arithmetic,
+detector-feed scope, WCAG scope, bundle evidence completed with
+the M/F/decline/round-3 dirs) was one re-sync round, not the last:
+its SDK file count then was 56, since superseded — the current SDK
+suite is 1,091/1,091 in **58 files** (published npm v0.1.35 suite
+1,030/1,030, +61 repo-only). Later 2026-12-16 rounds re-synced the
+mirrors again; `submission-bundle/MANIFEST.md` (head note + rows,
+sizes + SHA-256) records the latest sync state. If any source
+changes afterwards, re-copy and regenerate the manifest again
+before sending.

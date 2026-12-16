@@ -2,9 +2,9 @@
 
 > **Native-proof update (2026-12-15 M + F sequences; decline broadcasts 2026-12-16):** the live native proof is now **21 sponsored transactions** (2 on 2026-12-13 + 6 Dec-15 M sequence, 18/18 landed + 5 Dec-15 F sequence, 18 landed of 20 attempts + 8 Dec-16 round-3), sender delta **0 wei on all 21**, cumulative proof fees **0.002149196 PROS** (0.000227419 + 0.000606092 + 0.000499741 + 0.000815944 round-3), locked **204.997850804 PROS**, budgets **0/0 fail-closed**, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7). Disclosed F incidents: two FC10 attempts rejected pre-landing (TX_OVER_SIZE, not on-chain, no nonce consumed) and a runner crash in post-verify after FC3 had landed (verdict recovered read-only from receipt + post-state, step not retried); F owner config cost 0.000545279 PROS paid by the owner, not from the lock. F sponsored hashes are listed in `docs/submission/FORM_TRACK1_FROZEN.md` (amendment) and `docs/submission/FINAL_FORM_DRAFT.md` §9. Evidence: `evidence/native-proof-extended/RESULT.md` (M sequence), `evidence/native-proof-extended-f/RESULT.md` (F sequence), `evidence/native-decline-broadcasts/RESULT.md` (decline 8/8 landed + 6 config, separate from extended 38 attempts / 36 landed). Figures below dated 2026-12-13 are that day's historical record.
 
-Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,931/1,931; npm `gaspass-sdk` v0.1.35, published suite 1,030/1,030; repo suite 1,091/1,091 (+61 repo-only, not yet published)); the 2026-12-15 date above is the native-proof/status date, not the count-sync date.
+Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,931/1,931; npm `gaspass-sdk` v0.1.35, published suite 1,030/1,030; repo suite 1,091/1,091 (+61 repo-only, not yet published)); native-proof dates in this document (2026-12-13 funding, 2026-12-15 M/F, 2026-12-16 round-3/declines) are event dates, not the count-sync date.
 
-**Current state (2026-12-15): Track 1 `Custom willPay Policy
+**Current state (2026-12-16): Track 1 `Custom willPay Policy
 Contract` is the settled primary track — organizer-funded and
 live-proven.** Organizer reply received 2026-12-12 (cohort_50
 active); `GasPassNativeSponsor`
@@ -395,8 +395,9 @@ Foundry/detector labelled by measurement commit)
   exists (the event exists only in the EntryPoint v0.7 interface).
 - **D-9 stranded residual**: 0.0406286 ether per unit, accepted, no
   rescue path.
-- **No public bundler** is available locally; live ops were submitted
-  via `handleOps` directly.
+- **No public/production bundler** exists for Atlantic; op1–op5
+  were submitted via direct EntryPoint `handleOps`, and op6
+  (2026-12-13) via a self-hosted loopback bundler shim only.
 - **Alchemy `eth_getLogs` 10-block cap** constrains log scanning; the
   monitor fails closed under it.
 - **Hosted dashboard is LIVE-default read-only** (https://nsarosh.github.io/gaspass/;
@@ -404,9 +405,12 @@ Foundry/detector labelled by measurement commit)
   demo and live data are never mixed, and no fake live data is shown.
 - **No screen-reader session** has been run (WCAG 2.2 AA passes on
   contrast recomputation and keyboard checks only).
-- Static analysis (slither/solhint) was not re-run in the audit phase
-  (tools not installed) — a gap, not a pass. Detector Python tests
-  **were** re-run in 8.5.81 (above).
+- Static analysis: Slither 0.11.6 was run and triaged 2026-12-12
+  (`docs/STATIC_ANALYSIS_REPORT.md`, incl. a same-day re-run delta),
+  with a manual-review code-quality pass 2026-12-13; solhint is not
+  installed, Slither does not run in CI, and neither is an external
+  audit — a bounded layer, not a pass. Detector Python tests are
+  current at 404/404 (monitor 76/76).
 - Timelock (D-5) is **undeployed with no signers**: scripts built, no
   timelock deployed, roles not renounced; single-operator interim
   (wallet A holds all keys/roles until handover).

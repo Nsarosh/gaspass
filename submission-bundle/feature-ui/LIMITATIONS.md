@@ -93,7 +93,7 @@ Boundary transactions and the I1 identity, with explorer links:
   Remaining condition: final proof-pack form submitted before
   Dec 19 23:59 UTC+8 (21:59 Dhaka), vault active until judging ends,
   remainder then returns to the Event Treasury. Planning stays
-  conservative (ready Dec 15, submit Dec 18). See
+  conservative (ready-by Dec 15, now passed; submit Dec 18). See
   `docs/submission/FORM_TRACK1_FROZEN.md`.
 - Lifecycle sponsor deployed 2026-12-12 at
   `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (source verified,
@@ -107,7 +107,7 @@ Boundary transactions and the I1 identity, with explorer links:
   PROS wei-exact, budgets back to 0/0 (fail-closed), config
   restored. Final proof-pack form submission has not been sent
   (due before Dec 19 23:59 UTC+8). SDK is published on npm as
-  `gaspass-sdk` v0.1.35 published 2026-12-16 (published 1,030/1,030 suite; repo 1,030/1,030); publication is a distribution channel, not an
+  `gaspass-sdk` v0.1.35 published 2026-12-16 (published 1,030/1,030 suite; repo 1,091/1,091, +61 repo-only); publication is a distribution channel, not an
   audit or endorsement.
 - Hosted demo is live (https://nsarosh.github.io/gaspass/, read-only,
   LIVE read-only Atlantic RPC default; stream/trust UNCONFIGURED,

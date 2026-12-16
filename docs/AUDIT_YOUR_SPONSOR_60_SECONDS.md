@@ -144,7 +144,7 @@ budget and lock can change before inclusion, and final approval is
 the protocol's `willPay` at inclusion. Doctor never claims
 otherwise.
 
-Current recorded state to compare against (2026-12-15): 21 sponsored
+Current recorded state to compare against (2026-12-16): 21 sponsored
 native transactions, sender delta 0 wei on all 21, cumulative fees
 0.002149196 PROS, 204.997850804 PROS still locked, sender budgets
 0/0 and fail-closed. Extended-sequence attempts are disclosed

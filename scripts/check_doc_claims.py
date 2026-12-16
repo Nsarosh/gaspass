@@ -488,7 +488,8 @@ STALE = [
     "991/991",                     # SDK was 999/999 then (fix-all reconcile +8, 2026-12-16), now 1,030/1,030; plain 991 stays legitimate as labelled recount history
     "+10 repo-only",               # published 981 vs repo 999 is +18 repo-only (fix-all 2026-12-16)
     "1,895/1,895",                 # app is 1,907/1,907 (fix-all +2, 2026-12-16)
-    "396/396",                     # detector is 403/403 (fix-all hex-whitespace +1, 2026-12-16)
+    "396/396",                     # detector is 404/404 (fix-all hex-whitespace +1, 2026-12-16)
+    "(396 tests)",                  # detector is 404 tests (QUICKSTART comment form, consistency round 2026-12-16)
     "+18 repo-only",               # gap closed by npm v0.1.33 publish (999 = repo then; 1,030 = repo at v0.1.35, 2026-12-16)
     "SDK 999/999",                 # repo SDK is 1,030/1,030 (bug-hunt integration 2026-12-16, published in v0.1.35); plain 999 stays legitimate as the v0.1.33/v0.1.34 published suite / labelled recount step (check 13)
     "SDK **999/999**",             # ditto, headline form

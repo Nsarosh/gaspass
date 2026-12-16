@@ -1,7 +1,7 @@
 # GasPass — Evidence Pack Index
 
 Index of the evidence behind `SUBMISSION_README.md`, current at
-**2026-12-16 (native proof extended M + F (2026-12-15) and round-3 (2026-12-16) to 21 sponsored transactions, 8 decline broadcasts landed 2026-12-16 Decisions 9/6/8/3/2/1/4/7 with all 8 decisions broadcast, sender delta 0 wei on all 21, locked 204.997850804 PROS; counts synced 2026-12-15, npm synced 2026-12-16 — SDK repo 1,091/1,091, published npm v0.1.35 suite 1,030/1,030; demo v13 predates the Dec-15 extension; op6 live self-hosted bundler transport and the QuotaEngine maximal quota unit landed 2026-12-13; full-stack redeploy steps 1–19 incl. grant + op5, R-23 closure unit, Option A+B live proof + scoped proof unit included)**; final submitted commit recorded at
+**2026-12-16 (native proof extended M + F (2026-12-15) and round-3 (2026-12-16) to 21 sponsored transactions, 8 decline broadcasts landed 2026-12-16 Decisions 9/6/8/3/2/1/4/7 with all 8 decisions broadcast, sender delta 0 wei on all 21, locked 204.997850804 PROS; counts and npm synced 2026-12-16 — SDK repo 1,091/1,091, published npm v0.1.35 suite 1,030/1,030; demo v13 predates the Dec-15 extension; op6 live self-hosted bundler transport and the QuotaEngine maximal quota unit landed 2026-12-13; full-stack redeploy steps 1–19 incl. grant + op5, R-23 closure unit, Option A+B live proof + scoped proof unit included)**; final submitted commit recorded at
 submission. Paths are relative to the repository root
 (https://github.com/Nsarosh/gaspass, `main`) unless marked
 **external**. Deployment /
@@ -142,7 +142,7 @@ preserved as history, not rewritten.
 | `~/workspace/8544-dev/GasPass_Progress_Checklist.md` | Master progress checklist (phase history, NEXT chain) |
 | `PHASE_8_5_*.md` (worktree root) | Per-phase reports (145 files matching in this tree, incl. `docs/archive/PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md`; 8.5.80/8.5.81 records are `docs/archive/SUBMISSION_READINESS.md` §6–§8 + `CHANGELOG.md`) |
 
-## Consistency state at HEAD (2026-12-15; native M + F + round-3 extension to 21 sponsored; op6 + quota unit 2026-12-13; supersedes the
+## Consistency state at HEAD (2026-12-16; native M + F (2026-12-15) + round-3 (2026-12-16) extension to 21 sponsored; op6 + quota unit 2026-12-13; supersedes the
 2026-12-14 / Phase 8.5.97 / 8.5.96 / 8.5.89 states)
 
 - Foundry `forge test`: **1,954 passed / 0 failed / 0 skipped (1,954)**,

@@ -347,7 +347,8 @@ files (`submission-bundle/MANIFEST.md`).
 
 ## Judge first 2 minutes — what should I look at?
 
-1. Demo v13 (first 30 s) or https://nsarosh.github.io/gaspass/#/proof
+1. Demo v13 (predates the 21-tx proof and 8 decline broadcasts;
+   recording-time native counts; first 30 s) or https://nsarosh.github.io/gaspass/#/proof
    — 205 PROS locked, sender delta 0 wei on boundary/control,
    Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1, below).
 2. Fresh clone, `./judge-repro.sh` (Node ≥ 20.19; one SDK install
@@ -434,7 +435,8 @@ https://nsarosh.github.io/gaspass/#/proof, the 1 N/A being the
 historical failed Op1). Same subject, different checks, different
 counts; neither total contains the other. Headline counts elsewhere
 (Foundry 1,954 · SDK 1,091 · app 1,931 · npm `gaspass-sdk` v0.1.35 ·
-demo v13) are the current set; v9 recording-time counts are
+demo v13 — current public video, predates the 21-tx proof and
+8 declines, recording-time native counts) are the current set; v9 recording-time counts are
 labelled historical wherever they appear.
 
 ## What are the limitations?
@@ -486,7 +488,8 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 
 ## Is there a demo video or hosted demo?
 
-Yes — current demo video v13 (2:51, 171 s, 7,912,987 bytes, English
+Yes — current demo video v13 (predates the 21-tx proof and 8
+decline broadcasts; recording-time native counts; 2:51, 171 s, 7,912,987 bytes, English
 voiceover + captions; current royal blue + white UI, 205 PROS locked
 in the SponsorRegistry, sender delta 0 wei on the sponsored boundary
 and control runs, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1),
@@ -626,7 +629,7 @@ The submission form has **not** been submitted. Organizer reply RECEIVED 2026-12
 Dec 19 23:59 UTC+8 (21:59 Dhaka), vault active until judging ends.
 The demo
 video and hosted demo above are public; neither is a submission.
-Deadline planning: ready 15 Dec, submit 18 Dec, final deadline
+Deadline planning: ready-by 15 Dec (passed), submit 18 Dec, final deadline
 **19 Dec 2026 21:59 Asia/Dhaka** (`docs/README.md`,
 `docs/archive/SUBMISSION_ROUTE_AND_READINESS.md`, `SUBMISSION_CHECKLIST.md`).
 
@@ -635,8 +638,8 @@ Deadline planning: ready 15 Dec, submit 18 Dec, final deadline
 Use the repository issues:
 https://github.com/Nsarosh/gaspass/issues — templates are provided
 for bug reports and evaluator questions. See `SECURITY.md` at the repository root for the honest
-disclosure state: there is **no dedicated private security
-contact** and no security email is published; please do not invent one. If you believe you found a
-security issue, open an issue describing the impact at a high level
-without posting exploit details or any secret material, and the
-owner can arrange a private channel from there.
+disclosure state: GitHub **Private Vulnerability Reporting is
+enabled** (verified 2026-12-16) — use the repository **Security**
+tab → **Report a vulnerability** for anything sensitive; no
+security email is published, please do not invent one. Do not post
+exploit details or any secret material in a public issue.

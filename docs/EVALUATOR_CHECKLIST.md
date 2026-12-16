@@ -1,6 +1,6 @@
 # Evaluator Checklist — GasPass (Build Gasless on Pharos)
 
-Current at 2026-12-16 (native proof extended 2026-12-15; supplied-brief recount; Foundry 1,954/0/0, SDK 1,091/1,091, app 1,931/1,931,detector 404/404, monitor 76/76; ScopedAuthorization
+Current at 2026-12-16 (native proof extended 2026-12-15 M/F and 2026-12-16 round-3; supplied-brief recount; Foundry 1,954/0/0, SDK 1,091/1,091, app 1,931/1,931,detector 404/404, monitor 76/76; ScopedAuthorization
 proof unit live AND full-stack unit live with registered grant, live
 scope discrimination, op5 sponsored UserOp, and op6 self-hosted-bundler
 UserOp — six live UserOps op1-op6, I1 wei-exact on the op2-op5 successes,

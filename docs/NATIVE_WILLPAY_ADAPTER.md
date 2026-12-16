@@ -495,7 +495,7 @@ Historical plan, now executed: sponsor deployed 2026-12-12, cap
 10 gwei set, organizer review passed (funding review, not an external audit), 205 PROS locked 2026-12-13
 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8)), live boundary+control proof executed (sender
 delta 0, locked 204.999772581 PROS wei-exact at that point;
-extended 2026-12-15 to 21 sponsored txs, locked 204.997850804
+extended 2026-12-15 (M + F, to 13) and 2026-12-16 round-3 to 21 sponsored txs, locked 204.997850804
 PROS, budgets 0/0 fail-closed).
 Original steps, kept as the record:
 

@@ -14,7 +14,7 @@
 > closure unit only (residual on legacy units). Start from
 > `README.md` (first 2 minutes), `docs/BOUNDARY_PROOF.md`,
 > `docs/LIMITATIONS.md`; reproduce with `./judge-repro.sh`.
-> Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,931/1,931; npm `gaspass-sdk` v0.1.35, published suite 1,030/1,030; repo suite 1,091/1,091 (+61 repo-only, not yet published)); the 2026-12-15 date above is the native-proof/status date, not the count-sync date.
+> Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,931/1,931; npm `gaspass-sdk` v0.1.35, published suite 1,030/1,030; repo suite 1,091/1,091 (+61 repo-only, not yet published)); native-proof dates in this document (2026-12-13 funding, 2026-12-15 M/F, 2026-12-16 round-3/declines) are event dates, not the count-sync date.
 
 > **8.5.81 status update (2026-12-11):** this deliverable records
 > the audit-time state and is preserved as history. Since the audit:
@@ -183,7 +183,9 @@ TrustRegistry 6,253; **QuotaEngine 23,499** (was 22,872, +627 from S1's
 QE-1 fix); **ScopedAuthorization 7,834** (was 7,716, +118 from SA-5). All
 under 24,576 B.
 
-## 7. What was NOT run (honest gaps)
+## 7. What was NOT run (honest gaps — historical phase record,
+superseded by the current-state pointer at the top: Slither has
+since been run and triaged 2026-12-12, detector is 404/404)
 
 - **Static analysis:** slither/solhint not installed on this VM; not run.
 - **Detector Python tests:** pytest not installed in system Python; the

@@ -332,7 +332,8 @@ owner final go + live-form screenshot remain hard gates. Deadline
 ## 6. Common misreadings (please don't score these)
 
 - **"Demo video counts are current."** Cite the current v13 demo
-  (2:51; royal blue + white UI, 205 PROS locked, Verify-All
+  (predates the 21-tx proof and 8 decline broadcasts; recording-time
+  native counts; 2:51; royal blue + white UI, 205 PROS locked, Verify-All
   17 PASS / 0 FAIL / 1 N/A). The superseded v9 states recording-time
   counts (claims 77/77, SDK 856/856, app 1,744/1,744, npm v0.1.30),
   predates native funding, and is never current; v8 likewise.
@@ -345,7 +346,7 @@ owner final go + live-form screenshot remain hard gates. Deadline
   and parity-proven only (holds no funds); live native sponsorship
   runs through the separate organizer-funded sponsor
   `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (205 PROS locked
-  2026-12-13, boundary + control proof; extended to 21 sponsored txs 2026-12-15, sender delta 0 on all 21).
+  2026-12-13, boundary + control proof; extended to 21 sponsored txs (M + F 2026-12-15 to 13, round-3 2026-12-16), sender delta 0 on all 21).
 - **"The dashboard is a health guarantee."** It is a read-only view;
   UNKNOWN means unknown, and the hosted page's state depends on the
   RPC it can reach.

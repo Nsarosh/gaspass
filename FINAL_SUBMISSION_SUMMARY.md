@@ -112,7 +112,7 @@ counted as native density, and offline checks do not manufacture
 live transitions that never happened. Full accounting:
 `docs/BOUNDARY_PROOF.md` §"Boundary density".
 
-## Headline numbers (current 2026-12-15; native proof extended M + F + round-3 to 21 sponsored; op6 live bundler + QuotaEngine maximal quota unit 2026-12-13; supersedes Session 4 / Round 4 counts)
+## Headline numbers (current 2026-12-16; native proof extended M + F (2026-12-15) + round-3 (2026-12-16) to 21 sponsored; op6 live bundler + QuotaEngine maximal quota unit 2026-12-13; supersedes Session 4 / Round 4 counts)
 
 - Foundry **1,954 passed / 0 failed / 0 skipped** (124 suites, exit 0,
   fully green since Phase 8.5.96).

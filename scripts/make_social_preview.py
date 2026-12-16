@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Regenerate docs/social-preview.png (1280x640, royal blue + white).
+"""Regenerate docs/social-preview.png (1280x640) and
+app/public/og-image.png (1200x630), royal blue + white.
 
-Text/stat card, NOT a dashboard screenshot: it makes no live-state claim.
-Counts must be updated here whenever the suites change, then re-run:
+Text/stat cards, NOT dashboard screenshots: they make no live-state
+claim. Every count/proof number is read from
+scripts/counts-manifest.json, so neither card can go stale at a
+recount; re-run after any manifest change:
     python3 scripts/make_social_preview.py
 Owner upload steps: docs/SOCIAL_PREVIEW.md (agent never changes repo settings).
 """
@@ -31,6 +34,19 @@ STATS = [
     (f"{_m['detectorTests']:,}/{_m['detectorTests']:,}", "Detector"),
 ]
 SUBLINE = "npm: gaspass-sdk v0.1.35  -  6 live UserOps (op1-op6), I1 wei-exact"
+# Native proof line for the og card, from the same manifest: the
+# previous og-image was hand-made, said only "Dec-13 live proofs"
+# and carried no generator, so it silently missed the Dec-15/16
+# sponsored transactions and the decline broadcasts.
+from decimal import Decimal as _Decimal, ROUND_HALF_UP as _RHU
+LOCKED_AFTER = str(
+    _Decimal(_m["lockedPros"]).quantize(_Decimal("0.000000001"), rounding=_RHU)
+)
+OG_PROOF_LINE = (
+    f"{_m['nativeSponsored']} native sponsored - "
+    f"{_m['nativeDeclines']} declines landed - sender paid 0 wei"
+)
+OG_LOCKED_LINE = f"{LOCKED_AFTER} PROS locked after proof (205 locked 2026-12-13)"
 
 FONT_PATHS = [
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
@@ -49,6 +65,55 @@ def font(paths, size):
         except OSError:
             continue
     return ImageFont.load_default()
+
+
+def make_og_image():
+    """app/public/og-image.png (1200x630, the og:image/twitter:image
+    card named in app/index.html). Same identity as the social
+    preview; proof numbers come from the manifest above."""
+    w, h = 1200, 630
+    img = Image.new("RGB", (w, h), BG)
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, w, 14], fill=FROST)
+    d.rectangle([0, h - 84, w, h], fill=CARD)
+
+    # Logo mark (repo asset) in a light rounded tile + wordmark.
+    root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+    logo = Image.open(_os.path.join(root, "app", "public", "gaspass-logo.png"))
+    logo = logo.convert("RGBA").resize((116, 116))
+    d.rounded_rectangle([72, 72, 212, 212], 24, fill=(248, 249, 252),
+                        outline=BORDER, width=2)
+    img.paste(logo, (84, 84), logo)
+    d.text((248, 84), "GasPass", font=font(BOLD_PATHS, 84), fill=(24, 36, 160))
+    d.text((252, 188), "Gas sponsorship infrastructure for Pharos Atlantic",
+           font=font(FONT_PATHS, 30), fill=INK)
+
+    lines = [
+        ("Bounded native + ERC-4337 sponsorship, wei-exact proof",
+         font(FONT_PATHS, 30), MUTED),
+        (OG_PROOF_LINE, font(BOLD_PATHS, 30), INK),
+        (OG_LOCKED_LINE, font(FONT_PATHS, 26), MUTED),
+    ]
+    y = 292
+    for text, fnt, fill in lines:
+        # Fail loudly rather than ship a card with clipped proof text.
+        assert d.textlength(text, font=fnt) <= w - 144, f"og line too wide: {text}"
+        d.text((72, y), text, font=fnt, fill=fill)
+        y += 56
+
+    # Proof pill.
+    pill = f"{_m['nativeSponsored']} SPONSORED - {_m['nativeDeclines']} DECLINES"
+    pf = font(BOLD_PATHS, 30)
+    pw = int(d.textlength(pill, font=pf)) + 92
+    d.rounded_rectangle([72, 468, 72 + pw, 532], 32, fill=FROST)
+    d.ellipse([96, 490, 116, 510], fill=(255, 255, 255))
+    d.text((132, 484), pill, font=pf, fill=(255, 255, 255))
+
+    d.text((72, h - 58), "nsarosh.github.io/gaspass",
+           font=font(FONT_PATHS, 26), fill=(24, 36, 160))
+    out = _os.path.join(root, "app", "public", "og-image.png")
+    img.save(out, optimize=True)
+    print(f"wrote app/public/og-image.png {img.size[0]}x{img.size[1]}")
 
 
 def main():
@@ -89,6 +154,7 @@ def main():
     out = "docs/social-preview.png"
     img.save(out, optimize=True)
     print(f"wrote {out} {img.size[0]}x{img.size[1]}")
+    make_og_image()
 
 
 if __name__ == "__main__":

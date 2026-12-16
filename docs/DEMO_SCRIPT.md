@@ -10,7 +10,8 @@ for questions.
 **Recording status (2026-12-14):** demo video v13 — 2:51 (171 s),
 English voiceover + captions track `captions-v13.srt`, asset
 `gaspass-demo-v13.mp4` (7,912,987 bytes) — is the current public
-GitHub Release:
+GitHub Release (v13 predates the 21-tx proof and the 8 decline
+broadcasts; its native counts are recording-time counts):
 https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 (direct
 asset https://github.com/Nsarosh/gaspass/releases/download/demo-v13/gaspass-demo-v13.mp4).
 It shows the current royal blue + white UI as live on the hosted
