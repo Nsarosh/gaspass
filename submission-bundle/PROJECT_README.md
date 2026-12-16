@@ -1,6 +1,6 @@
 # GasPass — Gas Sponsorship Infrastructure for Pharos Atlantic
 
-**Your users transact. Sponsors cover gas, within limits they set.** Pharos Atlantic (chain `688689`), Track 1; GasPass decides per policy/quota/cap.
+**Your users transact. Sponsors cover gas, within limits they set.** GasPass is for app and agent developers on Pharos Atlantic testnet (chain `688689`) whose users arrive without PROS for gas: a sponsor funds a per-sender budget, and GasPass approves or declines each native sponsored transaction (type `0x53`) against policy, quota and caps before the network charges the sponsor — never the sender.
 
 [Live dashboard](https://nsarosh.github.io/gaspass/) · [Demo v15 (21 sponsored + 8 declines)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v15) · [npm: gaspass-sdk](https://www.npmjs.com/package/gaspass-sdk) · [Limitations](https://github.com/Nsarosh/gaspass/blob/main/docs/LIMITATIONS.md)
 
@@ -13,7 +13,7 @@
 - **Native first, portable second.** Live type-`0x53` txs via starter-kit `willPay(PaymentContext)` ABI ([crosscheck](https://github.com/Nsarosh/gaspass/blob/main/docs/NATIVE_WILLPAY_ADAPTER.md)); ERC-4337 v0.7.0 is the bonus rail, same accounting.
 - **Quota worst-case, fee actual.** Quota keeps `gasLimit × maxFeePerGas` (no refund); locked funds pay only `gasUsed × fee`.
 - **30-second proof flow:** ① gasless tx, sender delta 0 wei → ② fee reconciled wei-exact → ③ tamper: +1 gwei flips exactly 3 Verify-All checks (17 PASS / 0 FAIL / 1 N/A).
-- **Counts:** Foundry **1,954** · SDK **1,091/1,091** (published npm v0.1.36 suite 1091/1091, published = repo) · app **1,931/1,931 (34 suites)** · detector 404/404 · monitor 76/76.
+- **Counts:** Foundry **1,954** · SDK **1,091/1,091** (published npm v0.1.36 suite 1091/1091, published = repo) · app **1,931/1,931 (34 suites)** · detector 404/404 · monitor 76/76. Detail: [Test evidence](#test-evidence).
 
 ## Verify in 60 seconds (no wallet/keys)
 
@@ -35,10 +35,13 @@ node scripts/verify-claims.mjs   # expect 99/99
 
 Sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, cap 10 gwei ([lock tx](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8)). First 2 of 21 below; sender delta 0 wei on all.
 
-| Case | Result | Sender delta |
-|---|---|---|
-| Boundary A: `run(0)`, approved, target reverts | status 0, gasUsed 113,693: [tx](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) | **0 wei** |
-| Control B: `run(1)`, clean success | status 1, gasUsed 113,726: [tx](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) | **0 wei** |
+| Case | Broadcast or read-only | Result | Sender delta |
+|---|---|---|---|
+| Boundary A: `run(0)`, approved, target reverts | Broadcast (type `0x53`) | status 0, gasUsed 113,693: [tx](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) | **0 wei** |
+| Control B: `run(1)`, clean success | Broadcast (type `0x53`) | status 1, gasUsed 113,726: [tx](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) | **0 wei** |
+| 19 further sponsored txs (6 M + 5 F + 8 round-3) | Broadcast (type `0x53`) | All landed, sender delta 0 wei: [evidence](https://github.com/Nsarosh/gaspass/blob/main/evidence/native-round3/RESULT.md) | **0 wei** |
+| 8 declines, all 8 decision codes | Broadcast (type `0x53`) | Status 0, locked delta 0: [evidence](https://github.com/Nsarosh/gaspass/blob/main/evidence/native-round3/RESULT.md) | Sender paid |
+| Dashboard / Sponsor Inspector reads | Read-only | Live Atlantic reads; unavailable data shown as UNKNOWN | — |
 
 Spent **0.002149196 PROS** (2 Dec-13 + 6 M + 5 F Dec-15 + 8 round-3 Dec-16); budgets 0/0. Declines **8/8 landed** 2026-12-16, sender paid 0.000357495 PROS ([evidence](https://github.com/Nsarosh/gaspass/blob/main/evidence/native-round3/RESULT.md), [`docs/BOUNDARY_PROOF.md`](https://github.com/Nsarosh/gaspass/blob/main/docs/BOUNDARY_PROOF.md) §3).
 
@@ -57,7 +60,7 @@ Spent **0.002149196 PROS** (2 Dec-13 + 6 M + 5 F Dec-15 + 8 round-3 Dec-16); bud
 
 Full: [`docs/LIMITATIONS.md`](https://github.com/Nsarosh/gaspass/blob/main/docs/LIMITATIONS.md) · [`docs/THREAT_MODEL.md`](https://github.com/Nsarosh/gaspass/blob/main/docs/THREAT_MODEL.md)
 
-[![GasPass Overview — royal blue (#2b4bff) + white website, HISTORICAL capture 2026-12-14 (205 PROS locked hero, sender delta 0 wei; shows the 21 sponsored + 8 declines proof)](https://github.com/Nsarosh/gaspass/blob/main/docs/screenshots/royal-2026-12-14/overview-desktop-royal-live.png)](https://nsarosh.github.io/gaspass/)
+[![GasPass Overview — royal blue (#2b4bff) + white website, HISTORICAL capture 2026-12-14 (205 PROS locked hero; predates the 21 sponsored + 8 declines proof)](https://github.com/Nsarosh/gaspass/blob/main/docs/screenshots/royal-2026-12-14/overview-desktop-royal-live.png)](https://nsarosh.github.io/gaspass/)
 
 *Dashboard capture above: HISTORICAL dated capture (2026-12-14) of the royal blue + white UI — a dated record, not a live-state claim; open https://nsarosh.github.io/gaspass/ for current read-only reads. Full capture context: `docs/SCREENSHOTS.md`.*
 
@@ -346,7 +349,7 @@ cases, not live production users; proof below.)
 **[Demo video v15 (2:05, English voiceover + captions; shows the 21 sponsored + 8 declines proof)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v15)**
 (latest public demo, shows the 21 sponsored + 8 declines proof; superseded v9 stated recording-time counts claims 77/77, SDK 856/856, app 1,744/1,744 — historical, predates native funding) · **npm `gaspass-sdk` v0.1.36**.
 
-[![GasPass Overview — royal blue (#2b4bff) + white website, HISTORICAL capture 2026-12-14 (205 PROS locked hero, sender delta 0 wei; shows the 21 sponsored + 8 declines proof)](https://github.com/Nsarosh/gaspass/blob/main/docs/screenshots/royal-2026-12-14/overview-desktop-royal-live.png)](https://nsarosh.github.io/gaspass/)
+[![GasPass Overview — royal blue (#2b4bff) + white website, HISTORICAL capture 2026-12-14 (205 PROS locked hero; predates the 21 sponsored + 8 declines proof)](https://github.com/Nsarosh/gaspass/blob/main/docs/screenshots/royal-2026-12-14/overview-desktop-royal-live.png)](https://nsarosh.github.io/gaspass/)
 
 *Dashboard capture above: HISTORICAL dated capture (2026-12-14) of the
 current royal blue (`#2b4bff`) + white UI — the same UI served at
@@ -548,11 +551,9 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 | **5 min** | `docs/EVALUATOR_CHECKLIST.md` §"5-minute judge path": boundary table below → `./judge-repro.sh` → spot-check one tx hash → `docs/LIMITATIONS.md` | Exact-edge / +1-wei boundary behaviour, wei-exact reconciliation (and 1-wei tamper → `mismatch`), and the disclosed limits (R-23 / bundler / quota scopes — Limitations below) |
 | **15 min** | 5-min path + hosted demo https://nsarosh.github.io/gaspass/ (read-only, LIVE-default, UNKNOWN on RPC failure) + `docs/ARCHITECTURE_OVERVIEW.md` + "Deployment and live proof" below | Live-read trust labelling, singleton/unit/proof/full-stack/quota topologies, op1–op6 accounting, deterministic detector/monitor |
 | **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,954/0/0, SDK 1,091/1,091, app 1,931/1,931, detector 404/404, monitor 76/76) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
-**Demo video currency, stated plainly:** the latest public demo is v13
-(2:05, 125 s, English voiceover + captions, linked above; **stale for
-native-proof counts** — it predates the 2026-12-15 M/F extensions to 13
-sponsored txs, the 2026-12-16 round-3 extension to 21, and the 8 decline
-broadcasts, so its native figures are recording-time, not current) —
+**Demo video currency, stated plainly:** the latest public demo is v15
+(2:05, 125 s, English voiceover + captions, linked above; recorded
+2026-12-16 and current for the 21 sponsored + 8 declines proof) —
 royal blue + white UI, 205 PROS locked, sender delta 0 wei on
 boundary/control, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1),
 +1 gwei tamper flips exactly 3 checks to FAIL. The superseded v9
@@ -1082,7 +1083,7 @@ the badge above reflects the latest `main` run.
 
 | Suite | Result |
 |---|---|
-| SDK (vitest) | **1,091/1,091** (58 files, 2026-12-15 recount: 884 + 27 native doctor/verify tests in 2 new files + 8 A-Z S1 SDK/security regression tests + 20 bug-hunt S1 code/SDK/security regression tests in 1 new file + 22 deep bug-hunt regression tests in 1 new file + 7 native-doctor water-level tests (warn + supplied-level verify) + 5 sponsor-audit CLI tests + 3 doctor preview-parity tests + 5 audit-fix S3 gate/script regression tests in 1 new file + 1 execute() call-validation regression test (bug-hunt 2026-12-16 06:30) + 4 validation regression tests (08:30 round) + 5 bug-hunt 10:30 regression tests (eth_getCode non-hex, explain quota-shortfall, paymasterData/pack bounds) + 8 reconcile fail-closed regression tests (fix-all round) + 14 bug-hunt Sergeant-1 regression tests in 1 new file  + 17 bug-hunt integration residual regression tests in 1 new file + 20 A-Z bug-hunt 2026-12-16 regression tests in 1 new file + 27 bug-hunt round-2 regression tests in 1 new file + 6 improvement-session DX regression tests + 8 A-Z fix regression tests in 1 new file (agent-grant typedData tamper-check, CLI numeric bounds, forecast/doctor self-reject) (= 1,091); published npm v0.1.36 suite 1091/1091 (previous v0.1.31 suite was 866; +115 shipped in v0.1.32 (= 981), +18 in v0.1.33 (= 999, also v0.1.34), +31 in v0.1.36 (= 1,030)); repo suite 1,091/1,091 = published; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck, typecheck:examples, build exit 0 |
+| SDK (vitest) | **1,091/1,091** (58 files, 2026-12-15 recount: 884 + 27 native doctor/verify tests in 2 new files + 8 A-Z S1 SDK/security regression tests + 20 bug-hunt S1 code/SDK/security regression tests in 1 new file + 22 deep bug-hunt regression tests in 1 new file + 7 native-doctor water-level tests (warn + supplied-level verify) + 5 sponsor-audit CLI tests + 3 doctor preview-parity tests + 5 audit-fix S3 gate/script regression tests in 1 new file + 1 execute() call-validation regression test (bug-hunt 2026-12-16 06:30) + 4 validation regression tests (08:30 round) + 5 bug-hunt 10:30 regression tests (eth_getCode non-hex, explain quota-shortfall, paymasterData/pack bounds) + 8 reconcile fail-closed regression tests (fix-all round) + 14 bug-hunt Sergeant-1 regression tests in 1 new file  + 17 bug-hunt integration residual regression tests in 1 new file + 20 A-Z bug-hunt 2026-12-16 regression tests in 1 new file + 27 bug-hunt round-2 regression tests in 1 new file + 6 improvement-session DX regression tests + 8 A-Z fix regression tests in 1 new file (agent-grant typedData tamper-check, CLI numeric bounds, forecast/doctor self-reject) (= 1,091); published npm v0.1.36 suite 1091/1091 (previous v0.1.31 suite was 866; +115 shipped in v0.1.32 (= 981), +18 in v0.1.33 (= 999, also v0.1.34), +31 in v0.1.35 (= 1,030), +61 in v0.1.36 (= 1,091)); repo suite 1,091/1,091 = published; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck, typecheck:examples, build exit 0 |
 | Dashboard app | **1,931/1,931** (34 suites now, 2026-12-16 recount: 2,050 + 21 sponsorInspector checks (then the new 36th suite, health-gauge 35th before it; suite total fell to 34 after the AI Intelligence Suite removal below) + 7 audit-fix S3 RPC-persistence hardening checks + 5 supplied-brief S2 claim-search/Inspector-stale/table-landmark/health-gauge regression checks + 7 website-improve regression checks (Inspector stale sub-line/copy, Explorer UNKNOWN, Reservations Failed/Released, DEMO contrast/touch-target/aria/dvh) + 10 improve2 palette/a11y regression checks (command-palette Inspector/Verify-All actions, dead dark CSS removal, aria-label/focus/table-scroll fixes) − 225 AI Intelligence Suite removal checks + 5 RPC banner regression checks + 7 bug-hunt regression checks (06:30) + 5 bug-hunt 08:30 checks + 3 bug-hunt 10:30 checks (scope/grammar/label) + 2 fix-all checks (StatusBar UNKNOWN wording, chart segment sanitize) + 10 A-Z bug-hunt checks + 4 bug-hunt round-2 a11y/audit-script checks + 20 A-Z fix detector checkpoint fail-closed checks (= 1,931); recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
 | Foundry | **1,954 passed / 0 failed / 0 skipped** (1,954 total, 124 suites, exit 0 — fully green, +34 Gap 4 GasPassNativeSponsor tests and +48 Gap 2 R-23/streams hardening tests 2026-12-12, +35 native-adapter tests, +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11, +26 Round 4 contracts-deepening tests incl. 4 willPay/native invariants, +13 Round 6 quota-retroactive, +22 Round 8 defender/allowlist/timelock-readiness tests 2026-12-12 (`docs/ROUND4_CONTRACTS_SECURITY.md`, `docs/ROUND8_S1_CONTRACTS.md`); the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`). The slim example in `examples/pharos-gaspass-0x53/` carries its own **6 Foundry boundary tests, counted separately and NOT included in this root 1,954** (`cd examples/pharos-gaspass-0x53 && forge test`) |
 | Detector (Python) | 404/404, monitor 76/76 (Candidate B cursor pipeline, 2026-12-11; +2 Day-1 hardening, +11 Round 7 alert-dedupe); adversarial 83/85 with 2 documented expected-fail findings (F3, F7) |

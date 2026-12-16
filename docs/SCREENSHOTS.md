@@ -101,8 +101,9 @@ retouched, UNKNOWN/loading states left visible where present.
 2. Re-capture Risk Signals after the browser-local feed scan
    completes (cards rendered, window labelled) if it is to be used
    beyond a loading-state illustration.
-3. Demo video: v13 (2:05, royal blue + white UI) is the current
-   public recording; any re-render needs owner release approval
+3. Demo video: v15 (2:05, royal blue + white UI, recorded 2026-12-16,
+   current 21 sponsored + 8 declines proof) is the current public
+   recording; any re-render needs owner release approval
    (plan in `docs/DEMO_SCRIPT.md`).
 
 Until then, cite screenshots with their capture context, exactly as
