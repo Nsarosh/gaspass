@@ -33,7 +33,9 @@ Checks, offline, from the repo root:
    sponsor-audit step, `+ 3`
    doctor preview-parity step and a further `+ 5` audit-fix S3
    step in the recount chain to the 981 step (the chain then
-   continues via 999 to the current 1,030 headline) — `884 + 27`
+   continues via 999 / 1,030 / 1,077 / 1,083 to the current 1,091
+   headline; the full chain sum is bound to the manifest by
+   scripts/check-counts-manifest.mjs) — `884 + 27`
    alone
    (or missing a later step) under that headline
    (911/919/939/961/964/968/973/976 != 981)
@@ -87,8 +89,10 @@ Checks, offline, from the repo root:
     AI Intelligence Suite) fails. Bundle copies of claims.json,
     TEST_EVIDENCE.md and native-sponsor.json must match their
     sources byte-for-byte.
-13. Superseded SDK suite count (2026-12-16 A-Z S3): repo and
-    published npm v0.1.35 suite are both 1,030/1,030, so any
+13. Superseded SDK suite count (2026-12-16 A-Z S3, counts
+    updated A-Z fix integration): the repo suite has since
+    grown to 1,091/1,091 (published npm v0.1.35 suite
+    1,030/1,030, +61 repo-only), so any
     "999/999" in current-facing docs (judge docs, current bundle
     mirrors, shipped SDK guides, docs/SOCIAL_PREVIEW.md) fails
     unless its immediate context labels it history (the v0.1.33 /
@@ -118,7 +122,7 @@ Checks, offline, from the repo root:
     (excluded from the stale sweeps as history) must state the
     counts-manifest repo suite / file count / repo-only gap —
     it still stated 1,050/1,050 (56 files, +20 repo-only) after
-    round 2 moved the repo to 1,083/1,083 (57 files, +47); and
+    round 2 moved the repo to 1,083/1,083 (57 files, +47 then); and
     the CI detector/monitor exact-count comment must match the
     manifest (it still said 397 / 76 at detector 404).
 
@@ -488,20 +492,25 @@ STALE = [
     "+18 repo-only",               # gap closed by npm v0.1.33 publish (999 = repo then; 1,030 = repo at v0.1.35, 2026-12-16)
     "SDK 999/999",                 # repo SDK is 1,030/1,030 (bug-hunt integration 2026-12-16, published in v0.1.35); plain 999 stays legitimate as the v0.1.33/v0.1.34 published suite / labelled recount step (check 13)
     "SDK **999/999**",             # ditto, headline form
-    "999/999 (53 files",           # current repo suite is 1,083/1,083 (57 files); plain 999 stays legitimate as the v0.1.33/v0.1.34 published suite / labelled recount step
+    "999/999 (53 files",           # current repo suite is 1,091/1,091 (58 files); plain 999 stays legitimate as the v0.1.33/v0.1.34 published suite / labelled recount step
     "| 999/999 |",                 # bare table-cell form (EVALUATOR_CHECKLIST SDK-suite row, A-Z S3 2026-12-16); check 13 covers the other bare forms
     "999/999 published suite",     # reversed published form (FAQ/PREFLIGHT_CLI, A-Z S3); published v0.1.35 suite is 1,030/1,030
     "+ 999/999 +",                 # counts-list form (submission README index, A-Z S3)
     "(999 repo = published)",      # unscoped equality form (sdk/README reconcile line mislabelled v0.1.35, A-Z S3); "(999 repo = published then)" stays legitimate history
-    "SDK 1,050/1,050",              # repo SDK is 1,083/1,083 (bug-hunt round 2, 2026-12-16); plain 1,050 stays legitimate as labelled recount history
+    "SDK 1,050/1,050",              # repo SDK is 1,091/1,091 (A-Z fix integration, 2026-12-16); plain 1,050 stays legitimate as labelled recount history
     "SDK **1,050/1,050**",          # ditto, headline form
-    "1,050/1,050 (56 files",        # ditto, file-count form; current is 1,083/1,083 (57 files)
-    "1,907/1,907",                  # app is 1,911/1,911 (bug-hunt round 2); plain 1,907 stays legitimate as labelled recount history
+    "1,050/1,050 (56 files",        # ditto, file-count form; current is 1,091/1,091 (58 files)
+    "1,907/1,907",                  # app is 1,931/1,931 (A-Z fix integration); plain 1,907 stays legitimate as labelled recount history
     "403/403",                      # detector is 404/404 (bug-hunt round 2); plain 403 stays legitimate as labelled recount history
-    "+20 repo-only",                # published 1,030 vs repo 1,083 is +53 repo-only; "+20 repo-only then" stays legitimate history
-    "+47 repo-only",                # published 1,030 vs repo 1,083 is +53 repo-only (improvement session); "+47 repo-only then" stays legitimate history
-    "SDK 1,077/1,077",              # repo SDK is 1,083/1,083 (improvement session, 2026-12-16); plain 1,077 stays legitimate as labelled recount history
+    "+20 repo-only",                # published 1,030 vs repo 1,091 is +61 repo-only; "gap was +20 then" stays legitimate history
+    "+47 repo-only",                # published 1,030 vs repo 1,091 is +61 repo-only; "gap was +47 then" stays legitimate history
+    "SDK 1,077/1,077",              # repo SDK is 1,091/1,091 (A-Z fix integration, 2026-12-16); plain 1,077 stays legitimate as labelled recount history
     "SDK **1,077/1,077**",          # ditto, headline form
+    "SDK 1,083/1,083",              # repo SDK is 1,091/1,091 (A-Z fix integration, 2026-12-16); plain 1,083 stays legitimate as labelled recount history
+    "SDK **1,083/1,083**",          # ditto, headline form
+    "1,083/1,083 (57 files",        # ditto, file-count form; current is 1,091/1,091 (58 files)
+    "1,911/1,911",                  # app is 1,931/1,931 (A-Z fix integration); plain 1,911 stays legitimate as labelled recount history
+    "+53 repo-only",                # published 1,030 vs repo 1,091 is +61 repo-only; "gap was +53 then" stays legitimate history
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately
@@ -807,7 +816,8 @@ def main():
 
     # Recount-chain + garble check (check 8). 884 + 27 = 911 is the
     # dated doctor/verify step; in the recount chain to the
-    # current 1,030 headline (via the 981 and 999 steps) the
+    # current 1,091 headline (via the 981 / 999 / 1,030 / 1,077 / 1,083
+    # steps; full chain sum gated in check-counts-manifest.mjs) the
     # chain must continue "+ 8" (A-Z S1 regressions), "+ 20"
     # (bug-hunt S1 regressions), "+ 22" (deep bug-hunt regressions),
     # "+ 7" (native-doctor water-level warn + supplied-level tests),
@@ -844,7 +854,7 @@ def main():
                 failures.append(
                     f"recount arithmetic in {rel}: '884 + 27' (= 911) "
                     f"with neither the dated 911 step before it nor "
-                    f"the '+ 8', '+ 20', '+ 22', '+ 7', '+ 5', '+ 3' and further '+ 5' steps after it, in the recount chain to the 1,030 headline: "
+                    f"the '+ 8', '+ 20', '+ 22', '+ 7', '+ 5', '+ 3' and further '+ 5' steps after it, in the recount chain to the 1,091 headline: "
                     f"{text[max(0, m.start() - 60):m.end() + 60]!r}"
                 )
         for m in re.finditer(r"\b(?:zero|one|two)\.\d{3,}\b", text):

@@ -453,7 +453,16 @@ export function formatNativeDoctorReport(report: NativeDoctorReport): string {
     report === null || typeof report !== 'object' ||
     !['ready', 'blocked', 'unknown'].includes(report.overall) ||
     typeof report.reserveWei !== 'bigint' || report.reserveWei < 0n ||
-    report.reserveWei > MAX_UINT256 ||
+    // Reserve bound (A-Z round 2): diagnoseNativeSponsorship
+    // derives reserveWei = gasLimit (<= uint64) x maxFeePerGasWei
+    // (<= uint256), so a validly diagnosed report can carry a
+    // reserve above uint256 — capping it at uint256 made this
+    // formatter reject the doctor's own output (the JSON path
+    // rendered it fine). The producer's exact derived bound
+    // still refuses a tampered larger reserve; such a reserve
+    // simply exceeds every uint256 lock/budget read, so the
+    // checks already fail closed on it.
+    report.reserveWei > MAX_UINT64 * MAX_UINT256 ||
     report.provenance === null || typeof report.provenance !== 'object' ||
     !Array.isArray(report.checks) ||
     // Empty-checks / rendered-field guard (A-Z S1): checks: []

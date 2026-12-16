@@ -445,11 +445,26 @@ export function formatRunwayForecast(f: SponsorshipRunwayForecast): string {
   if (!['observed', 'planned', 'max(observed,planned)', 'none'].includes(f.burnBasis)) {
     throw new ValidationError('forecast.burnBasis is not a known burn basis.');
   }
-  for (const [name, v] of [
-    ['runwaySeconds', f.runwaySeconds],
-    ['opsRemaining', f.opsRemaining],
-  ] as const) {
-    if (v !== null) assertUint256Amount(v, `forecast.${name}`);
+  if (f.opsRemaining !== null) {
+    assertUint256Amount(f.opsRemaining, 'forecast.opsRemaining');
+  }
+  // runwaySeconds is a duration, not a wei amount (A-Z round 2):
+  // the producer derives it as effectiveAvailableWei (<= uint256)
+  // x SECONDS_PER_DAY / burnWeiPerDay (>= 1), so a near-uint256
+  // balance at 1 wei/day legitimately yields a runway above
+  // uint256 — capping it at uint256 made this formatter reject
+  // forecastSponsorshipRunway's own output. The producer's exact
+  // derived bound still refuses a tampered larger runway.
+  if (
+    f.runwaySeconds !== null &&
+    (typeof f.runwaySeconds !== 'bigint' ||
+      f.runwaySeconds < 0n ||
+      f.runwaySeconds > MAX_UINT256 * SECONDS_PER_DAY)
+  ) {
+    throw new ValidationError(
+      'forecast.runwaySeconds must be a non-negative bigint no greater than ' +
+        'uint256 max x seconds-per-day, or null.',
+    );
   }
   if (
     f.utilizationBps !== null &&

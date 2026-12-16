@@ -222,6 +222,21 @@ const GROUPED_INTEGER = /^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,3}(?:_\d{3})+)$/;
 // uint256 max is 78 digits; anything far longer is a typo or abuse,
 // not a gas/quota value. Bound it before BigInt() chews on it.
 const MAX_NUMERIC_LENGTH = 128;
+// Numeric bounds (A-Z round 2): only --water-level-* was checked
+// against uint256 at parse time; every other wei/gas/nonce flag
+// was accepted above its on-chain bound and only failed later
+// inside simulate/doctor (or, for a >uint64 native gas limit /
+// nonce, inside the checkPayment encoder). Parse now refuses
+// exactly what the downstream layer refuses, with the flag named.
+const MAX_UINT256_CLI = (1n << 256n) - 1n;
+const MAX_UINT64_CLI = (1n << 64n) - 1n;
+
+function assertCliBound(value: bigint, flag: string, max: bigint, label: string): bigint {
+  if (value > max) {
+    throw new PreflightUsageError(`${flag} exceeds ${label}.`);
+  }
+  return value;
+}
 
 function stripGroupedSeparators(raw: string, flag: string): string {
   if (raw.length > MAX_NUMERIC_LENGTH) {
@@ -445,7 +460,9 @@ export function parsePreflightArgs(argv: readonly string[]): PreflightOptions {
 
   const gasRaw = values.get('--gas-limit');
   if (gasRaw === undefined) throw new PreflightUsageError('--gas-limit is required (try --help).');
-  const gasLimit = parseInteger(gasRaw, '--gas-limit');
+  const gasLimit = assertCliBound(
+    parseInteger(gasRaw, '--gas-limit'), '--gas-limit', MAX_UINT256_CLI, 'uint256',
+  );
   if (gasLimit === 0n) throw new PreflightUsageError('--gas-limit must be > 0.');
 
   const feeGwei = values.get('--fee-gwei');
@@ -453,29 +470,53 @@ export function parsePreflightArgs(argv: readonly string[]): PreflightOptions {
   if ((feeGwei === undefined) === (feeWei === undefined)) {
     throw new PreflightUsageError('Give exactly one of --fee-gwei / --max-fee-per-gas-wei.');
   }
-  const maxFeePerGasWei =
+  const maxFeePerGasWei = assertCliBound(
     feeGwei !== undefined
       ? parseDecimalScaled(feeGwei, 9, '--fee-gwei')
-      : parseInteger(feeWei as string, '--max-fee-per-gas-wei');
+      : parseInteger(feeWei as string, '--max-fee-per-gas-wei'),
+    feeGwei !== undefined ? '--fee-gwei' : '--max-fee-per-gas-wei',
+    MAX_UINT256_CLI,
+    'uint256',
+  );
+  // Reserve product bound, mirroring simulatePolicy: individually
+  // uint256-valid gas/fee can still multiply past uint256, which
+  // no on-chain quota could cover.
+  if (gasLimit * maxFeePerGasWei > MAX_UINT256_CLI) {
+    throw new PreflightUsageError(
+      'reserve (--gas-limit x max fee per gas) exceeds uint256 — no on-chain quota could cover it.',
+    );
+  }
 
   const quotaPros = values.get('--quota-pros');
   const quotaWeiRaw = values.get('--quota-wei');
   if ((quotaPros === undefined) === (quotaWeiRaw === undefined)) {
     throw new PreflightUsageError('Give exactly one of --quota-pros / --quota-wei.');
   }
-  const quotaWei =
+  const quotaWei = assertCliBound(
     quotaPros !== undefined
       ? parseDecimalScaled(quotaPros, 18, '--quota-pros')
-      : parseInteger(quotaWeiRaw as string, '--quota-wei');
+      : parseInteger(quotaWeiRaw as string, '--quota-wei'),
+    quotaPros !== undefined ? '--quota-pros' : '--quota-wei',
+    MAX_UINT256_CLI,
+    'uint256',
+  );
 
   const maxGasRaw = values.get('--max-gas-limit');
-  const maxGasLimit =
-    maxGasRaw === undefined ? DEFAULT_MAX_GAS_LIMIT : parseInteger(maxGasRaw, '--max-gas-limit');
+  const maxGasLimit = assertCliBound(
+    maxGasRaw === undefined ? DEFAULT_MAX_GAS_LIMIT : parseInteger(maxGasRaw, '--max-gas-limit'),
+    '--max-gas-limit',
+    MAX_UINT256_CLI,
+    'uint256',
+  );
   if (maxGasLimit === 0n) throw new PreflightUsageError('--max-gas-limit must be > 0.');
 
   const ageRaw = values.get('--snapshot-age-seconds');
-  const snapshotAgeSeconds =
-    ageRaw === undefined ? 0n : parseInteger(ageRaw, '--snapshot-age-seconds');
+  const snapshotAgeSeconds = assertCliBound(
+    ageRaw === undefined ? 0n : parseInteger(ageRaw, '--snapshot-age-seconds'),
+    '--snapshot-age-seconds',
+    MAX_UINT256_CLI,
+    'uint256',
+  );
 
   const walletRaw = values.get('--wallet');
   const targetRaw = values.get('--target');
@@ -530,6 +571,14 @@ export function runPreflight(
   options: PreflightOptions,
   nowSeconds: bigint = BigInt(Math.floor(Date.now() / 1000)),
 ): PreflightOutcome {
+  // Age bound (A-Z round 2): an age beyond nowSeconds would date
+  // the snapshot before the epoch; name the flag instead of
+  // surfacing simulatePolicy's negative-capturedAt error.
+  if (options.snapshotAgeSeconds > nowSeconds) {
+    throw new PreflightUsageError(
+      '--snapshot-age-seconds exceeds the current unix time; the snapshot would predate the epoch.',
+    );
+  }
   const result = simulatePolicy({
     wallet: options.wallet as SimulationResult['wallet'],
     target: options.target as SimulationResult['target'],
@@ -1068,16 +1117,26 @@ export function parseDoctorArgs(argv: readonly string[]): DoctorOptions {
   }
   const gasRaw = values.get('--gas-limit');
   if (gasRaw === undefined) throw new PreflightUsageError('--gas-limit is required (try doctor --help).');
-  const gasLimit = parseInteger(gasRaw, '--gas-limit');
+  // Native checkPayment ctx declares gasLimit/nonce as uint64;
+  // wei fields are uint256 (same bounds fetchNativeDoctorReads
+  // enforces, now named at parse time).
+  const gasLimit = assertCliBound(
+    parseInteger(gasRaw, '--gas-limit'), '--gas-limit', MAX_UINT64_CLI, 'uint64',
+  );
   if (gasLimit === 0n) throw new PreflightUsageError('--gas-limit must be > 0.');
   const feeGwei = values.get('--fee-gwei');
   const feeWei = values.get('--max-fee-per-gas-wei');
   if ((feeGwei === undefined) === (feeWei === undefined)) {
     throw new PreflightUsageError('Give exactly one of --fee-gwei / --max-fee-per-gas-wei.');
   }
-  const maxFeePerGasWei = feeGwei !== undefined
-    ? parseDecimalScaled(feeGwei, 9, '--fee-gwei')
-    : parseInteger(feeWei as string, '--max-fee-per-gas-wei');
+  const maxFeePerGasWei = assertCliBound(
+    feeGwei !== undefined
+      ? parseDecimalScaled(feeGwei, 9, '--fee-gwei')
+      : parseInteger(feeWei as string, '--max-fee-per-gas-wei'),
+    feeGwei !== undefined ? '--fee-gwei' : '--max-fee-per-gas-wei',
+    MAX_UINT256_CLI,
+    'uint256',
+  );
   if (maxFeePerGasWei === 0n) throw new PreflightUsageError('max fee per gas must be > 0.');
   const rpcUrl = parseRpcUrl(values.get('--rpc-url') ?? PHAROS_ATLANTIC_RPC_URL);
   const nonceRaw = values.get('--nonce');
@@ -1102,7 +1161,7 @@ export function parseDoctorArgs(argv: readonly string[]): DoctorOptions {
       : waterProsRaw !== undefined
         ? parseDecimalScaled(waterProsRaw, 18, '--water-level-pros')
         : undefined;
-  if (waterLevelWei !== undefined && waterLevelWei > (1n << 256n) - 1n) {
+  if (waterLevelWei !== undefined && waterLevelWei > MAX_UINT256_CLI) {
     throw new PreflightUsageError('water level exceeds uint256.');
   }
   const timeoutRaw = values.get('--timeout-ms');
@@ -1125,12 +1184,24 @@ export function parseDoctorArgs(argv: readonly string[]): DoctorOptions {
     gasLimit,
     maxFeePerGasWei,
     rpcUrl,
-    nonce: nonceRaw === undefined ? undefined : parseInteger(nonceRaw, '--nonce'),
-    valueWei: valueRaw === undefined ? 0n : parseInteger(valueRaw, '--value-wei'),
+    nonce: nonceRaw === undefined
+      ? undefined
+      : assertCliBound(parseInteger(nonceRaw, '--nonce'), '--nonce', MAX_UINT64_CLI, 'uint64'),
+    valueWei: assertCliBound(
+      valueRaw === undefined ? 0n : parseInteger(valueRaw, '--value-wei'),
+      '--value-wei',
+      MAX_UINT256_CLI,
+      'uint256',
+    ),
     txData: txDataRaw === undefined ? undefined : parseTxData(txDataRaw),
-    priorityFeePerGasWei: priorityRaw === undefined
-      ? 0n
-      : parseDecimalScaled(priorityRaw, 9, '--priority-fee-gwei'),
+    priorityFeePerGasWei: assertCliBound(
+      priorityRaw === undefined
+        ? 0n
+        : parseDecimalScaled(priorityRaw, 9, '--priority-fee-gwei'),
+      '--priority-fee-gwei',
+      MAX_UINT256_CLI,
+      'uint256',
+    ),
     waterLevelWei,
     timeoutMs,
     json,

@@ -952,26 +952,67 @@ function assertGrantShape(grant: AgentScopedGrant, caller: string): void {
   // typedData/registration consistency (deep hunt): consumers sign
   // grant.typedData directly, so a tampered typedData.message that
   // disagrees with the digest-checked grant.message must refuse.
+  // The `types` definition and the exact key sets are part of what
+  // is signed (A-Z round 2): swapping two same-typed fields in
+  // typedData.types (or adding a domain `salt`) leaves every
+  // message/domain field above unchanged yet makes the wallet sign
+  // a different EIP-712 digest than grant.digest — signing
+  // confusion. Only the exact canonical types/key sets pass.
   const td = grant.typedData as AgentScopedGrant['typedData'] | undefined;
   const reg = grant.registration as AgentScopedGrant['registration'] | undefined;
+  const exactKeys = (value: unknown, keys: readonly string[]): boolean =>
+    value !== null && typeof value === 'object' && !Array.isArray(value) &&
+    Object.keys(value).length === keys.length &&
+    keys.every((key) => Object.prototype.hasOwnProperty.call(value, key));
+  const domainKeys = ['name', 'version', 'chainId', 'verifyingContract'] as const;
+  const messageKeys = [
+    'sponsor', 'user', 'policyId', 'target', 'selector',
+    'maxCost', 'nonce', 'expiry', 'entryPoint', 'paymaster',
+  ] as const;
+  const tdTypes = (td as { types?: unknown } | undefined)?.types;
+  const typesExact =
+    exactKeys(tdTypes, ['ScopedSponsorship']) &&
+    Array.isArray((tdTypes as { ScopedSponsorship?: unknown }).ScopedSponsorship) &&
+    ((tdTypes as { ScopedSponsorship: unknown[] }).ScopedSponsorship).length ===
+      AGENT_SCOPED_GRANT_TYPES.ScopedSponsorship.length &&
+    ((tdTypes as { ScopedSponsorship: unknown[] }).ScopedSponsorship).every(
+      (field, i) => {
+        const canonical = AGENT_SCOPED_GRANT_TYPES.ScopedSponsorship[i]!;
+        return (
+          exactKeys(field, ['name', 'type']) &&
+          (field as { name?: unknown }).name === canonical.name &&
+          (field as { type?: unknown }).type === canonical.type
+        );
+      },
+    );
   if (
     td === null || typeof td !== 'object' ||
+    !exactKeys(grant.domain, domainKeys) ||
+    !exactKeys(m, messageKeys) ||
+    !exactKeys(td, ['domain', 'types', 'primaryType', 'message']) ||
+    !exactKeys(td.domain, domainKeys) ||
+    !exactKeys(td.message, messageKeys) ||
+    !typesExact ||
     td.primaryType !== 'ScopedSponsorship' ||
     td.domain?.name !== grant.domain.name ||
     td.domain?.version !== grant.domain.version ||
     td.domain?.chainId !== grant.domain.chainId ||
     typeof td.domain?.verifyingContract !== 'string' ||
     !sameAddress(td.domain.verifyingContract, verifyingContract) ||
-    td.message?.sponsor === undefined || !sameAddress(td.message.sponsor, sponsor) ||
-    td.message?.user === undefined || !sameAddress(td.message.user, user) ||
-    td.message?.policyId?.toLowerCase() !== policyId.toLowerCase() ||
-    td.message?.target === undefined || !sameAddress(td.message.target, target) ||
-    td.message?.selector?.toLowerCase() !== m.selector.toLowerCase() ||
+    typeof td.message?.sponsor !== 'string' || !sameAddress(td.message.sponsor, sponsor) ||
+    typeof td.message?.user !== 'string' || !sameAddress(td.message.user, user) ||
+    typeof td.message?.policyId !== 'string' ||
+    td.message.policyId.toLowerCase() !== policyId.toLowerCase() ||
+    typeof td.message?.target !== 'string' || !sameAddress(td.message.target, target) ||
+    typeof td.message?.selector !== 'string' ||
+    td.message.selector.toLowerCase() !== m.selector.toLowerCase() ||
     td.message?.maxCost !== m.maxCost ||
     td.message?.nonce !== m.nonce ||
     td.message?.expiry !== m.expiry ||
-    td.message?.entryPoint === undefined || !sameAddress(td.message.entryPoint, entryPoint) ||
-    td.message?.paymaster === undefined || !sameAddress(td.message.paymaster, paymaster) ||
+    typeof td.message?.entryPoint !== 'string' ||
+    !sameAddress(td.message.entryPoint, entryPoint) ||
+    typeof td.message?.paymaster !== 'string' ||
+    !sameAddress(td.message.paymaster, paymaster) ||
     reg === null || typeof reg !== 'object' ||
     reg.functionName !== 'registerAuthorization' ||
     typeof reg.contractAddress !== 'string' ||

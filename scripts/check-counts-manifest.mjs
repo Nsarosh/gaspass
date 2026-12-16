@@ -28,10 +28,24 @@
  *   judge-repro.sh                    claims pin + step count
  *   .github/workflows/ci.yml          Foundry MIN_PASSED
  *   README.md                         headline counts as published
+ *   README.md + EVIDENCE_PACK_INDEX.md
+ *     + SUBMISSION_README.md          recount chains (SDK chain
+ *                                     from the 884 base, README app
+ *                                     chain from the 2,050 base):
+ *                                     the signed addends must sum
+ *                                     to the claimed (= N) total
+ *                                     and to the manifest count — a
+ *                                     dropped step (the +8 reconcile
+ *                                     step hid for a day: chain
+ *                                     summed to 1,075 beside a
+ *                                     1,083 claim; the app chain
+ *                                     missed its +4 round-2 step
+ *                                     and summed to 1,907 beside
+ *                                     1,911) fails here
  *   README.md + judge-facing docs     every "published ... suite N"
  *                                     claim equals publishedSdkTests
  *                                     (1,030 for npm 0.1.35;
- *                                     repo SDK count 1,083, +53 repo-only; when
+ *                                     repo SDK count 1,091, +61 repo-only; when
  *                                     they differ, repo-only tests
  *                                     are not in the published
  *                                     tarball suite); the
@@ -141,6 +155,38 @@ export function hasPublishedRepoCountClaim(textContent, repoCount) {
   return re.test(textContent);
 }
 
+/**
+ * Extract the current recount chains from a doc: the SDK chain
+ * anchored at the 884 base and the app chain anchored at the
+ * 2,050 base, each ending in an explicit "(= N)" total. Returns
+ * [{ kind, terms, sum, claimed, index }]. Only spaced signed
+ * terms (" + 8 ", " \u2212 225 ") count as addends, so a hyphen
+ * inside a word ("round-2") or a time ("06:30") inside a term's
+ * description is never read as arithmetic. Historical chains in
+ * SUBMISSION_PROOF.md end at their dated totals without the
+ * parenthesised "(= N)" form and are not extracted.
+ */
+export function recountChains(textContent) {
+  const chains = [];
+  const re = /(884|2,050) \+ [\s\S]*?\(= ([\d,]+)\)/g;
+  for (const match of textContent.matchAll(re)) {
+    const body = match[0].slice(match[1].length, match[0].lastIndexOf('(= '));
+    const terms = [Number(match[1].replaceAll(',', ''))];
+    for (const term of body.matchAll(/ ([+\u2212-]) (\d[\d,]*)\b/g)) {
+      terms.push((term[1] === '+' ? 1 : -1) *
+        Number(term[2].replaceAll(',', '')));
+    }
+    chains.push({
+      kind: match[1] === '884' ? 'sdk' : 'app',
+      terms,
+      sum: terms.reduce((a, b) => a + b, 0),
+      claimed: Number(match[2].replaceAll(',', '')),
+      index: match.index,
+    });
+  }
+  return chains;
+}
+
 /** Pure check: returns { problems, checks } for a manifest object. */
 export function checkCountsManifest({ root, manifest: m }) {
   const problems = [];
@@ -235,9 +281,44 @@ export function checkCountsManifest({ root, manifest: m }) {
   contains('monitorTests', 'README.md',
     `monitor ${m.monitorTests}/${m.monitorTests}`);
 
+  // --- recount chains: the addends must sum to the headline ------
+  // The README SDK chain summed to 1,075 beside its (= 1,083)
+  // claim (the +8 reconcile step was dropped) and the app chain
+  // to 1,907 beside 1,911 (the +4 round-2 step was missing);
+  // EVIDENCE_PACK_INDEX / SUBMISSION_README also missed the +6
+  // improvement-session step (1,069 beside 1,083). Every gate
+  // stayed green because none summed the chain. Sum them here,
+  // against both the claimed (= N) total and the manifest.
+  const recountExpectations = [
+    ['README.md', 'sdk', 'sdkTests'],
+    ['README.md', 'app', 'appTests'],
+    ['EVIDENCE_PACK_INDEX.md', 'sdk', 'sdkTests'],
+    ['SUBMISSION_README.md', 'sdk', 'sdkTests'],
+  ];
+  for (const [rel, kind, field] of recountExpectations) {
+    checks++;
+    const chain = recountChains(text(rel)).find((c) => c.kind === kind);
+    if (!chain) {
+      problems.push(
+        `${field}: no ${kind} recount chain ending in "(= N)" found ` +
+          `in ${rel} (manifest ${field} is ${m[field]}; a deleted ` +
+          `chain must not evade the chain-sum check)`,
+      );
+    } else if (chain.sum !== chain.claimed || chain.sum !== m[field]) {
+      const line = text(rel).slice(0, chain.index).split('\n').length;
+      problems.push(
+        `${field}: ${rel}:${line} ${kind} recount chain ` +
+          `${chain.terms.join(' + ').replaceAll('+ -', '- ')} ` +
+          `= ${chain.sum} != claimed (= ${commas(chain.claimed)}) / ` +
+          `manifest ${field} ${m[field]} (a recount step is ` +
+          `missing or misstated)`,
+      );
+    }
+  }
+
   // --- published npm suite vs repo SDK suite -----------------------
   // The published tarball suite (1,030 for 0.1.35) vs the repo
-  // suite (1,083); the gap is +53 repo-only tests.
+  // suite (1,091); the gap is +61 repo-only tests.
   // Crediting the published package with the repo count is a false
   // claim a judge can falsify with one clean install, so the two
   // numbers are separate manifest fields and every current

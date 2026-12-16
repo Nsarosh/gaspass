@@ -1,6 +1,6 @@
 # Evaluator Checklist — GasPass (Build Gasless on Pharos)
 
-Current at 2026-12-16 (native proof extended 2026-12-15; supplied-brief recount; Foundry 1,954/0/0, SDK 1,083/1,083, app 1,911/1,911,detector 404/404, monitor 76/76; ScopedAuthorization
+Current at 2026-12-16 (native proof extended 2026-12-15; supplied-brief recount; Foundry 1,954/0/0, SDK 1,091/1,091, app 1,931/1,931,detector 404/404, monitor 76/76; ScopedAuthorization
 proof unit live AND full-stack unit live with registered grant, live
 scope discrimination, op5 sponsored UserOp, and op6 self-hosted-bundler
 UserOp — six live UserOps op1-op6, I1 wei-exact on the op2-op5 successes,
@@ -214,8 +214,8 @@ it exactly; it is not presented as GasPass contract execution.
 |---|---|---|
 | Clone | `git clone --recursive https://github.com/Nsarosh/gaspass` (submodule needed only for the contract path) | Public repo, `main`, MIT |
 | Offline quickstart | `npm --prefix sdk install && npm --prefix sdk run example:quickstart` | Exact output in `docs/QUICKSTART.md` §1; exits non-zero if any asserted value drifts |
-| SDK suite | `forge build` first (artifacts in `out/`; Anvil on PATH), then `npm --prefix sdk test` — order in `docs/QUICKSTART.md` §3 | 1,083/1,083 |
-| Dashboard suite | `npm --prefix app install && npm --prefix app test` (Node ≥ 22.18) | 1,911/1,911 |
+| SDK suite | `forge build` first (artifacts in `out/`; Anvil on PATH), then `npm --prefix sdk test` — order in `docs/QUICKSTART.md` §3 | 1,091/1,091 |
+| Dashboard suite | `npm --prefix app install && npm --prefix app test` (Node ≥ 22.18) | 1,931/1,931 |
 | Contract suite | `forge test` | 1,954 passed / 0 failed / 0 skipped (124 suites), exit 0 |
 | Detector suites | `python3 -m unittest discover -s detector/tests`, `python3 -m unittest discover -s detector/monitor/tests` | 404/404 and 76/76 (adversarial 83/85, 2 honest expected-fails F3/F7) |
 | On-chain re-check | `eth_getTransactionReceipt` for the two hashes above; `remainingBudgetWei`/balance at block−1 vs receipt block | Wei-exact match with `evidence/challenge-sponsor/verification.json` |

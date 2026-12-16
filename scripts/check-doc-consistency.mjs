@@ -17,7 +17,7 @@
  *     state (205 PROS locked, 204.997850804 after proof) must be
  *     present in README and LIMITATIONS.
  *   - first impression (README first 4,000 chars + form paste blocks):
- *     the remaining locked balance and the +53 repo-only SDK gap are
+ *     the remaining locked balance and the +61 repo-only SDK gap are
  *     stated up front, the preflight reject exit code is labelled,
  *     screenshot alt text never calls a dated capture current/LIVE,
  *     and the form short description stays ~120 words and identical
@@ -145,8 +145,8 @@ export function checkFirstImpression({ readme, formDraft, formFrozen }) {
   if (!head.includes('204.997850804')) {
     problems.push('README.md first 4000 chars: remaining locked balance 204.997850804 missing (205 PROS locked alone reads as current balance)');
   }
-  if (!head.includes('+53 repo-only')) {
-    problems.push('README.md first 4000 chars: "+53 repo-only" SDK gap disclosure missing next to the counts');
+  if (!head.includes('+61 repo-only')) {
+    problems.push('README.md first 4000 chars: "+61 repo-only" SDK gap disclosure missing next to the counts');
   }
   if (!head.includes('exit 2')) {
     problems.push('README.md first 4000 chars: preflight reject exit 2 not labelled (a judge pasting the block reads it as failure)');

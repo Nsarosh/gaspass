@@ -319,7 +319,7 @@ async function main(): Promise<void> {
   check('rate limit is not a range error', !isRangeError(new Error('rate limit exceeded, retry later')));
   check('range cap still a range error', isRangeError(new Error('eth_getLogs block range exceeds limit of 10 blocks')));
   // Tampered cache: fabricated critical event + unsanitized detail.
-  const tampered = JSON.stringify({
+  const tamperedObj = {
     v: 1, chainId: 688689, paymaster: PAYMASTER, registry: REGISTRY,
     contractsFingerprint: feedContractsFingerprint(planFeedContracts(cfg, DEFENDER, cfg.entryPointAddress).contracts),
     cursorBlock: '10000', cursorHash: hash(10_000),
@@ -336,13 +336,26 @@ async function main(): Promise<void> {
       policyId: null, user: null, userOpHash: null, gasCostWei: null,
       success: null, detail: null,
     }],
-  });
-  const tamperFeed = await loadDetectorFeed(cfg, fakeSource({ logs: inWindow(logs) }), { store: memStore(tampered), nowSeconds: 1_700_020_100 });
+  };
+  // Valid entry alone: id/kind/severity re-derived, detail sanitized.
+  const tamperFeed = await loadDetectorFeed(cfg, fakeSource({ logs: inWindow(logs) }),
+    { store: memStore(JSON.stringify({ ...tamperedObj, events: [tamperedObj.events[0]] })), nowSeconds: 1_700_020_100 });
   const cachedEv = tamperFeed.events.find((e) => e.blockNumber === 9_999n);
   check('tampered cache id re-derived, not trusted', cachedEv?.id === `${hash(9999)}|1`);
   check('tampered cache severity re-derived', cachedEv?.severity === 'info' && cachedEv?.kind === 'settled');
   check('tampered cache detail sanitized', !(cachedEv?.detail ?? '').includes('SECRETKEY') && !(cachedEv?.detail ?? '').includes('\u202e'));
-  check('role/event mismatch cache entry dropped', !tamperFeed.events.some((e) => e.name === 'CircuitBreakerTripped'));
+  // A-Z fail-closed: the role/event-mismatch entry beside a valid one
+  // discards the WHOLE checkpoint (named) and forces a full RPC
+  // rescan — the valid sibling is not trusted as a complete prefix.
+  const corruptSrc = fakeSource({ logs: inWindow(logs) });
+  const corruptFeed = await loadDetectorFeed(cfg, corruptSrc,
+    { store: memStore(JSON.stringify(tamperedObj)), nowSeconds: 1_700_020_100 });
+  eq('corrupt checkpoint entry discards whole candidate', corruptFeed.checkpointSource, 'none');
+  check('corrupt checkpoint discard named', corruptFeed.partialErrors.some((e) => e.includes('corrupt event entry')));
+  check('corrupt checkpoint full RPC rescan', corruptSrc.queries.some((q) => q.fromBlock === 1n));
+  check('role/event mismatch cache entry absent after rescan', !corruptFeed.events.some((e) => e.name === 'CircuitBreakerTripped'));
+  check('valid sibling not trusted beside corrupt entry', !corruptFeed.events.some((e) => e.blockNumber === 9_999n));
+  eq('corrupt checkpoint events come from RPC scan', corruptFeed.counts.total, 2);
   // Foreign-emitter log injection from a malicious RPC.
   const foreign = await loadDetectorFeed(cfg, fakeSource({
     logs: (q) => q.role === 'paymaster'
@@ -456,6 +469,11 @@ async function main(): Promise<void> {
       feed3.events.some((e) => e.blockNumber === 10_050n && e.gasCostWei === 50n));
     check('cached SpendSettled success re-derived true',
       feed3.events.filter((e) => e.name === 'SpendSettled').every((e) => e.success === true));
+    // Fail-closed: the forged-emitter entry poisons the whole
+    // checkpoint, so the window above came from a full RPC rescan.
+    eq('forged cache entry discards whole checkpoint', feed3.checkpointSource, 'none');
+    check('forged cache discard named', feed3.partialErrors.some((e) => e.includes('corrupt event entry')));
+    check('forged cache full RPC rescan', src3.queries.some((q) => q.fromBlock === 101n));
   }
 
   // --- S2b integrity: RPC error text cannot leak URL credentials ---
@@ -499,6 +517,8 @@ async function main(): Promise<void> {
       { store: tamperStore, nowSeconds: 1_700_020_100 });
     check('cached above-uint256 gasCost dropped, not summed',
       tamperFeed.events.every((e) => e.gasCostWei === null || e.gasCostWei < 2n ** 256n));
+    eq('above-uint256 entry discards whole checkpoint', tamperFeed.checkpointSource, 'none');
+    check('above-uint256 discard named', tamperFeed.partialErrors.some((e) => e.includes('corrupt event entry')));
 
     // Fractional bucket count must not raw-throw; negative budget is
     // unavailable, never a negative-days forecast.
@@ -541,15 +561,15 @@ async function main(): Promise<void> {
   {
     // Indexer serves a checkpoint at block 9,900 with one tuple event;
     // RPC scans only 9,901..10,000 and the result labels the attested
-    // range. A forged-emitter indexer event is dropped by the same
-    // allowlist as the browser cache.
+    // range. A forged-emitter indexer event fails the same allowlist
+    // as the browser cache and (fail-closed) discards the candidate.
     const tuple = ['SpendSettled', 'paymaster', PAYMASTER, '9500', hash(9500), hash(777), 1,
       '1700019000', POLICY, USER, hash(7), '123', true, null, 'singleton paymaster'];
     const forged = ['CircuitBreakerTripped', 'defender', '0x9999999999999999999999999999999999999999',
       '9600', hash(9600), hash(778), 0, '1700019200', null, null, null, null, null, 'forged', 'defender'];
     const indexer = {
       async fetchCheckpoint() {
-        return { cursorBlock: 9_900n, cursorHash: hash(9900), events: [tuple, forged] };
+        return { cursorBlock: 9_900n, cursorHash: hash(9900), events: [tuple] };
       },
     };
     const srcIdx = fakeSource({ logs: inWindow([settledLog(9_950n, 2, 50n)]) });
@@ -560,7 +580,54 @@ async function main(): Promise<void> {
     check('indexer attestation labelled', idxFeed.partialErrors.some((e) => e.includes('indexer-attested')));
     check('rpc scans only after indexer cursor', srcIdx.queries.every((q) => q.fromBlock > 9_900n));
     eq('indexer + fresh events merged', idxFeed.counts.total, 2);
-    check('forged indexer event dropped', !idxFeed.events.some((e) => e.name === 'CircuitBreakerTripped'));
+    // Fail-closed: one forged-emitter entry beside a valid tuple
+    // discards the whole indexer candidate (named) and rescans the
+    // full window from RPC instead of silently dropping the entry.
+    const forgedIndexer = {
+      async fetchCheckpoint() {
+        return { cursorBlock: 9_900n, cursorHash: hash(9900), events: [tuple, forged] };
+      },
+    };
+    const srcForged = fakeSource({ logs: inWindow(logs) });
+    const forgedFeed = await loadDetectorFeed(cfg, srcForged,
+      { store: memStore(), nowSeconds: 1_700_020_100, indexer: forgedIndexer });
+    eq('forged indexer entry discards whole candidate', forgedFeed.checkpointSource, 'none');
+    check('forged indexer discard named', forgedFeed.partialErrors.some((e) => e.includes('corrupt event entry')));
+    check('forged indexer full RPC rescan', srcForged.queries.some((q) => q.fromBlock === 1n));
+    check('forged indexer event absent after rescan', !forgedFeed.events.some((e) => e.name === 'CircuitBreakerTripped'));
+    eq('forged indexer events come from RPC scan', forgedFeed.counts.total, 2);
+
+    // Aged-out entries are still just filtered: a corrupt entry below
+    // the window start cannot enter the presented window, so it does
+    // not poison an otherwise valid checkpoint.
+    const agedForged = [...forged];
+    agedForged[3] = '8000';
+    const agedIndexer = {
+      async fetchCheckpoint() {
+        return { cursorBlock: 9_900n, cursorHash: hash(9900), events: [tuple, agedForged] };
+      },
+    };
+    const srcAged = fakeSource({ logs: inWindow([settledLog(9_950n, 2, 50n)]) });
+    const agedFeed = await loadDetectorFeed(cfg, srcAged,
+      { store: memStore(), nowSeconds: 1_700_020_100, indexer: agedIndexer, windowBlocks: 1_000n });
+    eq('aged-out entry filtered, checkpoint reused', agedFeed.checkpointSource, 'indexer');
+    check('aged-out entry absent from window', !agedFeed.events.some((e) => e.blockNumber === 8_000n));
+    eq('aged-out checkpoint + fresh merged', agedFeed.counts.total, 2);
+    check('aged-out reuse scans only delta', srcAged.queries.every((q) => q.fromBlock > 9_900n));
+
+    // A validated entry above the cursor contradicts its checkpoint:
+    // discard the candidate rather than trusting the prefix.
+    const futureTuple = [...tuple];
+    futureTuple[3] = '9950';
+    const futureIndexer = {
+      async fetchCheckpoint() {
+        return { cursorBlock: 9_900n, cursorHash: hash(9900), events: [tuple, futureTuple] };
+      },
+    };
+    const futureFeed = await loadDetectorFeed(cfg, fakeSource({ logs: inWindow(logs) }),
+      { store: memStore(), nowSeconds: 1_700_020_100, indexer: futureIndexer });
+    eq('above-cursor entry discards whole candidate', futureFeed.checkpointSource, 'none');
+    check('above-cursor discard named', futureFeed.partialErrors.some((e) => e.includes('corrupt event entry')));
 
     // Indexer hash mismatch (reorg) -> checkpoint discarded, full scan.
     const badIndexer = {

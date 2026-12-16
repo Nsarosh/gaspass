@@ -21,7 +21,13 @@
  *   bounded concurrency. No hosted backend, no indexer claim.
  * - Cursor/checkpoint in localStorage (chainId + contract addresses
  *   pinned; corrupt/mismatched/reorged state is discarded and the
- *   window rescanned — never silently trusted). Events deduplicated
+ *   window rescanned — never silently trusted). A single corrupt
+ *   checkpoint entry that fails validation discards the WHOLE
+ *   candidate (named partial error + RPC rescan) rather than being
+ *   silently dropped beside trusted siblings — a checkpoint that
+ *   lost one entry cannot attest the completeness of the rest.
+ *   Entries that merely aged out of the window are still filtered.
+ *   Events deduplicated
  *   by (blockHash, logIndex), falling back to (txHash, logIndex).
  *   Sergeant 2b: the checkpoint is compact tuple encoding (v2) with
  *   a 4,000-event / 1.5M-char bound (was 500 events of verbose JSON,
@@ -965,9 +971,38 @@ export async function loadDetectorFeed(
       set.add(c.address.toLowerCase());
       allowedEmitters.set(c.role, set);
     }
-    cachedEvents = cand.events
-      .map((e) => deserializeStoredEvent(e, allowedEmitters))
-      .filter((e): e is FeedEvent => e !== null && e.blockNumber >= windowFrom && e.blockNumber <= cand.cursorBlock)
+    // Fail-closed checkpoint reuse (A-Z fix round): a corrupt entry
+    // that fails deserialize/validation must not be silently dropped
+    // while its siblings are trusted as a complete prefix — the whole
+    // candidate is discarded (named) and the window is rescanned from
+    // RPC (or served by the next valid candidate). The one exception
+    // is an entry that merely aged out of the window: a parseable
+    // blockNumber below windowFrom is filtered as before, corrupt or
+    // not, because it cannot enter the presented window either way.
+    // A validated entry above the cursor is likewise inconsistent
+    // with the checkpoint it rode in on, so it discards the candidate.
+    const rawBlockOf = (raw: unknown): bigint | null => {
+      const v = Array.isArray(raw) ? raw[3]
+        : (typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>)['blockNumber'] : null);
+      return typeof v === 'string' && /^\d+$/.test(v) ? BigInt(v) : null;
+    };
+    const decoded: FeedEvent[] = [];
+    let corruptEntry = false;
+    for (const raw of cand.events) {
+      const rawBlock = rawBlockOf(raw);
+      if (rawBlock !== null && rawBlock < windowFrom) continue; // aged out: filter
+      const e = deserializeStoredEvent(raw, allowedEmitters);
+      if (e === null || e.blockNumber > cand.cursorBlock) { corruptEntry = true; break; }
+      decoded.push(e);
+    }
+    if (corruptEntry) {
+      partialErrors.push(
+        `${cand.source} checkpoint contains a corrupt event entry that failed validation — ` +
+        'whole checkpoint discarded (not silently dropped) and the window rescanned from RPC',
+      );
+      continue;
+    }
+    cachedEvents = decoded
       // A cached timestamp implausibly after the verified head is
       // UNKNOWN, not a displayed fact.
       .map((e) => (e.timestamp !== null && e.timestamp > head.timestamp + 300n ? { ...e, timestamp: null } : e));

@@ -2,15 +2,26 @@
 
 ## Unreleased (repo-only, not yet published)
 
+- A-Z fix round: agent-grant `typedData` tamper-check (swapped
+  same-typed fields, field-type changes, extra types, salted
+  domain, extra message keys and non-string fields refuse),
+  CLI numeric bounds at parse time (preflight >uint256
+  gas/fee/quota/max-gas/age and reserve product refuse; doctor
+  >uint64 gas/nonce and >uint256 wei refuse; exact maxima
+  accepted), forecast/doctor formatters accept their own
+  >uint256 output up to the derived bound. Repo suite
+  **1,091/1,091** (58 files); published v0.1.35 suite remains
+  1,030/1,030 (+61 repo-only). Exports 357 unchanged.
 - Bug-hunt round 2 fixes: wallet provider errors sanitized (no
   raw message/cause credential leak), bundler hex-quantity
   length bound, SVG icon benign-check bypasses closed, ERC-7677
   handler bounds, `__proto__`/key sanitization, CLI raw flag
   echo removed, agent subset uint256 caps, format tamper
-  guards. Repo suite **1,083/1,083** (57 files) after the improvement
-  session (CLI --version/help/typo suggestions, fresh-clone bin
-  hint); published v0.1.35 suite remains 1,030/1,030
-  (+53 repo-only). Exports
+  guards. Repo suite then **1,083/1,083** (57 files) after the
+  improvement session (CLI --version/help/typo suggestions,
+  fresh-clone bin hint); published v0.1.35 suite remained
+  1,030/1,030 (gap was +53 then, superseded by the A-Z fix
+  line above). Exports
   357 unchanged.
 - A-Z bug-hunt fixes: `sanitizeErrorText` leak paths, nested
   cause/details sanitization, secure-URL path-key refusal,

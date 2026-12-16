@@ -1,5 +1,63 @@
 # CHANGELOG — GasPass
 
+## Unreleased — A-Z fix integration round (2026-12-16, base `f98dee6`)
+
+- SDK signing-confusion closed: agent-grant `typedData` is
+  tamper-checked field-by-field against the canonical grant
+  (swapped same-typed fields, field-type changes, extra types,
+  salted domain and extra message keys refuse; non-string fields
+  refuse with `ValidationError`, not `TypeError`). CLI numeric
+  inputs are bounded at parse time (preflight >uint256
+  gas/fee/quota/max-gas/age and reserve product refuse, uint256
+  max accepted; doctor >uint64 gas/nonce and >uint256 wei
+  refuse, exact maxima accepted). Forecast/doctor formatters
+  accept their own >uint256 output up to the derived bound
+  instead of self-rejecting. SDK 1,083 -> **1,091/1,091**
+  (58 files, +8 regression tests in 1 new file; published npm
+  v0.1.35 suite stays 1,030/1,030, +61 repo-only).
+- Detector checkpoint reuse is fail-closed: one corrupt entry
+  that fails deserialize/validation discards the whole
+  checkpoint candidate (named partial error) and rescans the
+  window from RPC instead of silently dropping the entry beside
+  trusted siblings; entries that merely aged out of the window
+  still filter, and an entry above the cursor also discards the
+  candidate. App 1,911 -> **1,931/1,931** (34 suites, +20
+  regression checks; detectorFeed 142 -> 162).
+- Recount chains corrected and sum-gated (S3 entry below):
+  counts-manifest 165 -> **169 checks**. Final counts: SDK
+  1,091/1,091 (58 files), app 1,931/1,931, detector 404/404,
+  monitor 76/76, claims 99/99, Foundry 1,954, bundle 155
+  files; native proof unchanged: 21 sponsored, 8 declines,
+  locked 204.997850804 PROS. Bundle mirrors re-synced. No
+  contract edit, form submit/email/wallet/live tx/npm
+  publish/demo upload in this round.
+
+## Unreleased — A-Z fix S3 recount arithmetic (2026-12-16, base `f98dee6`)
+
+- Recount chains corrected to sum to their claimed totals: the
+  README SDK chain dropped its +8 reconcile fail-closed step
+  (summed to 1,075 beside (= 1,083)) and the app chain dropped
+  its +4 bug-hunt round-2 step (1,907 beside 1,911, now with an
+  explicit (= 1,911) total); EVIDENCE_PACK_INDEX and
+  SUBMISSION_README SDK chains also dropped the +6
+  improvement-session step (1,069 beside 1,083). All four chains
+  now sum exactly. SUBMISSION_PROOF section 6 gains the
+  improvement-session step (1,083 = 1,077 + 6) and its round-2
+  step is corrected to 1,077 = 1,050 + 27 (+47 repo-only then);
+  the section 5 detector command comment is 404, not 397.
+- Gate: counts-manifest now sums every current recount chain
+  (README SDK + app, EVIDENCE_PACK_INDEX SDK, SUBMISSION_README
+  SDK) against its claimed (= N) total and the manifest count,
+  165 -> **169 checks**, with mutation tests dropping each
+  previously-missing step. Counts otherwise unchanged: SDK
+  1,083/1,083 (57 files; published npm v0.1.35 suite 1,030/1,030,
+  +53 repo-only), app 1,911/1,911, detector 404/404, monitor
+  76/76, claims 99/99, Foundry 1,954, bundle 155 files; native
+  proof unchanged: 21 sponsored, 8 declines, locked
+  204.997850804 PROS. Bundle mirrors re-synced. No contract
+  edit, form submit/email/wallet/live tx/npm publish/demo
+  upload in this pass.
+
 ## Unreleased — Improvement session (2026-12-16, base `8d074cf`)
 
 - Judge first impression: README proof line dates the 205 PROS

@@ -26,7 +26,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
   checkCountsManifest, countTestFiles,
-  hasPublishedRepoCountClaim, publishedSuiteClaims,
+  hasPublishedRepoCountClaim, publishedSuiteClaims, recountChains,
 } from './check-counts-manifest.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -148,7 +148,7 @@ test('mutation: extended total without the M/F split fails', () => {
 });
 
 test('mutation: publishedSdkTests credited above the repo count fails', () => {
-  // Published npm v0.1.35 suite (1,030), repo suite 1,083; the
+  // Published npm v0.1.35 suite (1,030), repo suite 1,091; the
   // false-pass this field bans is crediting the published package
   // with more tests than the repo has.
   const { problems } = run(mutated({
@@ -200,7 +200,7 @@ test('published-suite scanner: honest contrast forms yield only the published co
   // published-suite claim too — a stale "999/999 published suite"
   // passed FAQ/PREFLIGHT_CLI while only the forward forms scanned.
   assert.deepEqual(
-    publishedSuiteClaims('v0.1.35 (1,030/1,030 published suite, repo suite 1,083/1,083, +53 repo-only)')
+    publishedSuiteClaims('v0.1.35 (1,030/1,030 published suite, repo suite 1,091/1,091, +61 repo-only)')
       .map((c) => c.count),
     [1030],
   );
@@ -225,6 +225,52 @@ test('published-suite scanner: the banned false-pass phrasing is caught', () => 
     [986],
   );
   assert.equal(hasPublishedRepoCountClaim(falsePass, 986), true);
+});
+
+test('recount chains: real chains sum to the manifest counts', () => {
+  const readme = readFileSync(join(root, 'README.md'), 'utf8');
+  const chains = recountChains(readme);
+  const sdk = chains.find((c) => c.kind === 'sdk');
+  const app = chains.find((c) => c.kind === 'app');
+  assert.equal(sdk.sum, manifest.sdkTests);
+  assert.equal(sdk.claimed, manifest.sdkTests);
+  assert.equal(app.sum, manifest.appTests);
+  assert.equal(app.claimed, manifest.appTests);
+  for (const rel of ['EVIDENCE_PACK_INDEX.md', 'SUBMISSION_README.md']) {
+    const chain = recountChains(readFileSync(join(root, rel), 'utf8'))
+      .find((c) => c.kind === 'sdk');
+    assert.equal(chain.sum, manifest.sdkTests, rel);
+    assert.equal(chain.claimed, manifest.sdkTests, rel);
+  }
+});
+
+test('mutation: dropping a recount step breaks the chain sum', () => {
+  // The live defect this gate now bans: the README SDK chain
+  // dropped its +8 reconcile step and summed to 1,075 beside a
+  // (= 1,083) claim; the app chain dropped its +4 round-2 step
+  // and summed to 1,907 beside 1,911; EVIDENCE_PACK_INDEX /
+  // SUBMISSION_README also dropped the +6 improvement step.
+  // Removing any one step from the real text must make the
+  // extracted sum disagree with the claimed total, which is
+  // exactly what checkCountsManifest fails on.
+  const readme = readFileSync(join(root, 'README.md'), 'utf8');
+  const noReconcile = readme.replace(
+    ' + 8 reconcile fail-closed regression tests (fix-all round)', '');
+  assert.notEqual(noReconcile, readme);
+  const sdk = recountChains(noReconcile).find((c) => c.kind === 'sdk');
+  assert.equal(sdk.sum, sdk.claimed - 8);
+  const noRound2 = readme.replace(
+    ' + 4 bug-hunt round-2 a11y/audit-script checks', '');
+  assert.notEqual(noRound2, readme);
+  const app = recountChains(noRound2).find((c) => c.kind === 'app');
+  assert.equal(app.sum, app.claimed - 4);
+  const evidence = readFileSync(
+    join(root, 'EVIDENCE_PACK_INDEX.md'), 'utf8');
+  const noImprovement = evidence.replace(
+    ' + 6 improvement-session DX regression tests', '');
+  assert.notEqual(noImprovement, evidence);
+  const evSdk = recountChains(noImprovement).find((c) => c.kind === 'sdk');
+  assert.equal(evSdk.sum, evSdk.claimed - 6);
 });
 
 test('CLI: mutated temp copy exits 1, restored manifest exits 0', () => {
