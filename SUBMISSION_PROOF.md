@@ -1,8 +1,8 @@
 # GasPass — Submission Proof
 
-> **Native-proof update (2026-12-15 M + F sequences; decline broadcasts 2026-12-16):** the live native proof is now **21 sponsored transactions** (2 on 2026-12-13 + 6 Dec-15 M sequence, 18/18 landed + 5 Dec-15 F sequence, 18 landed of 20 attempts + 8 Dec-16 round-3), sender delta **0 wei on all 21**, cumulative proof fees **0.002149196 PROS** (0.000227419 + 0.000606092 + 0.000499741 + 0.000815944 round-3), locked **204.997850804 PROS**, budgets **0/0 fail-closed**, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7). Disclosed F incidents: two FC10 attempts rejected pre-landing (TX_OVER_SIZE, not on-chain, no nonce consumed) and a runner crash in post-verify after FC3 had landed (verdict recovered read-only from receipt + post-state, step not retried); F owner config cost 0.000545279 PROS paid by the owner, not from the lock. F sponsored hashes are listed in `docs/submission/FORM_TRACK1_FROZEN.md` (amendment) and `docs/submission/FINAL_FORM_DRAFT.md` §9. Evidence: `evidence/native-proof-extended/RESULT.md` (M sequence), `evidence/native-proof-extended-f/RESULT.md` (F sequence), `evidence/native-decline-broadcasts/RESULT.md` (decline 8/8 landed + 6 config, separate from extended 38 attempts / 36 landed). Figures below dated 2026-12-13 are that day's historical record.
+> **Native-proof update (2026-12-15 M + F sequences; round-3 + decline broadcasts 2026-12-16):** the live native proof is now **21 sponsored transactions** (2 on 2026-12-13 + 6 Dec-15 M sequence, 18/18 landed + 5 Dec-15 F sequence, 18 landed of 20 attempts + 8 Dec-16 round-3), sender delta **0 wei on all 21**, cumulative proof fees **0.002149196 PROS** (0.000227419 + 0.000606092 + 0.000499741 + 0.000815944 round-3), locked **204.997850804 PROS**, budgets **0/0 fail-closed**, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7). Disclosed F incidents: two FC10 attempts rejected pre-landing (TX_OVER_SIZE, not on-chain, no nonce consumed) and a runner crash in post-verify after FC3 had landed (verdict recovered read-only from receipt + post-state, step not retried); F owner config cost 0.000545279 PROS paid by the owner, not from the lock. F sponsored hashes are listed in `docs/submission/FORM_TRACK1_FROZEN.md` (amendment) and `docs/submission/FINAL_FORM_DRAFT.md` §9. Evidence: `evidence/native-proof-extended/RESULT.md` (M sequence), `evidence/native-proof-extended-f/RESULT.md` (F sequence), `evidence/native-decline-broadcasts/RESULT.md` (decline 8/8 landed + 6 config, separate from extended 38 attempts / 36 landed). Figures below dated 2026-12-13 are that day's historical record.
 
-**Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both (locked then 204.999772581 PROS on 2026-12-13, cap 10 gwei); extended 2026-12-15 by 6 more sponsored transactions (M sequence, 18/18 steps PASS, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7, type 0x53, status 0, sender paid, locked delta 0)) and then 5 more in the F sequence (20 attempts, 18 landed; FC10 pre-landing rejects + FC3 post-verify runner crash disclosed in the banner above) — **21 sponsored cumulative, sender delta 0 wei on all 21, cumulative fees 0.002149196 PROS, locked now 204.997850804 PROS wei-exact (≈99.99895% returnable), budgets 0/0 fail-closed** (hashes: `docs/BOUNDARY_PROOF.md` §3). Evidence `evidence/native-sponsor-live/RESULT.md` + `docs/BOUNDARY_PROOF.md` §3. Demo v9 predates the funding and demo v13 (https://github.com/Nsarosh/gaspass/releases/tag/demo-v13) was recorded before the 2026-12-15 extension and shows the first 2 sponsored transactions; the current total is 21 and counts spoken in v13 are recording-time counts.
+**Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both (locked then 204.999772581 PROS on 2026-12-13, cap 10 gwei); extended 2026-12-15 by 6 more sponsored transactions (M sequence, 18/18 steps PASS, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7, type 0x53, status 0, sender paid, locked delta 0)) then 5 more in the F sequence (20 attempts, 18 landed; FC10 pre-landing rejects + FC3 post-verify runner crash disclosed in the banner above), then 8 more in round-3 on 2026-12-16 — **21 sponsored cumulative, sender delta 0 wei on all 21, cumulative fees 0.002149196 PROS, locked now 204.997850804 PROS wei-exact (≈99.99895% returnable), budgets 0/0 fail-closed** (hashes: `docs/BOUNDARY_PROOF.md` §3). Evidence `evidence/native-sponsor-live/RESULT.md` + `docs/BOUNDARY_PROOF.md` §3. Demo v9 predates the funding and demo v13 (https://github.com/Nsarosh/gaspass/releases/tag/demo-v13) was recorded before the 2026-12-15 extension and shows the first 2 sponsored transactions; the current total is 21 and counts spoken in v13 are recording-time counts.
 
 **Capital framing — locked is not spent.** The 205 PROS is the
 organizer's lock, not money spent: the 21 sponsored proof transactions consumed **0.002149196 PROS** cumulative (0.000227419 on 2026-12-13 + 0.000606092 Dec-15 M + 0.000499741 Dec-15 F + 0.000815944 Dec-16 round-3), leaving **204.997850804 PROS** (≈99.99895% of the lock) locked, to
@@ -23,7 +23,7 @@ smoothed over. Full limitation list: `docs/LIMITATIONS.md`. Claim
 index with an offline verifier: `evidence/claims.json` +
 `node scripts/verify-claims.mjs`.
 
-Counts on this page: SDK **1,077/1,077** (57 files, 357 exports; published npm `gaspass-sdk@0.1.35` suite 1,030/1,030; `npm --prefix sdk test`,
+Counts on this page: SDK **1,083/1,083** (57 files, 357 exports; published npm `gaspass-sdk@0.1.35` suite 1,030/1,030; `npm --prefix sdk test`,
 exit 0), dashboard app **1,911/1,911** (sum of the 34 suites in
 `npm --prefix app test`, exit 0 — see the recount note in §6), Foundry
 **1,954/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
@@ -222,7 +222,7 @@ export PATH="$HOME/.foundry/bin:$PATH"
 git submodule update --init --recursive
 forge build
 forge test                       # Foundry 1,954 passed / 0 failed / 0 skipped
-npm --prefix sdk test            # SDK 1,077/1,077 (57 files)
+npm --prefix sdk test            # SDK 1,083/1,083 (57 files)
 npm --prefix sdk run typecheck && npm --prefix sdk run typecheck:examples
 npm --prefix app test            # app 1,911/1,911 (34 suites)
 python3 -m unittest discover -s detector/tests            # 397
@@ -235,13 +235,13 @@ from an RPC you trust — reconciliation proves the supplied evidence
 is mutually consistent, not that a supplied receipt is genuine
 (`sdk/RECONCILE.md`).
 
-## 6. Count recount note (app 1,911, SDK 1,077, detector 404, monitor 76)
+## 6. Count recount note (app 1,911, SDK 1,083, detector 404, monitor 76)
 
-Bug-hunt round-2 recount (2026-12-16): SDK **1,077** (57 files) =
+Bug-hunt round-2 recount (2026-12-16): SDK **1,083** (57 files) =
 1,050 + 27 round-2 regression tests (1 new file: wallet-error
 credential sanitization, bundler hex-quantity bound, SVG icon
 bypass, ERC-7677 bounds, format tamper guards); published npm
-v0.1.35 suite stays 1,030/1,030 (+47 repo-only, publish is a
+v0.1.35 suite stays 1,030/1,030 (+53 repo-only, publish is a
 separate owner decision). App **1,911** (34 suites) = 1,907 + 4
 round-2 a11y/audit-script checks; detector **404** = 403 + 1
 future-window fail-closed test; monitor **76** unchanged.
@@ -271,7 +271,7 @@ v0.1.32 closed by that publish; repo has since grown to 1,030,
 shipped in v0.1.35); app **1,897** (34 suites) =
 1,895 + 2 (StatusBar UNKNOWN wording, chart segment sanitize);
 detector **397** = 396 + 1 (hex-whitespace strictness); monitor
-**76** unchanged. SDK 1,077 / app 1,911 / detector 404 / monitor 76
+**76** unchanged. SDK 1,083 / app 1,911 / detector 404 / monitor 76
 are the current headline counts (round-2 recount above). The dated recount steps below
 are history and are not rewritten.
 
@@ -529,7 +529,7 @@ Intelligence 59 = 40 + 19 Round 7 adversarial; monitor 72 = 60
   rendered Foundry 1,942 / SDK 808 / app 1,696 at HEAD `23c0949`)
   and earlier are history. The SDK is
   published on npm as `gaspass-sdk` v0.1.35 (latest, published
-  2026-12-16, published 1,030/1,030 suite (repo 1,077/1,077, +47 repo-only); previous v0.1.31
+  2026-12-16, published 1,030/1,030 suite (repo 1,083/1,083, +53 repo-only); previous v0.1.31
   registry-verified 2026-12-14 with clean-install smoke pass incl.
   `npx gaspass-sdk` Decision 0 exit 0 — the `.bin` symlink
   no-op in 0.1.0/0.1.1 is fixed in 0.1.2);

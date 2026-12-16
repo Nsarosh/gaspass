@@ -125,6 +125,17 @@ test('mutation: previous npm version fails naming npmVersion', () => {
   );
 });
 
+test('mutation: nativeDeclines at the decline-batch scope (6) fails', () => {
+  // 6 is the decline-batch scope; the headline total is 8 with
+  // round-3 D4/D7. The field was unbound before, so 6 passed.
+  const { problems } = run(mutated({ nativeDeclines: 6 }));
+  assert.ok(problems.length > 0, 'gate must fail on a decline-total drift');
+  assert.ok(
+    problems.every((p) => p.startsWith('nativeDeclines:')),
+    `every mismatch must name nativeDeclines, got: ${problems.join(' | ')}`,
+  );
+});
+
 test('mutation: extended total without the M/F split fails', () => {
   // F alone is 20 attempts / 18 landed; claiming that as the
   // extended total must fail against the M + F arithmetic.
@@ -137,7 +148,7 @@ test('mutation: extended total without the M/F split fails', () => {
 });
 
 test('mutation: publishedSdkTests credited above the repo count fails', () => {
-  // Published npm v0.1.35 suite (1,030), repo suite 1,077; the
+  // Published npm v0.1.35 suite (1,030), repo suite 1,083; the
   // false-pass this field bans is crediting the published package
   // with more tests than the repo has.
   const { problems } = run(mutated({
@@ -189,7 +200,7 @@ test('published-suite scanner: honest contrast forms yield only the published co
   // published-suite claim too — a stale "999/999 published suite"
   // passed FAQ/PREFLIGHT_CLI while only the forward forms scanned.
   assert.deepEqual(
-    publishedSuiteClaims('v0.1.35 (1,030/1,030 published suite, repo suite 1,077/1,077, +47 repo-only)')
+    publishedSuiteClaims('v0.1.35 (1,030/1,030 published suite, repo suite 1,083/1,083, +53 repo-only)')
       .map((c) => c.count),
     [1030],
   );

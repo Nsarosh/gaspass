@@ -11,7 +11,9 @@ import {
   buildProofBundle,
   formatPreflightHuman,
   formatPros,
+  cliVersion,
   main,
+  mainCli,
   parseDecimalScaled,
   parsePreflightArgs,
   parseTxData,
@@ -379,5 +381,62 @@ describe('preflight CLI hash proof bundle', () => {
     const only = JSON.parse(printed) as Record<string, unknown>;
     expect(only['kind']).toBe('preflight-proof-bundle');
     expect(only).not.toHaveProperty('explanation');
+  });
+});
+
+describe('CLI first-run DX (version, help topics, flag suggestions)', () => {
+  const capture = () => {
+    const lines: string[] = [];
+    return {
+      lines,
+      io: { out: (t: string) => lines.push(t), err: (t: string) => lines.push(t) },
+    };
+  };
+
+  it('--version prints the package version and exits 0', async () => {
+    const { lines, io } = capture();
+    expect(await mainCli(['--version'], io)).toBe(0);
+    expect(lines).toEqual([`gaspass-sdk ${cliVersion()}`]);
+    expect(cliVersion()).toMatch(/^\d+\.\d+\.\d+/);
+  });
+
+  it('help / help doctor / help audit print the matching help, exit 0', async () => {
+    for (const [argv, marker] of [
+      [['help'], 'preflight guard'],
+      [['help', 'doctor'], 'native doctor'],
+      [['help', 'audit'], 'sponsor audit'],
+    ] as const) {
+      const { lines, io } = capture();
+      expect(await mainCli([...argv], io)).toBe(0);
+      expect(lines.join('\n')).toContain(marker);
+    }
+  });
+
+  it('unknown help topic is a usage error and is not echoed', async () => {
+    const { lines, io } = capture();
+    expect(await mainCli(['help', 's3cret-topic'], io)).toBe(1);
+    expect(lines.join('\n')).not.toContain('s3cret-topic');
+    expect(lines.join('\n')).toContain('help doctor');
+  });
+
+  it('typo flag suggests the closest known flag (preflight/doctor/audit)', async () => {
+    for (const [argv, suggestion] of [
+      [['--gas-lmit', '150000'], '--gas-limit'],
+      [['doctor', '--senderr', '0x0'], '--sender'],
+      [['audit', '--sponso', '0x0'], '--sponsor'],
+    ] as const) {
+      const { lines, io } = capture();
+      expect(await mainCli([...argv], io)).toBe(1);
+      expect(lines.join('\n')).toContain(`did you mean ${suggestion}?`);
+    }
+  });
+
+  it('unrelated unknown flag gets no suggestion and secrets stay unprinted', async () => {
+    const { lines, io } = capture();
+    expect(await mainCli(['--zzzzzz'], io)).toBe(1);
+    expect(lines.join('\n')).not.toContain('did you mean');
+    const secret = capture();
+    expect(await mainCli(['correct-horse-battery-staple'], secret.io)).toBe(1);
+    expect(secret.lines.join('\n')).not.toContain('correct-horse');
   });
 });

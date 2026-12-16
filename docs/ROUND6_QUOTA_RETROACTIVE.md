@@ -107,5 +107,5 @@ treated as zero, never safe). Inputs are the on-chain counters
 - Full suite: Foundry **1,869/0/0** (118 suites; base 1,856 + 13 new),
   SDK **454/454** (27 files; base 445 + 9 guard tests), SDK `tsc
   --noEmit` clean. Contract size gate PASS: QuotaEngine 23,678 B
-  runtime (EIP-170 margin 898 B; was 23,499 B / 1,077 B, +179 B for the
+  runtime (EIP-170 margin 898 B; was 23,499 B / 1,083 B, +179 B for the
   all-levels bitmap + two getters).

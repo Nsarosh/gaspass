@@ -59,10 +59,42 @@ export function renderPreflightBin() {
       "preflight-cli.ts no longer imports '../src/index.js'; update the bin rewrite",
     );
   }
-  if (!rewritten.startsWith('#!/usr/bin/env node')) {
+  // Fresh-clone DX: a static import of '../dist/index.js' (or of
+  // 'viem' before `npm ci`) crashes with a raw ERR_MODULE_NOT_FOUND
+  // stack trace that never mentions the one-time install/build. The
+  // shipped bin therefore loads those two modules dynamically and
+  // turns a missing-module failure into the exact commands to run.
+  // Any other load error rethrows unchanged.
+  const guard = (specifier) =>
+    `.catch((error) => {\n` +
+    `    if (error && error.code === 'ERR_MODULE_NOT_FOUND') {\n` +
+    `        console.error('gaspass-sdk: cannot load ' + ${JSON.stringify(specifier)} + ' — dependencies or the SDK build are missing.');\n` +
+    `        console.error('In a clone, run once:  npm --prefix sdk ci && npm --prefix sdk run build');\n` +
+    `        console.error('Or use the published package:  npx gaspass-sdk --help');\n` +
+    `        process.exit(1);\n` +
+    `    }\n` +
+    `    throw error;\n` +
+    `})`;
+  let bin = rewritten;
+  for (const specifier of ['viem', '../dist/index.js']) {
+    const pattern = new RegExp(
+      `^import \\{([^}]*)\\} from '${specifier.replace(/[./]/g, '\\$&')}';$`,
+      'm',
+    );
+    if (!pattern.test(bin)) {
+      throw new Error(
+        `transpiled bin no longer has a single-line import of '${specifier}'; update the bin rewrite`,
+      );
+    }
+    bin = bin.replace(
+      pattern,
+      (_m, names) => `const {${names}} = await import('${specifier}')${guard(specifier)};`,
+    );
+  }
+  if (!bin.startsWith('#!/usr/bin/env node')) {
     throw new Error('transpiled bin lost its node shebang');
   }
-  return rewritten;
+  return bin;
 }
 
 const invokedAsScript =

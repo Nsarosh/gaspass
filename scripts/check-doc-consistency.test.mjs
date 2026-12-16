@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { checkDocs, SPONSOR } from './check-doc-consistency.mjs';
+import { checkDocs, checkFirstImpression, SPONSOR } from './check-doc-consistency.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const sdkVersion = JSON.parse(
@@ -102,4 +102,65 @@ test('stale sdk version in install-pin form fails', () => {
 test('second unlabelled screenshot caption fails', () => {
   const bad = { ...good, readme: good.readme + '\n*Dashboard capture above:*' };
   assert.ok(checkDocs(bad).some((p) => p.includes('HISTORICAL/DEMO')));
+});
+
+const shortBlock = [
+  'GasPass proof: 21 sponsored transactions, 8 decline broadcasts,',
+  '204.997850804 PROS locked, claims 99/99.',
+].join('\n');
+const goodFirst = {
+  readme: [
+    '**Proof:** 205 PROS locked (204.997850804 PROS remains); counts +53 repo-only.',
+    'npx gaspass-sdk # reject: Decision 9, exit 2 (the guard working)',
+    '[![GasPass Overview, HISTORICAL capture 2026-12-14](docs/screenshots/royal-2026-12-14/overview-desktop-royal-live.png)](x)',
+  ].join('\n'),
+  formDraft: `## 4. Short description (~120 words)\n\n\`\`\`\n${shortBlock}\n\`\`\``,
+  formFrozen: `Short description:\n\n\`\`\`\n${shortBlock}\n\`\`\``,
+};
+
+test('first impression: consistent head + form blocks pass', () => {
+  assert.deepEqual(checkFirstImpression(goodFirst), []);
+});
+
+test('first impression: real repo README + form blocks pass', () => {
+  assert.deepEqual(
+    checkFirstImpression({
+      readme: readFileSync(join(root, 'README.md'), 'utf8'),
+      formDraft: readFileSync(join(root, 'docs', 'submission', 'FINAL_FORM_DRAFT.md'), 'utf8'),
+      formFrozen: readFileSync(join(root, 'docs', 'submission', 'FORM_TRACK1_FROZEN.md'), 'utf8'),
+    }),
+    [],
+  );
+});
+
+test('first impression: undated 205-only proof line fails', () => {
+  const bad = { ...goodFirst, readme: goodFirst.readme.replace(' (204.997850804 PROS remains)', '') };
+  assert.ok(checkFirstImpression(bad).some((p) => p.includes('remaining locked balance')));
+});
+
+test('first impression: current/LIVE screenshot alt fails', () => {
+  const bad = {
+    ...goodFirst,
+    readme: goodFirst.readme.replace(
+      'GasPass Overview, HISTORICAL capture 2026-12-14',
+      'GasPass Overview — current royal blue, LIVE Pharos Atlantic read-only capture 2026-12-14',
+    ),
+  };
+  assert.ok(checkFirstImpression(bad).some((p) => p.includes('alt text')));
+});
+
+test('first impression: draft/frozen short description drift fails', () => {
+  const bad = { ...goodFirst, formFrozen: goodFirst.formFrozen.replace('99/99', '98/99') };
+  const problems = checkFirstImpression(bad);
+  assert.ok(problems.some((p) => p.includes('differs between')));
+});
+
+test('first impression: overlong short description fails', () => {
+  const long = `${shortBlock} ${'filler '.repeat(130)}`.trim();
+  const bad = {
+    ...goodFirst,
+    formDraft: goodFirst.formDraft.replace(shortBlock, long),
+    formFrozen: goodFirst.formFrozen.replace(shortBlock, long),
+  };
+  assert.ok(checkFirstImpression(bad).some((p) => p.includes('words')));
 });

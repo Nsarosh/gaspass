@@ -104,8 +104,8 @@ across 57 files: 880 plain `it(…)` plus 23 parameterised
 and the same search for `it.each`; re-measured 2026-12-16).
 Vitest executes one case per parameter row, so the parameterised
 and loop-generated declarations expand beyond the declaration
-count: the net expansion is 1,077 − 903 = 174 executed cases, and
-903 + 174 = 1,077, matching the SDK suite's **1,077/1,077**.
+count: the net expansion is 1,083 − 903 = 174 executed cases, and
+903 + 174 = 1,083, matching the SDK suite's **1,083/1,083**.
 
 So the declaration count is a floor set by the source text, and the
 runner total is the executed-case count the gates above enforce;

@@ -1,5 +1,55 @@
 # CHANGELOG — GasPass
 
+## Unreleased — Improvement session (2026-12-16, base `8d074cf`)
+
+- Judge first impression: README proof line dates the 205 PROS
+  lock and states the 204.997850804 PROS remaining balance,
+  counts line carries the +53 repo-only gap, 60-second verify
+  scoped honestly with exit codes labelled, screenshot alt text
+  HISTORICAL, hero names Pharos Atlantic and labels the
+  ERC-4337 ledger as a separate rail, form short description
+  151 -> 123 words with every fact kept.
+- Developer experience: CLI `--version`/`help`/typo suggestions,
+  fresh-clone bin prints a build hint instead of a stack trace,
+  Node >=20.19 synced. SDK 1,077 -> **1,083/1,083** (57 files,
+  +6 regression tests; published npm v0.1.35 suite stays
+  1,030/1,030, +53 repo-only, publish is a separate owner
+  decision).
+- Docs/gates: see the S3 entry below (check 15 mirrors,
+  evidence-index reverse completeness, nativeDeclines bound,
+  counts-manifest 165 checks). Counts otherwise unchanged:
+  app 1,911/1,911, detector 404/404, monitor 76/76, claims
+  99/99, Foundry 1,954, bundle 155 files; native proof
+  unchanged: 21 sponsored, 8 declines, locked
+  204.997850804 PROS. No contract edit, form submit/email/
+  wallet/live tx/npm publish/demo upload in this pass.
+
+## Unreleased — Improvement S3 docs/evidence/gates (2026-12-16, base `8d074cf`)
+
+- Docs: sdk/CHANGELOG Unreleased synced to repo suite
+  **1,083/1,083** (57 files, +53 repo-only; it still stated
+  1,050/1,050, 56 files, +20); SUBMISSION_PROOF cumulative
+  sentence now names the round-3 +8 step before the 21 total
+  (2 + 6 M + 5 F alone is 13); evidence index now cites all
+  evidence dirs (native-funding-live, native-sponsor-live,
+  native-sponsor-deploy, r23-closure, r23-redeploy-prep,
+  fixall-s2 were uncited); CI detector/monitor comment
+  corrected to 404 / 76.
+- Gates: doc-claims check 15 (generic byte-identical bundle
+  mirrors for evidence/, deployment/*.json, submission/;
+  sdk/CHANGELOG Unreleased bound to counts-manifest; CI
+  exact-count comment bound to manifest; seven more named
+  feature-ui/audit mirror pairs); evidence-index gate gains
+  reverse completeness (every evidence/ dir cited);
+  counts-manifest gains nativeDeclines 8 bound to the recorded
+  decline evidence (6 decline-batch + round-3 D4/D7, decisions
+  unique) — 163 -> **165 checks**. Counts otherwise unchanged:
+  SDK 1,083/1,083 (published npm v0.1.35 suite 1,030/1,030),
+  app 1,911/1,911, detector 404/404, monitor 76/76, claims
+  99/99, Foundry 1,954, bundle 155 files; native proof
+  unchanged: 21 sponsored, 8 declines, locked
+  204.997850804 PROS.
+
 ## Unreleased — Bug-hunt round 2 (2026-12-16, base `9bec2c1`)
 
 - SDK: wallet provider errors sanitized (no raw message/cause

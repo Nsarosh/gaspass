@@ -11,8 +11,9 @@
  * These tests pin that contract and that the READMEs document the
  * command that actually resolves.
  */
-import { execFileSync } from 'node:child_process';
-import { accessSync, constants, readFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { accessSync, constants, copyFileSync, mkdtempSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -50,6 +51,27 @@ describe('npx try-it bin contract', () => {
       { encoding: 'utf8' },
     );
     expect(out).toContain('matches examples/preflight-cli.ts');
+  });
+
+  it('fresh clone without install/build gets a fix-it message, not a stack trace', () => {
+    // Copy only the bin into a bare tree: no node_modules (viem
+    // missing) and no dist/. First-run DX: the error must name the
+    // one-time commands instead of dumping ERR_MODULE_NOT_FOUND.
+    const root = mkdtempSync(join(tmpdir(), 'gaspass-bin-'));
+    try {
+      mkdirSync(join(root, 'bin'));
+      copyFileSync(join(sdkRoot, 'bin', 'preflight.js'), join(root, 'bin', 'preflight.js'));
+      const res = spawnSync(process.execPath, [join(root, 'bin', 'preflight.js'), '--help'], {
+        encoding: 'utf8',
+      });
+      expect(res.status).toBe(1);
+      expect(res.stderr).toContain('npm --prefix sdk ci && npm --prefix sdk run build');
+      expect(res.stderr).toContain('npx gaspass-sdk --help');
+      expect(res.stderr).not.toContain('ERR_MODULE_NOT_FOUND');
+      expect(res.stderr).not.toContain('at Object.');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it('READMEs document the resolving npx command, not the 404 one', () => {

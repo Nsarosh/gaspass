@@ -23,7 +23,7 @@ The submission form has not been submitted; organizer reply received 2026-12-12 
 (https://github.com/Nsarosh/gaspass, `main`, MIT), hosted read-only
 demo (https://nsarosh.github.io/gaspass/), demo v13 (2:51/171 s, English voiceover + captions)
 and npm `gaspass-sdk` v0.1.35 are live (owner-approved). Current
-counts: Foundry 1,954/0/0, SDK 1,077/1,077 (57 files, 357 exports; published npm `gaspass-sdk@0.1.35` suite 1,030/1,030), app 1,911/1,911, detector 404/404, monitor 76/76, claims 99/99 (20 claims).
+counts: Foundry 1,954/0/0, SDK 1,083/1,083 (57 files, 357 exports; published npm `gaspass-sdk@0.1.35` suite 1,030/1,030), app 1,911/1,911, detector 404/404, monitor 76/76, claims 99/99 (20 claims).
 
 ## Start here
 
@@ -113,7 +113,7 @@ counts: Foundry 1,954/0/0, SDK 1,077/1,077 (57 files, 357 exports; published npm
 ## Current verified numbers
 
 Foundry 1,954 passed / 0 failed / 0 skipped (124 suites);
-SDK 1,077/1,077 (57 files, 357 exports; published npm
+SDK 1,083/1,083 (57 files, 357 exports; published npm
 `gaspass-sdk@0.1.35` suite 1,030/1,030; bundler transport
 live-proven via self-hosted shim (op6), no public bundler);
 app 1,911/1,911; detector 404/404; monitor 76/76;

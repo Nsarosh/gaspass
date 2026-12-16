@@ -24,7 +24,7 @@ boundary rejects it and what fixes it?
 
 > **Published:** the allowlist / `--tx-data` / proof-bundle surface
 > described here ships in npm `gaspass-sdk` v0.1.35 (SDK suite
-> published suite 1,030/1,030; repo suite 1,077/1,077, +47 repo-only; previous v0.1.31 suite was 866).
+> published suite 1,030/1,030; repo suite 1,083/1,083, +53 repo-only; previous v0.1.31 suite was 866).
 
 Source: `sdk/examples/preflight-cli.ts`, wrapping `simulatePolicy`
 (`sdk/SIMULATION.md`) and `explainSimulation` /
@@ -44,6 +44,14 @@ npm --prefix sdk install   # once; may need network
 npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02
 npm --prefix sdk run preflight -- --help
 ```
+
+Repo-only, not yet in the published v0.1.35 bin (next publish):
+`gaspass-sdk --version` prints the package version, `gaspass-sdk
+help` / `help doctor` / `help audit` print the matching help, and a
+typo'd flag suggests the closest known flag (`--gas-lmit` -> "did
+you mean --gas-limit?"). In a fresh clone, running the bin before
+the one-time install/build prints those commands instead of a raw
+module-not-found stack trace.
 
 | Flag | Meaning |
 |---|---|

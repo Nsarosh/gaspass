@@ -115,7 +115,7 @@ jobs:
       # Exact test-case count gate (same pattern as the app job):
       # the log is parsed by scripts/check-suite-test-count.mjs and
       # must equal counts-manifest sdkTests/sdkTestFiles exactly
-      # (1,077 tests, 57 files, 0 failed/skipped) — a deleted case
+      # (1,083 tests, 57 files, 0 failed/skipped) — a deleted case
       # cannot leave CI green under a stale headline count.
       - name: SDK tests + coverage ratchet (exact count gate)
         shell: bash
@@ -352,7 +352,7 @@ jobs:
       # judge-repro.sh, verify-claims pins, CI MIN_PASSED, README,
       # submission-bundle tree) and fails with file:line/field on
       # drift. It also pins the published npm suite (1,030 for
-      # 0.1.35, repo suite 1,077/1,077, +47 repo-only) and bans any
+      # 0.1.35, repo suite 1,083/1,083, +53 repo-only) and bans any
       # judge-facing doc misstating the published count. Its mutation test
       # proves the gate can fail (locked +1 wei, sender delta
       # 1 wei, claims 98/99, previous npm version, misstated
@@ -385,7 +385,7 @@ jobs:
       # Exact test-case count gates (same pattern as the app job):
       # each log is parsed by scripts/check-suite-test-count.mjs
       # and must equal counts-manifest detectorTests/monitorTests
-      # exactly (397 / 76, OK, 0 skipped) — a deleted case cannot
+      # exactly (404 / 76, OK, 0 skipped) — a deleted case cannot
       # leave CI green under a stale headline count. Node 22 was
       # set up above for the doc-consistency gate.
       - name: Detector tests (exact count gate)

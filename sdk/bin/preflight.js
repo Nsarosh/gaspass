@@ -39,10 +39,26 @@
  * 0 Approved, 8 GasLimitTooHigh, 9 InsufficientBudget.
  */
 import { createHash } from 'node:crypto';
-import { realpathSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { createPublicClient, http } from 'viem';
-import { diagnoseNativeSponsorship, explainSimulation, fetchNativeDoctorReads, formatNativeDoctorReport, formatQuotaExplanation, PHAROS_ATLANTIC_CHAIN_ID, PHAROS_ATLANTIC_RPC_URL, simulatePolicy, } from '../dist/index.js';
+const { createPublicClient, http } = await import('viem').catch((error) => {
+    if (error && error.code === 'ERR_MODULE_NOT_FOUND') {
+        console.error('gaspass-sdk: cannot load ' + "viem" + ' — dependencies or the SDK build are missing.');
+        console.error('In a clone, run once:  npm --prefix sdk ci && npm --prefix sdk run build');
+        console.error('Or use the published package:  npx gaspass-sdk --help');
+        process.exit(1);
+    }
+    throw error;
+});
+const { diagnoseNativeSponsorship, explainSimulation, fetchNativeDoctorReads, formatNativeDoctorReport, formatQuotaExplanation, PHAROS_ATLANTIC_CHAIN_ID, PHAROS_ATLANTIC_RPC_URL, simulatePolicy, } = await import('../dist/index.js').catch((error) => {
+    if (error && error.code === 'ERR_MODULE_NOT_FOUND') {
+        console.error('gaspass-sdk: cannot load ' + "../dist/index.js" + ' — dependencies or the SDK build are missing.');
+        console.error('In a clone, run once:  npm --prefix sdk ci && npm --prefix sdk run build');
+        console.error('Or use the published package:  npx gaspass-sdk --help');
+        process.exit(1);
+    }
+    throw error;
+});
 export const PREFLIGHT_EXIT = Object.freeze({ accept: 0, usage: 1, reject: 2, limited: 3 });
 const DEFAULT_WALLET = '0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54'; // evidence wallet A
 const DEFAULT_TARGET = '0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983'; // ReferenceApp
@@ -63,6 +79,41 @@ function describeCliValue(raw) {
 }
 function describeUnknownArg(arg) {
     return /^--[a-z][a-z0-9-]{0,63}$/.test(arg) ? arg : describeCliValue(arg);
+}
+/**
+ * Closest known flag for a typo'd one (`--gas-lmit` -> `--gas-limit`),
+ * or undefined when nothing is close. Only flag-shaped input is ever
+ * compared or echoed, so a pasted credential still never prints.
+ * Edit distance is capped at 2: beyond that a suggestion is a guess.
+ */
+function suggestFlag(arg, known) {
+    if (!/^--[a-z][a-z0-9-]{0,63}$/.test(arg))
+        return undefined;
+    let best;
+    let bestDist = 3;
+    for (const flag of known) {
+        if (Math.abs(flag.length - arg.length) > 2)
+            continue;
+        let prev = Array.from({ length: flag.length + 1 }, (_, i) => i);
+        for (let i = 1; i <= arg.length; i += 1) {
+            const cur = [i];
+            for (let j = 1; j <= flag.length; j += 1) {
+                cur.push(Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (arg[i - 1] === flag[j - 1] ? 0 : 1)));
+            }
+            prev = cur;
+        }
+        const dist = prev[flag.length];
+        if (dist < bestDist) {
+            bestDist = dist;
+            best = flag;
+        }
+    }
+    return bestDist <= 2 ? best : undefined;
+}
+function unknownArgError(arg, known, hint) {
+    const suggestion = suggestFlag(arg, known);
+    const didYouMean = suggestion ? ` — did you mean ${suggestion}?` : '';
+    return new PreflightUsageError(`Unknown argument: ${describeUnknownArg(arg)}${didYouMean} (try ${hint})`);
 }
 export const PREFLIGHT_HELP = `GasPass preflight guard — PREFLIGHT ONLY, no transaction sent.
 
@@ -110,7 +161,9 @@ Options:
   --proof-bundle                 Print only the hash-sealed proof
                                  bundle JSON (exact reserve model, no
                                  buffer; SHA-256 hash, not a signature).
-  --help                         This text.
+  --help                         This text (also: help, help doctor,
+                                 help audit).
+  --version                      Print the gaspass-sdk version and exit.
 
 Value flags also accept --flag=value. Thousands separators must be
 correctly grouped (150,000); a comma is never a decimal point.
@@ -313,7 +366,7 @@ export function parsePreflightArgs(argv) {
                 throw new PreflightUsageError(`${name} takes no value.`);
             }
             if (!VALUE_FLAGS.has(name) && !REPEATABLE_FLAGS.has(name)) {
-                throw new PreflightUsageError(`Unknown argument: ${describeUnknownArg(name)} (try --help)`);
+                throw unknownArgError(name, [...VALUE_FLAGS, ...REPEATABLE_FLAGS, ...BOOLEAN_FLAGS, '--version'], '--help');
             }
             if (value === '')
                 throw new PreflightUsageError(`${name} needs a value.`);
@@ -327,7 +380,7 @@ export function parsePreflightArgs(argv) {
             }
         }
         else {
-            throw new PreflightUsageError(`Unknown argument: ${describeUnknownArg(arg)} (try --help)`);
+            throw unknownArgError(arg, [...VALUE_FLAGS, ...REPEATABLE_FLAGS, ...BOOLEAN_FLAGS, '--version'], '--help');
         }
     }
     if (help) {
@@ -849,7 +902,7 @@ export function parseDoctorArgs(argv) {
                 throw new PreflightUsageError(`${name} takes no value.`);
             }
             if (!DOCTOR_VALUE_FLAGS.has(name)) {
-                throw new PreflightUsageError(`Unknown argument: ${describeUnknownArg(name)} (try doctor --help)`);
+                throw unknownArgError(name, [...DOCTOR_VALUE_FLAGS, '--json', '--help'], 'doctor --help');
             }
             if (value === '')
                 throw new PreflightUsageError(`${name} needs a value.`);
@@ -858,7 +911,7 @@ export function parseDoctorArgs(argv) {
             values.set(name, value);
         }
         else {
-            throw new PreflightUsageError(`Unknown argument: ${describeUnknownArg(arg)} (try doctor --help)`);
+            throw unknownArgError(arg, [...DOCTOR_VALUE_FLAGS, '--json', '--help'], 'doctor --help');
         }
     }
     const base = {
@@ -1320,7 +1373,7 @@ export function parseAuditArgs(argv) {
                 throw new PreflightUsageError(`${name} takes no value.`);
             }
             if (!AUDIT_VALUE_FLAGS.has(name)) {
-                throw new PreflightUsageError(`Unknown argument: ${describeUnknownArg(name)} (try audit --help)`);
+                throw unknownArgError(name, [...AUDIT_VALUE_FLAGS, '--json', '--help'], 'audit --help');
             }
             if (value === '')
                 throw new PreflightUsageError(`${name} needs a value.`);
@@ -1329,7 +1382,7 @@ export function parseAuditArgs(argv) {
             values.set(name, value);
         }
         else {
-            throw new PreflightUsageError(`Unknown argument: ${describeUnknownArg(arg)} (try audit --help)`);
+            throw unknownArgError(arg, [...AUDIT_VALUE_FLAGS, '--json', '--help'], 'audit --help');
         }
     }
     const base = {
@@ -1711,25 +1764,69 @@ export async function mainAudit(argv, io = {
         return AUDIT_EXIT.usage;
     }
 }
+/**
+ * Package version for `--version`, read from the package.json beside
+ * this file's parent directory — the same relative layout in a clone
+ * (sdk/examples/ -> sdk/package.json), in the shipped bin
+ * (sdk/bin/ -> sdk/package.json), and in the npm tarball. A developer
+ * comparing the installed CLI against the docs (published v0.1.35 vs
+ * a repo checkout) needs this without opening node_modules. Any read
+ * or shape failure reports 'unknown' rather than crashing the CLI.
+ */
+export function cliVersion() {
+    try {
+        const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+        return typeof pkg.version === 'string' && pkg.version !== ''
+            ? pkg.version
+            : 'unknown';
+    }
+    catch {
+        return 'unknown';
+    }
+}
+/**
+ * Whole-CLI dispatch: subcommands, `help [doctor|audit]`, and
+ * `--version`/`-v` beside the default preflight guard. Returns the
+ * exit code instead of calling process.exit, like the mains above.
+ */
+export async function mainCli(argv, io = {
+    out: (t) => console.log(t),
+    err: (t) => console.error(t),
+}) {
+    const [first, second] = argv;
+    if (first === '--version' || first === '-v') {
+        io.out(`gaspass-sdk ${cliVersion()}`);
+        return PREFLIGHT_EXIT.accept;
+    }
+    if (first === 'help') {
+        if (second === undefined) {
+            io.out(PREFLIGHT_HELP);
+            return PREFLIGHT_EXIT.accept;
+        }
+        if (second === 'doctor') {
+            io.out(DOCTOR_HELP);
+            return PREFLIGHT_EXIT.accept;
+        }
+        if (second === 'audit') {
+            io.out(AUDIT_HELP);
+            return PREFLIGHT_EXIT.accept;
+        }
+        io.err(`preflight: Unknown help topic: ${describeCliValue(second)} (try help, help doctor, or help audit).`);
+        return PREFLIGHT_EXIT.usage;
+    }
+    if (first === 'audit')
+        return mainAudit(argv.slice(1), io);
+    if (first === 'doctor')
+        return mainDoctor(argv.slice(1), io);
+    return main(argv, io);
+}
 // Resolve symlinks: npm installs bins as node_modules/.bin symlinks, so
 // argv[1] is the link path while import.meta.url is the real path.
 const invokedAsScript = process.argv[1] !== undefined &&
     import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
 if (invokedAsScript) {
-    const argv = process.argv.slice(2);
-    if (argv[0] === 'audit') {
-        mainAudit(argv.slice(1)).then((code) => { process.exitCode = code; }, (error) => {
-            console.error(`audit: ${error instanceof Error ? error.message : String(error)}`);
-            process.exitCode = AUDIT_EXIT.usage;
-        });
-    }
-    else if (argv[0] === 'doctor') {
-        mainDoctor(argv.slice(1)).then((code) => { process.exitCode = code; }, (error) => {
-            console.error(`doctor: ${error instanceof Error ? error.message : String(error)}`);
-            process.exitCode = DOCTOR_EXIT.usage;
-        });
-    }
-    else {
-        process.exitCode = main(argv);
-    }
+    mainCli(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => {
+        console.error(`gaspass-sdk: ${error instanceof Error ? error.message : String(error)}`);
+        process.exitCode = PREFLIGHT_EXIT.usage;
+    });
 }

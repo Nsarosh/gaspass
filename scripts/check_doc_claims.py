@@ -108,6 +108,20 @@ Checks, offline, from the repo root:
     repo evidence tree; and the form paste blocks must disclose
     the published-suite / repo-only gap beside the repo count.
 
+15. Mirror completeness + current-surface leftovers
+    (2026-12-16 S3): every bundle copy under evidence/,
+    deployment/*.json and submission/ is byte-identical to its
+    repo source (only claims.json, native-sponsor.json and the
+    four native-proof dirs were bound before, so e.g. a lagging
+    deployment/atlantic-testnet.json or evidence/native-funding-
+    live copy passed); the sdk/CHANGELOG.md Unreleased section
+    (excluded from the stale sweeps as history) must state the
+    counts-manifest repo suite / file count / repo-only gap —
+    it still stated 1,050/1,050 (56 files, +20 repo-only) after
+    round 2 moved the repo to 1,083/1,083 (57 files, +47); and
+    the CI detector/monitor exact-count comment must match the
+    manifest (it still said 397 / 76 at detector 404).
+
 Exit 0 = pass, 1 = fail (each failure printed). No network, no writes.
 """
 import json
@@ -370,7 +384,6 @@ STALE = [
     "SDK 919 / app 2,002 are",     # current headline is SDK 939 / app 2,050 (bug-hunt recount)
     "919/919",                     # SDK is 939/939 (bug-hunt S1 +20, 2026-12-15); plain 919 stays legitimate as labelled recount history
     "SDK 919 / app 2,050 are",     # current headline is SDK 939 / app 2,050 (bug-hunt recount)
-    "+53 repo-only",               # gap vs published 866 is +73 (bug-hunt recount); "+53 were repo-only" stays legitimate history
     "53 newer",                    # 73 newer unpublished vs npm 866 (bug-hunt recount)
     "53-test gap",                 # 73-test gap vs npm 866 (bug-hunt recount)
     "docs now cite 2,002",         # docs cite 2,050 (health-gauge recount)
@@ -475,17 +488,20 @@ STALE = [
     "+18 repo-only",               # gap closed by npm v0.1.33 publish (999 = repo then; 1,030 = repo at v0.1.35, 2026-12-16)
     "SDK 999/999",                 # repo SDK is 1,030/1,030 (bug-hunt integration 2026-12-16, published in v0.1.35); plain 999 stays legitimate as the v0.1.33/v0.1.34 published suite / labelled recount step (check 13)
     "SDK **999/999**",             # ditto, headline form
-    "999/999 (53 files",           # current repo suite is 1,077/1,077 (57 files); plain 999 stays legitimate as the v0.1.33/v0.1.34 published suite / labelled recount step
+    "999/999 (53 files",           # current repo suite is 1,083/1,083 (57 files); plain 999 stays legitimate as the v0.1.33/v0.1.34 published suite / labelled recount step
     "| 999/999 |",                 # bare table-cell form (EVALUATOR_CHECKLIST SDK-suite row, A-Z S3 2026-12-16); check 13 covers the other bare forms
     "999/999 published suite",     # reversed published form (FAQ/PREFLIGHT_CLI, A-Z S3); published v0.1.35 suite is 1,030/1,030
     "+ 999/999 +",                 # counts-list form (submission README index, A-Z S3)
     "(999 repo = published)",      # unscoped equality form (sdk/README reconcile line mislabelled v0.1.35, A-Z S3); "(999 repo = published then)" stays legitimate history
-    "SDK 1,050/1,050",              # repo SDK is 1,077/1,077 (bug-hunt round 2, 2026-12-16); plain 1,050 stays legitimate as labelled recount history
+    "SDK 1,050/1,050",              # repo SDK is 1,083/1,083 (bug-hunt round 2, 2026-12-16); plain 1,050 stays legitimate as labelled recount history
     "SDK **1,050/1,050**",          # ditto, headline form
-    "1,050/1,050 (56 files",        # ditto, file-count form; current is 1,077/1,077 (57 files)
+    "1,050/1,050 (56 files",        # ditto, file-count form; current is 1,083/1,083 (57 files)
     "1,907/1,907",                  # app is 1,911/1,911 (bug-hunt round 2); plain 1,907 stays legitimate as labelled recount history
     "403/403",                      # detector is 404/404 (bug-hunt round 2); plain 403 stays legitimate as labelled recount history
-    "+20 repo-only",                # published 1,030 vs repo 1,077 is +47 repo-only (bug-hunt round 2); "+20 repo-only then" stays legitimate history
+    "+20 repo-only",                # published 1,030 vs repo 1,083 is +53 repo-only; "+20 repo-only then" stays legitimate history
+    "+47 repo-only",                # published 1,030 vs repo 1,083 is +53 repo-only (improvement session); "+47 repo-only then" stays legitimate history
+    "SDK 1,077/1,077",              # repo SDK is 1,083/1,083 (improvement session, 2026-12-16); plain 1,077 stays legitimate as labelled recount history
+    "SDK **1,077/1,077**",          # ditto, headline form
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately
@@ -549,6 +565,21 @@ MIRROR_PAIRS = [
      "submission-bundle/feature-ui/DASHBOARD_GUIDE.md"),
     ("app/DASHBOARD_GUIDE.md",
      "submission-bundle/feature-ui/APP_DASHBOARD_GUIDE.md"),
+    # Identical feature-ui/audit mirrors that were not named pairs
+    # (2026-12-16 S3): a source-only edit lagged the bundle green.
+    ("sdk/SIMULATION.md", "submission-bundle/feature-ui/SIMULATION.md"),
+    ("sdk/EXPLAINABILITY.md",
+     "submission-bundle/feature-ui/EXPLAINABILITY.md"),
+    ("sdk/INTEGRATION_GUIDE.md",
+     "submission-bundle/feature-ui/INTEGRATION_GUIDE.md"),
+    ("docs/HOSTED_DEMO_PLAN.md",
+     "submission-bundle/feature-ui/HOSTED_DEMO_PLAN.md"),
+    ("docs/R23_STREAMS_HARDENING.md",
+     "submission-bundle/feature-ui/R23_STREAMS_HARDENING.md"),
+    ("contracts/AUTHORIZATION_SPEC.md",
+     "submission-bundle/feature-ui/AUTHORIZATION_SPEC.md"),
+    ("docs/ROUND4_CONTRACTS_SECURITY.md",
+     "submission-bundle/audit/ROUND4_CONTRACTS_SECURITY.md"),
 ]
 
 # "**N** <up to 60 non-paren chars> (a + b + ...)" — integers only,
@@ -1182,8 +1213,11 @@ def main():
                 failures.append(
                     f"superseded SDK suite count in {rel}: '999/999' "
                     f"without a history label (repo suite is "
-                    f"1,050/1,050, published npm v0.1.35 suite "
-                    f"1,030/1,030; label "
+                    f"{counts_manifest.get('sdkTests', 0):,}/"
+                    f"{counts_manifest.get('sdkTests', 0):,}, published "
+                    f"npm v{counts_manifest.get('npmVersion')} suite "
+                    f"{counts_manifest.get('publishedSdkTests', 0):,}/"
+                    f"{counts_manifest.get('publishedSdkTests', 0):,}; label "
                     f"v0.1.33/v0.1.34 history as such): "
                     f"{text[max(0, m.start() - 60):m.end() + 60]!r}"
                 )
@@ -1275,6 +1309,80 @@ def main():
                     f"{published_fmt} and +{gap} repo-only beside "
                     f"the repo SDK count"
                 )
+
+    # Check 15 (2026-12-16 S3): generic bundle byte-mirrors.
+    # MANIFEST rows bind bundle files to themselves, not to their
+    # sources, so a source-only edit left the bundle copy lagging
+    # with every gate green except for the few named pairs.
+    for dirpath, _dirs, files in os.walk(bundle_root):
+        for name in sorted(files):
+            mirror = os.path.relpath(os.path.join(dirpath, name), ROOT)
+            rel_bundle = os.path.relpath(mirror, "submission-bundle")
+            if rel_bundle.startswith("evidence/"):
+                source = rel_bundle
+            elif rel_bundle.startswith("deployment/") and name.endswith(".json"):
+                source = os.path.join("deployments", name)
+            elif rel_bundle.startswith("submission/"):
+                source = os.path.join("docs/submission", name)
+            else:
+                continue
+            if not os.path.exists(os.path.join(ROOT, source)):
+                failures.append(
+                    f"bundle copy without source: {mirror} "
+                    f"(expected source {source})"
+                )
+            elif open(os.path.join(ROOT, source), "rb").read() != open(
+                os.path.join(ROOT, mirror), "rb"
+            ).read():
+                failures.append(
+                    f"bundle mirror out of sync: {mirror} != {source} "
+                    f"(byte-identical copy required; re-sync the "
+                    f"bundle copy from its source)"
+                )
+    # sdk/CHANGELOG.md Unreleased is current state, not history:
+    # it must carry the manifest repo headline. Older Unreleased
+    # steps stay legitimate only labelled "then".
+    changelog = read("sdk/CHANGELOG.md")
+    unreleased = changelog.split("## Unreleased", 1)[-1].split("\n## ", 1)[0]
+    unreleased_norm = re.sub(r"\s+", " ", unreleased)
+    sdk_headline = f"{counts_manifest.get('sdkTests', 0):,}"
+    published_headline = f"{counts_manifest.get('publishedSdkTests', 0):,}"
+    gap_now = counts_manifest.get("sdkTests", 0) - counts_manifest.get(
+        "publishedSdkTests", 0
+    )
+    for needle, what in (
+        (f"{sdk_headline}/{sdk_headline}", "repo suite"),
+        (f"({counts_manifest.get('sdkTestFiles')} files", "SDK file count"),
+        (f"{published_headline}/{published_headline}", "published suite"),
+        (f"+{gap_now} repo-only", "repo-only gap"),
+    ):
+        if needle not in unreleased_norm:
+            failures.append(
+                f"sdk/CHANGELOG.md Unreleased: {what} {needle!r} not "
+                f"stated (counts-manifest is the source of truth; "
+                f"the Unreleased section is current state, not "
+                f"history)"
+            )
+    for m in re.finditer(r"\+(\d+) repo-only(?! then)", unreleased_norm):
+        if int(m.group(1)) != gap_now:
+            failures.append(
+                f"sdk/CHANGELOG.md Unreleased: stale gap "
+                f"'+{m.group(1)} repo-only' (current gap is "
+                f"+{gap_now}; label superseded steps 'then')"
+            )
+    # CI exact-count comment must match the manifest it enforces.
+    ci_text = read(".github/workflows/ci.yml")
+    m = re.search(r"exactly \((\d+) / (\d+), OK, 0 skipped\)", ci_text)
+    if not m or (int(m.group(1)), int(m.group(2))) != (
+        counts_manifest.get("detectorTests"),
+        counts_manifest.get("monitorTests"),
+    ):
+        failures.append(
+            ".github/workflows/ci.yml: detector/monitor exact-count "
+            f"comment {m.groups() if m else None} != counts-manifest "
+            f"({counts_manifest.get('detectorTests')} / "
+            f"{counts_manifest.get('monitorTests')})"
+        )
 
     if failures:
         print("doc-claims gate: FAIL")

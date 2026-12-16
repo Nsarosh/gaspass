@@ -3,8 +3,8 @@
 **Submission status (2026-12-15): NOT submitted yet** — final
 proof-pack form due before 19 Dec 2026, 21:59 Asia/Dhaka
 (23:59 UTC+8); owner go + live-form screenshot first.
-Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,911/1,911; npm `gaspass-sdk` v0.1.35, published suite 1,030/1,030; repo suite 1,077/1,077 (+47 repo-only, not yet published)); the 2026-12-15 date above is the native-proof/status date, not the count-sync date.
-**Current counts:** Foundry 1,954 · SDK 1,077/1,077 · app 1,911 ·
+Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,911/1,911; npm `gaspass-sdk` v0.1.35, published suite 1,030/1,030; repo suite 1,083/1,083 (+53 repo-only, not yet published)); the 2026-12-15 date above is the native-proof/status date, not the count-sync date.
+**Current counts:** Foundry 1,954 · SDK 1,083/1,083 · app 1,911 ·
 detector 404/404 · monitor 76/76 ·
 claims 99/99 · npm `gaspass-sdk` v0.1.35 · demo v13.
 Any different count in this draft is labelled **historical**
@@ -38,7 +38,7 @@ Current state, stated once here and used throughout:
   control [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) status 1 (Dec-13), then 11 more sponsored Dec-15 (M 6 + F 5, to 13 sponsored) and 8 round-3 sponsored Dec-16 (to 21; 2 + 6 M + 5 F + 8 round-3), sender delta 0 on all 21, budgets 0/0 fail-closed;
   vault active until judging ends, remainder returns to Event Treasury
   `0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B`; final proof-pack form due before Dec 19 23:59 UTC+8.
-- Counts: Foundry 1,954/0/0, SDK 1,077/1,077 in repo (published npm gaspass-sdk@0.1.35 suite 1,030/1,030, +47 repo-only regression tests not yet published), app 1,911/1,911, detector 404/404, monitor 76/76.
+- Counts: Foundry 1,954/0/0, SDK 1,083/1,083 in repo (published npm gaspass-sdk@0.1.35 suite 1,030/1,030, +53 repo-only regression tests not yet published), app 1,911/1,911, detector 404/404, monitor 76/76.
   npm `gaspass-sdk` v0.1.35 published (`npm install gaspass-sdk`;
   preflight CLI `npx gaspass-sdk`). Node floor ≥ 20.19.
 - Live UserOps: op1 failed AA95 (disclosed); op2–op5 succeeded via
@@ -124,7 +124,7 @@ GasPass
 ## 2. Tagline (one line)
 
 ```
-Native Pharos gas sponsorship with policy caps and wei-exact settlement: 205 PROS locked, 21 sponsored transactions, sender paid 0 wei on every one.
+Native Pharos gas sponsorship, policy-capped, wei-exact: 21 sponsored txs, sender paid 0 wei on every one; 204.997850804 of 205 PROS still locked.
 ```
 
 Short variant (≤100 chars):
@@ -148,20 +148,18 @@ supporting components, not the selected track.]
 ```
 GasPass is native-first gas-sponsorship policy infrastructure for
 Pharos Atlantic (chain ID 688689), entered as a Custom willPay Policy
-Contract: GasPassNativeSponsor enforces per-sender caps,
+Contract. GasPassNativeSponsor enforces per-sender caps,
 deny-by-default target/selector allowlists, replay protection and
-freeze on native sponsored transactions (type 0x53), with
-reserve-kept-on-revert quota settlement and locked funds paying only
-the actual fee. The organizer locked 205 PROS for it, and the live
-proof is 21 sponsored transactions (2 + 6 + 5 + 8 round-3) with
-sender delta 0 wei on every one plus 8 decline broadcasts covering
-all 8 decision codes on-chain, leaving 204.997850804 PROS locked
-wei-exact and budgets 0/0 fail-closed. The same policy layer ships
-as an ERC-4337 paymaster system with a TypeScript SDK + CLI on npm
-(gaspass-sdk v0.1.35: audit, doctor and preflight commands) for
-offline policy simulation and wei-exact receipt reconciliation,
-reproducible from the public repo with Verify-All 17 PASS / 0 FAIL /
-1 N/A, ./judge-repro.sh 7/7 and claims 99/99.
+freeze on native sponsored transactions (type 0x53); quota keeps the
+worst-case reserve, locked funds pay only the actual fee. The
+organizer locked 205 PROS; live proof is 21 sponsored transactions
+with sender delta 0 wei on every one, plus 8 decline broadcasts
+covering all 8 decision codes on-chain, leaving 204.997850804 PROS
+locked wei-exact, budgets 0/0 fail-closed. The same policy layer
+ships as an ERC-4337 paymaster with a TypeScript SDK + CLI on npm
+(gaspass-sdk v0.1.35) for offline simulation and wei-exact
+reconciliation: Verify-All 17 PASS / 0 FAIL / 1 N/A,
+./judge-repro.sh 7/7, claims 99/99.
 ```
 
 ## 5. Long description
@@ -407,7 +405,7 @@ only; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C81
 QuotaEngine retroactive caps (a cap set/tightened after reserve binds
 the live reservation and its settlement), a defender foreign-policy
 guard, on-chain allowlist scope validation mirroring the SDK, and
-timelock/multisig readiness tests. Tests: SDK 1,077/1,077 (incl. 30 preflight-CLI tests and 5 slim-example drift-guard tests, 36 bundler-transport mock tests, 23 runway-forecast, 15 ERC-7677 paymaster-RPC and 10 ERC-7769 bundler-identity tests; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool), dashboard app 1,911/1,911, detector 404/404, monitor 76/76; Foundry 1,954 passed /
+timelock/multisig readiness tests. Tests: SDK 1,083/1,083 (incl. 30 preflight-CLI tests and 5 slim-example drift-guard tests, 36 bundler-transport mock tests, 23 runway-forecast, 15 ERC-7677 paymaster-RPC and 10 ERC-7769 bundler-identity tests; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool), dashboard app 1,911/1,911, detector 404/404, monitor 76/76; Foundry 1,954 passed /
 0 failed / 0 skipped (124 suites, exit 0 — fully green, incl. the 35
 native willPay adapter tests; Phase 8.5.96 fixed the former 56
 failures + 2 skips, which were test-rig setup and outdated
@@ -441,8 +439,8 @@ test +1 gwei flips exactly 3 checks to FAIL. Discloses: no public
 ERC-4337 bundler on Pharos Atlantic yet, no external audit yet
 (bundler transport live-proven 2026-12-13 via a self-hosted loopback
 shim, op6; no public/production bundler); hosted site defaults
-to live Atlantic reads, DEMO-labelled views are sample data. Current counts claims
-99/99, SDK 1,077/1,077, app 1,911/1,911. Superseded v9 (2:57) states
+to live Atlantic reads, DEMO-labelled views are sample data. Counts at last sync (2026-12-16): claims
+99/99, SDK 1,083/1,083, app 1,911/1,911. Superseded v9 (2:57) states
 recording-time counts claims 77/77, SDK 856/856, app 1,744/1,744, npm
 gaspass-sdk v0.1.30, predates the 2026-12-13 native funding, and
 remains history only.)
@@ -545,11 +543,11 @@ Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the re
 ## 10. Verification steps for reviewers (reproducibility)
 
 ```
-0. First 2 minutes — site judge path: 1 Overview https://nsarosh.github.io/gaspass/#/overview (205 PROS locked) -> 2 Proof & Verification / Verify-All https://nsarosh.github.io/gaspass/#/proof (sender delta 0 wei, Verify-All 17 PASS / 0 FAIL / 1 N/A Op1; +1 gwei tamper flips exactly 3 checks to FAIL) -> 3 Developer Hub https://nsarosh.github.io/gaspass/#/developer (SDK quickstart / preflight); or demo v13 first 30 s. Then step 2, then docs/LIMITATIONS.md (no public bundler, no external audit).
+0. First 2 minutes — site judge path: 1 Overview https://nsarosh.github.io/gaspass/#/overview (205 PROS locked) -> 2 Proof & Verification / Verify-All https://nsarosh.github.io/gaspass/#/proof (sender delta 0 wei, Verify-All 17 PASS / 0 FAIL / 1 N/A Op1; +1 gwei tamper flips exactly 3 checks to FAIL) -> 3 Developer Hub https://nsarosh.github.io/gaspass/#/developer (SDK quickstart / preflight); or demo v13 first 30 s. Then run step 2 below (./judge-repro.sh), then docs/LIMITATIONS.md (no public bundler, no external audit).
 1. Clone https://github.com/Nsarosh/gaspass (public, main, MIT). Read README.md, then SUBMISSION_README.md and EVIDENCE_PACK_INDEX.md. Criterion-by-criterion evidence map + 5-minute judge path: docs/EVALUATOR_CHECKLIST.md.
 2. One-command reproduction (Node >= 20.19): ./judge-repro.sh from the repo root. It checks the environment, installs SDK dependencies once if needed (the one step that may need network; everything after runs offline), then runs 7 steps: environment, SDK install if needed, offline quickstart, curated simulation/explainability/reconcile/preflight tests, recorded Decision-parity cases (0/8/9), claims + willPay preview matrix (claims: 99 pass, 0 fail across 20 claims), and boundary-proof pins + doc-claims gate. Expect 7/7 PASS, VERDICT: PASS, exit 0; any failure is an honest FAIL with non-zero exit. No wallet, signing, secrets, or transaction. It does not run the full Foundry/app/SDK suites (step 4).
 3. Offline quickstart alone: npm --prefix sdk install (once, may need network), then npm --prefix sdk run example:quickstart. It simulates the exact quota edge (accept, Decision 0) and the +1 wei over-edge (reject, Decision 9 with remediation), reconciles boundary A and control B wei-exactly, then shows a 1-wei tamper flipping the verdict to mismatch. Expected output: docs/QUICKSTART.md. Preflight-guard CLI demo: npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02 (preflight only, no transaction sent; sdk/PREFLIGHT_CLI.md lists the evidence-parity cases and exit codes).
-4. Test suites: npm --prefix sdk test (1,077/1,077; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 1,911/1,911 (npm --prefix app test, Node >= 22.18); detector 404/404 + monitor 76/76 (python3 -m unittest discover -s detector/tests, detector/monitor/tests; adversarial 83/85 with 2 documented expected-fail findings F3/F7). Foundry: 1,954 passed / 0 failed / 0 skipped (124 suites, fully green, exit 0).
+4. Test suites: npm --prefix sdk test (1,083/1,083; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 1,911/1,911 (npm --prefix app test, Node >= 22.18); detector 404/404 + monitor 76/76 (python3 -m unittest discover -s detector/tests, detector/monitor/tests; adversarial 83/85 with 2 documented expected-fail findings F3/F7). Foundry: 1,954 passed / 0 failed / 0 skipped (124 suites, fully green, exit 0).
 5. On-chain check: fetch the native sponsored tx hashes (21 cumulative, above) and ChallengeSponsor boundary/control hashes from any Atlantic RPC/explorer (eth_getTransactionReceipt); confirm receipt status, type 0x53 + payer = sponsor and sender delta 0 for the native runs (or re-run node evidence/native-proof-extended/verify-receipts.mjs, read-only, no keys), the QuotaReserved log, and quota/balance state at block-1 vs the receipt block; feed those values into reconcileReceipt (sdk/RECONCILE.md). Reconciliation proves supplied pieces agree; chain truth requires a receipt source you trust.
 6. Deployment verification script: scripts/VerifyDeployment.s.sol (historical result 24/0/0 at deployment commit 91998ce; record in deployments/atlantic-testnet.json).
 Claims verifier: node scripts/verify-claims.mjs (offline; recomputes every wei identity in evidence/claims.json and cross-checks the npm package claim against sdk/package.json and the organizer-email status claim). npm: npm install gaspass-sdk (v0.1.35) / npx gaspass-sdk. Kata evidence pack: evidence/challenge-sponsor/KATA_EVIDENCE.md. Native willPay adapter (deployed policy ledger, parity only): docs/NATIVE_WILLPAY_ADAPTER.md + evidence/native-willpay-adapter/. Live target call: evidence/live-target-call/. Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 (2:51, English voiceover + captions; script record docs/DEMO_SCRIPT.md). Architecture: docs/ARCHITECTURE_OVERVIEW.md. Limitations one-pager: docs/LIMITATIONS.md.

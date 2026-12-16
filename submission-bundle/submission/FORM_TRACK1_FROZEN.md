@@ -41,7 +41,7 @@ Custom willPay Policy Contract
 Tagline:
 
 ```
-Native Pharos gas sponsorship with policy caps and wei-exact settlement: 205 PROS locked, 21 sponsored transactions, sender paid 0 wei on every one.
+Native Pharos gas sponsorship, policy-capped, wei-exact: 21 sponsored txs, sender paid 0 wei on every one; 204.997850804 of 205 PROS still locked.
 ```
 
 Short description (native-first; re-verify the locked balance
@@ -51,20 +51,18 @@ log — that fill-time fact line is not part of the paste block):
 ```
 GasPass is native-first gas-sponsorship policy infrastructure for
 Pharos Atlantic (chain ID 688689), entered as a Custom willPay Policy
-Contract: GasPassNativeSponsor enforces per-sender caps,
+Contract. GasPassNativeSponsor enforces per-sender caps,
 deny-by-default target/selector allowlists, replay protection and
-freeze on native sponsored transactions (type 0x53), with
-reserve-kept-on-revert quota settlement and locked funds paying only
-the actual fee. The organizer locked 205 PROS for it, and the live
-proof is 21 sponsored transactions (2 + 6 + 5 + 8 round-3) with
-sender delta 0 wei on every one plus 8 decline broadcasts covering
-all 8 decision codes on-chain, leaving 204.997850804 PROS locked
-wei-exact and budgets 0/0 fail-closed. The same policy layer ships
-as an ERC-4337 paymaster system with a TypeScript SDK + CLI on npm
-(gaspass-sdk v0.1.35: audit, doctor and preflight commands) for
-offline policy simulation and wei-exact receipt reconciliation,
-reproducible from the public repo with Verify-All 17 PASS / 0 FAIL /
-1 N/A, ./judge-repro.sh 7/7 and claims 99/99.
+freeze on native sponsored transactions (type 0x53); quota keeps the
+worst-case reserve, locked funds pay only the actual fee. The
+organizer locked 205 PROS; live proof is 21 sponsored transactions
+with sender delta 0 wei on every one, plus 8 decline broadcasts
+covering all 8 decision codes on-chain, leaving 204.997850804 PROS
+locked wei-exact, budgets 0/0 fail-closed. The same policy layer
+ships as an ERC-4337 paymaster with a TypeScript SDK + CLI on npm
+(gaspass-sdk v0.1.35) for offline simulation and wei-exact
+reconciliation: Verify-All 17 PASS / 0 FAIL / 1 N/A,
+./judge-repro.sh 7/7, claims 99/99.
 ```
 
 Repository / demo / hosted:
@@ -90,7 +88,7 @@ Zero-spend checks: reserve == remaining quota approves (Decision 0); +1 wei reje
 Verification density, honestly (boundary density): live native proof is exactly 21 sponsored transactions (Dec-13 run(0)/run(1) + 6 Dec-15 M-sequence + 5 Dec-15 F-sequence + 8 Dec-16 round-3 above; M 18/18 landed, F 18 landed of 20 attempts with the two rejected FC10 attempts and the FC3 post-verify runner crash disclosed above; extended total 38 attempts / 36 landed historical; separately decline 8/8 landed + 6 config for the decline batch 2026-12-16 (round-3 added a further 10 config broadcasts, hashes not recorded in evidence) (Decisions 9/6/8/3/2/1/4/7, type 0x53, status 0, sender paid, locked delta 0; declines not in the 21)) — not presented as more than it is; a longer multi-step live run would exercise still more distinct live transitions and that remaining gap is conceded. Verification density around them, judge-re-runnable: 4 zero-spend edges, 6-case kata pack, Judge Verify-All 18 checks 17 PASS / 0 FAIL / 1 N/A (Op1) at https://nsarosh.github.io/gaspass/#/proof with +1 gwei tamper flipping exactly 3 checks to FAIL, claims 99/99, ./judge-repro.sh 7/7. ERC-4337 op2-op6 not counted as native density. Detail: docs/BOUNDARY_PROOF.md
 op4/op5 real target calls, I1 wei-exact: tx 0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168 / 0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1
 op6 self-hosted bundler (2026-12-13): bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c, sender spent 0; no public Atlantic bundler
-Counts: Foundry 1,954/0/0, SDK 1,077/1,077 in repo (published npm gaspass-sdk@0.1.35 suite 1,030/1,030, +47 repo-only regression tests not yet published), app 1,911/1,911, detector 404/404, monitor 76/76. Verify: ./judge-repro.sh (Node >= 20.19); one-page map docs/EVIDENCE_MAP.md; limits docs/LIMITATIONS.md
+Counts: Foundry 1,954/0/0, SDK 1,083/1,083 in repo (published npm gaspass-sdk@0.1.35 suite 1,030/1,030, +53 repo-only regression tests not yet published), app 1,911/1,911, detector 404/404, monitor 76/76. Verify: ./judge-repro.sh (Node >= 20.19); one-page map docs/EVIDENCE_MAP.md; limits docs/LIMITATIONS.md
 ```
 
 Limitations (short):

@@ -2,12 +2,22 @@
 
 ## Unreleased (repo-only, not yet published)
 
+- Bug-hunt round 2 fixes: wallet provider errors sanitized (no
+  raw message/cause credential leak), bundler hex-quantity
+  length bound, SVG icon benign-check bypasses closed, ERC-7677
+  handler bounds, `__proto__`/key sanitization, CLI raw flag
+  echo removed, agent subset uint256 caps, format tamper
+  guards. Repo suite **1,083/1,083** (57 files) after the improvement
+  session (CLI --version/help/typo suggestions, fresh-clone bin
+  hint); published v0.1.35 suite remains 1,030/1,030
+  (+53 repo-only). Exports
+  357 unchanged.
 - A-Z bug-hunt fixes: `sanitizeErrorText` leak paths, nested
   cause/details sanitization, secure-URL path-key refusal,
   reconcile unknown-key fail-closed, simulate value-cap
-  `unknown`, bundler 408/429 ambiguous. Repo suite
-  **1,050/1,050** (56 files); published v0.1.35 suite remains
-  1,030/1,030 (+20 repo-only). Exports 357 unchanged.
+  `unknown`, bundler 408/429 ambiguous. Repo suite then
+  **1,050/1,050** (56 files; +20 repo-only then, superseded by
+  the round-2 line above). Exports 357 unchanged.
 
 ## 0.1.35 — 2026-12-16 (published)
 

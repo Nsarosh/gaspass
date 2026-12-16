@@ -32,7 +32,7 @@ paid exactly 0 wei; a status-0 boundary tx can still verify), plus the
 > — see `CHANGELOG.md`.
 > Full export index: [`API_REFERENCE.md`](API_REFERENCE.md)
 > (generated from `src/index.ts`; 357 exports).
-> SDK test suite **1,077/1,077** (57 files; published npm v0.1.35 suite 1,030/1,030 — the +115 tests since v0.1.31 (preflight allowlist/example + native doctor/verify + A-Z S1 SDK/security regressions + bug-hunt S1 regressions + deep bug-hunt regressions + native-doctor water-level warning + sponsor-audit CLI + doctor preview-parity + audit-fix S3 gate/script regressions) shipped in v0.1.32; the +18 tests since (execute() validation, validation, reconcile fail-closed) shipped in v0.1.33; the reconcile sighting-agreement fix shipped in v0.1.34 (999 repo = published then); the +31 bug-hunt regression tests shipped in v0.1.35 (1,030 repo = published); previous v0.1.31 suite was 866 tests, v0.1.30 suite was 814 tests) (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`; EIP-5792 `wallet_sendCalls` helper + runnable paymaster RPC server example, `WALLET_SEND_CALLS.md`). Contracts are **live on Pharos Atlantic**
+> SDK test suite **1,083/1,083** (57 files; published npm v0.1.35 suite 1,030/1,030 — the +115 tests since v0.1.31 (preflight allowlist/example + native doctor/verify + A-Z S1 SDK/security regressions + bug-hunt S1 regressions + deep bug-hunt regressions + native-doctor water-level warning + sponsor-audit CLI + doctor preview-parity + audit-fix S3 gate/script regressions) shipped in v0.1.32; the +18 tests since (execute() validation, validation, reconcile fail-closed) shipped in v0.1.33; the reconcile sighting-agreement fix shipped in v0.1.34 (999 repo = published then); the +31 bug-hunt regression tests shipped in v0.1.35 (1,030 repo = published); previous v0.1.31 suite was 866 tests, v0.1.30 suite was 814 tests) (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`; EIP-5792 `wallet_sendCalls` helper + runnable paymaster RPC server example, `WALLET_SEND_CALLS.md`). Contracts are **live on Pharos Atlantic**
 > (singleton + per-policy unit + scoped-enforcement proof unit +
 > full-stack unit + R-23 closure unit (streams ON there only) + quota unit (streams OFF); op1–op5 via direct `handleOps`, I1
 > accounting wei-exact; op6 via self-hosted bundler). Hosted read-only dashboard:
@@ -88,7 +88,7 @@ npm run typecheck    # tsc --noEmit
 npm test             # vitest (see Tests)
 ```
 
-Requires Node ≥ 20. Chain interaction is all
+Requires Node ≥ 20.19 (the `engines` floor in `package.json`). Chain interaction is all
 [viem](https://viem.sh/) (`viem@2.58.10`); there is no other chain
 dependency. Foundry (`forge`, `anvil`) is needed for the example/tests
 — they resolve `anvil` from `$ANVIL_BIN`, `~/.foundry/bin/anvil`, or

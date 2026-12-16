@@ -2,7 +2,10 @@
 """Evidence-index completeness gate (CI + local).
 
 Every repo-relative path cited in backticks in EVIDENCE_PACK_INDEX.md
-must exist in the tree. External paths (~/... operator-machine
+must exist in the tree, and every evidence/ directory must be cited
+in the index (reverse completeness: six evidence dirs — incl.
+native-funding-live, a counts-manifest source of truth — were
+uncited while the forward check passed). External paths (~/... operator-machine
 records, URLs, globs) are counted and reported but not checked —
 they are labelled external in the index itself. A renamed/moved
 evidence file therefore fails CI instead of silently rotting the
@@ -53,11 +56,24 @@ def main() -> int:
         checked += 1
         if not os.path.exists(os.path.join(ROOT, tok.rstrip("/"))):
             missing.append(tok)
+    evidence_root = os.path.join(ROOT, "evidence")
+    uncited = [
+        f"evidence/{name}/"
+        for name in sorted(os.listdir(evidence_root))
+        if os.path.isdir(os.path.join(evidence_root, name))
+        and f"`evidence/{name}/`" not in text
+        and f"`evidence/{name}/" not in text
+    ]
     print(f"Evidence index: {checked} repo paths checked, {external} external/URL tokens skipped")
     if checked == 0:
         # An index that cites nothing checkable must not pass on no
         # evidence (audit-fix S3) — same rule as the forge-lint gate.
         print("Evidence index gate: FAIL — zero repo paths checked (empty or unparseable index)")
+        return 1
+    if uncited:
+        print("Evidence index gate: FAIL — evidence dirs not cited in index:")
+        for tok in uncited:
+            print(f"  - {tok}")
         return 1
     if missing:
         print("Evidence index gate: FAIL — cited paths missing from tree:")

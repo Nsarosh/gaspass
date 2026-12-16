@@ -16,6 +16,12 @@
  *   - the 60-second judge box and the native sponsor address + funded
  *     state (205 PROS locked, 204.997850804 after proof) must be
  *     present in README and LIMITATIONS.
+ *   - first impression (README first 4,000 chars + form paste blocks):
+ *     the remaining locked balance and the +53 repo-only SDK gap are
+ *     stated up front, the preflight reject exit code is labelled,
+ *     screenshot alt text never calls a dated capture current/LIVE,
+ *     and the form short description stays ~120 words and identical
+ *     in FINAL_FORM_DRAFT.md and FORM_TRACK1_FROZEN.md.
  *
  * Usage: node scripts/check-doc-consistency.mjs
  * Exit 0 = consistent; exit 1 = problems listed on stderr.
@@ -118,6 +124,61 @@ export function checkDocs({ readme, limitations, sdkVersion }) {
   return problems;
 }
 
+
+/** First fenced block after a heading/label marker, or null. */
+function pasteBlockAfter(text, marker) {
+  const at = text.indexOf(marker);
+  if (at < 0) return null;
+  const m = text.slice(at).match(/```\n([\s\S]*?)```/);
+  return m ? m[1].trim() : null;
+}
+
+/**
+ * Judge first-impression guard (2026-12-16 S1): the README first
+ * screen and the form paste blocks must carry the current truth
+ * without a judge having to reconcile it from later sections.
+ * Pure over document texts; returns problem strings.
+ */
+export function checkFirstImpression({ readme, formDraft, formFrozen }) {
+  const problems = [];
+  const head = readme.slice(0, 4000);
+  if (!head.includes('204.997850804')) {
+    problems.push('README.md first 4000 chars: remaining locked balance 204.997850804 missing (205 PROS locked alone reads as current balance)');
+  }
+  if (!head.includes('+53 repo-only')) {
+    problems.push('README.md first 4000 chars: "+53 repo-only" SDK gap disclosure missing next to the counts');
+  }
+  if (!head.includes('exit 2')) {
+    problems.push('README.md first 4000 chars: preflight reject exit 2 not labelled (a judge pasting the block reads it as failure)');
+  }
+  for (const line of readme.split('\n')) {
+    if (line.includes('overview-desktop-royal-live.png') &&
+        (/current royal/i.test(line) || /LIVE Pharos Atlantic read-only capture/.test(line))) {
+      problems.push('README.md: dated screenshot alt text must not claim current/LIVE state');
+      break;
+    }
+  }
+  const draftShort = pasteBlockAfter(formDraft, '## 4. Short description');
+  const frozenShort = pasteBlockAfter(formFrozen, 'Short description');
+  if (!draftShort || !frozenShort) {
+    problems.push('form short description block missing in FINAL_FORM_DRAFT.md or FORM_TRACK1_FROZEN.md');
+  } else {
+    if (draftShort !== frozenShort) {
+      problems.push('form short description differs between FINAL_FORM_DRAFT.md and FORM_TRACK1_FROZEN.md (paste source must match)');
+    }
+    const words = draftShort.split(/\s+/).length;
+    if (words > 125) {
+      problems.push(`form short description is ${words} words (labelled ~120; trim before it overflows a form field)`);
+    }
+    for (const fact of ['21 sponsored', '8 decline', '204.997850804', '99/99']) {
+      if (!draftShort.includes(fact)) {
+        problems.push(`form short description missing "${fact}"`);
+      }
+    }
+  }
+  return problems;
+}
+
 const isMain =
   process.argv[1] &&
   realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1]);
@@ -126,11 +187,21 @@ if (isMain) {
   const sdkVersion = JSON.parse(
     readFileSync(join(root, 'sdk', 'package.json'), 'utf8'),
   ).version;
-  const problems = checkDocs({
-    readme: readFileSync(join(root, 'README.md'), 'utf8'),
-    limitations: readFileSync(join(root, 'docs', 'LIMITATIONS.md'), 'utf8'),
-    sdkVersion,
-  });
+  const readme = readFileSync(join(root, 'README.md'), 'utf8');
+  const problems = [
+    ...checkDocs({
+      readme,
+      limitations: readFileSync(join(root, 'docs', 'LIMITATIONS.md'), 'utf8'),
+      sdkVersion,
+    }),
+    ...checkFirstImpression({
+      readme,
+      formDraft: readFileSync(
+        join(root, 'docs', 'submission', 'FINAL_FORM_DRAFT.md'), 'utf8'),
+      formFrozen: readFileSync(
+        join(root, 'docs', 'submission', 'FORM_TRACK1_FROZEN.md'), 'utf8'),
+    }),
+  ];
   if (problems.length > 0) {
     console.error('doc-consistency FAIL:');
     for (const p of problems) console.error(`  - ${p}`);
