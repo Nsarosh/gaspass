@@ -449,6 +449,23 @@ not have to rediscover them from the source:
   `willPay(PaymentContext)` at `:720`. Do not point a protocol or
   registry integration at the ledger address.
 
+- **Preview balances are public; settle is operator-trusted accounting.**
+  `checkPayment` is a public `view` preview and returns the sender's
+  `remainingWei` on approved and declined decisions alike
+  (`contracts/native/GasPassNativeSponsor.sol:635-642`); it does not
+  revert with that value. This is not a private-data leak: the same
+  figure is exposed by the public `remainingBudget`/`senderLedger`
+  getters (`:543-566`) and in `SenderBudgetGranted` events, as
+  on-chain budget state normally is. Separately, `settle` is
+  operator-only and manual (`:746-760`): a compromised or careless
+  operator can withhold settlement or record the wrong
+  success/revert label, and settlement is once-only, so a wrong label
+  cannot be corrected on-chain. The bound is accounting integrity
+  only — `settle` moves no funds, refunds nothing, changes no
+  remaining budget, and cannot create a consumption; the reserve was
+  already burned by `willPay`. Treat the operator key as trusted for
+  outcome labelling, not for custody.
+
 - **Deployed bytecode matches a local recompile (verified
   2026-12-15).** The NatSpec note at
   `contracts/native/GasPassNativeSponsor.sol:35-38` says a recompile
