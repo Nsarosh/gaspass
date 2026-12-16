@@ -1,5 +1,18 @@
 # GasPass Dashboard Guide — Sponsor Intelligence (Feature 4)
 
+> **Historical snapshot — not the current dashboard record.**
+> This guide describes the Phase 8.5.78/8.5.79 dashboard era and is
+> kept as history. Its era details below (for example the
+> op1–op3 proof scope, the Foundry 1,527 / SDK 155 test counts, and
+> the "no detector feed wired" statements) are **not current
+> claims** and must not be read as the present state. Superseded
+> since: a bounded browser-local detector feed is wired into the
+> Sponsor Intelligence screen (`app/src/detectorFeed.ts`, UNKNOWN
+> on failure or an empty window — never invented rows), and the
+> native Track 1 proof stands at 21 sponsored transactions with
+> 8 decline broadcasts. For current counts and proof scope use the
+> root `README.md` and the dashboard Proof & Verification screen.
+
 Phase 8.5.78. The **Sponsor Intelligence** screen (`#/intelligence`) is
 the aggregated read-only sponsor view for one policy + one user: total
 budget, used / reserved / remaining budget, per-policy and per-user
@@ -40,7 +53,7 @@ viem or an RPC directly. The method composes the existing reads:
 | Rejected attempts | `listTransactions` filtered by status `rejected-preflight` / `rejected-onchain` / `reverted` | Pure function `isRejectedAttempt`. |
 | Quota violations | `listSecurityEvents` filtered by rejection code | Codes: `QUOTA_EXCEEDED`, `DAILY_SPEND_EXCEEDED`, `RATE_LIMITED`, `MAX_SPEND_PER_TX_EXCEEDED`, `SPONSOR_BUDGET_EXHAUSTED`, `PAYMASTER_DEPOSIT_TOO_LOW` (the Security Center's quota + budget categories, `src/rejections.ts`). Pure function `isQuotaViolationCode`. |
 | D2 fallback events | **No live source** | There is no dedicated fallback event in the contracts — the detector infers fallback episodes from SpendSettled settlements — and no detector feed is wired into the adapter. Live mode returns `unavailableReason`; run `detector/monitor/gaspass_monitor.py` for the live picture. |
-| Detector alerts | **No live source** | Same: no detector feed is wired into the adapter. Live mode returns `unavailableReason`. |
+| Detector alerts | **No live source** | Same: no detector feed is wired into the adapter. Live mode returns `unavailableReason`. *(Superseded — see the historical-snapshot banner at the top: a bounded browser-local detector feed is now wired into this screen.)* |
 
 ### Demo mode
 

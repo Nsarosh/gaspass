@@ -165,9 +165,9 @@ export const TEST_EVIDENCE = {
     proof: '79/79',
     hardening: '127/127',
     simulation: '20/20',
-    note: 'Current app battery: 1,895/1,895 checks (34 suites; recount 2026-12-16: 2,083 + 7 website regression checks + 10 improve2 palette/a11y checks = 2,100, then −225 AI Intelligence Suite removal = 1,875, then +5 RPC banner regression checks = 1,880, then +7 bug-hunt regression checks = 1,887, then +5 bug-hunt 08:30 checks = 1,892, then +3 bug-hunt 10:30 checks = 1,895; Verify-All 37/37, hex 50/50, designSystem 219/219), typecheck/build exit 0.',
+    note: 'Current app battery: 1,897/1,897 checks (34 suites; recount 2026-12-16: 2,083 + 7 website regression checks + 10 improve2 palette/a11y checks = 2,100, then −225 AI Intelligence Suite removal = 1,875, then +5 RPC banner regression checks = 1,880, then +7 bug-hunt regression checks = 1,887, then +5 bug-hunt 08:30 checks = 1,892, then +3 bug-hunt 10:30 checks = 1,895, then +2 fix-all round-2 checks (StatusBar UNKNOWN wording + chart segment sanitize) = 1,897; Verify-All 37/37, hex 50/50, designSystem 219/219), typecheck/build exit 0.',
   },
-  source: 'Current gate counts (2026-12-16 bug-hunt recount; SDK 991 / app 1,895)',
+  source: 'Current gate counts (2026-12-16 bug-hunt recount; SDK 991 / app 1,897)',
 } as const;
 
 /* ------------------------------------------------------------------ */

@@ -743,10 +743,24 @@ class RpcClient:
 # Strict ABI decoding of single-value view returns. Any deviation from the
 # exact 32-byte layout is malformed -> UNKNOWN (never a zero default).
 # ---------------------------------------------------------------------------
+_HEX_DIGITS = frozenset("0123456789abcdefABCDEF")
+
+
+def _is_hex_digits(text: str) -> bool:
+    """True iff every char is a hex digit. bytes.fromhex alone is
+    NOT a validator: it silently ignores ASCII whitespace between
+    byte pairs, so "ab"*31 + "  " (66 chars, 31 bytes) passed as a
+    32-byte topic word and a space-padded address passed config
+    validation. Strict decoding rejects whitespace outright."""
+    return all(c in _HEX_DIGITS for c in text)
+
+
 def _require_hex(data, what: str) -> bytes:
     if not isinstance(data, str) or not data.startswith("0x"):
         raise MalformedResponse(f"{what}: not a 0x-hex string: {data!r}")
     hexpart = data[2:]
+    if not _is_hex_digits(hexpart):
+        raise MalformedResponse(f"{what}: invalid hex: {data!r}")
     # JSON-RPC allows odd-length quantities ("0x1"); pad to even.
     if len(hexpart) % 2:
         hexpart = "0" + hexpart
@@ -770,11 +784,7 @@ def _is_topic_word(value) -> bool:
     it is not a malformation."""
     if not isinstance(value, str) or len(value) != 66 or value[:2].lower() != "0x":
         return False
-    try:
-        bytes.fromhex(value[2:])
-    except ValueError:
-        return False
-    return True
+    return _is_hex_digits(value[2:])
 
 
 def _decode_word(raw: bytes, what: str) -> bytes:
@@ -1338,20 +1348,16 @@ class GasPassDetector:
     def _check_address(value: str, what: str) -> str:
         if not isinstance(value, str) or not value.startswith("0x") or len(value) != 42:
             raise ValueError(f"{what}: not a 20-byte 0x address: {value!r}")
-        try:
-            bytes.fromhex(value[2:])
-        except ValueError as exc:
-            raise ValueError(f"{what}: invalid hex: {value!r}") from exc
+        if not _is_hex_digits(value[2:]):
+            raise ValueError(f"{what}: invalid hex: {value!r}")
         return value.lower()
 
     @staticmethod
     def _check_bytes32(value: str, what: str) -> str:
         if not isinstance(value, str) or not value.startswith("0x") or len(value) != 66:
             raise ValueError(f"{what}: not a 32-byte 0x value: {value!r}")
-        try:
-            bytes.fromhex(value[2:])
-        except ValueError as exc:
-            raise ValueError(f"{what}: invalid hex: {value!r}") from exc
+        if not _is_hex_digits(value[2:]):
+            raise ValueError(f"{what}: invalid hex: {value!r}")
         return value.lower()
 
     # -- low-level reads --

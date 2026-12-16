@@ -54,7 +54,13 @@ from test_detector import (  # noqa: E402
     spend_settled_log,
 )
 from test_adversarial import run_cli  # noqa: E402
-from detector.gaspass_detector import EVENT_TOPICS  # noqa: E402
+from detector.gaspass_detector import (  # noqa: E402
+    EVENT_TOPICS,
+    GasPassDetector,
+    MalformedResponse,
+    _is_topic_word,
+    _require_hex,
+)
 from keccak import keccak_256  # noqa: E402
 
 KNOWN_VERDICTS = {"HEALTHY", "BRICKED_SURPLUS", "HALTED_SHORTFALL",
@@ -563,6 +569,30 @@ class TestD4Mutations(unittest.TestCase):
         self.assertEqual(
             report["eventScan"]["counts"]["StreamPausedFallbackToBase"], 1)
         self.assertEqual(len(report["eventScan"]["malformedLogs"]), 0)
+
+    def test_whitespace_padded_hex_is_malformed_not_decoded(self):
+        # bytes.fromhex ignores ASCII whitespace between byte pairs,
+        # so without a digit-only check a 31-byte topic padded with
+        # two spaces (66 chars) passed as a 32-byte word, a
+        # space-padded address passed config validation, and
+        # space-bearing eth_call returns decoded. All must reject.
+        self.assertFalse(_is_topic_word("0x" + "ab" * 31 + "  "))
+        self.assertFalse(_is_topic_word("0x" + "ab " * 21 + "a"))
+        self.assertTrue(_is_topic_word("0x" + "ab" * 32))
+        with self.assertRaises(MalformedResponse):
+            _require_hex("0x1234  ", "eth_call")
+        with self.assertRaises(MalformedResponse):
+            _require_hex("0x12 34", "eth_call")
+        self.assertEqual(_require_hex("0x1234", "eth_call"), b"\x12\x34")
+        with self.assertRaises(ValueError):
+            GasPassDetector._check_address(
+                "0x" + "ab" * 19 + "  ", "paymaster")
+        with self.assertRaises(ValueError):
+            GasPassDetector._check_bytes32(
+                "0x" + "ab" * 31 + "  ", "pinned_stream_id")
+        self.assertEqual(
+            GasPassDetector._check_address("0x" + "AB" * 20, "paymaster"),
+            "0x" + "ab" * 20)
 
     def test_empty_log_list_is_healthy(self):
         report = _run_with_logs([])
