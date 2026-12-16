@@ -359,7 +359,11 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
   const registryAddress = assertNonZeroAddress(sponsorshipProvider.registryAddress, 'sponsorshipProvider.registryAddress');
   const paymasterAddress = assertNonZeroAddress(sponsorshipProvider.paymasterAddress, 'sponsorshipProvider.paymasterAddress');
 
-  const chainId = sponsorshipProvider.chainId ?? PHAROS_ATLANTIC_CHAIN_ID;
+  // Only `undefined` defaults (bug-hunt 2026-12-16): `chainId: null`
+  // used to fall through `??` to Atlantic, silently re-pointing a
+  // malformed config at a chain the caller never named. Null now
+  // reaches the validator below and throws, like every other field.
+  const chainId = sponsorshipProvider.chainId === undefined ? PHAROS_ATLANTIC_CHAIN_ID : sponsorshipProvider.chainId;
   if (!Number.isSafeInteger(chainId) || chainId <= 0) {
     throw new ConfigurationError(`sponsorshipProvider.chainId must be a positive integer, got: ${String(chainId)}.`);
   }
@@ -375,7 +379,7 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
     sponsorshipProvider.rpcUrl === undefined
       ? PHAROS_ATLANTIC_RPC_URL
       : assertHttpUrl(sponsorshipProvider.rpcUrl, 'sponsorshipProvider.rpcUrl');
-  const rpcFallbackUrls = sponsorshipProvider.rpcFallbackUrls ?? [];
+  const rpcFallbackUrls = sponsorshipProvider.rpcFallbackUrls === undefined ? [] : sponsorshipProvider.rpcFallbackUrls;
   if (!Array.isArray(rpcFallbackUrls) || rpcFallbackUrls.length > 4) {
     throw new ConfigurationError(
       'sponsorshipProvider.rpcFallbackUrls must be an array of at most 4 fallback RPC URLs.',
@@ -448,7 +452,7 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
   // time — a window below 60 s is rejected by bundlers as expiring
   // too soon, and a window above 3600 s outlives every reservation
   // TTL the SDK will issue.
-  const validityWindowSeconds = config.validityWindowSeconds ?? DEFAULT_VALIDITY_WINDOW_SECONDS;
+  const validityWindowSeconds = config.validityWindowSeconds === undefined ? DEFAULT_VALIDITY_WINDOW_SECONDS : config.validityWindowSeconds;
   if (
     !Number.isInteger(validityWindowSeconds) ||
     validityWindowSeconds < MIN_VALIDITY_WINDOW_SECONDS ||
@@ -474,7 +478,7 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
   if (config.reservation?.enabled !== undefined && typeof config.reservation.enabled !== 'boolean') {
     throw new ConfigurationError('reservation.enabled must be a boolean.');
   }
-  const reservationTtlSeconds = config.reservation?.ttlSeconds ?? 900;
+  const reservationTtlSeconds = config.reservation?.ttlSeconds === undefined ? 900 : config.reservation.ttlSeconds;
   if (!Number.isInteger(reservationTtlSeconds) || reservationTtlSeconds <= 0 || reservationTtlSeconds > 3600) {
     throw new ConfigurationError(
       `reservation.ttlSeconds must be an integer in 1..3600 (contract MAX_RESERVATION_TTL), got: ${String(reservationTtlSeconds)}.`,
@@ -513,9 +517,9 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
     Object.freeze(gasLimits);
   }
 
-  const userOpReceiptTimeoutMs = config.userOpReceiptTimeoutMs ?? 120_000;
-  const userOpReceiptPollMs = config.userOpReceiptPollMs ?? 2_000;
-  const bundlerRequestTimeoutMs = config.bundlerRequestTimeoutMs ?? 30_000;
+  const userOpReceiptTimeoutMs = config.userOpReceiptTimeoutMs === undefined ? 120_000 : config.userOpReceiptTimeoutMs;
+  const userOpReceiptPollMs = config.userOpReceiptPollMs === undefined ? 2_000 : config.userOpReceiptPollMs;
+  const bundlerRequestTimeoutMs = config.bundlerRequestTimeoutMs === undefined ? 30_000 : config.bundlerRequestTimeoutMs;
   // Upper bound mirrors bundlerRequestTimeoutMs below and
   // waitForSponsoredCalls (daily1214 S1): an uncapped receipt timeout
   // makes the poll deadline effectively infinite, so the

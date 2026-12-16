@@ -26,6 +26,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
   checkCountsManifest, countTestFiles,
+  hasPublishedRepoCountClaim, publishedSuiteClaims,
 } from './check-counts-manifest.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -133,6 +134,72 @@ test('mutation: extended total without the M/F split fails', () => {
   }));
   assert.ok(problems.length > 0, 'gate must fail when the extended scope is misstated');
   assert.ok(problems[0].startsWith('extendedAttempts/extendedLanded:'));
+});
+
+test('mutation: publishedSdkTests credited with the repo count fails', () => {
+  // The false-pass this field exists to ban: published npm suite
+  // (981) stated as the repo suite (982, +5 repo-only test).
+  const { problems } = run(mutated({
+    publishedSdkTests: manifest.sdkTests,
+  }));
+  assert.ok(problems.length > 0, 'gate must fail when published == repo count is claimed');
+  assert.ok(
+    problems.every((p) => p.startsWith('publishedSdkTests:')),
+    `every mismatch must name publishedSdkTests, got: ${problems.join(' | ')}`,
+  );
+});
+
+test('mutation: publishedSdkTests off by one the other way fails', () => {
+  const { problems } = run(mutated({
+    publishedSdkTests: manifest.publishedSdkTests - 1,
+  }));
+  assert.ok(problems.length > 0, 'gate must fail on a published-suite drift');
+  assert.ok(
+    problems.every((p) => p.startsWith('publishedSdkTests:')),
+    `every mismatch must name publishedSdkTests, got: ${problems.join(' | ')}`,
+  );
+});
+
+test('mutation: detector/monitor counts off by one fail naming the field', () => {
+  for (const field of ['detectorTests', 'monitorTests']) {
+    const { problems } = run(mutated({ [field]: manifest[field] - 1 }));
+    assert.ok(problems.length > 0, `gate must fail on a ${field} drift`);
+    assert.ok(
+      problems.every((p) => p.startsWith(`${field}:`)),
+      `every mismatch must name ${field}, got: ${problems.join(' | ')}`,
+    );
+  }
+});
+
+test('published-suite scanner: honest contrast forms yield only the published count', () => {
+  const honest = [
+    'SDK **986/986** (published npm v0.1.32 suite 981/981; +5 repo-only test since)',
+    'published suite 981/981; repo suite 986/986 (+5 repo-only regression test)',
+    'published npm `gaspass-sdk@0.1.32` suite 981/981, +5 repo-only test since (repo 986/986)',
+    'published 981/981 suite (repo 986/986, +5 repo-only test since)',
+    'published suite 981 tests; repo 986 (+5 repo-only test since)',
+  ].join('\n');
+  assert.deepEqual(
+    publishedSuiteClaims(honest).map((c) => c.count),
+    [981, 981, 981, 981, 981],
+  );
+  assert.equal(hasPublishedRepoCountClaim(honest, 986), false);
+  // No suite count claimed for the published package: not a claim.
+  assert.deepEqual(
+    publishedSuiteClaims('+ published SDK + live dashboard + 1,954 Foundry / 986 SDK (repo)'),
+    [],
+  );
+});
+
+test('published-suite scanner: the banned false-pass phrasing is caught', () => {
+  const falsePass =
+    'published npm v0.1.32 suite is 986/986, the same suite ' +
+    '(previous v0.1.31 suite was 866)';
+  assert.deepEqual(
+    publishedSuiteClaims(falsePass).map((c) => c.count),
+    [986],
+  );
+  assert.equal(hasPublishedRepoCountClaim(falsePass, 986), true);
 });
 
 test('CLI: mutated temp copy exits 1, restored manifest exits 0', () => {

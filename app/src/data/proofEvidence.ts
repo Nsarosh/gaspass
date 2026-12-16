@@ -152,8 +152,8 @@ export const TEST_EVIDENCE = {
     note: '16 named scenarios covered by 26 scenario tests + 13 adversarial + 13 gas + 1 fully-configured deadlock pin (= 53). Anvil real-tx evidence for scenarios 1, 2, 4, 5, 6, 11, 14, 16 (scripts/QuotaProofSim.s.sol).',
   },
   sdk: {
-    vitest: '982/982',
-    note: 'Current SDK suite: 982/982 (53 files; published npm v0.1.32 suite 981/981 — the +115 tests since v0.1.31 (doctor/verify + A-Z/bug-hunt regressions + water-level warning + sponsor-audit CLI + preview-parity + audit-fix S3 gate/script regressions) shipped in v0.1.32; +1 repo-only execute()-validation regression test since (982 repo); previous v0.1.31 suite was 866, v0.1.30 suite was 814) (ERC-7677 paymaster RPC + ERC-7769 bundler identity; bundler transport live-proven via self-hosted loopback shim 2026-12-13, bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c, no public bundler); build/typecheck exit 0.',
+    vitest: '986/986',
+    note: 'Current SDK suite: 986/986 (53 files; published npm v0.1.32 suite 981/981 — the +115 tests since v0.1.31 (doctor/verify + A-Z/bug-hunt regressions + water-level warning + sponsor-audit CLI + preview-parity + audit-fix S3 gate/script regressions) shipped in v0.1.32; +5 repo-only regression tests since (986 repo); previous v0.1.31 suite was 866, v0.1.30 suite was 814) (ERC-7677 paymaster RPC + ERC-7769 bundler identity; bundler transport live-proven via self-hosted loopback shim 2026-12-13, bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c, no public bundler); build/typecheck exit 0.',
   },
   app: {
     typecheck: 'exit 0',
@@ -165,9 +165,9 @@ export const TEST_EVIDENCE = {
     proof: '79/79',
     hardening: '127/127',
     simulation: '20/20',
-    note: 'Current app battery: 1,887/1,887 checks (34 suites; recount 2026-12-16: 2,083 + 7 website regression checks + 10 improve2 palette/a11y checks = 2,100, then −225 AI Intelligence Suite removal = 1,875, then +5 RPC banner regression checks = 1,880, then +7 bug-hunt regression checks = 1,887; Verify-All 37/37, hex 50/50, designSystem 219/219), typecheck/build exit 0.',
+    note: 'Current app battery: 1,892/1,892 checks (34 suites; recount 2026-12-16: 2,083 + 7 website regression checks + 10 improve2 palette/a11y checks = 2,100, then −225 AI Intelligence Suite removal = 1,875, then +5 RPC banner regression checks = 1,880, then +7 bug-hunt regression checks = 1,892; Verify-All 37/37, hex 50/50, designSystem 219/219), typecheck/build exit 0.',
   },
-  source: 'Current gate counts (2026-12-16 bug-hunt recount; SDK 982 / app 1,887)',
+  source: 'Current gate counts (2026-12-16 bug-hunt recount; SDK 986 / app 1,892)',
 } as const;
 
 /* ------------------------------------------------------------------ */

@@ -100,6 +100,21 @@ check('skeleton loading is announced',
   ui.includes('role="status">Loading…</span>'));
 check('no stale "local UI development" copy',
   !app.includes('local UI development') && !statusBar.includes('local UI development'));
+/* Bug-hunt 2026-12-16 copy honesty: Settings must not claim live reads
+   before an RPC check succeeds, demo is not "UI development", the
+   Developer Hub must not imply a governing timelock, and Layout route
+   counts must agree (16 nav + notfound = 17 RouteIds). */
+check('settings live/demo copy honest',
+  settings.includes('a value is LIVE only after a successful RPC check')
+  && !settings.includes('for UI development')
+  && !settings.includes('labeled DEMO on every'));
+check('developer hub timelock wording honest',
+  !developerHub.includes('timelock in production')
+  && developerHub.includes('no timelock governs the current deployment'));
+check('layout route counts consistent',
+  layout.includes('16 nav routes + notfound = 17 RouteIds')
+  && !layout.includes('17 routes, unchanged')
+  && !layout.includes('other twelve routes'));
 check('checkbox targets are 24px',
   css.includes('.judge-guide-check input{width:24px;height:24px}') &&
   simulator.includes('className="checkbox-lg"'));

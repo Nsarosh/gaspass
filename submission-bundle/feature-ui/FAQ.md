@@ -82,7 +82,9 @@ kept) and control `run(1)` (status 1) on 2026-12-13, then 11 more
 sponsored transactions on 2026-12-15 (6 M-sequence: partial-budget
 consumption, approved-then-revert at a 2 gwei maxFee, exact 300,000
 gas bound, allowlist-on success, freeze recovery,
-budget-exhausting final; 5 F-sequence exact-edge/freeze cases),
+budget-exhausting final; 5 F-sequence exact-edge/freeze cases), then 8 more
+round-3 sponsored transactions on 2026-12-16 (2 node-rejected
+broadcasts disclosed in `evidence/native-round3/RESULT.md`),
 sender delta 0 wei on all 21, locked balance down by the fees
 exactly (cumulative 0.002149196 PROS; 204.997850804 PROS remains
 locked, budgets 0/0, config restored). Separately, **8 decline
@@ -97,7 +99,7 @@ sequence still exercises more distinct live state transitions —
 a competitor's claimed 15-step, later claimed 46-step, native run
 (not rerun by us) may do so — and on that axis GasPass's native
 run is still short; that gap is conceded, not argued away. What
-surrounds the 13 tx is verification density a
+surrounds the 21 tx is verification density a
 judge can re-run in minutes: 4 zero-spend `checkPayment` edges,
 the 6-case kata pack, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A
 with a +1 gwei tamper flipping exactly 3 checks, claims 99/99, and
@@ -340,7 +342,7 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **982/982**, dashboard app **1,887/1,887**, detector **395/395**,intelligence **59/59**, monitor **72/72** (provenance and commands: `README.md` "Test
+SDK **986/986**, dashboard app **1,892/1,892**, detector **395/395**, monitor **72/72** (provenance and commands: `README.md` "Test
 evidence", `docs/QUICKSTART.md` §3). The submission bundle is 143
 files (`submission-bundle/MANIFEST.md`).
 
@@ -432,7 +434,7 @@ Verify-All panel (18 UI checks at
 https://nsarosh.github.io/gaspass/#/proof, the 1 N/A being the
 historical failed Op1). Same subject, different checks, different
 counts; neither total contains the other. Headline counts elsewhere
-(Foundry 1,954 · SDK 982 · app 1,887 · npm `gaspass-sdk` v0.1.32 ·
+(Foundry 1,954 · SDK 986 · app 1,892 · npm `gaspass-sdk` v0.1.32 ·
 demo v13) are the current set; v9 recording-time counts are
 labelled historical wherever they appear.
 
@@ -598,7 +600,7 @@ ERC-7677 paymaster RPC — `PAYMASTER_RPC.md`).
 Registry/paymaster addresses are config, never hardcoded defaults;
 the SDK never takes a raw private key. v0.1.32 is the published
 version (latest on the registry, published 2026-12-16, same
-982/982 suite as the repo; previous v0.1.31 clean-install + `npx
+986/986 suite as the repo; previous v0.1.31 clean-install + `npx
 gaspass-sdk` Decision 0 verified 2026-12-14).
 
 ## Is this mainnet / production ready?

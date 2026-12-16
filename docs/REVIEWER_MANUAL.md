@@ -142,8 +142,8 @@ screenshots are dated captures, labelled HISTORICAL where they no
 longer match the current UI (`SCREENSHOTS.md` is the inventory);
 current demo v13 (2:51; predates the 21-tx native proof, royal blue + white UI, 205 PROS locked,
 Verify-All 17 PASS / 0 FAIL / 1 N/A) supersedes v9; v9 states its recording-time counts (claims 77/77, SDK
-856/856, app 1,744/1,744; current claims 99/99, SDK 982/982, app
-1,887/1,887) and predates the 2026-12-13 native funding
+856/856, app 1,744/1,744; current claims 99/99, SDK 986/986, app
+1,892/1,892) and predates the 2026-12-13 native funding
 (historical recording); the superseded v8's counts are likewise
 recording-time (HEAD `23c0949`: Foundry 1,942/0/0, SDK 808/808,
 app 1,696/1,696), never current.
@@ -151,7 +151,7 @@ app 1,696/1,696), never current.
 ### 60 minutes
 
 The 15-minute path, plus the full suites (`docs/QUICKSTART.md` §3 —
-Foundry 1,954/0/0, SDK 982/982, app 1,887/1,887, detector 395/395,
+Foundry 1,954/0/0, SDK 986/986, app 1,892/1,892, detector 395/395,
 monitor 72/72 at the 2026-12-16 supplied-brief
 recount), the
 `evidence/` packs, and `docs/THREAT_MODEL.md`. Claim-to-source mapping:
@@ -192,7 +192,7 @@ recount), the
 | Native willPay parity + lifecycle sponsor | `evidence/native-willpay-adapter/`; `evidence/native-sponsor-deploy/RESULT.md` | Decision 0/8/9 parity of the policy ledger; sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` deployed, registry cap 10 gwei, source verified | Live native sponsorship — organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` proof, 21 sponsored txs, sender delta 0 on all 21; locked 204.997850804 PROS after cumulative proof fees, wei-exact); lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), boundary [`0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992), control [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) |
 | Test suites + CI | `docs/QUICKSTART.md` §3; CI badge | The stated counts re-run green offline | Absence of bugs; no external audit exists |
 
-### Verification density — scoring the 13-transaction native proof
+### Verification density — scoring the 21-transaction native proof
 
 **Verification density, honestly:** the live native proof is
 **21 sponsored transactions** — boundary `run(0)` (status 0) and
@@ -202,8 +202,8 @@ role separation, accounting-only). It is still not presented as a
 long live sequence: a longer multi-step live run — e.g. a
 competitor's claimed 15-step, later claimed 46-step, native run
 (not rerun by us) — may exercise more distinct live transitions
-than 13 transactions do; that gap is conceded, not relabelled.
-Around those 13 transactions
+than 21 transactions do; that gap is conceded, not relabelled.
+Around those 21 transactions
 sits verification a judge can re-run without trusting this page:
 the 4 zero-spend edges (exact-edge approve, +1-wei reject, gas-cap
 reject, zero-quota reject), the 6-case kata pack (2 broadcast +

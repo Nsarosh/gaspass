@@ -96,6 +96,34 @@ describe('1. odd-length hex is not a byte string', () => {
     ).toThrow(/initCode/);
   });
 
+  it('resolveConfig: null never silently defaults (bug-hunt 2026-12-16)', () => {
+    const base = {
+      walletClient: { signMessage: async () => '0x' } as never,
+      policyId: POLICY_ID,
+      accountAddress: ADDR,
+      sponsorshipProvider: {
+        bundlerUrl: 'http://127.0.0.1:3000',
+        registryAddress: ADDR,
+        paymasterAddress: PAYMASTER,
+      },
+    };
+    // chainId: null used to fall through ?? to Atlantic (688689).
+    expect(() => resolveConfig({
+      ...base,
+      sponsorshipProvider: { ...base.sponsorshipProvider, chainId: null as never },
+    })).toThrow(/chainId/);
+    expect(() => resolveConfig({ ...base, validityWindowSeconds: null as never }))
+      .toThrow(/validityWindowSeconds/);
+    expect(() => resolveConfig({ ...base, bundlerRequestTimeoutMs: null as never }))
+      .toThrow(/bundlerRequestTimeoutMs/);
+    expect(() => resolveConfig({
+      ...base,
+      sponsorshipProvider: { ...base.sponsorshipProvider, rpcFallbackUrls: null as never },
+    })).toThrow(/rpcFallbackUrls/);
+    // Undefined still defaults, unchanged.
+    expect(resolveConfig(base).chainId).toBe(688689);
+  });
+
   it('wallet status: success whose only receipt hash is 63-hex is not success', async () => {
     const provider = {
       request: async () => ({

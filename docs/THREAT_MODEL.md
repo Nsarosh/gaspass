@@ -12,7 +12,7 @@
 
 GasPass is an ERC-4337 v0.7 paymaster system on Pharos Atlantic testnet
 (chain 688689) plus a read-only dashboard, a TypeScript SDK, and an
-off-chain detector/monitor with a deterministic (non-LLM) intelligence layer.
+off-chain detector/monitor with deterministic (non-LLM) rules.
 
 | Component | Trust assumption | If compromised |
 |---|---|---|
@@ -29,7 +29,7 @@ off-chain detector/monitor with a deterministic (non-LLM) intelligence layer.
 | `GasPassWillPayPolicy` (native adapter, 6,438 B) | **Operator role is fully trusted**: it can consume any user's budget and settle any reservation as success/failure with no on-chain binding to a real transaction | Operator compromise can exhaust user+global budgets (accounting loss; no assets held). No expiry/release path for unsettled reservations |
 | SDK (`sdk/`) | Caller supplies a viem `WalletClient`; SDK never accepts a raw private key | A malicious bundler/RPC can lie about estimates/receipts; SDK validates envelope shape, redacts URLs in errors, treats ambiguous `eth_sendUserOperation` transport failure as unknown, not rejection |
 | Dashboard (`app/`, GitHub Pages) | Read-only: no wallet, no signing, no transactions. All `VITE_*` values are public and embedded in the bundle | Frontend compromise can mislead viewers (fake LIVE data) but cannot move funds; there is no wallet surface to phish a signature from **in this app** — a compromised page could still link out to a phishing site |
-| Detector/monitor + intelligence (`detector/`) | Read-only RPC consumer; deterministic rules; **no LLM connected**, no signer, no write path | Malicious RPC/event data can produce false alerts or suppress real ones; alerts are review prompts, not verdicts |
+| Detector/monitor (`detector/`) | Read-only RPC consumer; deterministic rules; **no LLM connected**, no signer, no write path | Malicious RPC/event data can produce false alerts or suppress real ones; alerts are review prompts, not verdicts |
 | RPC endpoint (default `https://atlantic.dplabs-internal.com`, user-overridable in Settings/localStorage) | Untrusted transport | Can return stale/forged reads to dashboard/detector/SDK. On-chain validation does not depend on RPC honesty |
 | Bundler | Untrusted; no public bundler on Atlantic (self-hosted) | Can censor, delay, or reorder ops; cannot forge paymaster validation |
 | CI / supply chain (GitHub Actions, npm, Foundry, OpenZeppelin submodule) | Actions referenced by mutable tags (`@v4`, `@v1`), not commit SHAs; `npm ci` from committed lockfiles; CI permissions `contents: read`, Pages job least-privilege | A compromised action tag or dependency can poison builds/artifacts, including the hosted dashboard |

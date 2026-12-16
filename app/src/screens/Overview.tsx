@@ -480,7 +480,10 @@ export function Overview({ adapter, query, refreshTick, connectionTick }: Screen
           Runway and bytecode are tertiary — Key Ledgers below. */}
       <section className="tq-kpis" aria-label="Key figures">
         <div className={`tq-kpi${!budget.data && !budget.loading ? ' is-unknown' : ''}`}>
-          <div className="tq-kpi-label">Available to queried user <span className="tq-src">{demo ? 'DEMO SAMPLE' : 'LIVE READ'}</span></div>
+          {/* Source tag is earned by a successful read only (bug-hunt
+              2026-12-16): live mode with no budget data is UNKNOWN /
+              NOT CONNECTED, never LIVE READ beside an UNKNOWN value. */}
+          <div className="tq-kpi-label">Available to queried user <span className="tq-src">{demo ? 'DEMO SAMPLE' : budget.data ? 'LIVE READ' : budget.loading ? 'READING' : 'UNKNOWN — NOT CONNECTED'}</span></div>
           <div className="tq-kpi-value num" aria-busy={budget.loading || undefined}>
             {budget.data
               ? budget.data.unlimited ? 'Unlimited' : formatWei(budget.data.available)
@@ -508,7 +511,7 @@ export function Overview({ adapter, query, refreshTick, connectionTick }: Screen
           ) : null}
         </div>
         <div className={`tq-kpi${!paymaster.data && !paymaster.loading ? ' is-unknown' : ''}`}>
-          <div className="tq-kpi-label">EntryPoint deposit <span className="tq-src">{demo ? 'DEMO SAMPLE' : 'LIVE READ'}</span></div>
+          <div className="tq-kpi-label">EntryPoint deposit <span className="tq-src">{demo ? 'DEMO SAMPLE' : paymaster.data ? 'LIVE READ' : paymaster.loading ? 'READING' : 'UNKNOWN — NOT CONNECTED'}</span></div>
           <div className="tq-kpi-value num" aria-busy={paymaster.loading || undefined}>
             {paymaster.data ? formatWeiShort(paymaster.data.deposit) : paymaster.loading ? <span className="tq-reading">Reading…</span> : 'UNKNOWN'}
           </div>

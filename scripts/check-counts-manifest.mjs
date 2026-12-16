@@ -26,6 +26,12 @@
  *   judge-repro.sh                    claims pin + step count
  *   .github/workflows/ci.yml          Foundry MIN_PASSED
  *   README.md                         headline counts as published
+ *   README.md + judge-facing docs     every "published ... suite N"
+ *                                     claim equals publishedSdkTests
+ *                                     (981 for npm 0.1.32, NOT the
+ *                                     repo SDK count 986 — the +1
+ *                                     repo-only test is not in the
+ *                                     published tarball suite)
  *   sdk/test/ + sdk/vitest.config.ts  SDK test-file count on disk
  *                                     (the vitest include pattern)
  *   app/src/ + app/package.json       app suite count on disk and
@@ -68,6 +74,56 @@ export function countTestFiles(root, relDir) {
   };
   walk(relDir);
   return count;
+}
+
+/**
+ * Extract every current published-suite count claim from a doc:
+ * "published npm v0.1.32 suite 981/981", "published suite 981
+ * tests", "published 981/981 suite". The scan stops at ';' and at
+ * end-of-line, so the legitimate contrast form "published suite
+ * 981/981; repo suite 986/986 (+5 repo-only...)" yields only 981,
+ * and a bare "published SDK + ... 986 SDK (repo)" (no suite count
+ * claimed for the published package) yields nothing. Historical
+ * published-suite figures live in CHANGELOG.md, which is history
+ * and deliberately not scanned; every scanned doc states current
+ * counts only.
+ */
+export function publishedSuiteClaims(textContent) {
+  const claims = [];
+  const patterns = [
+    /published[^;\n]{0,80}?\bsuite\s+(?:is\s+|remains\s+)?(\d[\d,]*)(?:\s*\/\s*(\d[\d,]*))?/gi,
+    /published[^;\n]{0,80}?\b(\d[\d,]*)\s*\/\s*(\d[\d,]*)\s+suite\b/gi,
+  ];
+  for (const re of patterns) {
+    for (const match of textContent.matchAll(re)) {
+      claims.push({
+        count: Number(match[1].replaceAll(',', '')),
+        total: match[2] === undefined
+          ? null
+          : Number(match[2].replaceAll(',', '')),
+        index: match.index,
+      });
+    }
+  }
+  return claims.sort((a, b) => a.index - b.index);
+}
+
+/**
+ * The false-pass pattern this gate exists to ban: crediting the
+ * published package with the repo suite count, e.g. "published npm
+ * v0.1.32 suite is 986/986, the same suite" when the published
+ * suite is 981 and 986 includes a repo-only test. The tempered
+ * scan refuses to cross an intervening "N/N" pair, so the honest
+ * contrast "published suite 981/981, +5 repo-only test since (repo
+ * 986/986)" does not match — the first count after "published"
+ * must be the repo count itself.
+ */
+export function hasPublishedRepoCountClaim(textContent, repoCount) {
+  const re = new RegExp(
+    String.raw`published(?:(?!\d+\s*\/\s*\d+)[^;\n]){0,80}?\b${repoCount}\s*\/\s*${repoCount}\b`,
+    'i',
+  );
+  return re.test(textContent);
 }
 
 /** Pure check: returns { problems, checks } for a manifest object. */
@@ -159,6 +215,87 @@ export function checkCountsManifest({ root, manifest: m }) {
     `app **${commas(m.appTests)}/${commas(m.appTests)} (${m.appSuites} suites)**`);
   contains('foundryPassed', 'README.md',
     `Foundry **${commas(m.foundryPassed)}**`);
+  contains('detectorTests', 'README.md',
+    `detector ${m.detectorTests}/${m.detectorTests}`);
+  contains('monitorTests', 'README.md',
+    `monitor ${m.monitorTests}/${m.monitorTests}`);
+
+  // --- published npm suite vs repo SDK suite -----------------------
+  // The published tarball suite (981 for 0.1.32) and the repo suite
+  // (986) differ by the repo-only test(s) added since publish.
+  // Crediting the published package with the repo count is a false
+  // claim a judge can falsify with one clean install, so the two
+  // numbers are separate manifest fields and every current
+  // published-suite claim in the judge-facing docs must state the
+  // published number. CHANGELOG.md (historical published suites,
+  // e.g. 866 for 0.1.31) and docs/archive/ are history, not scanned.
+  const publishedInClaims = npmClaim?.outcome
+    ?.match(/published SDK suite (\d+)\/(\d+)/);
+  eq('publishedSdkTests', publishedInClaims?.[1],
+    'evidence/claims.json', 'published SDK suite');
+  eq('publishedSdkTests', publishedInClaims?.[2],
+    'evidence/claims.json', 'published SDK suite');
+  // Version from the claims source, not the manifest field, so an
+  // npmVersion drift fails naming npmVersion only (no cascade).
+  contains('publishedSdkTests', 'README.md',
+    `published npm v${npmClaim?.package?.publishedVersion} suite ` +
+      `${m.publishedSdkTests}/${m.publishedSdkTests}`);
+  checks++;
+  const repoOnly = m.sdkTests - m.publishedSdkTests;
+  if (!(repoOnly >= 0)) {
+    problems.push(
+      `publishedSdkTests: manifest ${m.publishedSdkTests} exceeds repo ` +
+        `sdkTests ${m.sdkTests} (scripts/counts-manifest.json)`,
+    );
+  } else if (repoOnly > 0 && !text('README.md').includes(`+${repoOnly} repo-only`)) {
+    problems.push(
+      `publishedSdkTests: "+${repoOnly} repo-only" disclosure not found ` +
+        `in README.md (repo ${m.sdkTests} - published ` +
+        `${m.publishedSdkTests} = ${repoOnly})`,
+    );
+  }
+  const publishedScanFiles = [
+    'README.md',
+    'EVIDENCE_PACK_INDEX.md',
+    'FINAL_SUBMISSION_SUMMARY.md',
+    'SUBMISSION_CHECKLIST.md',
+    'SUBMISSION_PROOF.md',
+    'SUBMISSION_README.md',
+    'TEST_EVIDENCE.md',
+    ...readdirSync(join(root, 'docs'))
+      .filter((name) => name.endsWith('.md'))
+      .sort()
+      .map((name) => `docs/${name}`),
+  ];
+  for (const rel of publishedScanFiles) {
+    for (const claim of publishedSuiteClaims(text(rel))) {
+      checks++;
+      if (claim.count !== m.publishedSdkTests ||
+          (claim.total !== null && claim.total !== m.publishedSdkTests)) {
+        const line = text(rel).slice(0, claim.index).split('\n').length;
+        problems.push(
+          `publishedSdkTests: ${rel}:${line} claims published suite ` +
+            `${claim.count}${claim.total === null ? '' : `/${claim.total}`} ` +
+            `!= manifest publishedSdkTests ${m.publishedSdkTests} ` +
+            `(repo sdkTests is ${m.sdkTests}; the published npm ` +
+            `v${m.npmVersion} suite must not be credited with it)`,
+        );
+      }
+    }
+    // Ban the false-pass phrasing even where it carries no "suite"
+    // count shape the extractor above would catch.
+    checks++;
+    if (m.publishedSdkTests !== m.sdkTests &&
+        hasPublishedRepoCountClaim(text(rel), m.sdkTests)) {
+      problems.push(
+        `publishedSdkTests: ${rel} matches the banned ` +
+          `"published ... ${m.sdkTests}/${m.sdkTests}" pattern — ` +
+          `published npm v${m.npmVersion} suite is ` +
+          `${m.publishedSdkTests}/${m.publishedSdkTests}, repo suite ` +
+          `is ${m.sdkTests}/${m.sdkTests} (+${repoOnly} repo-only)`,
+      );
+    }
+  }
 
   // --- test-file / suite counts: counted on disk, not just agreed
   //     between manifest and README --------------------------------
@@ -419,7 +556,10 @@ if (isMain) {
   }
   console.log(
     `counts-manifest PASS (${checks} checks: SDK ${manifest.sdkTests}/${manifest.sdkTests} ` +
-      `(${manifest.sdkTestFiles} files on disk), ` +
+      `(${manifest.sdkTestFiles} files on disk; published npm ` +
+      `v${manifest.npmVersion} suite ${manifest.publishedSdkTests}/${manifest.publishedSdkTests}), ` +
+      `detector ${manifest.detectorTests}/${manifest.detectorTests}, ` +
+      `monitor ${manifest.monitorTests}/${manifest.monitorTests}, ` +
       `app ${commas(manifest.appTests)}/${commas(manifest.appTests)} ` +
       `(${manifest.appSuites} suites on disk), ` +
       `claims ${manifest.claimsChecksPass}/${manifest.claimsChecksTotal}, ` +

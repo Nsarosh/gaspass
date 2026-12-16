@@ -91,7 +91,7 @@ session run).
   ledger (Decision parity only, holds no funds, pays no gas, NOT live
   native 0x53 sponsorship; `evidence/native-willpay-adapter/`).
 
-## Verification density — the 13-transaction native proof, honestly
+## Verification density — the 21-transaction native proof, honestly
 
 **Verification density, honestly:** the live native proof is
 **21 sponsored transactions** — boundary `run(0)` (status 0) and control `run(1)` (status 1) on 2026-12-13, plus 6 more on 2026-12-15 (M sequence, 18/18 steps PASS: partial-budget, approved-then-revert at 2 gwei, exact 300,000 gas bound, allowlist-on success, freeze recovery, budget-exhausting final; 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7, type 0x53, status 0, sender paid, locked delta 0)), plus 5 more Dec-15 in the F sequence (20 attempts, 18 landed: registry-cap exact edge at maxFee 10 gwei = cap, selector-cap and per-tx reserve-cap exact edges, per-sender freeze isolation, freeze recovery to budget exactly 0; two FC10 pre-landing rejects and the FC3 post-verify runner crash disclosed in the banner above), plus 8 round-3 sponsored on 2026-12-16 (2 node-rejected broadcasts disclosed in evidence/native-round3/RESULT.md), sender delta 0 wei on all 21 — and it is still not presented as a long live sequence.
@@ -116,8 +116,8 @@ live transitions that never happened. Full accounting:
 
 - Foundry **1,954 passed / 0 failed / 0 skipped** (124 suites, exit 0,
   fully green since Phase 8.5.96).
-- SDK **982/982** (53 files, 357 exports; published npm `gaspass-sdk@0.1.32` suite 982/982, +1 repo-only test since), app **1,887/1,887** (typecheck + build exit 0; SDK  typecheck:examples + offline quickstart also exit 0), detector
-  **395/395**, intelligence **59/59**, monitor **72/72**.
+- SDK **986/986** (53 files, 357 exports; published npm `gaspass-sdk@0.1.32` suite 981/981, +5 repo-only test since (repo 986/986)), app **1,892/1,892** (typecheck + build exit 0; SDK  typecheck:examples + offline quickstart also exit 0), detector
+  **395/395**, monitor **72/72**.
 - Elite hardening: **42 findings, 34 fixed, 0 CRITICAL / 5 HIGH** remaining
   disclosed. Paymaster runtime at HEAD **24,281 B** (295 B under
   EIP-170, gated by `scripts/check-contract-sizes.mjs`); the

@@ -201,7 +201,7 @@ export function DeveloperHub() {
               <dt>One-time activation gas fees</dt>
               <dd>Paid once by the sponsor’s wallet for the setup transactions (~0.00133 ETH in the local fixture).</dd>
               <dt>Funded deposit</dt>
-              <dd>NOT a cost — the sponsor’s own funds moved into the EntryPoint deposit, backing future sponsorship, withdrawable by the owner (timelock in production).</dd>
+              <dd>NOT a cost — the sponsor’s own funds moved into the EntryPoint deposit, backing future sponsorship, withdrawable by the owner — no timelock governs the current deployment (single-operator interim; a timelock is a production hardening step, not a present control).</dd>
               <dt>Per-transaction sponsored costs</dt>
               <dd>Charged to the deposit at settlement; zero to the user. A sponsored transaction never costs the user gas.</dd>
               <dt>Reserver gas</dt>

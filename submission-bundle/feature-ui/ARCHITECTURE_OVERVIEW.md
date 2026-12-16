@@ -201,7 +201,7 @@ runs both in one command.
   carries provenance (kind, snapshot age, last sync, unavailable
   reason). Demo data is visually distinct and never mixed with live.
 - **Detector** (`detector/`): read-only Python detector + monitor; it
-  never transacts. The AI/Sponsor Intelligence screens wire a
+  never transacts. The Sponsor Intelligence screen wires a
   browser-local live detector feed (bounded 10,000-block window across
   singleton/unit/proof paymasters, UNKNOWN on RPC failure/empty
   window; no hosted service); other monitor figures remain a dated

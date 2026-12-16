@@ -109,8 +109,17 @@ jobs:
       # Same vitest suite as `npm --prefix sdk test`, plus the v8
       # coverage ratchet in sdk/vitest.config.ts (thresholds ~2
       # points below the 2026-12-13 measurement: 87/86/85/88).
-      - name: SDK tests + coverage ratchet
-        run: npm --prefix sdk run test:coverage
+      # Exact test-case count gate (same pattern as the app job):
+      # the log is parsed by scripts/check-suite-test-count.mjs and
+      # must equal counts-manifest sdkTests/sdkTestFiles exactly
+      # (986 tests, 53 files, 0 failed/skipped) — a deleted case
+      # cannot leave CI green under a stale headline count.
+      - name: SDK tests + coverage ratchet (exact count gate)
+        shell: bash
+        run: |
+          set -o pipefail
+          npm --prefix sdk run test:coverage 2>&1 | tee sdk-test.log
+          node scripts/check-suite-test-count.mjs sdk sdk-test.log
 
       - name: SDK typecheck
         run: npm --prefix sdk run typecheck
@@ -339,9 +348,14 @@ jobs:
       # deployments/native-sponsor.json, sdk/API_REFERENCE.md,
       # judge-repro.sh, verify-claims pins, CI MIN_PASSED, README,
       # submission-bundle tree) and fails with file:line/field on
-      # drift. Its mutation test proves the gate can fail (locked
-      # +1 wei, sender delta 1 wei, claims 98/99, previous npm
-      # version, misstated extended scope). Stdlib-only, offline,
+      # drift. It also pins the published npm suite (981 for
+      # 0.1.32) separately from the repo SDK suite (982, +1
+      # repo-only) and bans any judge-facing doc crediting the
+      # published package with the repo count. Its mutation test
+      # proves the gate can fail (locked +1 wei, sender delta
+      # 1 wei, claims 98/99, previous npm version, misstated
+      # extended scope, published suite credited with the repo
+      # count, detector/monitor off by one). Stdlib-only, offline,
       # read-only; Node 22 was set up above for doc-consistency.
       - name: Counts-manifest gate + mutation test
         run: |
@@ -364,13 +378,27 @@ jobs:
           node --test scripts/judge-repro.test.mjs
           node --test scripts/verify-claims.test.mjs
           node --test scripts/check-app-test-count.test.mjs
+          node --test scripts/check-suite-test-count.test.mjs
 
-      - name: Detector tests
-        run: python3 -m unittest discover -s detector/tests
+      # Exact test-case count gates (same pattern as the app job):
+      # each log is parsed by scripts/check-suite-test-count.mjs
+      # and must equal counts-manifest detectorTests/monitorTests
+      # exactly (395 / 72, OK, 0 skipped) — a deleted case cannot
+      # leave CI green under a stale headline count. Node 22 was
+      # set up above for the doc-consistency gate.
+      - name: Detector tests (exact count gate)
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 -m unittest discover -s detector/tests 2>&1 | tee detector-test.log
+          node scripts/check-suite-test-count.mjs detector detector-test.log
 
-
-      - name: Monitor tests
-        run: python3 -m unittest discover -s detector/monitor/tests
+      - name: Monitor tests (exact count gate)
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 -m unittest discover -s detector/monitor/tests 2>&1 | tee monitor-test.log
+          node scripts/check-suite-test-count.mjs monitor monitor-test.log
 
       # Adversarial gate: baseline 85 tests / 83 passing / exactly
       # the 2 documented expected-fail findings (F3, F7) failing.

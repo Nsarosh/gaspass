@@ -275,6 +275,10 @@ describe('malformed input -> typed ValidationError, never silent accept', () => 
     ['bad allowlist entry', () => simulatePolicy({ ...good(), snapshot: { ...challengeSnapshot(0n, true), allowedTargets: ['nope' as never] } })],
     ['future snapshot', () => simulatePolicy({ ...good(), snapshot: { ...challengeSnapshot(0n, true), capturedAt: NOW + 10_000n } })],
     ['reserve overflows uint256', () => simulatePolicy({ ...good(), gasLimit: 2n ** 200n, maxFeePerGas: 2n ** 100n })],
+    // Bug-hunt 2026-12-16: snapshot bound itself was uncapped, and a
+    // zero allowlist target is impossible evidence (zero-selector parity).
+    ['maxGasLimit overflows uint256', () => simulatePolicy({ ...good(), snapshot: { ...challengeSnapshot(0n, true), maxGasLimit: 2n ** 256n } })],
+    ['zero allowed target', () => simulatePolicy({ ...good(), snapshot: { ...challengeSnapshot(0n, true), allowedTargets: ['0x0000000000000000000000000000000000000000' as never] } })],
   ];
   for (const [name, fn] of bad) {
     it(name, () => expect(fn).toThrow(ValidationError));

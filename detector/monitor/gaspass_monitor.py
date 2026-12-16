@@ -304,7 +304,11 @@ def build_config(cli: argparse.Namespace) -> dict:
     # DAY1-S2 config validation: every numeric bound and URL scheme is
     # checked here so a bad value fails at startup (usage error), not
     # mid-poll as a crash, a silent empty scan, or a non-http fetch.
-    if not isinstance(cfg["chain_id"], int) or cfg["chain_id"] <= 0:
+    # bool is an int subclass: chain_id=True used to pass as chain 1
+    # (bug-hunt 2026-12-16) — reject it like every other numeric
+    # validator in this file already does.
+    if isinstance(cfg["chain_id"], bool) \
+            or not isinstance(cfg["chain_id"], int) or cfg["chain_id"] <= 0:
         raise ValueError(f"chain_id must be a positive int, got {cfg['chain_id']!r}")
     for _key in ("rpc_url", "webhook_url"):
         _url = cfg.get(_key)

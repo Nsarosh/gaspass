@@ -23,8 +23,8 @@ smoothed over. Full limitation list: `docs/LIMITATIONS.md`. Claim
 index with an offline verifier: `evidence/claims.json` +
 `node scripts/verify-claims.mjs`.
 
-Counts on this page: SDK **982/982** (53 files, 357 exports; published npm `gaspass-sdk@0.1.32` suite 981/981, +1 repo-only test since; `npm --prefix sdk test`,
-exit 0), dashboard app **1,887/1,887** (sum of the 34 suites in
+Counts on this page: SDK **986/986** (53 files, 357 exports; published npm `gaspass-sdk@0.1.32` suite 981/981, +5 repo-only test since; `npm --prefix sdk test`,
+exit 0), dashboard app **1,892/1,892** (sum of the 34 suites in
 `npm --prefix app test`, exit 0 — see the recount note in §6), Foundry
 **1,954/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
 (re-run: `forge test`, see §5).
@@ -222,9 +222,9 @@ export PATH="$HOME/.foundry/bin:$PATH"
 git submodule update --init --recursive
 forge build
 forge test                       # Foundry 1,954 passed / 0 failed / 0 skipped
-npm --prefix sdk test            # SDK 982/982 (53 files)
+npm --prefix sdk test            # SDK 986/986 (53 files)
 npm --prefix sdk run typecheck && npm --prefix sdk run typecheck:examples
-npm --prefix app test            # app 1,887/1,887 (34 suites)
+npm --prefix app test            # app 1,892/1,892 (34 suites)
 python3 -m unittest discover -s detector/tests            # 420
 python3 -m unittest discover -s detector/monitor/tests       # 72
 ```
@@ -235,16 +235,16 @@ from an RPC you trust — reconciliation proves the supplied evidence
 is mutually consistent, not that a supplied receipt is genuine
 (`sdk/RECONCILE.md`).
 
-## 6. Count recount note (app 1,887, SDK 982, detector 395, monitor 72)
+## 6. Count recount note (app 1,892, SDK 986, detector 395, monitor 72)
 
-Bug-hunt round recount (2026-12-16 06:30): SDK **982** (53 files)
-= 981 + 1 execute() call-validation regression test (malformed
-call now throws before any checkpoint/reservation transaction;
-published npm v0.1.32 suite remains 981/981, so the +1 is
-repo-only until a future publish); app **1,887** (34 suites)
-= 1,880 + 7 bug-hunt regression checks (proof-copy/count-
-arithmetic/CLI-foregrounding/dead-CSS, RPC watchdog margin,
-onward-path uniqueness). SDK 982 / app 1,887 are the current
+Bug-hunt recount (2026-12-16 08:30 round): SDK **986** (53 files)
+= 981 published + 1 execute() call-validation + 4 validation
+regressions (simulate uint256/zero-target, doctor CLI flags,
+config null rejection); published npm v0.1.32 suite remains
+981/981, so the +5 is repo-only until a future publish; app
+**1,892** (34 suites) = 1,880 + 7 (06:30 round) + 5 (08:30
+Overview honest-label/Settings copy checks). SDK 986 / app
+1,892 are the current
 headline counts. The dated recount steps below are history and
 are not rewritten.
 
@@ -481,7 +481,7 @@ Intelligence 59 = 40 + 19 Round 7 adversarial; monitor 72 = 60
   rendered Foundry 1,942 / SDK 808 / app 1,696 at HEAD `23c0949`)
   and earlier are history. The SDK is
   published on npm as `gaspass-sdk` v0.1.32 (latest, published
-  2026-12-16, published 981/981 suite (repo 982/982, +1 repo-only test since); previous v0.1.31
+  2026-12-16, published 981/981 suite (repo 986/986, +5 repo-only test since); previous v0.1.31
   registry-verified 2026-12-14 with clean-install smoke pass incl.
   `npx gaspass-sdk` Decision 0 exit 0 — the `.bin` symlink
   no-op in 0.1.0/0.1.1 is fixed in 0.1.2);

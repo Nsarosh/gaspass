@@ -559,6 +559,22 @@ describe('gaspass-sdk doctor CLI', () => {
     await expect(mainDoctor(['--help'], sink)).resolves.toBe(0);
   });
 
+  it('water-level + timeout flags parse (audit parity, bug-hunt 2026-12-16)', () => {
+    const byWei = parseDoctorArgs([...argv, '--water-level-wei', '123', '--timeout-ms', '5000']);
+    expect(byWei.waterLevelWei).toBe(123n);
+    expect(byWei.timeoutMs).toBe(5000);
+    const byPros = parseDoctorArgs([...argv, '--water-level-pros', '1.5']);
+    expect(byPros.waterLevelWei).toBe(1_500_000_000_000_000_000n);
+    expect(byPros.timeoutMs).toBe(30_000);
+    expect(parseDoctorArgs(argv).waterLevelWei).toBeUndefined();
+    expect(() => parseDoctorArgs([...argv, '--water-level-wei', '1', '--water-level-pros', '1']))
+      .toThrow(/at most one/);
+    expect(() => parseDoctorArgs([...argv, '--timeout-ms', '0'])).toThrow(/--timeout-ms/);
+    expect(() => parseDoctorArgs([...argv, '--timeout-ms', '2147483648'])).toThrow(/--timeout-ms/);
+    expect(() => parseDoctorArgs([...argv, '--water-level-wei', (2n ** 256n).toString()]))
+      .toThrow(/uint256/);
+  });
+
   it('--json emits a machine-readable report with string bigints', async () => {
     const lines: string[] = [];
     const { client } = mockClient();

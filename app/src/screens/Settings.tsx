@@ -64,7 +64,7 @@ export function Settings({
       </div>
 
       <div className="kv-grid mb-7" role="group" aria-label="Environment summary">
-        <div className="kv-cell"><div className="kv-label">Environment</div><div className="kv-value">{dataSource === 'demo' ? 'Demo' : 'Live'}</div><div className="kv-sub">{dataSource === 'demo' ? 'Sample data — no RPC connection attempted' : 'Reads configured contracts via RPC'}</div></div>
+        <div className="kv-cell"><div className="kv-label">Environment</div><div className="kv-value">{dataSource === 'demo' ? 'Demo' : 'Live'}</div><div className="kv-sub">{dataSource === 'demo' ? 'Sample data — no RPC connection attempted' : 'Live adapter selected — a value is LIVE only after a successful RPC check; otherwise UNKNOWN / NOT CONNECTED'}</div></div>
         <div className="kv-cell"><div className="kv-label">Network</div><div className="kv-value">Atlantic</div><div className="kv-sub">Chain {config.chainId} · Pharos Atlantic Testnet</div></div>
         <div className="kv-cell"><div className="kv-label">Historical record</div><div className="kv-value">Verified</div><div className="kv-sub">commit {VERIFIED_DEPLOYMENT_RECORD.commitShort} · VerifyDeployment {VERIFIED_DEPLOYMENT_RECORD.result} — a record, not current health</div></div>
         <div className="kv-cell"><div className="kv-label">Live config</div><div className="kv-value">{missing.length === 0 ? 'Core configured' : `${missing.length} missing`}</div><div className="kv-sub">{missing.length === 0 ? `Registry, paymaster and NFT configured in this build${optionalUnconfigured.length > 0 ? `; optional reads UNCONFIGURED (${optionalUnconfigured.join(', ')})` : ''}` : `Missing: ${missing.join(', ')}`}</div></div>
@@ -122,8 +122,9 @@ export function Settings({
           ) : null}
           {dataSource === 'demo' ? (
             <p className="secondary text-13 mt-6">
-              Demo mode shows fixed sample data for UI development. It is labeled DEMO on every
-              screen and never claims to be chain data.
+              Demo mode shows fixed sample data and attempts no RPC connection. The status
+              pill reads DEMO and sample values carry DEMO source tags; demo values are
+              never chain data and never evidence.
             </p>
           ) : null}
         </Card>

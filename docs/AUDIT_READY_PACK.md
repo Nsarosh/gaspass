@@ -12,7 +12,7 @@ claims third-party assurance.
 - SDK: `sdk/src/` including agent-scoped sponsorship workflow
   (`docs/AGENT_SCOPED_SPONSORSHIP.md`).
 - App: `app/src/` read-only dashboard (no wallet/signing surface).
-- Detector/monitor/intelligence: `detector/`.
+- Detector/monitor: `detector/`.
 
 ## Deployed units (Pharos Atlantic, chain 688689)
 

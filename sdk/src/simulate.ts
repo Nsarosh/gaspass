@@ -327,6 +327,15 @@ export function simulatePolicy(input: SimulatePolicyInput): SimulationResult {
     throw new ValidationError('snapshot is required: simulation evaluates against supplied state, it never fetches it.');
   }
   const maxGasLimit = assertPositiveBigint(snap.maxGasLimit, 'snapshot.maxGasLimit');
+  // uint256 bound (bug-hunt 2026-12-16): gasLimit/maxFeePerGas and
+  // every wei field were capped, but the snapshot gas bound was not —
+  // a >uint256 maxGasLimit is impossible on-chain state and flattered
+  // the gas-limit check into a pass no policy could produce.
+  if (maxGasLimit > MAX_UINT256) {
+    throw new ValidationError(`snapshot.maxGasLimit exceeds uint256, got: ${maxGasLimit.toString()}.`, {
+      details: { maxGasLimit: maxGasLimit.toString() },
+    });
+  }
   const quotaRemainingWei = assertOptionalWei(snap.quotaRemainingWei, 'snapshot.quotaRemainingWei');
   if (quotaRemainingWei === undefined) {
     throw new ValidationError('snapshot.quotaRemainingWei is required (use UNLIMITED for an unlimited quota).');
@@ -362,6 +371,13 @@ export function simulatePolicy(input: SimulatePolicyInput): SimulationResult {
     allowedTargets = snap.allowedTargets.map((t, i) => {
       if (typeof t !== 'string' || !isAddress(t)) {
         throw new ValidationError(`snapshot.allowedTargets[${i}] is not a valid address: ${String(t)}.`);
+      }
+      // Zero target (bug-hunt 2026-12-16): like the zero selector, the
+      // zero address can never be an allowlisted call target — naming
+      // it is impossible evidence, not a pass. (The input target is
+      // already non-zero via assertNonZeroAddress above.)
+      if (/^0x0{40}$/i.test(t)) {
+        throw new ValidationError(`snapshot.allowedTargets[${i}] must not be the zero address; no policy can allowlist it.`);
       }
       return getAddress(t);
     });

@@ -858,6 +858,15 @@ Options:
                                  (sender-funded; default 0).
   --tx-data <0x-calldata>        Calldata for the preview call.
   --priority-fee-gwei <gwei>     Effective priority fee (default 0).
+  --water-level-wei <wei>        Caller-known SponsorRegistry water
+  --water-level-pros <PROS>      level for the sponsor's registry
+                                 cap (at most one of the two). The
+                                 registry exposes no water-level
+                                 view, so without this the water
+                                 level is UNKNOWN — a warning,
+                                 never a silent pass (audit parity).
+  --timeout-ms <ms>              Total budget for the live reads
+                                 (default 30000).
   --json                         Machine-readable report (bigints as
                                  strings), for CI gating.
   --help                         This text.
@@ -882,6 +891,8 @@ export interface DoctorOptions {
   valueWei: bigint;
   txData: string | undefined;
   priorityFeePerGasWei: bigint;
+  waterLevelWei: bigint | undefined;
+  timeoutMs: number;
   json: boolean;
   help: boolean;
 }
@@ -889,7 +900,8 @@ export interface DoctorOptions {
 const DOCTOR_VALUE_FLAGS = new Set([
   '--sponsor', '--sender', '--target', '--gas-limit', '--fee-gwei',
   '--max-fee-per-gas-wei', '--rpc-url', '--nonce', '--value-wei',
-  '--tx-data', '--priority-fee-gwei',
+  '--tx-data', '--priority-fee-gwei', '--water-level-wei',
+  '--water-level-pros', '--timeout-ms',
 ]);
 
 /**
@@ -957,6 +969,8 @@ export function parseDoctorArgs(argv: readonly string[]): DoctorOptions {
     valueWei: 0n,
     txData: undefined,
     priorityFeePerGasWei: 0n,
+    waterLevelWei: undefined,
+    timeoutMs: 30_000,
     json,
     help,
   };
@@ -984,6 +998,36 @@ export function parseDoctorArgs(argv: readonly string[]): DoctorOptions {
   const valueRaw = values.get('--value-wei');
   const priorityRaw = values.get('--priority-fee-gwei');
   const txDataRaw = values.get('--tx-data');
+  // Water level + timeout (bug-hunt 2026-12-16): the audit
+  // subcommand exposed both, doctor did not — so a doctor user could
+  // never verify the lock stays above the registry water level, and
+  // could not bound the live reads. Same parsing/bounds as audit;
+  // fetchNativeDoctorReads already accepts both.
+  const waterWeiRaw = values.get('--water-level-wei');
+  const waterProsRaw = values.get('--water-level-pros');
+  if (waterWeiRaw !== undefined && waterProsRaw !== undefined) {
+    throw new PreflightUsageError(
+      'Give at most one of --water-level-wei / --water-level-pros.',
+    );
+  }
+  const waterLevelWei =
+    waterWeiRaw !== undefined
+      ? parseInteger(waterWeiRaw, '--water-level-wei')
+      : waterProsRaw !== undefined
+        ? parseDecimalScaled(waterProsRaw, 18, '--water-level-pros')
+        : undefined;
+  if (waterLevelWei !== undefined && waterLevelWei > (1n << 256n) - 1n) {
+    throw new PreflightUsageError('water level exceeds uint256.');
+  }
+  const timeoutRaw = values.get('--timeout-ms');
+  let timeoutMs = 30_000;
+  if (timeoutRaw !== undefined) {
+    const parsed = parseInteger(timeoutRaw, '--timeout-ms');
+    if (parsed === 0n || parsed > 2_147_483_647n) {
+      throw new PreflightUsageError('--timeout-ms must be between 1 and 2147483647.');
+    }
+    timeoutMs = Number(parsed);
+  }
   return {
     sponsor: values.has('--sponsor')
       ? parseAddress(values.get('--sponsor') as string, '--sponsor')
@@ -1001,6 +1045,8 @@ export function parseDoctorArgs(argv: readonly string[]): DoctorOptions {
     priorityFeePerGasWei: priorityRaw === undefined
       ? 0n
       : parseDecimalScaled(priorityRaw, 9, '--priority-fee-gwei'),
+    waterLevelWei,
+    timeoutMs,
     json,
     help,
   };
@@ -1029,6 +1075,8 @@ export async function runDoctor(
     valueWei: options.valueWei,
     ...(options.txData === undefined ? {} : { data: options.txData as Hex }),
     effectivePriorityFeePerGasWei: options.priorityFeePerGasWei,
+    ...(options.waterLevelWei === undefined ? {} : { waterLevelWei: options.waterLevelWei }),
+    timeoutMs: options.timeoutMs,
     rpcHost: new URL(options.rpcUrl).host,
   });
   const report = diagnoseNativeSponsorship(reads);
@@ -1055,6 +1103,8 @@ export function doctorToJson(outcome: DoctorOutcome): string {
         target: options.target,
         gasLimit: options.gasLimit.toString(),
         maxFeePerGasWei: options.maxFeePerGasWei.toString(),
+        waterLevelWei: options.waterLevelWei?.toString() ?? null,
+        timeoutMs: options.timeoutMs,
         rpcHost: new URL(options.rpcUrl).host,
       },
       reserveWei: report.reserveWei.toString(),

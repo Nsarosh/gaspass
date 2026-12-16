@@ -430,6 +430,8 @@ class TestConfig(_Base):
             dict(paymaster="0x" + "zz" * 20),                 # non-hex address
             dict(paymaster=PAYMASTER, chain_id=0),
             dict(paymaster=PAYMASTER, chain_id=-1),
+            dict(paymaster=PAYMASTER, chain_id=True),   # bool is not a chain id
+            dict(paymaster=PAYMASTER, chain_id=False),
             dict(paymaster=PAYMASTER, rpc_url="file:///etc/passwd"),
             dict(paymaster=PAYMASTER, rpc_url="https://user:pass@rpc.example"),
             dict(paymaster=PAYMASTER, webhook_url="ftp://example.com/hook"),

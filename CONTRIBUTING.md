@@ -41,7 +41,7 @@ licensed the same way. Please also follow the
 | `sdk/examples/` | Runnable examples — start with [sdk/examples/README.md](sdk/examples/README.md) |
 | `sdk/templates/` | Copy-paste integration starting points |
 | `app/` | Read-only dashboard (hosted demo) |
-| `detector/` | Deterministic detector / intelligence code |
+| `detector/` | Deterministic detector / monitor code |
 | `docs/` | Architecture, quickstart, limitations, threat model |
 | `evidence/`, `deployments/` | Recorded live-testnet evidence and deployment records — provenance, not scratch space |
 | `scripts/` | Repo tooling (checks, social preview, claim verification) |

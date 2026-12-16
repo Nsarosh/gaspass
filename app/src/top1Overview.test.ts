@@ -103,6 +103,13 @@ for (const label of ['Available to queried user', 'EntryPoint deposit', 'Verifie
 check('four KPI cards', count('className={`tq-kpi') + count('className="tq-kpi"') === 4);
 check('source tags on KPIs', overview.includes('LIVE READ') && overview.includes('DEMO SAMPLE')
   && overview.includes('VERIFIED RECORD') && overview.includes('COMPUTED'));
+/* Bug-hunt 2026-12-16: LIVE READ is earned by a successful read only —
+   live mode with UNKNOWN values must say UNKNOWN — NOT CONNECTED. */
+check('budget KPI label honest when unread',
+  overview.includes("budget.data ? 'LIVE READ' : budget.loading ? 'READING' : 'UNKNOWN — NOT CONNECTED'")
+  && !overview.includes("{demo ? 'DEMO SAMPLE' : 'LIVE READ'}"));
+check('deposit KPI label honest when unread',
+  overview.includes("paymaster.data ? 'LIVE READ' : paymaster.loading ? 'READING' : 'UNKNOWN — NOT CONNECTED'"));
 check('budget trio total/spent/reserved', overview.includes('tq-trio')
   && overview.includes('<dt>Total budget</dt>')
   && overview.includes('<dt>Spent</dt>')
@@ -165,7 +172,7 @@ check('external demo/github/npm links labelled, demo current v13, homepage quick
   && heroV3.includes('Judge: Run verify-all')
   && heroV3.includes('Developer: 60-second quickstart')
   && heroV3.includes('npm install gaspass-sdk@0.1.32\nnpx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02')
-  && heroV3.includes('981 tests in that release; repo suite 982')
+  && heroV3.includes('981 tests in that release; repo suite 986')
   && indexHtml.includes('<code>npm install gaspass-sdk</code>')
   && overview.includes('opens in a new tab'));
 check('native sponsor card funded: 205 locked, 204.997850804 after 21 sponsored, cap 10',

@@ -612,7 +612,7 @@ export interface ActivationStep {
  *   paid for the setup transactions. Paid once, never again.
  * - `fundedDepositWei`: funds moved into the EntryPoint deposit by
  *   this run. NOT a cost: still the sponsor's funds, backing future
- *   sponsorship, withdrawable by the owner (timelock in production).
+ *   sponsorship, withdrawable by the owner — no timelock governs the current deployment (single-operator interim).
  * - `depositAfterWei`: the paymaster's EntryPoint deposit after
  *   activation — the budget subsequent sponsored transactions draw on.
  * - Subsequent per-transaction sponsored costs are NOT in this report:

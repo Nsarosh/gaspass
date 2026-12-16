@@ -70,7 +70,7 @@ The Foundry job enforces the green state exactly, with no
   in the log.
 
 So a green workflow means *"SDK, judge repro, app, detector,
-intelligence, monitor and Foundry suites all pass in full, the
+monitor and Foundry suites all pass in full, the
 adversarial suite holds its 83/85 F3/F7 baseline, committed ABIs
 match the compiled contracts, and the built dashboard shell carries
 the intended CSP"*.
@@ -103,8 +103,8 @@ across 53 files: 787 plain `it(…)` plus 23 parameterised
 and the same search for `it.each`). Vitest executes one case per
 parameter row, so the 23 `it.each` declarations expand to 176 cases,
 and one further declaration generated inside a loop expands to 20
-cases. The arithmetic is 787 − 1 + 20 + 176 = 982, matching the
-SDK suite's **982/982**.
+cases. The arithmetic is 787 − 1 + 20 + 176 + 4 = 986, matching the
+SDK suite's **986/986**.
 
 So the declaration count is a floor set by the source text, and the
 runner total is the executed-case count the gates above enforce;

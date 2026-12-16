@@ -1,5 +1,5 @@
 /** App shell — explorer shell (Taostats-quality transform, S1):
- * judge-path-first collapsible sidebar nav (same 16 routes/hashes),
+ * judge-path-first collapsible sidebar nav (16 nav routes + notfound = 17 RouteIds),
  * ONE topbar band (breadcrumb · global search · status pill ·
  * refresh · overflow), judge checklist pinned in royal blue
  * above the sidebar foot, and a 5-item mobile bottom bar (<=760px).
@@ -10,8 +10,9 @@
  * shortcuts, settings).
  *
  * Honesty rules for this shell:
- * - Navigation exposes ONLY screens that exist (17 routes, unchanged
- *   ids/hashes), grouped by the question each group answers.
+ * - Navigation exposes ONLY screens that exist (16 nav routes,
+ *   unchanged ids/hashes; 'notfound' is the 17th RouteId and is not
+ *   a nav item), grouped by the question each group answers.
  * - There is NO wallet in this read-only build: the overflow menu
  *   says so, "Connect wallet" is disabled with the reason, and no
  *   shell element shows an address that does not exist.
@@ -80,7 +81,7 @@ export interface NavItem {
   step?: number;
 }
 
-/* IA (webimp S3, judge critical path first): same 16 routes/hashes.
+/* IA (webimp S3, judge critical path first): same 16 nav routes/hashes.
  * The first group IS the judge path, numbered in the rail —
  * 1 Overview (what GasPass is, current state) -> 2 Proof &
  * Verification (Verify-All, evidence) -> 3 Developer Hub (how it
@@ -150,8 +151,8 @@ export const BOTTOM_NAV: { id: RouteId; label: string; icon: IconName }[] = [
 
 /** Section a route belongs to. NAV_ITEMS only marks the first item
  * of each section, so derive it by scanning — the topbar breadcrumb and
- * search results previously showed a section only for those five
- * first items and left the other twelve routes unplaced. */
+ * search results previously showed a section only for those six
+ * first items and left the other ten nav routes unplaced. */
 export function routeSection(route: RouteId): string | undefined {
   let current: string | undefined;
   for (const item of NAV_ITEMS) {
