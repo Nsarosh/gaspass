@@ -1,18 +1,21 @@
 # Changelog — `gaspass-sdk`
 
-## Unreleased (repo only, not on npm)
+## 0.1.33 — 2026-12-16 (published)
 
-- Repo suite is now **991/991** (53 files): +10 repo-only
-  regression tests since the published v0.1.32 suite (981/981).
-  Nothing in this section is in the published tarball; a future
-  publish needs its own owner go. Exports 357 unchanged.
+- Published on npm 2026-12-16 (owner-approved fix-all round);
+  published suite **999/999** (53 files), same suite as the repo,
+  closing the +18 gap against v0.1.32 (981). Reconcile
+  cross-source/contradiction/identity fail-closed hardening plus
+  the morning validation fixes. Exports 357 unchanged. Registry
+  latest verified + clean-install smoke (import, CLI
+  audit/doctor/preflight).
 
 ## 0.1.32 — 2026-12-16 (published)
 
 - Published on npm 2026-12-16 (owner-approved); published suite
   **981/981** (53 files), then the same suite as the repo (repo
-  has since grown to 991/991, +10 repo-only — see Unreleased
-  above), closing the
+  has since grown to 999/999, shipped in v0.1.33 above),
+  closing the
   +115 gap against v0.1.31 (866). Exports 357 unchanged. The
   dated entries below record the progression to this release.
 

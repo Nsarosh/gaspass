@@ -23,8 +23,7 @@ yet and no external audit yet — bundler transport is live-proven
 (2026-12-13) via a self-hosted loopback shim (op6), with no
 public/production bundler.
 Current counts (2026-12-16, not spoken in v13): Foundry
-1,954/0/0 · SDK 991/991 (published npm v0.1.32 suite 981/981,
-+10 repo-only) · app 1,895/1,895 · detector 396/396 ·
+1,954/0/0 · SDK 999/999 (published npm v0.1.33 suite 999/999, same suite as repo) · app 1,897/1,897 · detector 397/397 ·
 monitor 76/76; native proof 21 sponsored (2 + 6 M + 5 F +
 8 round-3) + 8 declines. Cite v13. The superseded v9 (2:57, 177 s) states recording-time
 counts (claims 77/77, Foundry 1,954/0/0, SDK 856/856, app
@@ -50,7 +49,7 @@ units OPEN-unarmed; maximal QuotaEngine advisory-only; no public
 bundler; Slither triaged; no external audit). Dashboard scene is an
 illustrative render, labelled on screen — no capture presented as
 live state. Counts as rendered, current at `23c0949`: Foundry
-1,942/0/0 · SDK 808/808 · app 1,696/1,696 (detector 396,
+1,942/0/0 · SDK 808/808 · app 1,696/1,696 (detector 397,
 intelligence 59 — module since removed (AI Intelligence Suite removal, 2026-12-16) — monitor 76). If counts move after `23c0949`,
 disclose recording-vs-current. Storyboard + exact captions:
 `docs/DEMO_V6_STORYBOARD.md` (v6 storyboard, historical). Burned-in captions + embedded mov_text
@@ -161,7 +160,7 @@ op3 tx
 > and proof paymasters) with no hosted service; audits in the repo
 > are agent audits, not an independent external audit. Test suites:
 > Foundry 1,891 passed / 0 failed / 0 skipped; SDK 808/808,
-> app 1,696/1,696, detector 396/396, intelligence 59/59, monitor 76/76
+> app 1,696/1,696, detector 397/397, intelligence 59/59, monitor 76/76
 > (recording-time counts in this v9-era script; current counts
 > are stated in the recording-status note above).
 > The native willPay adapter (`GasPassWillPayPolicy`) is a

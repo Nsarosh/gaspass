@@ -21,7 +21,7 @@ Nothing in this manual needs a wallet, a key, or a transaction.
 Repository: https://github.com/Nsarosh/gaspass (`main`, MIT) ·
 Chain: Pharos Atlantic testnet, chain ID **688689** ·
 Hosted read-only demo: https://nsarosh.github.io/gaspass/ ·
-SDK: `gaspass-sdk` on npm (v0.1.32) ·
+SDK: `gaspass-sdk` on npm (v0.1.33) ·
 Demo video v13 (2:51; predates the 21-tx native proof and the 2026-12-16 decline broadcasts, English voiceover + captions; current demo):
 https://github.com/Nsarosh/gaspass/releases/tag/demo-v13
 
@@ -142,8 +142,8 @@ screenshots are dated captures, labelled HISTORICAL where they no
 longer match the current UI (`SCREENSHOTS.md` is the inventory);
 current demo v13 (2:51; predates the 21-tx native proof, royal blue + white UI, 205 PROS locked,
 Verify-All 17 PASS / 0 FAIL / 1 N/A) supersedes v9; v9 states its recording-time counts (claims 77/77, SDK
-856/856, app 1,744/1,744; current claims 99/99, SDK 991/991, app
-1,895/1,895) and predates the 2026-12-13 native funding
+856/856, app 1,744/1,744; current claims 99/99, SDK 999/999, app
+1,897/1,897) and predates the 2026-12-13 native funding
 (historical recording); the superseded v8's counts are likewise
 recording-time (HEAD `23c0949`: Foundry 1,942/0/0, SDK 808/808,
 app 1,696/1,696), never current.
@@ -151,7 +151,7 @@ app 1,696/1,696), never current.
 ### 60 minutes
 
 The 15-minute path, plus the full suites (`docs/QUICKSTART.md` §3 —
-Foundry 1,954/0/0, SDK 991/991, app 1,895/1,895, detector 396/396,
+Foundry 1,954/0/0, SDK 999/999, app 1,897/1,897, detector 397/397,
 monitor 76/76 at the 2026-12-16 supplied-brief
 recount), the
 `evidence/` packs, and `docs/THREAT_MODEL.md`. Claim-to-source mapping:

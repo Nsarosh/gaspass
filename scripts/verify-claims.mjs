@@ -76,7 +76,7 @@ const pkg = JSON.parse(readFileSync(join(root, 'sdk/package.json'), 'utf8'));
 const npmClaim = claims.claims.find(c => c.id === 'npm-gaspass-sdk');
 check('npm claim matches sdk/package.json name/bin; published 0.1.32, repo prep = package.json, prep-published flag consistent', () =>
   !!npmClaim && npmClaim.package.name === pkg.name &&
-  npmClaim.package.publishedVersion === '0.1.32' &&
+  npmClaim.package.publishedVersion === '0.1.33' &&
   npmClaim.package.repoPrepVersion === pkg.version &&
   npmClaim.package.repoPrepPublished ===
     (npmClaim.package.repoPrepVersion === npmClaim.package.publishedVersion) &&
@@ -346,8 +346,8 @@ check('demo v13 uploaded (171s, voiceover+captions, release/asset/bytes/sha256),
   demoClaim.demo.captionsBytes === 2589 &&
   demoClaim.demo.captionsSha256 === '7b735bd788511ce65d3422b0842fcd33c3a3b993458f9ee42e629bd01366d93d' &&
   demoClaim.demo.currentFoundry === '1954/0/0' &&
-  demoClaim.demo.currentSdk === '991/991' &&
-  demoClaim.demo.currentApp === '1895/1895' &&
+  demoClaim.demo.currentSdk === '999/999' &&
+  demoClaim.demo.currentApp === '1897/1897' &&
   demoClaim.demo.historical.release === 'https://github.com/Nsarosh/gaspass/releases/tag/demo-v9' &&
   demoClaim.demo.historical.asset === 'gaspass-demo-v9.mp4' &&
   demoClaim.demo.historical.durationSeconds === 177 &&
@@ -438,7 +438,7 @@ check('VERIFY_EVERY_CLAIM.md lists every judge-facing address',
   addresses.every((a) => containsHexToken(verifyPage, a)));
 const COUNT_DOCS = ['README.md', 'docs/submission/FINAL_FORM_DRAFT.md',
   'docs/EVIDENCE_MAP.md'];
-const COUNTS = ['1,954', '991/991', '1,895', '396/396', '76/76'];
+const COUNTS = ['1,954', '999/999', '1,897', '397/397', '76/76'];
 check(`headline counts (${COUNTS.join(' · ')}) agree in README/form/evidence-map`,
   COUNT_DOCS.every((f) => COUNTS.every((n) => containsCount(read(f), n))));
 // Structural bound, not a fixed line count: everything from the top

@@ -82,8 +82,7 @@ blind find/replace will break claims/doc checks:
   `SUBMISSION_READINESS.md`, `SUBMISSION_README.md`,
   `docs/DEMO_SCRIPT.md`, `docs/EVALUATOR_CHECKLIST.md`,
   `docs/EVIDENCE_MAP.md`, `docs/FAQ.md`, `docs/README.md`,
-  `docs/REVIEWER_MANUAL.md`, `docs/VERIFY_EVERY_CLAIM.md`,
-  `docs/COMPETITOR_POSITIONING.md` (distribution row).
+  `docs/REVIEWER_MANUAL.md`, `docs/VERIFY_EVERY_CLAIM.md`.
 - Submission pack: `docs/submission/DEADLINE_REGISTRATION_CHECKLIST.md`,
   `EMAIL_FINAL_DRAFT_DEC15.md`, `FINAL_FORM_DRAFT.md` (§6A demo URL),
   `FORM_TRACK1_FROZEN.md`, `FORM_TRACK2_FROZEN.md`, `README.md`,
@@ -110,12 +109,6 @@ owner-supplied placeholders. Track rule stands: Track 1 only if
 organizer funding has landed (locked > 0) or organizers direct it
 in writing; otherwise Track 2.
 
-## Competitor note (read-only, existing tracking only)
+## Competitor note
 
-`docs/COMPETITOR_POSITIONING.md` own assessment (2026-12-12, not
-neutral): GasPass 14/15, pharos-lanes 13/15, TriplePlayLabs 12/15;
-native-first entries ahead on live-funded native sponsorship;
-Guardian 205 PROS lock on-chain-proven, organizer-funded claim
-unverified; whopays most active; pharaday funding requested, not
-granted as last verified 2026-12-12. No new competitor fetch was
-done in this pass; re-check before final submission (Dec 16 cron).
+Competitor analysis files were removed from the public repo on 2026-12-16 by owner decision; no competitor assessment is part of the submission.

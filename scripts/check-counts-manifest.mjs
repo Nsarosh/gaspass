@@ -29,7 +29,7 @@
  *   README.md + judge-facing docs     every "published ... suite N"
  *                                     claim equals publishedSdkTests
  *                                     (981 for npm 0.1.32, NOT the
- *                                     repo SDK count 991 — the +10
+ *                                     repo SDK count 999 — the +10
  *                                     repo-only tests are not in the
  *                                     published tarball suite); the
  *                                     claims npm outcome repo-suite
@@ -81,11 +81,11 @@ export function countTestFiles(root, relDir) {
 
 /**
  * Extract every current published-suite count claim from a doc:
- * "published npm v0.1.32 suite 981/981", "published suite 981
- * tests", "published 981/981 suite". The scan stops at ';' and at
+ * "published npm v0.1.33 suite 999/999", "published suite 981
+ * tests", "published 999/999 suite". The scan stops at ';' and at
  * end-of-line, so the legitimate contrast form "published suite
- * 981/981; repo suite 991/991 (+10 repo-only...)" yields only 981,
- * and a bare "published SDK + ... 991 SDK (repo)" (no suite count
+ * 981/981; repo suite 999/999 (+18 repo-only...)" yields only 981,
+ * and a bare "published SDK + ... 999 SDK (repo)" (no suite count
  * claimed for the published package) yields nothing. Historical
  * published-suite figures live in CHANGELOG.md, which is history
  * and deliberately not scanned; every scanned doc states current
@@ -114,11 +114,11 @@ export function publishedSuiteClaims(textContent) {
 /**
  * The false-pass pattern this gate exists to ban: crediting the
  * published package with the repo suite count, e.g. "published npm
- * v0.1.32 suite is 991/991, the same suite" when the published
- * suite is 981 and 991 includes repo-only tests. The tempered
+ * v0.1.33 suite is 999/999, the same suite" when the published
+ * suite is 981 and 999 includes repo-only tests. The tempered
  * scan refuses to cross an intervening "N/N" pair, so the honest
- * contrast "published suite 981/981, +10 repo-only tests since (repo
- * 991/991)" does not match — the first count after "published"
+ * contrast "published suite 999/999 (repo
+ * 999/999)" does not match — the first count after "published"
  * must be the repo count itself.
  */
 export function hasPublishedRepoCountClaim(textContent, repoCount) {
@@ -224,8 +224,8 @@ export function checkCountsManifest({ root, manifest: m }) {
     `monitor ${m.monitorTests}/${m.monitorTests}`);
 
   // --- published npm suite vs repo SDK suite -----------------------
-  // The published tarball suite (981 for 0.1.32) and the repo suite
-  // (991) differ by the repo-only tests added since publish.
+  // The published tarball suite (999 for 0.1.33) equals the repo
+  // suite (999); when they differ, the gap is repo-only tests.
   // Crediting the published package with the repo count is a false
   // claim a judge can falsify with one clean install, so the two
   // numbers are separate manifest fields and every current
@@ -242,13 +242,13 @@ export function checkCountsManifest({ root, manifest: m }) {
   // at 986/+5 while the manifest moved to 991/+10, and no check
   // compared it (fixall2 S3, H4).
   const repoInClaims = npmClaim?.outcome
-    ?.match(/repo suite (\d+)\/(\d+) with \+(\d+) repo-only/);
+    ?.match(/repo suite (\d+)\/(\d+)(?: with \+(\d+) repo-only)?/);
   eq('sdkTests', repoInClaims?.[1],
     'evidence/claims.json', 'repo suite');
   eq('sdkTests', repoInClaims?.[2],
     'evidence/claims.json', 'repo suite');
   checks++;
-  if (Number(repoInClaims?.[3]) !==
+  if (Number(repoInClaims?.[3] ?? 0) !==
       Number(repoInClaims?.[1]) - Number(publishedInClaims?.[1])) {
     problems.push(
       `sdkTests: evidence/claims.json repo-only gap ` +

@@ -215,7 +215,7 @@ export function DeveloperHub() {
           </Card>
 
           <Card className="section-gap">
-            <CardHead title="CLI — audit, doctor, preflight" sub="Same npm package (gaspass-sdk@0.1.32); read-only, no wallet, no transaction" />
+            <CardHead title="CLI — audit, doctor, preflight" sub="Same npm package (gaspass-sdk@0.1.33); read-only, no wallet, no transaction" />
             <CodeBlock code={CLI_SNIPPET} label="CLI tools in the same package" />
             <p className="secondary" style={{ fontSize: 13, marginTop: 12 }}>
               <strong>Preflight</strong> previews the named accept/reject decision offline before anything is sent;{' '}

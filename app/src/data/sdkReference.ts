@@ -321,7 +321,7 @@ export const SDK_ERROR_CODES: readonly { code: string; group: string }[] = [
 ] as const;
 
 /** Install + quick-start snippets (from `sdk/README.md` / `sdk/INTEGRATION_GUIDE.md`). */
-export const INSTALL_SNIPPET = `npm install gaspass-sdk@0.1.32 viem
+export const INSTALL_SNIPPET = `npm install gaspass-sdk@0.1.33 viem
 # or, from this repo:
 cd sdk && npm install && npm run build`;
 

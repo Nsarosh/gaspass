@@ -117,7 +117,7 @@ testnet (chain ID **688689**), built on the canonical ERC-4337
 EntryPoint v0.7.0 at `0x0000000071727De22E5E9d8BAf0edAc6f37da032`.
 It is contracts (`contracts/`) + a TypeScript SDK (`sdk/`, published
 on npm as [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk)
-v0.1.32) + a read-only dashboard (`app/`) + a read-only
+v0.1.33) + a read-only dashboard (`app/`) + a read-only
 Python detector/monitor (`detector/`). A sponsor funds a paymaster
 policy; user operations are sponsored under per-policy caps, quota
 dimensions, reservations, and a self-defending controller, with
@@ -342,7 +342,7 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **991/991**, dashboard app **1,895/1,895**, detector **396/396**, monitor **76/76** (provenance and commands: `README.md` "Test
+SDK **999/999**, dashboard app **1,897/1,897**, detector **397/397**, monitor **76/76** (provenance and commands: `README.md` "Test
 evidence", `docs/QUICKSTART.md` §3). The submission bundle is 143
 files (`submission-bundle/MANIFEST.md`).
 
@@ -434,7 +434,7 @@ Verify-All panel (18 UI checks at
 https://nsarosh.github.io/gaspass/#/proof, the 1 N/A being the
 historical failed Op1). Same subject, different checks, different
 counts; neither total contains the other. Headline counts elsewhere
-(Foundry 1,954 · SDK 991 · app 1,895 · npm `gaspass-sdk` v0.1.32 ·
+(Foundry 1,954 · SDK 999 · app 1,897 · npm `gaspass-sdk` v0.1.33 ·
 demo v13) are the current set; v9 recording-time counts are
 labelled historical wherever they appear.
 
@@ -600,8 +600,8 @@ no transaction), and the SDK guides (preflight, reconcile, simulation,
 explainability, integration, forecast, policy optimizer, and
 ERC-7677 paymaster RPC — `PAYMASTER_RPC.md`).
 Registry/paymaster addresses are config, never hardcoded defaults;
-the SDK never takes a raw private key. v0.1.32 is the published
-version (latest on the registry, published 2026-12-16, 981/981 published suite; repo 991/991 (+10 repo-only tests since); previous v0.1.31 clean-install + `npx
+the SDK never takes a raw private key. v0.1.33 is the published
+version (latest on the registry, published 2026-12-16, 999/999 published suite; repo 999/999; previous v0.1.31 clean-install + `npx
 gaspass-sdk` Decision 0 verified 2026-12-14).
 
 ## Is this mainnet / production ready?

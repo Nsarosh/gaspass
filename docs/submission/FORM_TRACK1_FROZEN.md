@@ -61,7 +61,7 @@ sender delta 0 wei on every one plus 8 decline broadcasts covering
 all 8 decision codes on-chain, leaving 204.997850804 PROS locked
 wei-exact and budgets 0/0 fail-closed. The same policy layer ships
 as an ERC-4337 paymaster system with a TypeScript SDK + CLI on npm
-(gaspass-sdk v0.1.32: audit, doctor and preflight commands) for
+(gaspass-sdk v0.1.33: audit, doctor and preflight commands) for
 offline policy simulation and wei-exact receipt reconciliation,
 reproducible from the public repo with Verify-All 17 PASS / 0 FAIL /
 1 N/A, ./judge-repro.sh 7/7 and claims 99/99.
@@ -73,7 +73,7 @@ Repository / demo / hosted:
 https://github.com/Nsarosh/gaspass
 Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 (2:51, 7,912,987 bytes, English voiceover + captions; current royal blue + white UI, 205 PROS locked, sender delta 0 wei on boundary/control (recording-time: v13 predates the Dec-15 extensions to 13 sponsored and the Dec-16 round-3 extension to 21 sponsored), Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1), +1 gwei tamper flips exactly 3 checks to FAIL; superseded v9 states recording-time counts SDK 856/856, app 1,744/1,744 and predates native funding — history)
 Hosted demo (read-only, live Atlantic reads): https://nsarosh.github.io/gaspass/ — judge path: 1 Overview https://nsarosh.github.io/gaspass/#/overview -> 2 Proof & Verification / Verify-All https://nsarosh.github.io/gaspass/#/proof (17 PASS / 0 FAIL / 1 N/A Op1) -> 3 Developer Hub https://nsarosh.github.io/gaspass/#/developer
-npm: npm install gaspass-sdk (v0.1.32); preflight CLI: npx gaspass-sdk
+npm: npm install gaspass-sdk (v0.1.33); preflight CLI: npx gaspass-sdk
 Chain: Pharos Atlantic testnet, chain ID 688689
 Native sponsor: 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3 (cap 10 gwei; 205 PROS locked 2026-12-13, 21 sponsored cumulative, locked 204.997850804 PROS after proof, budgets 0/0; re-verify at fill time)
 Submitted commit: [OWNER: record exact HEAD at submission time]
@@ -90,7 +90,7 @@ Zero-spend checks: reserve == remaining quota approves (Decision 0); +1 wei reje
 Verification density, honestly (boundary density): live native proof is exactly 21 sponsored transactions (Dec-13 run(0)/run(1) + 6 Dec-15 M-sequence + 5 Dec-15 F-sequence + 8 Dec-16 round-3 above; M 18/18 landed, F 18 landed of 20 attempts with the two rejected FC10 attempts and the FC3 post-verify runner crash disclosed above; extended total 38 attempts / 36 landed historical; separately decline 8/8 landed + 6 config for the decline batch 2026-12-16 (round-3 added a further 10 config broadcasts, hashes not recorded in evidence) (Decisions 9/6/8/3/2/1/4/7, type 0x53, status 0, sender paid, locked delta 0; declines not in the 21)) — not presented as more than it is; a longer multi-step live run would exercise still more distinct live transitions and that remaining gap is conceded. Verification density around them, judge-re-runnable: 4 zero-spend edges, 6-case kata pack, Judge Verify-All 18 checks 17 PASS / 0 FAIL / 1 N/A (Op1) at https://nsarosh.github.io/gaspass/#/proof with +1 gwei tamper flipping exactly 3 checks to FAIL, claims 99/99, ./judge-repro.sh 7/7. ERC-4337 op2-op6 not counted as native density. Detail: docs/BOUNDARY_PROOF.md
 op4/op5 real target calls, I1 wei-exact: tx 0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168 / 0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1
 op6 self-hosted bundler (2026-12-13): bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c, sender spent 0; no public Atlantic bundler
-Counts: Foundry 1,954/0/0, SDK 991/991, app 1,895/1,895, detector 396/396, monitor 76/76. Verify: ./judge-repro.sh (Node >= 20.19); one-page map docs/EVIDENCE_MAP.md; limits docs/LIMITATIONS.md
+Counts: Foundry 1,954/0/0, SDK 999/999, app 1,897/1,897, detector 397/397, monitor 76/76. Verify: ./judge-repro.sh (Node >= 20.19); one-page map docs/EVIDENCE_MAP.md; limits docs/LIMITATIONS.md
 ```
 
 Limitations (short):

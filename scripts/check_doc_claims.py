@@ -235,9 +235,9 @@ STALE = [
     "1,727/1,727",                     # app is 1,900/1,900, 30 suites (rpcProbe + suite growth missed)
     "app 1,727",                       # ditto
     "Five topologies are deployed",    # six topologies incl. quota unit (2026-12-13)
-    "v0.1.30 repo prep",               # v0.1.32 published 2026-12-16
-    "published latest v0.1.29",        # npm latest is v0.1.32
-    "gaspass-sdk@0.1.29` published",   # npm latest is v0.1.32
+    "v0.1.30 repo prep",               # v0.1.33 published 2026-12-16
+    "published latest v0.1.29",        # npm latest is v0.1.33
+    "gaspass-sdk@0.1.29` published",   # npm latest is v0.1.33
     "814/814",                        # SDK is 866/866 (manual-review recount 2026-12-13)
     "SDK 814",                        # ditto, slashless form
     "1,727/1,727",                    # app is 1,900/1,900 (30 suites, manual-review recount)
@@ -258,8 +258,8 @@ STALE = [
     "public demo is v9",              # ditto, README currency form
     "Demo video v9",                  # label must say v13; v9 is history
     "demo video v9",                  # ditto
-    "published v0.1.29 on npm",       # npm latest is v0.1.32
-    "published latest v0.1.30",        # npm latest is v0.1.32 (2026-12-16)
+    "published v0.1.29 on npm",       # npm latest is v0.1.33
+    "published latest v0.1.30",        # npm latest is v0.1.33 (2026-12-16)
     "extended native sequences took 20 attempts",  # F-only scope; extended total is 38 attempts / 36 landed (M 18/18, F 20/18)
     "Attempts are disclosed as 20 attempted",  # ditto, audit-guide form
     "27 hashes incl",                  # judge-facing hashes are 64 (verify-claims recount 2026-12-16)
@@ -326,7 +326,6 @@ STALE = [
     "@pharos-gaspass/sdk",         # published package name is gaspass-sdk (A-Z S1)
     "884/884",                     # SDK is 939/939 (doctor/verify +27, A-Z S1 +8, bug-hunt S1 +20, 2026-12-15); plain 884 stays legitimate as labelled recount history
     "SDK 884 / app 2,002 are",     # current headline is SDK 939 / app 2,050 (bug-hunt recount)
-    "+18 repo-only",               # gap vs published 866 is +73 (bug-hunt recount)
     "911/911",                     # SDK is 939/939 (A-Z S1 +8, bug-hunt S1 +20, 2026-12-15); plain 911 stays legitimate as labelled recount history
     "SDK 911 / app 2,002 are",     # current headline is SDK 939 / app 2,050 (bug-hunt recount)
     "+45 repo-only",               # gap vs published 866 is +73 (bug-hunt recount)
@@ -392,8 +391,8 @@ STALE = [
     "docs now cite 2,050",         # docs cite 2,071 (sponsor-inspector recount)
     "976/976",                     # SDK is 981/981 (audit-fix S3 +5, 2026-12-15); plain 976 stays legitimate as labelled recount history
     "SDK 976 / app 2,071 are",     # current headline is SDK 981 / app 2,083 (supplied-brief recount)
-    "+110 repo-only",              # gap vs published 866 was +115, closed by npm v0.1.32; "+110 were repo-only" stays legitimate history
-    "110 newer",                   # gap closed by npm v0.1.32 (981/981 same suite)
+    "+110 repo-only",              # gap vs published 866 was +115, closed by npm v0.1.33; "+110 were repo-only" stays legitimate history
+    "110 newer",                   # gap closed by npm v0.1.33 (981/981 same suite)
     "110-test gap",                # ditto
     "2,071/2,071",                 # app is 2,083/2,083 (supplied-brief S2 +5, 34 suites, 2026-12-16); plain 2,071 stays legitimate as labelled recount history
     "app count 2,071",             # current app is 2,083/2,083 (34 suites); plain 2,071 stays legitimate only as labelled recount history
@@ -415,39 +414,43 @@ STALE = [
     "docs now cite 2,090",         # docs cite 2,100 (improve2 recount)
     "app 2,090 ·",                 # bare current-headline form; labelled recount history does not use it
     "SDK 981 / app 2,090 are",     # current headline is SDK 981 / app 1,880 (improve2 recount)
-    "+115 repo-only",               # gap closed by npm v0.1.32 (981/981 same suite, 2026-12-16); "+115 were repo-only" stays legitimate history
+    "+115 repo-only",               # gap closed by npm v0.1.33 (981/981 same suite, 2026-12-16); "+115 were repo-only" stays legitimate history
     "+115 are repo-only",           # ditto, present-tense recount form
-    "115 newer",                    # ditto, app form; no gap vs npm v0.1.32
+    "115 newer",                    # ditto, app form; no gap vs npm v0.1.33
     "115-test gap",                 # ditto
     "repo-only until next publish", # ditto; "were repo-only until the next publish" stays legitimate dated recount history
-    "not in npm v0.1.31",           # audit CLI ships in npm v0.1.32
-    "gaspass-sdk@0.1.31",           # npm latest is v0.1.32 (2026-12-16)
+    "not in npm v0.1.31",           # audit CLI ships in npm v0.1.33
+    "gaspass-sdk@0.1.31",           # npm latest is v0.1.33 (2026-12-16)
     "published latest v0.1.31",     # ditto
     "v0.1.31 is the published",     # ditto, FAQ form
-    "published npm v0.1.31 suite is 866",  # published suite is 981/981 (v0.1.32); "suite was 866" stays legitimate history
+    "published npm v0.1.31 suite is 866",  # published suite is 981/981 (v0.1.33); "suite was 866" stays legitimate history
     "npm v0.1.31 **866**",          # ditto, headline form
     "v0.1.31 carries 866",          # ditto, app form
     "866 tests in that",            # ditto, app release form
     "published suite 866",          # ditto; "previous v0.1.31 suite was 866" does not match
-    "v0.1.31 does not",             # doctor/audit ship in v0.1.32; dated changelog history is not swept
+    "v0.1.31 does not",             # doctor/audit ship in v0.1.33; dated changelog history is not swept
     "does not carry `audit` yet",   # ditto
     "does not contain them yet",    # ditto
     "1,880/1,880",                 # app is 1,887/1,887 (bug-hunt +7, 34 suites, 2026-12-16); plain 1,880 stays legitimate as labelled recount history
     "app count 1,880",             # current app is 1,887/1,887 (34 suites); plain 1,880 stays legitimate only as labelled recount history
-    "SDK 981/981",                 # repo SDK is 982/982 (bug-hunt execute-validation +1, 2026-12-16); published v0.1.32 suite 981/981 stays legitimate when labelled published
+    "SDK 981/981",                 # repo SDK is 982/982 (bug-hunt execute-validation +1, 2026-12-16); published v0.1.33 suite 981/981 stays legitimate when labelled published
     "SDK **981/981**",             # ditto, headline form
-    "same suite as the repo",       # published v0.1.32 suite is 981, repo is 982 (+1 repo-only); same-suite claims are stale since 2026-12-16
     "same 981",                    # ditto
     "SDK 981 / app 1,880 are",     # current headline is SDK 982 / app 1,887 (bug-hunt recount); "were" form stays legitimate history
-    "982/982",                     # SDK is 991/991 (bug-hunt 2026-12-16 10:30, +5 regressions); plain 982 stays legitimate as labelled recount history
+    "982/982",                     # SDK is 999/999 (bug-hunt 2026-12-16 10:30, +5 regressions); plain 982 stays legitimate as labelled recount history
     "SDK 982",                     # ditto, headline form; dated "SDK 982 was" recount history is not in judge docs
-    "1,887/1,887",                 # app is 1,895/1,895 (bug-hunt 2026-12-16 10:30, +3 checks); plain 1,887 stays legitimate as labelled recount history
+    "1,887/1,887",                 # app is 1,897/1,897 (bug-hunt 2026-12-16 10:30, +3 checks); plain 1,887 stays legitimate as labelled recount history
     "app 1,887",                   # ditto, headline form
-    "+1 repo-only",                # published 981 vs repo 991 is +10 repo-only (bug-hunt 2026-12-16 10:30)
-    "986/986",                     # SDK is 991/991 (bug-hunt 2026-12-16 10:30); plain 986 stays legitimate as the labelled recount step
-    "1,892/1,892",                 # app is 1,895/1,895 (bug-hunt 2026-12-16 10:30); plain 1,892 stays legitimate as the labelled recount step
-    "395/395",                     # detector is 396/396 (bug-hunt 2026-12-16 10:30)
+    "+1 repo-only",                # published 981 vs repo 991 is +18 repo-only (bug-hunt 2026-12-16 10:30)
+    "986/986",                     # SDK is 999/999 (bug-hunt 2026-12-16 10:30); plain 986 stays legitimate as the labelled recount step
+    "1,892/1,892",                 # app is 1,897/1,897 (bug-hunt 2026-12-16 10:30); plain 1,892 stays legitimate as the labelled recount step
+    "395/395",                     # detector is 397/397 (bug-hunt 2026-12-16 10:30)
     "72/72",                       # monitor is 76/76 (bug-hunt 2026-12-16 10:30)
+    "991/991",                     # SDK is 999/999 (fix-all reconcile +8, 2026-12-16); plain 991 stays legitimate as labelled recount history
+    "+10 repo-only",               # published 981 vs repo 999 is +18 repo-only (fix-all 2026-12-16)
+    "1,895/1,895",                 # app is 1,897/1,897 (fix-all +2, 2026-12-16)
+    "396/396",                     # detector is 397/397 (fix-all hex-whitespace +1, 2026-12-16)
+    "+18 repo-only",               # gap closed by npm v0.1.33 publish (999 = repo, 2026-12-16)
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately

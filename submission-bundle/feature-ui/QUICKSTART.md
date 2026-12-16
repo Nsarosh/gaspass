@@ -236,13 +236,13 @@ npm --prefix app install               # once; may need network; Node >= 22.18
 export PATH="$HOME/.foundry/bin:$PATH"
 git submodule update --init --recursive   # once; may need network
 forge build                            # artifacts in out/ — SDK tests read them
-npm --prefix sdk test                  # SDK vitest suite, 991/991 (needs Anvil + out/)
+npm --prefix sdk test                  # SDK vitest suite, 999/999 (needs Anvil + out/)
 npm --prefix sdk run test:coverage     # same suite + coverage ratchet (CI gate)
 npm --prefix sdk run lint              # ESLint (typescript-eslint recommended)
 npm --prefix sdk run typecheck
 npm --prefix sdk run typecheck:examples
 npm --prefix sdk run build
-npm --prefix app test                  # dashboard battery, 1,895/1,895 (34 suites)
+npm --prefix app test                  # dashboard battery, 1,897/1,897 (34 suites)
 npm --prefix app run lint              # ESLint + classic React Hooks rules
 npm --prefix app run typecheck && npm --prefix app run build
 forge test                             # 1,954 passed / 0 failed / 0 skipped —

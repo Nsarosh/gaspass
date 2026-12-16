@@ -45,14 +45,14 @@ not paste around it.
   predates the M/F extensions (stale for native counts; no demo
   v14 uploaded as current). Re-verify the locked balance on-chain at
   fill time and state the fill-time amount + block exactly.
-- **Current counts (2026-12-15):** Foundry 1,954/0/0 · SDK 991/991 ·
-  app 1,895/1,895 · detector 396/396 ·
+- **Current counts (2026-12-15):** Foundry 1,954/0/0 · SDK 999/999 ·
+  app 1,897/1,897 · detector 397/397 ·
   monitor 76/76 · claims 99/99 (99 checks over 20 claims) ·
   Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1; 18 UI checks —
   a different set from claims 99/99, do not add them together) ·
-  npm `gaspass-sdk` v0.1.32 · demo v13. Any different count must be
+  npm `gaspass-sdk` v0.1.33 · demo v13. Any different count must be
   labelled historical (recording/deployment time) on the same line.
-- Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,895/1,895; npm `gaspass-sdk` v0.1.32, published suite 981/981; repo suite 991/991 (+10 repo-only regression test since v0.1.32)); the 2026-12-15 date above is the native-proof/status date, not the count-sync date.
+- Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,897/1,897; npm `gaspass-sdk` v0.1.33, published suite 999/999; repo suite 999/999 (same suite as published v0.1.33)); the 2026-12-15 date above is the native-proof/status date, not the count-sync date.
 - **Canonical links:** repo https://github.com/Nsarosh/gaspass ·
   hosted demo https://nsarosh.github.io/gaspass/ · demo video
   https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 ·
