@@ -384,7 +384,7 @@ export function Overview({ adapter, query, refreshTick, connectionTick }: Screen
       <nav className="tq-chips" aria-label="Shortcuts">
         <button type="button" className="tq-chip tq-chip-ghost" onClick={() => { if (checklistRef.current) checklistRef.current.open = true; jumpTo('judge-checklist'); }}>Judge checklist · ~2 min</button>
         <span className="spacer" />
-        <a className="tq-chip tq-chip-ext" href="https://github.com/Nsarosh/gaspass/releases/tag/demo-v13" target="_blank" rel="noreferrer" aria-label="Demo video · v13 recording (pre-Dec-15/16 counts) · 2:51 — recorded before the Dec-15/16 extensions, recording-time counts (opens in a new tab)">Demo video · v13 recording (pre-Dec-15/16 counts) · 2:51 <span aria-hidden="true">↗</span></a>
+        <a className="tq-chip tq-chip-ext" href="https://github.com/Nsarosh/gaspass/releases/tag/demo-v15" target="_blank" rel="noreferrer" aria-label="Demo video · v15 recording (current 21/8 counts) · 2:05 — recorded 2026-12-16, current 21 sponsored + 8 declines counts (opens in a new tab)">Demo video · v15 recording (current 21/8 counts) · 2:05 <span aria-hidden="true">↗</span></a>
       </nav>
       {/* Lookup hero (compact, search-first): one field, three
           shortcuts. Replaces the poster hero + journey block; the

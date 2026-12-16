@@ -235,7 +235,7 @@ check('noscript explains the snapshot instead of a blank shell',
   indexHtml.includes('no public ERC-4337 bundler on Atlantic') &&
   indexHtml.includes('https://github.com/Nsarosh/gaspass') &&
   indexHtml.includes('https://www.npmjs.com/package/gaspass-sdk') &&
-  indexHtml.includes('https://github.com/Nsarosh/gaspass/releases/tag/demo-v13') &&
+  indexHtml.includes('https://github.com/Nsarosh/gaspass/releases/tag/demo-v15') &&
   indexHtml.includes('docs/LIMITATIONS.md'));
 
 /* ---- audit coverage locks ---- */

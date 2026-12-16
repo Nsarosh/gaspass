@@ -41,8 +41,8 @@ not paste around it.
   runner crash reconciled read-only, not retried), sender delta
   0 wei on all 21, cumulative fees 0.002149196 PROS, locked now
   204.997850804 PROS wei-exact (≈99.99895% returnable), sender
-  budgets 0/0 (fail-closed), 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7). Demo v13
-  predates the M/F extensions (stale for native counts; no demo
+  budgets 0/0 (fail-closed), 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7). Demo v15
+  shows the current 21/8 proof (demo
   v14 uploaded as current). Re-verify the locked balance on-chain at
   fill time and state the fill-time amount + block exactly.
 - **Current counts (2026-12-16):** Foundry 1,954/0/0 · SDK 1,091/1,091 ·
@@ -50,12 +50,12 @@ not paste around it.
   monitor 76/76 · claims 99/99 (99 checks over 20 claims) ·
   Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1; 18 UI checks —
   a different set from claims 99/99, do not add them together) ·
-  npm `gaspass-sdk` v0.1.35 · demo v13. Any different count must be
+  npm `gaspass-sdk` v0.1.35 · demo v15. Any different count must be
   labelled historical (recording/deployment time) on the same line.
 - Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,931/1,931; npm `gaspass-sdk` v0.1.35, published suite 1,030/1,030; repo suite 1,091/1,091 (+61 repo-only, not yet published)); native-proof dates in this document (2026-12-13 funding, 2026-12-15 M/F, 2026-12-16 round-3/declines) are event dates, not the count-sync date.
 - **Canonical links:** repo https://github.com/Nsarosh/gaspass ·
   hosted demo https://nsarosh.github.io/gaspass/ · demo video
-  https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 ·
+  https://github.com/Nsarosh/gaspass/releases/tag/demo-v15 ·
   submission form https://forms.gle/MZh3wVj4VYKg8qb36 ·
   registration form https://forms.gle/7hU3vY5B9r3NMEKi7 ·
   chain Pharos Atlantic testnet, chain ID 688689.
@@ -137,7 +137,7 @@ The owner sets the freeze point; the repo plan implies ready
       `python3 scripts/check_doc_claims.py`,
       `node scripts/check-doc-consistency.mjs`,
       `./judge-repro.sh` from a fresh clone (7/7 PASS, exit 0).
-- [ ] Every pasted URL opened logged-out (repo, demo-v13 release +
+- [ ] Every pasted URL opened logged-out (repo, demo-v15 release +
       direct asset, hosted demo, forms); tx hashes and addresses
       checked character-for-character against the evidence files;
       locked balance re-verified on-chain at fill time (amount +

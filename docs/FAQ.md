@@ -347,7 +347,7 @@ files (`submission-bundle/MANIFEST.md`).
 
 ## Judge first 2 minutes — what should I look at?
 
-1. Demo v13 (predates the 21-tx proof and 8 decline broadcasts;
+1. Demo v15 (shows the 21 sponsored + 8 declines proof;
    recording-time native counts; first 30 s) or https://nsarosh.github.io/gaspass/#/proof
    — 205 PROS locked, sender delta 0 wei on boundary/control,
    Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1, below).
@@ -435,8 +435,7 @@ https://nsarosh.github.io/gaspass/#/proof, the 1 N/A being the
 historical failed Op1). Same subject, different checks, different
 counts; neither total contains the other. Headline counts elsewhere
 (Foundry 1,954 · SDK 1,091 · app 1,931 · npm `gaspass-sdk` v0.1.35 ·
-demo v13 — current public video, predates the 21-tx proof and
-8 declines, recording-time native counts) are the current set; v9 recording-time counts are
+demo v15 — current public video, shows the 21 sponsored + 8 declines proof) are the current set; v9 recording-time counts are
 labelled historical wherever they appear.
 
 ## What are the limitations?
@@ -488,16 +487,15 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 
 ## Is there a demo video or hosted demo?
 
-Yes — current demo video v13 (predates the 21-tx proof and 8
-decline broadcasts; recording-time native counts; 2:51, 171 s, 7,912,987 bytes, English
+Yes — current demo video v15 (shows the 21 sponsored + 8 declines proof; 2:05, 125 s, 5,873,227 bytes, English
 voiceover + captions; current royal blue + white UI, 205 PROS locked
 in the SponsorRegistry, sender delta 0 wei on the sponsored boundary
 and control runs, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1),
 +1 gwei tamper flips exactly 3 checks to FAIL; discloses no public
 ERC-4337 bundler yet and no external audit yet; see
 `docs/DEMO_SCRIPT.md`) is public as a GitHub Release:
-https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 (direct asset
-`gaspass-demo-v13.mp4`). The superseded v9 (2:57) states
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v15 (direct asset
+`gaspass-demo-v15.mp4`). The superseded v9 (2:57) states
 recording-time counts (claims 77/77, SDK 856/856, app 1,744/1,744,
 npm `gaspass-sdk` v0.1.30), predates the 2026-12-13 native funding,
 and remains history — its counts are not current; v8 and earlier

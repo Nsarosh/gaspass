@@ -63,7 +63,7 @@ Checks, offline, from the repo root:
     the 976 recount at 52 files stay legitimate history);
     README carries exactly one H1 title (the summary + full
     record duplication carried it twice); the route doc does
-    not claim "no video" / "No CI" as current state (demo v13
+    not claim "no video" / "No CI" as current state (demo v15
     and the 7-job CI exist); sdk/README states the 21-tx native
     proof, not only the Dec-13 pair; and a bundle that calls
     itself send-ready actually contains the form paste source
@@ -287,9 +287,9 @@ STALE = [
     "current demo is v8",             # current demo is v13 (2026-12-14)
     "Demo video v8",                  # label must say v13; v8 is superseded history
     "demo video v8",                  # ditto
-    "releases/tag/demo-v8",           # current demo release is demo-v13
+    "releases/tag/demo-v8",           # current demo release is demo-v15
     "download/demo-v8",               # ditto, direct asset
-    "gaspass-demo-v8.mp4",            # current asset is gaspass-demo-v13.mp4
+    "gaspass-demo-v8.mp4",            # current asset is gaspass-demo-v15.mp4
     # v9 is superseded as current by v13 (2026-12-14), but its exact
     # release URL / asset name stay legitimate as labelled history
     # (claims demo.historical), so ban only current-claim phrases —
@@ -1014,7 +1014,7 @@ def main():
             if phrase in text:
                 failures.append(
                     f"stale route-doc claim in {rel}: {phrase!r} "
-                    f"(demo v13 + 7-job CI + hosted dashboard exist)"
+                    f"(demo v15 + 7-job CI + hosted dashboard exist)"
                 )
 
     # SDK README must state the current 21-tx native proof.

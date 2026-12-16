@@ -21,7 +21,7 @@ needs the owner's explicit go + screenshot. See
 `SUBMISSION_ROUTE_AND_READINESS.md` and `SUBMISSION_CHECKLIST.md`.
 The submission form has not been submitted; organizer reply received 2026-12-12 and 205 PROS organizer funding locked 2026-12-13 (lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), live native proof extended 2026-12-15 (M + F sequences) to 13, then 2026-12-16 round-3 to 21 sponsored txs, sender delta 0 wei on all 21, cumulative fees 0.002149196 PROS, locked 204.997850804 PROS, budgets 0/0 fail-closed, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7) (F: 18 landed of 20 attempts; two FC10 pre-landing rejects and an FC3 post-verify runner crash disclosed in submission/FINAL_FORM_DRAFT.md §9). The public repo
 (https://github.com/Nsarosh/gaspass, `main`, MIT), hosted read-only
-demo (https://nsarosh.github.io/gaspass/), demo v13 (2:51/171 s, English voiceover + captions)
+demo (https://nsarosh.github.io/gaspass/), demo v15 (2:05/125 s, English voiceover + captions)
 and npm `gaspass-sdk` v0.1.35 are live (owner-approved). Current
 counts: Foundry 1,954/0/0, SDK 1,091/1,091 (58 files, 357 exports; published npm `gaspass-sdk@0.1.35` suite 1,030/1,030), app 1,931/1,931, detector 404/404, monitor 76/76, claims 99/99 (20 claims).
 
@@ -133,9 +133,9 @@ sender delta 0 wei on all 21, locked 204.997850804 PROS,
 budgets 0/0 fail-closed, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7). R-23 CLOSED on the R-23 closure
 unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed
 on old units (streams OFF), residual on legacy/unlatched units.
-Bundle: 155 files (see MANIFEST.md). Demo v13 (2:51, 171 s) is the
-current demo: https://github.com/Nsarosh/gaspass/releases/tag/demo-v13
+Bundle: 155 files (see MANIFEST.md). Demo v15 (2:05, 125 s) is the
+current demo: https://github.com/Nsarosh/gaspass/releases/tag/demo-v15
 (direct asset
-https://github.com/Nsarosh/gaspass/releases/download/demo-v13/gaspass-demo-v13.mp4);
+https://github.com/Nsarosh/gaspass/releases/download/demo-v15/gaspass-demo-v15.mp4);
 superseded demo v9 and earlier are history, their counts disclosed as
 recording-time counts in `docs/DEMO_SCRIPT.md`, never as current.

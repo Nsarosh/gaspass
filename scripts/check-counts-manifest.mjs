@@ -247,7 +247,7 @@ export function checkCountsManifest({ root, manifest: m }) {
 
   // --- headline test counts: claims demo pins + verify-claims pins
   //     + README as published ---------------------------------------
-  const demo = claim('demo-v13-current')?.demo;
+  const demo = claim('demo-v15-current')?.demo;
   eq('sdkTests', demo?.currentSdk?.split('/')[0],
     'evidence/claims.json', '"currentSdk"');
   eq('appTests', demo?.currentApp?.split('/')[0],

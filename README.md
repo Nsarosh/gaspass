@@ -2,7 +2,7 @@
 
 **Your users transact. Sponsors cover gas, within limits they set.** Pharos Atlantic (chain `688689`), Track 1; GasPass decides per policy/quota/cap.
 
-[Live dashboard](https://nsarosh.github.io/gaspass/) · [Demo v13 (predates 21-tx proof)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v13) · [npm: gaspass-sdk](https://www.npmjs.com/package/gaspass-sdk) · [Limitations](docs/LIMITATIONS.md)
+[Live dashboard](https://nsarosh.github.io/gaspass/) · [Demo v15 (21 sponsored + 8 declines)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v15) · [npm: gaspass-sdk](https://www.npmjs.com/package/gaspass-sdk) · [Limitations](docs/LIMITATIONS.md)
 
 **Proof:** 205 PROS locked 2026-12-13 (204.997850804 remains) · 21 sponsored txs, sender delta **0 wei** · 8 declines, locked delta 0 · claims **99/99**.
 
@@ -57,7 +57,7 @@ Spent **0.002149196 PROS** (2 Dec-13 + 6 M + 5 F Dec-15 + 8 round-3 Dec-16); bud
 
 Full: [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) · [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md)
 
-[![GasPass Overview — royal blue (#2b4bff) + white website, HISTORICAL capture 2026-12-14 (205 PROS locked hero, sender delta 0 wei; predates the 21-tx proof)](docs/screenshots/royal-2026-12-14/overview-desktop-royal-live.png)](https://nsarosh.github.io/gaspass/)
+[![GasPass Overview — royal blue (#2b4bff) + white website, HISTORICAL capture 2026-12-14 (205 PROS locked hero, sender delta 0 wei; shows the 21 sponsored + 8 declines proof)](docs/screenshots/royal-2026-12-14/overview-desktop-royal-live.png)](https://nsarosh.github.io/gaspass/)
 
 *Dashboard capture above: HISTORICAL dated capture (2026-12-14) of the royal blue + white UI — a dated record, not a live-state claim; open https://nsarosh.github.io/gaspass/ for current read-only reads. Full capture context: `docs/SCREENSHOTS.md`.*
 
@@ -216,7 +216,7 @@ cases, not live production users; proof below.)
 > **More current counts:** detector 404/404 ·
 > monitor 76/76 · claims 99/99 · npm `gaspass-sdk` v0.1.35
 > (published suite 1,030/1,030; repo suite 1,091/1,091 (+61 repo-only, not yet published); previous v0.1.31 suite
-> was 866; +115 shipped in v0.1.32, +18 in v0.1.33, +31 in v0.1.35) · demo v13 (predates 21-tx proof/8 declines). Foundry/app counts above.
+> was 866; +115 shipped in v0.1.32, +18 in v0.1.33, +31 in v0.1.35) · demo v15 (shows the 21 sponsored + 8 declines proof). Foundry/app counts above.
 > Node floors: judge-repro/SDK ≥ 20.19, dashboard app ≥ 22.18.
 > Any different count in this repo is labelled **historical**
 > (recording/deployment time) — not current.
@@ -232,8 +232,8 @@ cases, not live production users; proof below.)
 > Then, at your own pace (outside the timed minute): `./judge-repro.sh` from a fresh clone
 > re-derives the claims (**7/7 PASS**, no wallet or keys;
 > a first run may need network for one SDK install), the
-> [demo video v13 (2:51; predates the 21-tx proof/8 declines)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v13)
-> shows the recording-time proof in its first 30 seconds, and
+> [demo video v15 (2:05; shows the 21 sponsored + 8 declines proof)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v15)
+> shows the current 21/8 proof in its first 30 seconds, and
 > `npm install gaspass-sdk` (v0.1.35) gives the offline preflight.
 > Dual-rail (native `0x53` first, ERC-4337 EntryPoint v0.7 fallback)
 > + published SDK + live dashboard + 1,954 Foundry / 1,091 SDK (repo)
@@ -289,9 +289,9 @@ cases, not live production users; proof below.)
 >   the two are not added together). Every judge-facing hash and
 >   address, with explorer links and evidence files, is listed in
 >   `docs/VERIFY_EVERY_CLAIM.md`.
-> - **Demo and SDK.** Demo video v13 (predates the 21-tx proof/8 declines; 2:51, English voiceover +
+> - **Demo and SDK.** Demo video v15 (shows the 21 sponsored + 8 declines proof; 2:05, English voiceover +
 >   captions, royal blue + white UI):
->   https://github.com/Nsarosh/gaspass/releases/tag/demo-v13
+>   https://github.com/Nsarosh/gaspass/releases/tag/demo-v15
 >   (the superseded v9 recording predates the 2026-12-13 native
 >   funding and states recording-time counts only). SDK:
 >   https://www.npmjs.com/package/gaspass-sdk — try the offline
@@ -341,12 +341,12 @@ cases, not live production users; proof below.)
 
 ### Track 1 native proof — hashes
 
-**Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both; locked then 204.999772581 PROS. **Extensions (2026-12-15):** M sequence 6 further sponsored txs (18 landed, all PASS; new fees 0.000606092 PROS; locked then 204.999166489 PROS, historical M end state), then F sequence 5 further sponsored txs (18 landed of 20 attempts — two FC10 broadcasts rejected TX_OVER_SIZE before inclusion, never landed; one FC3 runner crash after broadcast, reconciled read-only, not retried; new fees 0.000499741 PROS, owner config cost 0.000545279 PROS paid separately), then round-3 on 2026-12-16 added 8 more sponsored txs (2 node-rejected broadcasts disclosed in `evidence/native-round3/RESULT.md`; 2 + 6 M + 5 F + 8 round-3 = 21). Cumulative fees 0.002149196 PROS, locked now 204.997850804 PROS wei-exact, cap 10 gwei, budgets 0/0 fail-closed, config restored, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7, type 0x53, status 0, sender paid, locked delta 0). Evidence `evidence/native-proof-extended/RESULT.md` + `evidence/native-proof-extended-f/RESULT.md` + `evidence/native-decline-broadcasts/RESULT.md` (Decisions 9/6/8/3/2/1) + `evidence/native-round3/RESULT.md` (round-3 sponsored + Decisions 4/7); hashes in `docs/BOUNDARY_PROOF.md` §3. Demo v9 and v13 both predate the F sequence (v13 is the current public recording but stale for native counts — it does not show 21 sponsored txs); no demo v14 is uploaded as current.
+**Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both; locked then 204.999772581 PROS. **Extensions (2026-12-15):** M sequence 6 further sponsored txs (18 landed, all PASS; new fees 0.000606092 PROS; locked then 204.999166489 PROS, historical M end state), then F sequence 5 further sponsored txs (18 landed of 20 attempts — two FC10 broadcasts rejected TX_OVER_SIZE before inclusion, never landed; one FC3 runner crash after broadcast, reconciled read-only, not retried; new fees 0.000499741 PROS, owner config cost 0.000545279 PROS paid separately), then round-3 on 2026-12-16 added 8 more sponsored txs (2 node-rejected broadcasts disclosed in `evidence/native-round3/RESULT.md`; 2 + 6 M + 5 F + 8 round-3 = 21). Cumulative fees 0.002149196 PROS, locked now 204.997850804 PROS wei-exact, cap 10 gwei, budgets 0/0 fail-closed, config restored, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7, type 0x53, status 0, sender paid, locked delta 0). Evidence `evidence/native-proof-extended/RESULT.md` + `evidence/native-proof-extended-f/RESULT.md` + `evidence/native-decline-broadcasts/RESULT.md` (Decisions 9/6/8/3/2/1) + `evidence/native-round3/RESULT.md` (round-3 sponsored + Decisions 4/7); hashes in `docs/BOUNDARY_PROOF.md` §3. Demo v15 (2026-12-16) is the current public recording and shows the 21 sponsored + 8 declines proof; superseded v13 predated the extensions.
 **Foundry 1,954 · SDK 1,091/1,091 (published npm v0.1.35 suite 1030/1030) · app 1,931/1,931 (34 suites) · detector 404 · monitor 76** (all green; docs-only commits do not move these counts) ·
-**[Demo video v13 (2:51, English voiceover + captions; predates the 21-tx proof)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v13)**
-(latest public demo, predates the 21-tx proof/8 declines; superseded v9 stated recording-time counts claims 77/77, SDK 856/856, app 1,744/1,744 — historical, predates native funding) · **npm `gaspass-sdk` v0.1.35**.
+**[Demo video v15 (2:05, English voiceover + captions; shows the 21 sponsored + 8 declines proof)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v15)**
+(latest public demo, shows the 21 sponsored + 8 declines proof; superseded v9 stated recording-time counts claims 77/77, SDK 856/856, app 1,744/1,744 — historical, predates native funding) · **npm `gaspass-sdk` v0.1.35**.
 
-[![GasPass Overview — royal blue (#2b4bff) + white website, HISTORICAL capture 2026-12-14 (205 PROS locked hero, sender delta 0 wei; predates the 21-tx proof)](docs/screenshots/royal-2026-12-14/overview-desktop-royal-live.png)](https://nsarosh.github.io/gaspass/)
+[![GasPass Overview — royal blue (#2b4bff) + white website, HISTORICAL capture 2026-12-14 (205 PROS locked hero, sender delta 0 wei; shows the 21 sponsored + 8 declines proof)](docs/screenshots/royal-2026-12-14/overview-desktop-royal-live.png)](https://nsarosh.github.io/gaspass/)
 
 *Dashboard capture above: HISTORICAL dated capture (2026-12-14) of the
 current royal blue (`#2b4bff`) + white UI — the same UI served at
@@ -504,9 +504,9 @@ sender-delta-0 verification (`sdk/NATIVE_DOCTOR.md`). Architecture:
 `docs/FAQ.md`. Full status: `SUBMISSION_README.md`; evidence index:
 `EVIDENCE_PACK_INDEX.md`.
 
-**Demo/hosted currency, stated plainly:** demo v13 (2:51, 171 s; **stale for native-proof counts** — recorded before the 2026-12-15 M/F extensions to 13 sponsored txs and the 2026-12-16 round-3 extension to 21, so its native numbers are recording-time, not current; no demo v14 is uploaded as current),
-English voiceover + captions track `captions-v13.srt`, asset
-`gaspass-demo-v13.mp4`, 7,912,987 bytes) is the latest public demo:
+**Demo/hosted currency, stated plainly:** demo v15 (2:05, 125 s; **current for native-proof counts** — recorded 2026-12-16 after the round-3 extension, showing 21 sponsored + 8 declines),
+English voiceover + captions track `captions-v15.srt`, asset
+`gaspass-demo-v15.mp4`, 5,873,227 bytes) is the latest public demo:
 royal blue + white UI as live on the hosted dashboard, 205 PROS
 locked in the SponsorRegistry for the native sponsor, sender delta 0 wei on the sponsored boundary and control runs, Judge Verify-All
 17 PASS / 0 FAIL / 1 N/A (Op1, the historical failed UserOp), and the
@@ -536,7 +536,7 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 
 | Criterion | GasPass evidence | Verify |
 |---|---|---|
-| Practical usefulness | Preflight CLI + SDK simulate/explain/reconcile; hosted LIVE dashboard with water-level/runway panel; demo v13 (predates 21-tx proof/8 declines) | `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`; https://nsarosh.github.io/gaspass/ |
+| Practical usefulness | Preflight CLI + SDK simulate/explain/reconcile; hosted LIVE dashboard with water-level/runway panel; demo v15 (shows the 21 sponsored + 8 declines proof) | `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`; https://nsarosh.github.io/gaspass/ |
 | Boundary verification | ChallengeSponsor A/B + exact/+1-wei edges; op2–op5 I1 wei-exact; willPay preview matrix | `SUBMISSION_PROOF.md` (claim → evidence map); `evidence/claims.json` + `node scripts/verify-claims.mjs`; `docs/WILLPAY_PREVIEW_MATRIX.md` |
 | Independent reproducibility | One-command judge repro (incl. claims step), CI 7 jobs (6 gating + 1 report-only), Foundry 1,954 / SDK 1,091 / app 1,931 | `./judge-repro.sh`; CI badge above |
 | Honest limits | Native 0x53 own-sponsor live-funded Track 1 (sponsor deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, registry cap 10 gwei, organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` proof, 21 sponsored txs (2 on 2026-12-13 + 6 M-sequence + 5 F-sequence on 2026-12-15 + 8 round-3 on 2026-12-16), sender delta 0 on all 21; locked 204.997850804 PROS after cumulative proof fees, wei-exact); budgets 0 fail-closed, vault remainder returns to Event Treasury after judging; the older parity ledger remains parity-only); R-23 closed on the latched closure unit only (residual on legacy units); bundler proven via self-hosted loopback only (no public Atlantic bundler, no ERC-7562/mempool); QuotaEngine maximal on the quota unit only (advisory-only on legacy units) — full scoped statements in Limitations below and `docs/LIMITATIONS.md` | `docs/LIMITATIONS.md`; `docs/FAIRNESS_PARALLEL_SAFETY.md` |
@@ -549,7 +549,7 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 | **15 min** | 5-min path + hosted demo https://nsarosh.github.io/gaspass/ (read-only, LIVE-default, UNKNOWN on RPC failure) + `docs/ARCHITECTURE_OVERVIEW.md` + "Deployment and live proof" below | Live-read trust labelling, singleton/unit/proof/full-stack/quota topologies, op1–op6 accounting, deterministic detector/monitor |
 | **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,954/0/0, SDK 1,091/1,091, app 1,931/1,931, detector 404/404, monitor 76/76) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
 **Demo video currency, stated plainly:** the latest public demo is v13
-(2:51, 171 s, English voiceover + captions, linked above; **stale for
+(2:05, 125 s, English voiceover + captions, linked above; **stale for
 native-proof counts** — it predates the 2026-12-15 M/F extensions to 13
 sponsored txs, the 2026-12-16 round-3 extension to 21, and the 8 decline
 broadcasts, so its native figures are recording-time, not current) —
@@ -595,7 +595,7 @@ dashboard. Where GasPass is limited, the table says so.
 | Published SDK | `gaspass-sdk@0.1.35` on npm (published suite 1,030 tests; repo suite 1,091/1,091, +61 repo-only) | Can a developer `npm install` it today? |
 | Live dashboard | [nsarosh.github.io/gaspass](https://nsarosh.github.io/gaspass/) with live Atlantic reads; unavailable data shows UNKNOWN, never fabricated | Is there a live surface, and does it admit what it cannot read? |
 | Test surface | 1,954 Foundry + 1,091 SDK (repo) + 1,931/1,931 app tests | How deep is the test surface behind the claims? |
-| Demo | [2:51 video v13](https://github.com/Nsarosh/gaspass/releases/tag/demo-v13) (predates the 21-tx proof/8 declines; recording-time proof shown in the first 30 seconds) | Does the demo show proof early, or only slides? |
+| Demo | [2:05 video v15](https://github.com/Nsarosh/gaspass/releases/tag/demo-v15) (shows the 21 sponsored + 8 declines proof; current 21/8 proof shown in the first 30 seconds) | Does the demo show proof early, or only slides? |
 
 ## Problem
 

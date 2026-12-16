@@ -141,7 +141,7 @@ protocolCaller zero, senderCallerAllowed true. Nonces: A 201, B 10.
   cap+1 wei (disclosed above; never broadcast).
 - Single operator key, no multisig/timelock, no external audit, no
   public ERC-4337 bundler on Atlantic — unchanged by this proof.
-- Demo v13 predates this F sequence (and the M sequence counts it
+- Demo v15 predates this F sequence (and the M sequence counts it
   shows are recording-time); it is a stale recording for native
   counts, not current proof. No demo v14 is uploaded as current.
 

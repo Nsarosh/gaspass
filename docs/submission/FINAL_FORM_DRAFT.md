@@ -6,7 +6,7 @@ proof-pack form due before 19 Dec 2026, 21:59 Asia/Dhaka
 Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,931/1,931; npm `gaspass-sdk` v0.1.35, published suite 1,030/1,030; repo suite 1,091/1,091 (+61 repo-only, not yet published)); the 2026-12-15 date above is the native-proof/status date, not the count-sync date.
 **Current counts:** Foundry 1,954 · SDK 1,091/1,091 · app 1,931 ·
 detector 404/404 · monitor 76/76 ·
-claims 99/99 · npm `gaspass-sdk` v0.1.35 · demo v13 (predates 21-tx proof/8 declines).
+claims 99/99 · npm `gaspass-sdk` v0.1.35 · demo v15 (shows the 21 sponsored + 8 declines proof).
 Any different count in this draft is labelled **historical**
 (recording/deployment time) — not current.
 
@@ -50,7 +50,7 @@ Current state, stated once here and used throughout:
   `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13,
   engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, streams OFF,
   `evidence/quota-redeploy/RESULT.md`); advisory-only on legacy units.
-- Demo v13 (2:51, English voiceover + captions; royal blue +
+- Demo v15 (2:05, English voiceover + captions; royal blue +
   white UI, 205 PROS locked, Verify-All 17 PASS / 0 FAIL / 1 N/A;
   recorded before the Dec-15/16 extensions to 21 sponsored and the
   8 declines, so its native figures are recording-time history) and
@@ -428,10 +428,10 @@ submitted commit hash: paste the exact final HEAD at submission time
 keep this URL inside the description text, do not expect a field for it)
 
 ```
-https://github.com/Nsarosh/gaspass/releases/tag/demo-v13
-Direct asset: https://github.com/Nsarosh/gaspass/releases/download/demo-v13/gaspass-demo-v13.mp4
-(2:51, 171 s, 7,912,987 bytes, English voiceover + captions track
-captions-v13.srt; script record: docs/DEMO_SCRIPT.md. Latest public demo (stale for native-proof counts — predates the 21-tx proof/8 declines):
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v15
+Direct asset: https://github.com/Nsarosh/gaspass/releases/download/demo-v15/gaspass-demo-v15.mp4
+(2:05, 125 s, 5,873,227 bytes, English voiceover + captions track
+captions-v15.srt; script record: docs/DEMO_SCRIPT.md. Latest public demo (current 21 sponsored + 8 declines proof):
 royal blue + white UI as live on the hosted dashboard, 205 PROS
 locked in the SponsorRegistry for the native sponsor, sender delta 0 wei on the sponsored boundary and control runs (recording-time figures: v13 predates the Dec-15 M + F extensions to 13 sponsored, then round-3 to 21 sponsored cumulative / 204.997850804 PROS locked), Judge Verify-All
 17 PASS / 0 FAIL / 1 N/A (Op1, the historical failed UserOp), tamper
@@ -543,14 +543,14 @@ Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the re
 ## 10. Verification steps for reviewers (reproducibility)
 
 ```
-0. First 2 minutes — site judge path: 1 Overview https://nsarosh.github.io/gaspass/#/overview (205 PROS locked) -> 2 Proof & Verification / Verify-All https://nsarosh.github.io/gaspass/#/proof (sender delta 0 wei, Verify-All 17 PASS / 0 FAIL / 1 N/A Op1; +1 gwei tamper flips exactly 3 checks to FAIL) -> 3 Developer Hub https://nsarosh.github.io/gaspass/#/developer (SDK quickstart / preflight); or demo v13 first 30 s (recording-time proof; predates the 21-tx proof/8 declines). Then run step 2 below (./judge-repro.sh), then docs/LIMITATIONS.md (no public bundler, no external audit).
+0. First 2 minutes — site judge path: 1 Overview https://nsarosh.github.io/gaspass/#/overview (205 PROS locked) -> 2 Proof & Verification / Verify-All https://nsarosh.github.io/gaspass/#/proof (sender delta 0 wei, Verify-All 17 PASS / 0 FAIL / 1 N/A Op1; +1 gwei tamper flips exactly 3 checks to FAIL) -> 3 Developer Hub https://nsarosh.github.io/gaspass/#/developer (SDK quickstart / preflight); or demo v15 first 30 s (recording-time proof; shows the 21 sponsored + 8 declines proof). Then run step 2 below (./judge-repro.sh), then docs/LIMITATIONS.md (no public bundler, no external audit).
 1. Clone https://github.com/Nsarosh/gaspass (public, main, MIT). Read README.md, then SUBMISSION_README.md and EVIDENCE_PACK_INDEX.md. Criterion-by-criterion evidence map + 5-minute judge path: docs/EVALUATOR_CHECKLIST.md.
 2. One-command reproduction (Node >= 20.19): ./judge-repro.sh from the repo root. It checks the environment, installs SDK dependencies once if needed (the one step that may need network; everything after runs offline), then runs 7 steps: environment, SDK install if needed, offline quickstart, curated simulation/explainability/reconcile/preflight tests, recorded Decision-parity cases (0/8/9), claims + willPay preview matrix (claims: 99 pass, 0 fail across 20 claims), and boundary-proof pins + doc-claims gate. Expect 7/7 PASS, VERDICT: PASS, exit 0; any failure is an honest FAIL with non-zero exit. No wallet, signing, secrets, or transaction. It does not run the full Foundry/app/SDK suites (step 4).
 3. Offline quickstart alone: npm --prefix sdk install (once, may need network), then npm --prefix sdk run example:quickstart. It simulates the exact quota edge (accept, Decision 0) and the +1 wei over-edge (reject, Decision 9 with remediation), reconciles boundary A and control B wei-exactly, then shows a 1-wei tamper flipping the verdict to mismatch. Expected output: docs/QUICKSTART.md. Preflight-guard CLI demo: npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02 (preflight only, no transaction sent; sdk/PREFLIGHT_CLI.md lists the evidence-parity cases and exit codes).
 4. Test suites: npm --prefix sdk test (1,091/1,091; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 1,931/1,931 (npm --prefix app test, Node >= 22.18); detector 404/404 + monitor 76/76 (python3 -m unittest discover -s detector/tests, detector/monitor/tests; adversarial 83/85 with 2 documented expected-fail findings F3/F7). Foundry: 1,954 passed / 0 failed / 0 skipped (124 suites, fully green, exit 0).
 5. On-chain check: fetch the native sponsored tx hashes (21 cumulative, above) and ChallengeSponsor boundary/control hashes from any Atlantic RPC/explorer (eth_getTransactionReceipt); confirm receipt status, type 0x53 + payer = sponsor and sender delta 0 for the native runs (or re-run node evidence/native-proof-extended/verify-receipts.mjs, read-only, no keys), the QuotaReserved log, and quota/balance state at block-1 vs the receipt block; feed those values into reconcileReceipt (sdk/RECONCILE.md). Reconciliation proves supplied pieces agree; chain truth requires a receipt source you trust.
 6. Deployment verification script: scripts/VerifyDeployment.s.sol (historical result 24/0/0 at deployment commit 91998ce; record in deployments/atlantic-testnet.json).
-Claims verifier: node scripts/verify-claims.mjs (offline; recomputes every wei identity in evidence/claims.json and cross-checks the npm package claim against sdk/package.json and the organizer-email status claim). npm: npm install gaspass-sdk (v0.1.35) / npx gaspass-sdk. Kata evidence pack: evidence/challenge-sponsor/KATA_EVIDENCE.md. Native willPay adapter (deployed policy ledger, parity only): docs/NATIVE_WILLPAY_ADAPTER.md + evidence/native-willpay-adapter/. Live target call: evidence/live-target-call/. Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 (2:51, English voiceover + captions; predates the 21-tx proof/8 declines, recording-time native figures; script record docs/DEMO_SCRIPT.md). Architecture: docs/ARCHITECTURE_OVERVIEW.md. Limitations one-pager: docs/LIMITATIONS.md.
+Claims verifier: node scripts/verify-claims.mjs (offline; recomputes every wei identity in evidence/claims.json and cross-checks the npm package claim against sdk/package.json and the organizer-email status claim). npm: npm install gaspass-sdk (v0.1.35) / npx gaspass-sdk. Kata evidence pack: evidence/challenge-sponsor/KATA_EVIDENCE.md. Native willPay adapter (deployed policy ledger, parity only): docs/NATIVE_WILLPAY_ADAPTER.md + evidence/native-willpay-adapter/. Live target call: evidence/live-target-call/. Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v15 (2:05, English voiceover + captions; shows the 21 sponsored + 8 declines proof, recording-time native figures; script record docs/DEMO_SCRIPT.md). Architecture: docs/ARCHITECTURE_OVERVIEW.md. Limitations one-pager: docs/LIMITATIONS.md.
 ```
 
 ## 11. Tech stack
@@ -627,7 +627,7 @@ Contact email:          [OWNER: email — must match registration if registered]
 GitHub profile URL:     [OWNER: confirm — repo owner is Nsarosh; profile URL https://github.com/Nsarosh if that is the submitting identity]
 Discord username:       [OWNER]
 Telegram username:      [OWNER]
-Demo video URL:         FILLED (see section 6A) — https://github.com/Nsarosh/gaspass/releases/tag/demo-v13
+Demo video URL:         FILLED (see section 6A) — https://github.com/Nsarosh/gaspass/releases/tag/demo-v15
 Hosted demo URL:        FILLED (see section 6B) — https://nsarosh.github.io/gaspass/ (read-only, LIVE read-only default)
 Track:                  Custom willPay Policy Contract (Track 1 primary; funded + live-proven 2026-12-13)
 Registration status:    [OWNER CONFIRMATION: registered or not; if not, register first — see DEADLINE_REGISTRATION_CHECKLIST.md]

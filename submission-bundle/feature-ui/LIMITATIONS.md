@@ -1,6 +1,6 @@
 # Limitations — GasPass (disclosed, not hidden)
 
-Current at 2026-12-16 (counts synced 2026-12-16, demo v13 unchanged; op6/quota/funding events 2026-12-13; native proof extended 2026-12-15 (M + F sequences to 13, round-3 2026-12-16 to 21 sponsored)), after the Gap 1–4 work, the R-23 closure redeploy (F-A/F-B/F-C live on the closure unit, streams ON there only; old units unchanged, streams OFF), op6 live self-hosted bundler transport, and the QuotaEngine maximal quota unit (item 3). Organizer reply received 2026-12-12 (cohort_50 active); lifecycle sponsor deployed and funding-request email sent 2026-12-12 22:42 Asia/Dhaka; organizer funding landed 2026-12-13 evening: 205 PROS locked, live native type-`0x53` proof executed (boundary+control, then 6 M-sequence + 5 F-sequence sponsored txs on 2026-12-15 — 13 total at that point, then 8 round-3 sponsored txs on 2026-12-16 — 21 total), locked 204.997850804 PROS after cumulative proof fees (item 11). One page, no minimisation: every known
+Current at 2026-12-16 (counts synced 2026-12-16, demo v15 unchanged; op6/quota/funding events 2026-12-13; native proof extended 2026-12-15 (M + F sequences to 13, round-3 2026-12-16 to 21 sponsored)), after the Gap 1–4 work, the R-23 closure redeploy (F-A/F-B/F-C live on the closure unit, streams ON there only; old units unchanged, streams OFF), op6 live self-hosted bundler transport, and the QuotaEngine maximal quota unit (item 3). Organizer reply received 2026-12-12 (cohort_50 active); lifecycle sponsor deployed and funding-request email sent 2026-12-12 22:42 Asia/Dhaka; organizer funding landed 2026-12-13 evening: 205 PROS locked, live native type-`0x53` proof executed (boundary+control, then 6 M-sequence + 5 F-sequence sponsored txs on 2026-12-15 — 13 total at that point, then 8 round-3 sponsored txs on 2026-12-16 — 21 total), locked 204.997850804 PROS after cumulative proof fees (item 11). One page, no minimisation: every known
 limitation of the submitted configuration, its impact, what mitigates
 it, and why the configuration is submitted as-is. **No
 production-ready or fully-secure claim is made anywhere in this
@@ -9,7 +9,7 @@ submission. Longer form with sources: `SUBMISSION_README.md`
 §"Honest limitations"; audit detail: `docs/archive/FINAL_AUDIT_REPORT.md`,
 `docs/archive/SECURITY_REPORT.md`, `docs/archive/SUBMISSION_READINESS.md`.
 
-Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,931/1,931; npm `gaspass-sdk` v0.1.35, published suite 1,030/1,030; repo suite 1,091/1,091 (+61 repo-only, not yet published)); the native-proof/status timeline above runs to the 2026-12-16 round-3 extension (demo v13 is unchanged).
+Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,931/1,931; npm `gaspass-sdk` v0.1.35, published suite 1,030/1,030; repo suite 1,091/1,091 (+61 repo-only, not yet published)); the native-proof/status timeline above runs to the 2026-12-16 round-3 extension (demo v15 is unchanged).
 
 Registry-cap preview bound: at cap+1 wei the sponsor preview alone does not enforce the registry cap (preview only, never broadcast; evidence `evidence/native-proof-extended-f/RESULT.md`). Mitigation: budgets are 0/0 fail-closed and the doctor checks the cap before any grant.
 

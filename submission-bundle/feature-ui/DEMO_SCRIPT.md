@@ -7,13 +7,13 @@ offline run — the demo never sends a transaction, signs, or spends.
 Total spoken time ≈ 2:30 at a normal pace; leave the remaining time
 for questions.
 
-**Recording status (2026-12-14):** demo video v13 — 2:51 (171 s),
-English voiceover + captions track `captions-v13.srt`, asset
-`gaspass-demo-v13.mp4` (7,912,987 bytes) — is the current public
-GitHub Release (v13 predates the 21-tx proof and the 8 decline
-broadcasts; its native counts are recording-time counts):
-https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 (direct
-asset https://github.com/Nsarosh/gaspass/releases/download/demo-v13/gaspass-demo-v13.mp4).
+**Recording status (2026-12-16):** demo video v15 — 2:05 (125 s),
+English voiceover + captions track `captions-v15.srt`, asset
+`gaspass-demo-v15.mp4` (5,873,227 bytes) — is the current public
+GitHub Release (shows the current 21 sponsored + 8 declines proof;
+superseded v13 predated the extensions):
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v15 (direct
+asset https://github.com/Nsarosh/gaspass/releases/download/demo-v15/gaspass-demo-v15.mp4).
 It shows the current royal blue + white UI as live on the hosted
 dashboard, 205 PROS locked in the SponsorRegistry for the native
 sponsor, sender delta 0 wei on the sponsored boundary and control
@@ -23,15 +23,15 @@ to FAIL); it discloses no public ERC-4337 bundler on Pharos Atlantic
 yet and no external audit yet — bundler transport is live-proven
 (2026-12-13) via a self-hosted loopback shim (op6), with no
 public/production bundler.
-Current counts (2026-12-16, not spoken in v13): Foundry
+Current counts (2026-12-16, spoken in v15): Foundry
 1,954/0/0 · SDK 1,091/1,091 (published npm v0.1.35 suite 1,030/1,030, repo suite 1,091/1,091, +61 repo-only) · app 1,931/1,931 · detector 404/404 ·
 monitor 76/76; native proof 21 sponsored (2 + 6 M + 5 F +
-8 round-3) + 8 declines. Cite v13. The superseded v9 (2:57, 177 s) states recording-time
+8 round-3) + 8 declines. Cite v15. The superseded v9 (2:57, 177 s) states recording-time
 counts (claims 77/77, Foundry 1,954/0/0, SDK 856/856, app
 1,744/1,744, npm `gaspass-sdk` v0.1.30), predates the 2026-12-13
 native funding, and remains history only — its counts are not
 current; the evaluator-flow script below is the v9-era record, kept
-unchanged, not a v13 transcript. Superseded v8 and earlier releases
+unchanged, not a v15 transcript. Superseded v8 and earlier releases
 likewise remain valid as history only.
 
 **What v8 showed (HISTORICAL; recording counts current at HEAD `23c0949`).**

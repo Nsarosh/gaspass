@@ -8,7 +8,7 @@ do not rely on a HEAD pinned in this runbook),
 Foundry 1,954/0/0, SDK 1,091/1,091, app 1,931/1,931, detector 404/404,
 monitor 76/76, submission bundle 155 files,
 npm `gaspass-sdk` v0.1.35, demo
-demo v13 release live (2:51, https://github.com/Nsarosh/gaspass/releases/tag/demo-v13; superseded v9 is history),
+demo v15 release live (2:05, https://github.com/Nsarosh/gaspass/releases/tag/demo-v15; superseded v9 is history),
 kata evidence pack + `./judge-repro.sh` + preflight CLI + native
 willPay adapter (deployed parity-only policy ledger) + live target-call evidence all in repo (Option A+B, 2026-12-11).
 Binding deadline confirmed by owner 2026-12-11 ~19:55 Asia/Dhaka:
@@ -28,17 +28,17 @@ final go, (6) submit once, (7) post-submit verification + record.
       (Discord + Telegram still missing — owner supplies, never
       guess). Track is settled: `Custom willPay Policy Contract`
       (Track 1 primary, funded 2026-12-13). (Demo-video decision is
-      DONE: demo v13 is public at the release URL above; hosted demo
+      DONE: demo v15 is public at the release URL above; hosted demo
       live; only re-verify both logged-out.) Feature-freeze +
       pre-submit checklist: `FEATURE_FREEZE_CHECKLIST.md`.
 - [x] Organizer email SENT 2026-12-12 ~03:22 Asia/Dhaka to
-      code@pharos.xyz. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed (funding review, not an external audit) and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native boundary+control proof executed 2026-12-13 (sender delta 0 both, locked then 204.999772581 PROS wei-exact), extended 2026-12-15 to 13 sponsored (2 + 6 M + 5 F), then 2026-12-16 round-3 to 21 sponsored cumulative (2 + 6 M + 5 F + 8 round-3; sender delta 0 wei on all 21, cumulative fees 0.002149196 PROS, locked now 204.997850804 PROS wei-exact, budgets 0/0 fail-closed, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7); F disclosed: 18 landed of 20 attempts, two FC10 TX_OVER_SIZE rejections never landed, FC3 runner crash reconciled read-only, not retried; Track 1 live-funded). Re-verify locked balance on-chain at fill time; demo v13 predates the M/F extensions (stale for native counts; no demo v14 uploaded as current). Do not send PROS/PHRS or a follow-up
+      code@pharos.xyz. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed (funding review, not an external audit) and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native boundary+control proof executed 2026-12-13 (sender delta 0 both, locked then 204.999772581 PROS wei-exact), extended 2026-12-15 to 13 sponsored (2 + 6 M + 5 F), then 2026-12-16 round-3 to 21 sponsored cumulative (2 + 6 M + 5 F + 8 round-3; sender delta 0 wei on all 21, cumulative fees 0.002149196 PROS, locked now 204.997850804 PROS wei-exact, budgets 0/0 fail-closed, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7); F disclosed: 18 landed of 20 attempts, two FC10 TX_OVER_SIZE rejections never landed, FC3 runner crash reconciled read-only, not retried; Track 1 live-funded). Re-verify locked balance on-chain at fill time; demo v15 (2026-12-16) shows the current 21 sponsored + 8 declines proof. Do not send PROS/PHRS or a follow-up
       without owner approval; re-check inbox before submission day
       and record any funding/activation reply verbatim in the log.
 - [ ] `FINAL_FORM_DRAFT.md` placeholders replaced with final values;
       owner approves exact wording. Keep a frozen copy of the approved
       draft (commit it; record commit hash in the submission log).
-- [ ] Demo video: verify the demo-v13 release page + direct asset URL
+- [ ] Demo video: verify the demo-v15 release page + direct asset URL
       logged-out (incognito) play/load; confirm no secrets visible in
       any frame. Hosted demo (live, owner-approved 2026-12-11,
       https://nsarosh.github.io/gaspass/): same logged-out +
@@ -78,7 +78,7 @@ Run in order; stop and fix on any failure. Record results + timestamps
 4. **Secret scan:** re-run the non-printing credential-pattern scan over
    any file changed since the last scan; expect 0 hits. Never print
    matched content; counts only.
-5. **Links:** open every URL that will be pasted (repo, demo-v13
+5. **Links:** open every URL that will be pasted (repo, demo-v15
    release + direct asset, hosted demo if any, guide) logged-out;
    confirm each resolves to the intended page. Check tx hashes
    character-for-character against

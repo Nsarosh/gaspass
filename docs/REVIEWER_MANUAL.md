@@ -22,8 +22,8 @@ Repository: https://github.com/Nsarosh/gaspass (`main`, MIT) ·
 Chain: Pharos Atlantic testnet, chain ID **688689** ·
 Hosted read-only demo: https://nsarosh.github.io/gaspass/ ·
 SDK: `gaspass-sdk` on npm (v0.1.35) ·
-Demo video v13 (2:51; predates the 21-tx native proof and the 2026-12-16 decline broadcasts, English voiceover + captions; current demo):
-https://github.com/Nsarosh/gaspass/releases/tag/demo-v13
+Demo video v15 (2:05; shows the 21 sponsored + 8 declines proof, English voiceover + captions; current demo):
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v15
 
 ---
 
@@ -140,7 +140,7 @@ recomputes the I1 identity (realised + unspent reserve = settled)
 in-browser from recorded evidence and performs no chain write;
 screenshots are dated captures, labelled HISTORICAL where they no
 longer match the current UI (`SCREENSHOTS.md` is the inventory);
-current demo v13 (2:51; predates the 21-tx native proof, royal blue + white UI, 205 PROS locked,
+current demo v15 (2:05; current 21/8 proof, royal blue + white UI, 205 PROS locked,
 Verify-All 17 PASS / 0 FAIL / 1 N/A) supersedes v9; v9 states its recording-time counts (claims 77/77, SDK
 856/856, app 1,744/1,744; current claims 99/99, SDK 1,091/1,091, app
 1,931/1,931) and predates the 2026-12-13 native funding
@@ -331,9 +331,9 @@ owner final go + live-form screenshot remain hard gates. Deadline
 
 ## 6. Common misreadings (please don't score these)
 
-- **"Demo video counts are current."** Cite the current v13 demo
-  (predates the 21-tx proof and 8 decline broadcasts; recording-time
-  native counts; 2:51; royal blue + white UI, 205 PROS locked, Verify-All
+- **"Demo video counts are current."** Cite the current v15 demo
+  (shows the 21 sponsored + 8 declines proof; recording-time
+  native counts; 2:05; royal blue + white UI, 205 PROS locked, Verify-All
   17 PASS / 0 FAIL / 1 N/A). The superseded v9 states recording-time
   counts (claims 77/77, SDK 856/856, app 1,744/1,744, npm v0.1.30),
   predates native funding, and is never current; v8 likewise.

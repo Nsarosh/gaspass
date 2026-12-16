@@ -18,7 +18,7 @@ block 34,574,573). The live native type-`0x53` boundary `run(0)`
 113,726) proof left the sender delta at 0 wei on both
 (locked then 204.999772581 PROS on 2026-12-13), and the proof was
 extended 2026-12-15 by 6 more sponsored transactions (M sequence, 18/18 steps PASS, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7, type 0x53, status 0, sender paid, locked delta 0)) and then 5 more in the F sequence (20 attempts, 18 landed; FC10 pre-landing rejects + FC3 post-verify runner crash disclosed in the banner above) — **21 sponsored cumulative, sender delta 0 wei on all 21, cumulative fees 0.002149196 PROS, locked now 204.997850804 PROS wei-exact (≈99.99895% returnable), budgets 0/0 fail-closed** (hashes: `docs/BOUNDARY_PROOF.md` §3). Locked is not spent — the remainder (≈99.99895% of the lock) returns to the Event Treasury after
-judging. Demo v13 was recorded before the 2026-12-15 extension
+judging. Demo v15 was recorded before the 2026-12-15 extension
 and shows the first 2 sponsored transactions; counts spoken in
 it are recording-time counts. Reserve vs settlement: quota is
 *reserved* at `gasLimit × maxFeePerGas`, the sponsor is *settled*
@@ -26,7 +26,7 @@ on actual `gasUsed × fee` only (detail:
 `docs/BOUNDARY_PROOF.md` §3). Current counts: Foundry 1,954 ·
 SDK 1,091/1,091 (58 files; published npm `gaspass-sdk`
 v0.1.35 suite 1,030/1,030 (repo suite 1,091/1,091, +61 repo-only)) · app 1,931/1,931 · claims
-99/99 · demo v13; any different count below is labelled
+99/99 · demo v15; any different count below is labelled
 historical (recording/deployment time), not current. Deployment
 and live-proof figures below are **historical evidence** (Atlantic,
 chain 688689); they do not claim current RPC health, balances, or
@@ -252,7 +252,7 @@ The paymaster contract changed **0 bytes** during the expansion
   PNGs, and screenshot report). Currency inventory — which captures
   match the current royal blue + white UI and which are
   historical/stale:
-  `docs/SCREENSHOTS.md`. Current demo is v13 (2:51, English voiceover +
+  `docs/SCREENSHOTS.md`. Current demo is v15 (2:05, English voiceover +
   captions, royal blue + white UI, 205 PROS locked, Verify-All
   17 PASS / 0 FAIL / 1 N/A); superseded v9 states its recording-time counts (claims 77/77, SDK
   856/856, app 1,744/1,744; current SDK 1,091/1,091 (published npm v0.1.35 suite 1,030/1,030), app 1,931/1,931,
@@ -489,12 +489,12 @@ required artifacts (Git repo, README, verification scripts, tx hashes):
    Atlantic RPC default, demo toggle DEMO-labelled, stream/trust
    UNCONFIGURED, Sponsor-Intelligence-screen live detector feed wired (browser read-only log scan; D2 snapshot figures remain dated), RPC failure
    NOT CONNECTED/UNKNOWN; record in `docs/HOSTED_DEMO_PLAN.md`).
-   Public repo + MIT are live and current demo v13 is public (2:51/171 s,
-   7,912,987 bytes, English voiceover + captions; current royal blue +
+   Public repo + MIT are live and current demo v15 is public (2:05/125 s,
+   5,873,227 bytes, English voiceover + captions; current royal blue +
    white UI, 205 PROS locked, sender delta 0 wei on boundary/control,
    Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1), +1 gwei tamper flips
    exactly 3 checks to FAIL)
-   (https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 — direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v13/gaspass-demo-v13.mp4).
+   (https://github.com/Nsarosh/gaspass/releases/tag/demo-v15 — direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v15/gaspass-demo-v15.mp4).
    Superseded v9 (states recording-time counts claims 77/77, SDK 856/856,
    app 1,744/1,744, npm v0.1.30; predates native funding) and earlier are history.
 4. **Owner's final go + screenshot**, then submit via

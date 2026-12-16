@@ -2,7 +2,7 @@
 
 > **Native-proof update (2026-12-15 M + F sequences; decline broadcasts 2026-12-16):** the live native proof is now **21 sponsored transactions** (2 on 2026-12-13 + 6 Dec-15 M sequence, 18/18 landed + 5 Dec-15 F sequence, 18 landed of 20 attempts + 8 Dec-16 round-3), sender delta **0 wei on all 21**, cumulative proof fees **0.002149196 PROS** (0.000227419 + 0.000606092 + 0.000499741 + 0.000815944 round-3), locked **204.997850804 PROS**, budgets **0/0 fail-closed**, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7). Disclosed F incidents: two FC10 attempts rejected pre-landing (TX_OVER_SIZE, not on-chain, no nonce consumed) and a runner crash in post-verify after FC3 had landed (verdict recovered read-only from receipt + post-state, step not retried); F owner config cost 0.000545279 PROS paid by the owner, not from the lock. F sponsored hashes are listed in `docs/submission/FORM_TRACK1_FROZEN.md` (amendment) and `docs/submission/FINAL_FORM_DRAFT.md` §9. Evidence: `evidence/native-proof-extended/RESULT.md` (M sequence), `evidence/native-proof-extended-f/RESULT.md` (F sequence), `evidence/native-decline-broadcasts/RESULT.md` (decline 8/8 landed + 6 config, separate from extended 38 attempts / 36 landed). Figures below dated 2026-12-13 are that day's historical record.
 
-**Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both (locked then 204.999772581 PROS on 2026-12-13, cap 10 gwei); extended 2026-12-15 by 6 more sponsored transactions (M sequence, 18/18 steps PASS, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7, type 0x53, status 0, sender paid, locked delta 0)) and then 5 more in the F sequence (20 attempts, 18 landed; FC10 pre-landing rejects + FC3 post-verify runner crash disclosed in the banner above) — **21 sponsored cumulative, sender delta 0 wei on all 21, cumulative fees 0.002149196 PROS, locked now 204.997850804 PROS wei-exact (≈99.99895% returnable), budgets 0/0 fail-closed** (hashes: `docs/BOUNDARY_PROOF.md` §3). Evidence `evidence/native-sponsor-live/RESULT.md` + `docs/BOUNDARY_PROOF.md` §3. Demo v9 predates the funding and demo v13 was recorded before the 2026-12-15 extension and shows the first 2 sponsored transactions; the current total is 21 and counts spoken in v13 are recording-time counts.
+**Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both (locked then 204.999772581 PROS on 2026-12-13, cap 10 gwei); extended 2026-12-15 by 6 more sponsored transactions (M sequence, 18/18 steps PASS, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7, type 0x53, status 0, sender paid, locked delta 0)) and then 5 more in the F sequence (20 attempts, 18 landed; FC10 pre-landing rejects + FC3 post-verify runner crash disclosed in the banner above) — **21 sponsored cumulative, sender delta 0 wei on all 21, cumulative fees 0.002149196 PROS, locked now 204.997850804 PROS wei-exact (≈99.99895% returnable), budgets 0/0 fail-closed** (hashes: `docs/BOUNDARY_PROOF.md` §3). Evidence `evidence/native-sponsor-live/RESULT.md` + `docs/BOUNDARY_PROOF.md` §3. Demo v9 predates the funding and demo v15 (2026-12-16) shows the current 21 sponsored + 8 declines proof; superseded v13 predated the extensions.
 
 **Capital framing — locked is not spent.** The 205 PROS is the
 organizer's lock, not money spent: the 21 sponsored proof transactions consumed **0.002149196 PROS** cumulative (0.000227419 on 2026-12-13 + 0.000606092 Dec-15 M + 0.000499741 Dec-15 F + 0.000815944 Dec-16 round-3), leaving **204.997850804 PROS** (≈99.99895% of the lock) locked, to
@@ -204,8 +204,8 @@ tx hashes (`docs/archive/SUBMISSION_ROUTE_AND_READINESS.md`).
 2. Differentiation delivered: policy simulation, receipt-reconciliation
    verifier, quota explainability, judge-first README/architecture/
    quickstart/demo script. Repo (public) + LICENSE (MIT) are now
-   owner-approved; current demo video v13 (predates the 21-tx native proof and 8 decline broadcasts; native counts in it are recording-time) published as a GitHub Release
-   asset (demo-v13, 2:51/171 s, 7,912,987 bytes, English voiceover +
+   owner-approved; current demo video v15 (shows the 21 sponsored + 8 declines proof) published as a GitHub Release
+   asset (demo-v15, 2:05/125 s, 5,873,227 bytes, English voiceover +
    captions; current royal blue + white UI, 205 PROS locked, sender
    delta 0 wei on boundary/control, Judge Verify-All 17 PASS / 0 FAIL /
    1 N/A (Op1), +1 gwei tamper flips exactly 3 checks to FAIL;
@@ -219,10 +219,10 @@ tx hashes (`docs/archive/SUBMISSION_ROUTE_AND_READINESS.md`).
    closure unit; no TrustRegistry); Sponsor Intelligence screen scans live Atlantic
    events in-browser (bounded window; D2 snapshot figures dated); not a live-health guarantee.
 3. Approved push executed and verified 2026-12-11 (Session 8):
-   https://github.com/Nsarosh/gaspass. Current demo video v13 (predates the 21-tx proof; recording-time native counts):
-   https://github.com/Nsarosh/gaspass/releases/tag/demo-v13
-   (direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v13/gaspass-demo-v13.mp4,
-   2:51, 7,912,987 bytes; superseded v9 and earlier remain as history).
+   https://github.com/Nsarosh/gaspass. Current demo video v15 (shows the 21 sponsored + 8 declines proof):
+   https://github.com/Nsarosh/gaspass/releases/tag/demo-v15
+   (direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v15/gaspass-demo-v15.mp4,
+   2:05, 5,873,227 bytes; superseded v9 and earlier remain as history).
    Hosted demo live 2026-12-11 (owner-approved):
    https://nsarosh.github.io/gaspass/ (read-only, LIVE read-only default).
    Owner decisions remaining: form team/contact details.

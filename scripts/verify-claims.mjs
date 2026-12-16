@@ -331,20 +331,20 @@ check('native locked reconciliation wei-exact cumulative: 205 PROS - (Dec-13 0.0
         d.senderPaidWei > 0n &&
         (d.feeWei === undefined || d.senderPaidWei === d.feeWei));
   })());
-// Demo v13 (171s/2:51) is the current recording; v9 stays pinned
+// Demo v15 (125s/2:05) is the current recording; v9 stays pinned
 // under demo.historical so the superseded record cannot drift.
-const demoClaim = claims.claims.find(c => c.id === 'demo-v13-current');
-check('demo v13 uploaded (171s, voiceover+captions, release/asset/bytes/sha256), current counts disclosed, v9 historical pin intact', () =>
-  !!demoClaim && demoClaim.demo.v13Uploaded === true &&
+const demoClaim = claims.claims.find(c => c.id === 'demo-v15-current');
+check('demo v15 uploaded (125s, voiceover+captions, release/asset/bytes/sha256), current counts disclosed, v9 historical pin intact', () =>
+  !!demoClaim && demoClaim.demo.v15Uploaded === true &&
   demoClaim.demo.voiceover === true &&
-  demoClaim.demo.release === 'https://github.com/Nsarosh/gaspass/releases/tag/demo-v13' &&
-  demoClaim.demo.asset === 'gaspass-demo-v13.mp4' &&
-  demoClaim.demo.durationSeconds === 171 &&
-  demoClaim.demo.bytes === 7912987 &&
-  demoClaim.demo.sha256 === 'd8b12385194792a8a43ffbbd1876e340c72bfdd06b457790fcbd994c7b6cfe68' &&
-  demoClaim.demo.captionsAsset === 'captions-v13.srt' &&
-  demoClaim.demo.captionsBytes === 2589 &&
-  demoClaim.demo.captionsSha256 === '7b735bd788511ce65d3422b0842fcd33c3a3b993458f9ee42e629bd01366d93d' &&
+  demoClaim.demo.release === 'https://github.com/Nsarosh/gaspass/releases/tag/demo-v15' &&
+  demoClaim.demo.asset === 'gaspass-demo-v15.mp4' &&
+  demoClaim.demo.durationSeconds === 125 &&
+  demoClaim.demo.bytes === 5873227 &&
+  demoClaim.demo.sha256 === '52085b48be8ffe8bf2190b7541776f522ccb88c89747c0a017a31ca038c2ce4d' &&
+  demoClaim.demo.captionsAsset === 'captions-v15.srt' &&
+  demoClaim.demo.captionsBytes === 1936 &&
+  demoClaim.demo.captionsSha256 === '3377049a7abd09bcbe990990cd5e78c452426d85af5d2a437c2fdf56fff8e099' &&
   demoClaim.demo.currentFoundry === '1954/0/0' &&
   demoClaim.demo.currentSdk === '1091/1091' &&
   demoClaim.demo.currentApp === '1931/1931' &&
@@ -457,7 +457,7 @@ const judgeBox = judgeBoxStart >= 0
 check('README judge box links demo, repo, npm, demo video, verify page',
   ['https://nsarosh.github.io/gaspass/', 'https://github.com/Nsarosh/gaspass',
    'https://www.npmjs.com/package/gaspass-sdk',
-   'https://github.com/Nsarosh/gaspass/releases/tag/demo-v13',
+   'https://github.com/Nsarosh/gaspass/releases/tag/demo-v15',
    'docs/VERIFY_EVERY_CLAIM.md'].every((u) => judgeBox.includes(u)));
 // Routes are the ROUTE_IDS table in routeHash.ts (plus its inspector
 // alias), not any string literal that happens to appear in App.tsx.

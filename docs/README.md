@@ -35,9 +35,9 @@ phase/audit reports were archived under `archive/` in the
    (R-23 closed-scoped — closure unit only, legacy OPEN-unarmed; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13; legacy/dashboard-read units unchanged, maximal config advisory-only there; full record: `../evidence/quota-redeploy/RESULT.md`), proof-unit
    scope, S1-02/03/04 not live).
 8. [`FAQ.md`](FAQ.md) · [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md)
-   (demo v13 status, 2:51) ·
+   (demo v15 status, 2:05) ·
    [`DEMO_V6_STORYBOARD.md`](DEMO_V6_STORYBOARD.md) (v6 storyboard/
-   script, historical; current demo is release demo-v13) ·
+   script, historical; current demo is release demo-v15) ·
    [`SCREENSHOTS.md`](SCREENSHOTS.md) (royal blue + white hero vs
    historical Carbon Mint / Frost Blue captures).
 9. SDK from npm: [`../sdk/README.md`](../sdk/README.md)

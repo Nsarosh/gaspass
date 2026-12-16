@@ -134,8 +134,8 @@ FIELDS = [
      "[OWNER PLACEHOLDER — name/team, email, GitHub, Discord, Telegram "
      "as registered]", False),
     ("Demo video URL",
-     "https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 "
-     "(direct asset gaspass-demo-v13.mp4; 2:51, 7,912,987 bytes, English "
+     "https://github.com/Nsarosh/gaspass/releases/tag/demo-v15 "
+     "(direct asset gaspass-demo-v15.mp4; 2:05, 5,873,227 bytes, English "
      "voiceover + captions; royal blue + white UI, 205 PROS locked, "
      "Verify-All 17 PASS / 0 FAIL / 1 N/A; superseded v9 recording-time "
      "counts are history, not current)", True),
