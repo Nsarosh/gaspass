@@ -1,18 +1,18 @@
 # GasPass — Gas Sponsorship Infrastructure for Pharos Atlantic
 
-**Your users transact. Sponsors cover gas, within limits they set.** Pharos Atlantic (chain `688689`), Track 1. Sponsors lock funds once; GasPass decides per policy/quota/cap — quota keeps worst-case reserve (no refund), locked funds pay gas used.
+**Your users transact. Sponsors cover gas, within limits they set.** Pharos Atlantic (chain `688689`), Track 1. Sponsors lock funds once; GasPass decides per policy/quota/cap.
 
 [Live dashboard](https://nsarosh.github.io/gaspass/) · [Demo v13 (predates 21-tx proof)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v13) · [npm: gaspass-sdk](https://www.npmjs.com/package/gaspass-sdk) · [Limitations](https://github.com/Nsarosh/gaspass/blob/main/docs/LIMITATIONS.md)
 
-**Proof:** 205 PROS locked by the organizer 2026-12-13 (204.997850804 PROS remains) · 21 sponsored txs, sender delta **0 wei** · 8 declines broadcast, locked delta 0 · claims **99/99**.
+**Proof:** 205 PROS locked 2026-12-13 (204.997850804 remains) · 21 sponsored txs, sender delta **0 wei** · 8 declines, locked delta 0 · claims **99/99**.
 
 **SDK + CLI, one package:** `npm install gaspass-sdk@0.1.35`; `import { GasPass } from 'gaspass-sdk'` (357 exports); CLI `audit`/`doctor`/preflight; Sponsor Inspector + Verify-All.
 
 ## Why it is different
 
-- **Native first, portable second.** Live native sponsored txs (type `0x53`) via starter-kit `willPay(PaymentContext)` ABI ([crosscheck](https://github.com/Nsarosh/gaspass/blob/main/docs/NATIVE_WILLPAY_ADAPTER.md)); ERC-4337 v0.7.0 is the bonus rail, same policy/quota/accounting.
+- **Native first, portable second.** Live type-`0x53` txs via starter-kit `willPay(PaymentContext)` ABI ([crosscheck](https://github.com/Nsarosh/gaspass/blob/main/docs/NATIVE_WILLPAY_ADAPTER.md)); ERC-4337 v0.7.0 is the bonus rail, same accounting.
 - **Quota worst-case, fee actual.** Quota keeps `gasLimit × maxFeePerGas` (no refund); locked funds pay only `gasUsed × fee`.
-- **30-second proof flow:** ① gasless tx, sender delta 0 wei (below) → ② fee reconciled wei-exact, locked 204.997850804 PROS → ③ tamper fails: +1 gwei flips exactly 3 Verify-All checks (17 PASS / 0 FAIL / 1 N/A); claims **99/99**.
+- **30-second proof flow:** ① gasless tx, sender delta 0 wei (below) → ② fee reconciled wei-exact → ③ tamper fails: +1 gwei flips exactly 3 Verify-All checks (17 PASS / 0 FAIL / 1 N/A).
 - **Counts:** Foundry **1,954** · SDK **1,083/1,083** (published npm v0.1.35 suite 1030/1030, +53 repo-only) · app **1,911/1,911 (34 suites)** · detector 404/404 · monitor 76/76.
 
 ## Verify in 60 seconds (no wallet/keys)
@@ -23,7 +23,7 @@ npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02  # accept: Dec
 npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0     # reject: Decision 9, exit 2 (the guard working)
 ```
 
-Deeper, from a clone (outside the 60 seconds):
+From a clone:
 
 ```bash
 git clone https://github.com/Nsarosh/gaspass && cd gaspass
@@ -33,21 +33,21 @@ node scripts/verify-claims.mjs   # expect 99/99
 
 ## Live native proof (type `0x53`, Atlantic)
 
-Sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`: **205 PROS locked**, cap 10 gwei ([lock tx](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573). Sender delta 0 wei on all 21 (first 2 below).
+Sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, cap 10 gwei ([lock tx](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8)). First 2 of 21 below; sender delta 0 wei on all.
 
 | Case | Result | Sender delta |
 |---|---|---|
 | Boundary A: `run(0)`, approved, target reverts | status 0, gasUsed 113,693: [tx](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) | **0 wei** |
 | Control B: `run(1)`, clean success | status 1, gasUsed 113,726: [tx](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) | **0 wei** |
 
-Spent **0.002149196 PROS** over **21 sponsored txs** (2 Dec-13 + 6 M + 5 F Dec-15 + 8 round-3 Dec-16); **204.997850804 PROS** locked, budgets 0/0. Declines **8/8 landed** 2026-12-16 (sender paid 0.000357495 PROS, locked delta 0; [`evidence/native-round3/RESULT.md`](https://github.com/Nsarosh/gaspass/blob/main/evidence/native-round3/RESULT.md)) ([`docs/BOUNDARY_PROOF.md`](https://github.com/Nsarosh/gaspass/blob/main/docs/BOUNDARY_PROOF.md) §3).
+Spent **0.002149196 PROS** (2 Dec-13 + 6 M + 5 F Dec-15 + 8 round-3 Dec-16); budgets 0/0. Declines **8/8 landed** 2026-12-16, sender paid 0.000357495 PROS ([evidence](https://github.com/Nsarosh/gaspass/blob/main/evidence/native-round3/RESULT.md), [`docs/BOUNDARY_PROOF.md`](https://github.com/Nsarosh/gaspass/blob/main/docs/BOUNDARY_PROOF.md) §3).
 
-## How funds are protected (security mechanism)
+## How funds are protected
 
-- **Authorization first.** Budget consumable only by its sender; allowlist/selector caps per call; EIP-712 grants bind sponsor/user/policy/target/selector/`maxCost`/expiry.
+- **Authorization first.** Budget consumable only by its sender; allowlist/selector caps; EIP-712 grants bind sponsor/user/policy/target/selector/`maxCost`/expiry.
 - **No replay.** Consumed `(sender, nonce)` / `(sponsor, nonce)` pairs never reusable.
 - **Bounded drain.** Budgets/quotas, 300,000 gas bound, 10 gwei cap, freeze.
-- **Fail-closed.** No grant/budget, frozen or out-of-scope = no sponsorship. Exact edge approves; +1 wei rejects.
+- **Fail-closed.** No grant/budget, frozen or out-of-scope = no sponsorship; +1 wei over edge rejects.
 
 ## Limits, stated first
 
