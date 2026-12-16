@@ -1,5 +1,7 @@
 # GasPass Submission Bundle — Manifest
 
+Final documentation pass — small fixes (2026-12-16, base `6276eb0`): README formatting only — published-suite count `1,091/1,091` with comma in all four places, CLI list backticked `audit`/`doctor`/`preflight`, Developer 60-seconds section points to the Verify-in-60-seconds commands instead of repeating them (decisions/exit codes kept); counts-manifest gate needle expects the comma form. No number/claim/evidence changed. Counts unchanged: SDK 1,091/1,091 (published npm v0.1.36 = repo), app 1,931/1,931, detector 404/404, monitor 76/76, claims 99/99, Foundry 1,954; native proof unchanged: 21 sponsored, 8 declines, locked 204.997850804 PROS. Bundle mirror PROJECT_README re-synced; changed rows regenerated from disk. Bundle file set unchanged: 155 files total (154 listed below + this MANIFEST.md). No contract edit, form submit/email/wallet/live tx/npm publish/demo upload in this pass.
+
 Zero-inconsistency documentation audit (2026-12-16, base `ee16840`): all 485 Markdown files audited, 450 relative links checked with 0 broken, version/address/chain/RPC references consistent (npm `gaspass-sdk@0.1.36`, SDK 1,091/1,091 = repo, 21 sponsored / 8 declines, locked 204.997850804 PROS, demo v15 current); gates re-run green (counts-manifest 170 checks, doc-claims, doc-consistency, evidence-index, verify-claims 99/99, judge-repro 7/7, SDK 1,091/1,091). Last comparative-material remnants and two dangling research-note references removed from the current tree; dated Unreleased round entries clarified as shipped in same-day publishes. Counts unchanged: app 1,931/1,931, detector 404/404, monitor 76/76, claims 99/99, Foundry 1,954. Bundle mirror audit/CHANGELOG re-synced; row regenerated from disk. Bundle file set unchanged: 155 files total (154 listed below + this MANIFEST.md). No contract/SDK edit, form submit/email/wallet/live tx/npm publish/demo upload in this pass.
 
 README reviewer diff + final consistency (2026-12-16, base `55e9074`): opening who/testnet/type-0x53, Test evidence anchor, live proof table broadcast/read-only rows for 19 further sponsored + 8 declines + read-only reads, screenshot alt predates-proof correction, Evaluator demo currency v13 -> v15 current, SDK shipped-in chain +61 in v0.1.36 (= 1,091), SCREENSHOTS demo v15 current, form draft latest demo v15. Counts unchanged: SDK 1,091/1,091 (published npm v0.1.36 = repo), app 1,931/1,931, detector 404/404, monitor 76/76, claims 99/99, Foundry 1,954; native proof unchanged: 21 sponsored, 8 declines, locked 204.997850804 PROS. Bundle mirrors re-synced; rows regenerated from disk. Bundle file set unchanged: 155 files total (154 listed below + this MANIFEST.md). No contract edit, form submit/email/wallet/live tx/npm publish/demo upload in this pass.
@@ -284,7 +286,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 |---|---:|---|
 | `EVIDENCE_PACK_INDEX.md` | 27,206 | `c7958255f0a3196a` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 18,575 | `c3e1ce80198eefcf` |
-| `PROJECT_README.md` | 92,556 | `55d6e55ebaeec380` |
+| `PROJECT_README.md` | 92,487 | `8b39ab07adc5b007` |
 | `README.md` | 9,049 | `616b361b47f63a5a` |
 | `SOURCE_REFERENCE.md` | 6,983 | `d0f9225004063569` |
 | `SUBMISSION_CHECKLIST.md` | 19,632 | `aad221d85ad9c122` |
@@ -293,7 +295,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 11,536 | `082cd21cb4778829` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
-| `audit/CHANGELOG.md` | 149,817 | `828aa2d8ea22a270` |
+| `audit/CHANGELOG.md` | 150,804 | `5097be766d6c5924` |
 | `audit/FINAL_AUDIT_REPORT.md` | 17,433 | `5c4f6d56db15c971` |
 | `audit/GAS_BENCHMARK_REPORT.md` | 7,978 | `e97484f8f90776fc` |
 | `audit/PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` | 27,686 | `29213f8ddd432fcb` |

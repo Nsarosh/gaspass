@@ -1,5 +1,24 @@
 # CHANGELOG — GasPass
 
+## Final documentation pass — small fixes (2026-12-16, base `6276eb0`)
+
+- README formatting only: published-suite count written
+  `1,091/1,091` with comma in all four places (was `1091/1091`),
+  CLI list backticked as `audit`/`doctor`/`preflight`, and the
+  "Developer: 60 seconds, offline" section now points to the
+  "Verify in 60 seconds" commands instead of repeating them
+  (accept/reject decisions and exit codes kept beside the pointer).
+  The counts-manifest gate needle now expects the comma form it
+  already documented.
+  No number, claim or evidence changed; bundle mirror
+  PROJECT_README re-synced, MANIFEST row regenerated. Counts
+  unchanged: SDK 1,091/1,091 (published npm v0.1.36 = repo), app
+  1,931/1,931, detector 404/404, monitor 76/76, claims 99/99,
+  Foundry 1,954, bundle 155 files; native proof unchanged: 21
+  sponsored, 8 declines, locked 204.997850804 PROS. No
+  contract/SDK edit, form submit/email/wallet/live tx/npm
+  publish/demo upload in this pass.
+
 ## Zero-inconsistency documentation audit (2026-12-16, base `ee16840`)
 
 - Full documentation audit of all 485 Markdown files: 450 relative

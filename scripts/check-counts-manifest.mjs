@@ -355,7 +355,8 @@ export function checkCountsManifest({ root, manifest: m }) {
   // npmVersion drift fails naming npmVersion only (no cascade).
   contains('publishedSdkTests', 'README.md',
     `published npm v${npmClaim?.package?.publishedVersion} suite ` +
-      `${m.publishedSdkTests}/${m.publishedSdkTests}`);
+      `${m.publishedSdkTests.toLocaleString('en-US')}/` +
+      `${m.publishedSdkTests.toLocaleString('en-US')}`);
   checks++;
   const repoOnly = m.sdkTests - m.publishedSdkTests;
   if (!(repoOnly >= 0)) {
