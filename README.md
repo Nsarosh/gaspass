@@ -10,9 +10,9 @@
 
 ## Why it is different
 
-- **Native first, portable second.** Live native sponsored txs (type `0x53`); same policy/quota/accounting on ERC-4337 v0.7.0.
+- **Native first, portable second.** Live native sponsored txs (type `0x53`) via starter-kit `willPay(PaymentContext)` ABI ([crosscheck](docs/NATIVE_WILLPAY_ADAPTER.md)); ERC-4337 v0.7.0 is the bonus rail, same policy/quota/accounting.
 - **Quota worst-case, fee actual.** Quota keeps `gasLimit × maxFeePerGas` (no refund); locked funds pay only `gasUsed × fee`.
-- **Verified, not trusted.** Verify-All **17 PASS / 0 FAIL / 1 N/A** (historical Op1); +1 gwei tamper flips exactly 3 checks; claims **99/99**.
+- **30-second proof flow:** ① gasless tx, sender delta 0 wei (below) → ② fee reconciled wei-exact, locked 204.997850804 PROS → ③ tamper fails: +1 gwei flips exactly 3 Verify-All checks (17 PASS / 0 FAIL / 1 N/A); claims **99/99**.
 - **Counts:** Foundry **1,954** · SDK **999/999** (published npm v0.1.34 suite 999/999) · app **1,897/1,897 (34 suites)** · detector 397/397 · monitor 76/76.
 
 ## Verify in 60 seconds (no wallet/keys)
