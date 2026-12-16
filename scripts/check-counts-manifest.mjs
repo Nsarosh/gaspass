@@ -17,7 +17,7 @@
  *                                     locked-reconciliation wei,
  *                                     extended-proof attempts/landed,
  *                                     claim record count
- *   evidence/native-funding-live/     Dec-21 sponsored sender deltas
+ *   evidence/native-funding-live/     Dec-13 sponsored sender deltas
  *   evidence/native-proof-extended/   M sequence entries + summary
  *   evidence/native-proof-extended-f/ F sequence entries + summary
  *   deployments/native-sponsor.json   locked balance (PROS + wei)
@@ -28,10 +28,11 @@
  *   README.md                         headline counts as published
  *   README.md + judge-facing docs     every "published ... suite N"
  *                                     claim equals publishedSdkTests
- *                                     (981 for npm 0.1.32, NOT the
- *                                     repo SDK count 999 — the +10
- *                                     repo-only tests are not in the
- *                                     published tarball suite); the
+ *                                     (999 for npm 0.1.34, equal to
+ *                                     the repo SDK count 999; when
+ *                                     they differ, repo-only tests
+ *                                     are not in the published
+ *                                     tarball suite); the
  *                                     claims npm outcome repo-suite
  *                                     and +N repo-only figures are
  *                                     bound to sdkTests / the gap
@@ -81,11 +82,11 @@ export function countTestFiles(root, relDir) {
 
 /**
  * Extract every current published-suite count claim from a doc:
- * "published npm v0.1.34 suite 999/999", "published suite 981
+ * "published npm v0.1.34 suite 999/999", "published suite 999
  * tests", "published 999/999 suite". The scan stops at ';' and at
- * end-of-line, so the legitimate contrast form "published suite
- * 981/981; repo suite 999/999 (+18 repo-only...)" yields only 981,
- * and a bare "published SDK + ... 999 SDK (repo)" (no suite count
+ * end-of-line, so a legitimate contrast form from a gap era
+ * ("published suite 981/981; repo suite 999/999 (+18 repo-only...)")
+ * yields only the published figure, and a bare "published SDK + ... 999 SDK (repo)" (no suite count
  * claimed for the published package) yields nothing. Historical
  * published-suite figures live in CHANGELOG.md, which is history
  * and deliberately not scanned; every scanned doc states current
@@ -113,10 +114,11 @@ export function publishedSuiteClaims(textContent) {
 
 /**
  * The false-pass pattern this gate exists to ban: crediting the
- * published package with the repo suite count, e.g. "published npm
- * v0.1.34 suite is 999/999, the same suite" when the published
- * suite is 981 and 999 includes repo-only tests. The tempered
- * scan refuses to cross an intervening "N/N" pair, so the honest
+ * published package with the repo suite count when the published
+ * suite is smaller and the repo count includes repo-only tests
+ * (the caller only applies this ban while the two counts differ;
+ * at npm 0.1.34 both are 999, so the claim is then true).
+ * The tempered scan refuses to cross an intervening "N/N" pair, so the honest
  * contrast "published suite 999/999 (repo
  * 999/999)" does not match — the first count after "published"
  * must be the repo count itself.

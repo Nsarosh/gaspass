@@ -266,7 +266,9 @@ export function buildSponsoredSendCallsParams(
     'sendSponsoredCalls options',
   );
   const from = assertNonZeroAddress(options.from, 'from');
-  const chainId = assertChainId(options.chainId ?? PHAROS_ATLANTIC_CHAIN_ID);
+  // Only `undefined` defaults: `chainId: null` must not silently
+  // re-point the batch at Atlantic (bug-hunt 2026-12-16).
+  const chainId = assertChainId(options.chainId === undefined ? PHAROS_ATLANTIC_CHAIN_ID : options.chainId);
 
   if (!Array.isArray(options.calls) || options.calls.length === 0) {
     throw new ValidationError('calls must be a non-empty array of { to, data, value? }.');

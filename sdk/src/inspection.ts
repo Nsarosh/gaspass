@@ -494,7 +494,7 @@ export class GasPassInspector {
       config.entryPointAddress === undefined
         ? ENTRYPOINT_V07_ADDRESS
         : assertNonZeroAddress(config.entryPointAddress, 'entryPointAddress');
-    const chainId = config.chainId ?? PHAROS_ATLANTIC_CHAIN_ID;
+    const chainId = config.chainId === undefined ? PHAROS_ATLANTIC_CHAIN_ID : config.chainId;
     if (!Number.isSafeInteger(chainId) || chainId <= 0) {
       throw new ConfigurationError(`chainId must be a positive integer, got: ${String(chainId)}.`);
     }
@@ -525,8 +525,8 @@ export class GasPassInspector {
       rpcUrl,
       chainId,
       bundlerUrl,
-      pollIntervalMs: config.polling?.intervalMs ?? 5000,
-      pollTimeoutMs: config.polling?.timeoutMs ?? 300000,
+      pollIntervalMs: config.polling?.intervalMs === undefined ? 5000 : config.polling.intervalMs,
+      pollTimeoutMs: config.polling?.timeoutMs === undefined ? 300000 : config.polling.timeoutMs,
     });
     // Integer validation (Phase 8.5.84, S2): NaN slipped past a
     // `<= 0` check and produced an infinite busy-poll in

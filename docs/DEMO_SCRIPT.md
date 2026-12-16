@@ -23,7 +23,7 @@ yet and no external audit yet — bundler transport is live-proven
 (2026-12-13) via a self-hosted loopback shim (op6), with no
 public/production bundler.
 Current counts (2026-12-16, not spoken in v13): Foundry
-1,954/0/0 · SDK 999/999 (published npm v0.1.34 suite 999/999, same suite as repo) · app 1,897/1,897 · detector 397/397 ·
+1,954/0/0 · SDK 1,030/1,030 (published npm v0.1.34 suite 999/999, repo suite now 1,030/1,030, +31 repo-only) · app 1,897/1,897 · detector 397/397 ·
 monitor 76/76; native proof 21 sponsored (2 + 6 M + 5 F +
 8 round-3) + 8 declines. Cite v13. The superseded v9 (2:57, 177 s) states recording-time
 counts (claims 77/77, Foundry 1,954/0/0, SDK 856/856, app

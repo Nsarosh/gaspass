@@ -155,7 +155,7 @@ function applyBpsCeil(value: bigint, bps: number): bigint {
 }
 
 function validateBps(value: number | undefined, fallback: number, name: string, min: number, max: number): number {
-  const v = value ?? fallback;
+  const v = value === undefined ? fallback : value;
   if (!Number.isInteger(v) || v < min || v > max) {
     throw new ValidationError(`${name} must be an integer in ${min}..${max}, got: ${v}.`);
   }

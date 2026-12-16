@@ -591,8 +591,8 @@ export async function waitForUserOperation(
     options?.bundlerUrl === undefined
       ? inspector.config.bundlerUrl
       : assertHttpUrl(options.bundlerUrl, 'bundlerUrl');
-  const timeoutMs = options?.timeoutMs ?? inspector.config.pollTimeoutMs;
-  const pollMs = options?.pollIntervalMs ?? inspector.config.pollIntervalMs;
+  const timeoutMs = options?.timeoutMs === undefined ? inspector.config.pollTimeoutMs : options.timeoutMs;
+  const pollMs = options?.pollIntervalMs === undefined ? inspector.config.pollIntervalMs : options.pollIntervalMs;
   // Integer validation (Phase 8.5.84, S2): NaN passed a `<= 0` check
   // and spun forever on a NaN deadline with a 1 ms busy-poll.
   if (

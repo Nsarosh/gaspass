@@ -17,8 +17,8 @@ storm now exits 4 by default), F4 (SpendSettledAfterRevoke watched)
 and F6 (foreign-policy events filtered) were fixed in Candidate B
 and their tests now pass. Findings 8 and 9 were fixed in 8.5.81.
 The detector suite (`detector/tests`, 394 tests) and monitor suite
-(`detector/monitor/tests`, 57 tests) pass in full. (Current counts at
-HEAD: detector 419, intelligence 40, monitor 59, all passing;
+(`detector/monitor/tests`, 57 tests) pass in full. (Counts at that
+2026-12-11 HEAD: detector 419, intelligence 40, monitor 59, all passing;
 adversarial baseline unchanged at 83/85. CI now enforces this
 baseline via `scripts/check_adversarial_gate.py`.)
 

@@ -52,8 +52,14 @@ export function sanitizeErrorText(text: string): string {
       (m: string, scheme: string, host: string, rest?: string) =>
         rest || m.includes('@') ? `${scheme}://${host}/[redacted]` : m,
     )
+    // Single-label hosts too (bug-hunt integration 2026-12-16):
+    // "//localhost:8545/v2/<key>" leaked because the host pattern
+    // required a dot. A bare "//word" with no path/query/userinfo
+    // still passes through unchanged (see the replacer), so prose
+    // like "// TODO" is untouched; only a path/query carrier or
+    // userinfo triggers redaction. Bracketed IPv6 included.
     .replace(
-      /(^|[\s'"(])\/\/(?:[^\s/@]+@)?([a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d+)?)([/?#][^\s'")\]]*)?/gi,
+      /(^|[\s'"(])\/\/(?:[^\s/@]+@)?(\[[0-9a-fA-F:]+\](?::\d+)?|[a-z0-9-]+(?:\.[a-z0-9-]+)*(?::\d+)?)([/?#][^\s'")\]]*)?/gi,
       (m: string, pre: string, host: string, rest?: string) =>
         rest || m.includes('@') ? `${pre}//${host}/[redacted]` : m,
     )
@@ -93,8 +99,13 @@ export function sanitizeErrorText(text: string): string {
     // "mnemonic:<value>"). A seed phrase / mnemonic value is a word
     // sequence, so following lowercase words are consumed too —
     // over-redacting trailing prose beats leaking phrase words.
+    // Numbered/comma lists too (bug-hunt integration 2026-12-16):
+    // "mnemonic: 1. abandon 2. ability ..." and "abandon, ability, ..."
+    // leaked every word because the value pattern stopped at the
+    // first digit/comma. Each list item may carry an optional
+    // "N." / "N)" marker and a trailing comma.
     .replace(
-      /\b((?:seed[ _-]?phrase|mnemonic(?:[ _-]?phrase)?)(?:\s*[:=]\s*|\s+))(?:[A-Za-z0-9+/=_-]{3,})(?:\s+[a-z]{3,})*/gi,
+      /\b((?:seed[ _-]?phrase|mnemonic(?:[ _-]?phrase)?)(?:\s*[:=]\s*|\s+))(?:(?:\d{1,2}\s*[.)]\s*)?[A-Za-z]{3,},?(?:\s+(?:\d{1,2}\s*[.)]\s*)?[a-z]{3,},?)*|[A-Za-z0-9+/=_-]{3,})/gi,
       '$1[redacted]',
     )
     .replace(
@@ -114,8 +125,11 @@ export function sanitizeErrorText(text: string): string {
     )
     // Compound labels too (bughunt-s1): client_secret / access_token /
     // secret_key leaked because \b does not fire after '_'.
+    // Dot-joined labels too (bug-hunt integration 2026-12-16):
+    // "api.key: <value>" / '"api.key": "<value>"' leaked because
+    // only [_-] joined label parts.
     .replace(
-      /(["']?(?:[A-Za-z0-9]+[_-])*(?:api[_-]?key|secretkey|secret|password|passphrase|passwd|token|private[_-]?key|access[_-]?key|auth|credential|session)(?:[_-][A-Za-z0-9]+)*["']?\s*[:=]\s*)("[^"]*"|'[^']*'|\S+)/gi,
+      /(["']?(?:[A-Za-z0-9]+[_.-])*(?:api[_.-]?key|secretkey|secret|password|passphrase|passwd|token|private[_.-]?key|access[_.-]?key|auth|credential|session)(?:[_.-][A-Za-z0-9]+)*["']?\s*[:=]\s*)("[^"]*"|'[^']*'|\S+)/gi,
       '$1[redacted]',
     )
     .replace(/\s+/g, ' ')

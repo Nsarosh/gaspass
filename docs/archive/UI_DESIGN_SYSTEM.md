@@ -1,10 +1,10 @@
 # GasPass dashboard — design system
 
 The current system is documented in
-[`app/docs/DESIGN_SYSTEM.md`]../../app/docs/DESIGN_SYSTEM.md): Frost Blue
-(`#4BC4DE`) on deep graphite, flat surfaces separated by hairline
-rules, serif page titles, sentence-case labels, tabular figures with
-provenance, squared state tags, and no gradients, glass or glow.
+[`app/docs/DESIGN_SYSTEM.md`](../../app/docs/DESIGN_SYSTEM.md)
+(royal blue + white full site; that file is the current record —
+the Frost Blue palette described in earlier revisions of this
+pointer is superseded history, not the current system).
 
 This file previously described an earlier emerald palette
 (`#0B1020` background, `#17C897` accent) that the dashboard no longer

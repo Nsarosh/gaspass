@@ -438,7 +438,7 @@ export class GasPassReservationClient {
     this.accountAddress = assertNonZeroAddress(config.accountAddress, 'accountAddress');
     this.paymasterAddress =
       config.paymasterAddress === undefined ? undefined : assertNonZeroAddress(config.paymasterAddress, 'paymasterAddress');
-    const ttl = config.defaultTtlSeconds ?? DEFAULT_RESERVATION_TTL_SECONDS;
+    const ttl = config.defaultTtlSeconds === undefined ? DEFAULT_RESERVATION_TTL_SECONDS : config.defaultTtlSeconds;
     if (!Number.isInteger(ttl) || ttl <= 0 || ttl > MAX_RESERVATION_TTL_SECONDS) {
       throw new ConfigurationError(
         `defaultTtlSeconds must be an integer in 1..${MAX_RESERVATION_TTL_SECONDS} (contract MAX_RESERVATION_TTL), got: ${String(ttl)}.`,
@@ -728,7 +728,7 @@ export class GasPassReservationClient {
         details: { amount: value.toString() },
       });
     }
-    const ttlSeconds = options?.ttlSeconds ?? this.defaultTtlSeconds;
+    const ttlSeconds = options?.ttlSeconds === undefined ? this.defaultTtlSeconds : options.ttlSeconds;
     if (!Number.isInteger(ttlSeconds) || ttlSeconds <= 0 || ttlSeconds > MAX_RESERVATION_TTL_SECONDS) {
       throw new ReservationExpiryError(
         `ttlSeconds must be an integer in 1..${MAX_RESERVATION_TTL_SECONDS} (contract MAX_RESERVATION_TTL), got: ${String(ttlSeconds)}.`,

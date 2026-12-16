@@ -801,7 +801,7 @@ export interface AgentScopedGrant {
 }
 
 function assertChainId(value: number | undefined): number {
-  const chainId = value ?? PHAROS_ATLANTIC_CHAIN_ID;
+  const chainId = value === undefined ? PHAROS_ATLANTIC_CHAIN_ID : value;
   if (!Number.isSafeInteger(chainId) || chainId <= 0) {
     throw new ValidationError(`chainId must be a positive integer, got: ${String(value)}.`, {
       details: { chainId: value },
@@ -992,7 +992,7 @@ export function buildAgentScopedGrant(args: BuildAgentScopedGrantArgs): AgentSco
   );
   const paymasterAddress = assertNonZeroAddress(args.paymasterAddress, 'paymasterAddress');
   const entryPointAddress = assertNonZeroAddress(
-    args.entryPointAddress ?? ENTRYPOINT_V07_ADDRESS,
+    args.entryPointAddress === undefined ? ENTRYPOINT_V07_ADDRESS : args.entryPointAddress,
     'entryPointAddress',
   );
   const chainId = assertChainId(args.chainId);

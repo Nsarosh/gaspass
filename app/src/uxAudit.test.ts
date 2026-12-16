@@ -200,7 +200,11 @@ check('scrollable-table scan never overwrites a pre-existing label',
   !app.includes("if (!el.getAttribute('aria-label') || ours)"));
 check('policy change-summary table scrolls inside its card on mobile',
   policies.includes('<div className="table-wrap">') &&
-  policies.indexOf('table-wrap') < policies.indexOf('data table-compact'));
+  policies.indexOf('table-wrap') < policies.indexOf('data table-compact') &&
+  // Bug-hunt integration QA 2026-12-16: 390px overview overflowed to
+  // 409px (nowrap UNKNOWN pill + table-wrap bleed in .tq-ops).
+  css.includes('.tq-src{max-width:100%;white-space:normal;overflow-wrap:anywhere}') &&
+  css.includes('.tq-ops .table-wrap{margin:0;padding:0}'));
 check('no stale AI Intelligence name in user-visible screen copy',
   ![security, settings, analytics, proof, sponsorIntel].some((s) => s.includes('AI Intelligence')) &&
   security.includes('Sponsor Intelligence'));

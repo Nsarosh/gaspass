@@ -294,6 +294,20 @@ export function assessQuotaCapChange(input: QuotaCapChangeInput): QuotaCapChange
 
 /** One-line human summary, for logs / operator checklists. */
 export function formatQuotaCapChange(a: QuotaCapChangeAssessment): string {
+  // Tamper guard (bug-hunt integration 2026-12-16), same discipline
+  // as the other format* renderers: refuse an invented verdict and
+  // any safeToSet flag that contradicts the verdict (safeToSet is
+  // true only for 'safe').
+  if (
+    a === null || typeof a !== 'object' ||
+    typeof a.level !== 'string' || a.level.length === 0 ||
+    !['safe', 'exhausted-on-set', 'binds-live-reservations', 'verify-unreserved-spend', 'loosening', 'unknown', 'no-change'].includes(a.verdict) ||
+    a.safeToSet !== (a.verdict === 'safe') ||
+    !(a.headroomAfterWei === null || typeof a.headroomAfterWei === 'bigint') ||
+    !Array.isArray(a.warnings)
+  ) {
+    throw new ValidationError('formatQuotaCapChange expects a well-formed assessment; refusing to render it.');
+  }
   const headroom =
     a.headroomAfterWei === null ? 'headroom unknown/unbounded' : `headroom after set: ${a.headroomAfterWei} wei`;
   return `${a.level}: ${a.verdict} (${headroom})${a.warnings.length ? ` — ${a.warnings.join(' ')}` : ''}`;

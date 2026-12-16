@@ -24,7 +24,7 @@ boundary rejects it and what fixes it?
 
 > **Published:** the allowlist / `--tx-data` / proof-bundle surface
 > described here ships in npm `gaspass-sdk` v0.1.34 (SDK suite
-> 999/999 published suite; repo 999/999, same suite as published; previous v0.1.31 suite was 866).
+> 999/999 published suite; repo 1,030/1,030 (+31 repo-only, not yet published); previous v0.1.31 suite was 866).
 
 Source: `sdk/examples/preflight-cli.ts`, wrapping `simulatePolicy`
 (`sdk/SIMULATION.md`) and `explainSimulation` /

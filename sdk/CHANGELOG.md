@@ -1,5 +1,16 @@
 # Changelog — `gaspass-sdk`
 
+## Unreleased (repo only; not published — a future publish is a separate decision)
+
+- Bundler zero-hash rejection; null-never-silently-defaults
+  validation across 11 files; `sanitizeErrorText` numbered-mnemonic /
+  scheme-relative-localhost / `api.key` leak fixes;
+  `classifyBundlerError` total against throwing getters; forecast
+  derived-wei uint256 overflow refusal; activation `template: null`
+  refusal; `format*` tamper guards completed. Repo suite
+  **1,030/1,030** (55 files); published v0.1.34 suite stays 999/999
+  (+31 repo-only).
+
 ## 0.1.34 — 2026-12-16 (published)
 
 - Published on npm 2026-12-16 (owner-approved); published suite

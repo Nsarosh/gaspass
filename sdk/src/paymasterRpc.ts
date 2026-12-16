@@ -198,15 +198,20 @@ export function createPaymasterRpcHandler(
   }
   const pinnedPolicyId =
     config.policyId === undefined ? undefined : assertNonZeroBytes32(config.policyId, 'policyId');
+  // Only `undefined` defaults (bug-hunt 2026-12-16, config.ts rule):
+  // `chainId: null` / `entryPointAddress: null` fell through `??` to
+  // Atlantic / the canonical EntryPoint, silently re-pointing the
+  // service at an identity the sponsor never named. Null now reaches
+  // the validators and throws.
   const entryPoint = assertNonZeroAddress(
-    config.entryPointAddress ?? ENTRYPOINT_V07_ADDRESS,
+    config.entryPointAddress === undefined ? ENTRYPOINT_V07_ADDRESS : config.entryPointAddress,
     'entryPointAddress',
   );
-  const chainId = config.chainId ?? PHAROS_ATLANTIC_CHAIN_ID;
+  const chainId = config.chainId === undefined ? PHAROS_ATLANTIC_CHAIN_ID : config.chainId;
   if (!Number.isSafeInteger(chainId) || chainId <= 0) {
     throw new ConfigurationError(`chainId must be a positive integer, got: ${String(chainId)}.`);
   }
-  const validityWindowSeconds = config.validityWindowSeconds ?? DEFAULT_VALIDITY_WINDOW_SECONDS;
+  const validityWindowSeconds = config.validityWindowSeconds === undefined ? DEFAULT_VALIDITY_WINDOW_SECONDS : config.validityWindowSeconds;
   if (
     !Number.isInteger(validityWindowSeconds) ||
     validityWindowSeconds < MIN_VALIDITY_WINDOW_SECONDS ||
@@ -216,8 +221,8 @@ export function createPaymasterRpcHandler(
       `validityWindowSeconds must be an integer in ${MIN_VALIDITY_WINDOW_SECONDS}..${MAX_VALIDITY_WINDOW_SECONDS}, got: ${String(validityWindowSeconds)}.`,
     );
   }
-  const verificationGas = config.paymasterVerificationGasLimit ?? PAYMASTER_VERIFICATION_GAS_FLOOR;
-  const postOpGas = config.paymasterPostOpGasLimit ?? PAYMASTER_POST_OP_GAS_FLOOR;
+  const verificationGas = config.paymasterVerificationGasLimit === undefined ? PAYMASTER_VERIFICATION_GAS_FLOOR : config.paymasterVerificationGasLimit;
+  const postOpGas = config.paymasterPostOpGasLimit === undefined ? PAYMASTER_POST_OP_GAS_FLOOR : config.paymasterPostOpGasLimit;
   // Packed v0.7 paymaster gas fields are uint128 (Round 18): a JS
   // number, or a bigint past uint128, was returned verbatim as hex
   // for the wallet/bundler to reject — or worse, truncate. Fail at

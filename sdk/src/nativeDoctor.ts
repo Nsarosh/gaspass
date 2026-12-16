@@ -444,6 +444,33 @@ export function diagnoseNativeSponsorship(reads: NativeDoctorReads): NativeDocto
 
 /** Render a doctor report as plain text for terminals and logs. */
 export function formatNativeDoctorReport(report: NativeDoctorReport): string {
+  // Tamper guard (bug-hunt integration 2026-12-16), same discipline
+  // as the other format* renderers: refuse an invented overall
+  // verdict, unknown check statuses, and any overall that
+  // contradicts its own checks (fail -> blocked, unknown ->
+  // unknown, otherwise ready).
+  if (
+    report === null || typeof report !== 'object' ||
+    !['ready', 'blocked', 'unknown'].includes(report.overall) ||
+    typeof report.reserveWei !== 'bigint' || report.reserveWei < 0n ||
+    report.provenance === null || typeof report.provenance !== 'object' ||
+    !Array.isArray(report.checks) ||
+    report.checks.some(
+      (c) => c === null || typeof c !== 'object' || !['pass', 'warn', 'fail', 'unknown'].includes(c.status),
+    )
+  ) {
+    throw new ValidationError('formatNativeDoctorReport expects a well-formed report; refusing to render it.');
+  }
+  const derivedOverall = report.checks.some((c) => c.status === 'fail')
+    ? 'blocked'
+    : report.checks.some((c) => c.status === 'unknown')
+      ? 'unknown'
+      : 'ready';
+  if (report.overall !== derivedOverall) {
+    throw new ValidationError(
+      `doctor overall '${report.overall}' contradicts its checks (derived '${derivedOverall}'); refusing to render it.`,
+    );
+  }
   const lines = [
     `GasPass native doctor — READ-ONLY diagnosis, no transaction sent.`,
     `Verdict: ${report.overall}  reserve=${report.reserveWei} wei (gasLimit x maxFeePerGas, exact, no buffer)`,
@@ -647,7 +674,7 @@ export async function fetchNativeDoctorReads(
       );
   const data = args.data === undefined ? ('0x' as Hex) : assertHex(args.data, 'args.data');
   const rpcHost = args.rpcHost === undefined ? undefined : assertRpcHost(args.rpcHost, 'args.rpcHost');
-  const timeoutMs = args.timeoutMs ?? 30_000;
+  const timeoutMs = args.timeoutMs === undefined ? 30_000 : args.timeoutMs;
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0 || timeoutMs > MAX_TIMER_TIMEOUT_MS) {
     throw new ValidationError(
       `args.timeoutMs must be a positive integer (ms) no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${String(timeoutMs)}.`,

@@ -341,7 +341,7 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **999/999**, dashboard app **1,897/1,897**, detector **397/397**, monitor **76/76** (provenance and commands: `README.md` "Test
+SDK **1,030/1,030**, dashboard app **1,897/1,897**, detector **397/397**, monitor **76/76** (provenance and commands: `README.md` "Test
 evidence", `docs/QUICKSTART.md` §3). The submission bundle is 143
 files (`submission-bundle/MANIFEST.md`).
 
@@ -433,7 +433,7 @@ Verify-All panel (18 UI checks at
 https://nsarosh.github.io/gaspass/#/proof, the 1 N/A being the
 historical failed Op1). Same subject, different checks, different
 counts; neither total contains the other. Headline counts elsewhere
-(Foundry 1,954 · SDK 999 · app 1,897 · npm `gaspass-sdk` v0.1.34 ·
+(Foundry 1,954 · SDK 1,030 · app 1,897 · npm `gaspass-sdk` v0.1.34 ·
 demo v13) are the current set; v9 recording-time counts are
 labelled historical wherever they appear.
 
@@ -600,7 +600,7 @@ explainability, integration, forecast, policy optimizer, and
 ERC-7677 paymaster RPC — `PAYMASTER_RPC.md`).
 Registry/paymaster addresses are config, never hardcoded defaults;
 the SDK never takes a raw private key. v0.1.34 is the published
-version (latest on the registry, published 2026-12-16, 999/999 published suite; repo 999/999; previous v0.1.31 clean-install + `npx
+version (latest on the registry, published 2026-12-16, 999/999 published suite; repo 1,030/1,030; previous v0.1.31 clean-install + `npx
 gaspass-sdk` Decision 0 verified 2026-12-14).
 
 ## Is this mainnet / production ready?

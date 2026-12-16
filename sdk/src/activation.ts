@@ -487,7 +487,7 @@ export async function listPolicyIds(
   opts?: { maxPolicies?: number },
 ): Promise<Hex[]> {
   const registry = assertNonZeroAddress(registryAddress, 'registryAddress');
-  const maxPolicies = opts?.maxPolicies ?? DEFAULT_MAX_POLICIES;
+  const maxPolicies = opts?.maxPolicies === undefined ? DEFAULT_MAX_POLICIES : opts.maxPolicies;
   if (!Number.isSafeInteger(maxPolicies) || maxPolicies <= 0 || maxPolicies > 10_000) {
     throw new ConfigurationError(`maxPolicies must be an integer in 1..10000, got: ${String(maxPolicies)}.`);
   }
@@ -912,7 +912,12 @@ export async function activateSponsorshipOnce(
         'No policyId given: pass policyBindings (+ optional template) to create the policy, or pass an existing policyId.',
       );
     }
-    const input = buildPolicyFromTemplate(config.template ?? 'demo', config.policyBindings);
+    // Only `undefined` defaults (bug-hunt integration 2026-12-16):
+    // `template: null` used to fall through `??` and silently create
+    // a policy from the demo template; now it reaches
+    // buildPolicyFromTemplate and is refused as an unknown template.
+    // (`users: null` is already refused by the array check above.)
+    const input = buildPolicyFromTemplate(config.template === undefined ? 'demo' : config.template, config.policyBindings);
     const { hash, receipt } = await send(
       registryAddress,
       gasPassRegistryAbi,
@@ -961,7 +966,7 @@ export async function activateSponsorshipOnce(
       name: 'create-policy',
       status: 'executed',
       hash,
-      note: `Created policy ${policyId} from template '${config.template ?? 'demo'}'.`,
+      note: `Created policy ${policyId} from template '${config.template === undefined ? 'demo' : config.template}'.`,
     });
   }
 
@@ -1095,7 +1100,7 @@ export async function activateSponsorshipOnce(
     // derives (cap, threshold) FROM it — so the window is an
     // operator-chosen input, set BEFORE deriving (same order as
     // DeployPerPolicyUnit steps 6–7). Default 3600 s.
-    const windowSeconds = config.defenderWindowSeconds ?? 3600;
+    const windowSeconds = config.defenderWindowSeconds === undefined ? 3600 : config.defenderWindowSeconds;
     if (!Number.isInteger(windowSeconds) || windowSeconds <= 0 || windowSeconds > 86_400) {
       throw new ConfigurationError(
         `defenderWindowSeconds must be an integer in 1..86400 (the funding derivation window bound), got: ${String(windowSeconds)}.`,

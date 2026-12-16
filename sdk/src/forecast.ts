@@ -29,6 +29,7 @@
  */
 import { ValidationError } from './errors.js';
 import {
+  MAX_UINT256,
   assertNoUnknownKeys,
   assertNonNegativeBigint,
   assertPositiveBigint,
@@ -120,8 +121,26 @@ function ceilDiv(a: bigint, b: bigint): bigint {
   return (a + b - 1n) / b;
 }
 
+/**
+ * Derived wei figures must stay inside uint256 (bug-hunt integration
+ * 2026-12-16): every input is individually uint256-valid, but sums
+ * and products (total observed spend, burn/day, required top-up)
+ * could exceed MAX_UINT256 — a figure no on-chain deposit/cap field
+ * can hold, which a caller feeding requiredTopUpWei into a funding
+ * call would only discover as an overflow/revert. Refuse instead of
+ * reporting an unrepresentable amount.
+ */
+function assertDerivedUint256(value: bigint, name: string): bigint {
+  if (value > MAX_UINT256) {
+    throw new ValidationError(
+      `${name} exceeds uint256 (${value}); the inputs describe amounts no on-chain field can hold, so no forecast figure is claimed.`,
+    );
+  }
+  return value;
+}
+
 function validateThresholds(raw: readonly number[] | undefined): number[] {
-  const list = raw ?? DEFAULT_ALERT_THRESHOLDS_BPS;
+  const list = raw === undefined ? DEFAULT_ALERT_THRESHOLDS_BPS : raw;
   if (!Array.isArray(list) || list.length === 0) {
     throw new ValidationError('alertThresholdsBps must be a non-empty array of bps values.');
   }
@@ -186,7 +205,9 @@ export function forecastSponsorshipRunway(
   if (overReserved) notes.push('Reservations exceed the balance: effective balance is 0, not negative.');
 
   // ---- observed history -------------------------------------------------
-  const samples = input.samples ?? [];
+  // Only `undefined` defaults: `samples: null` is malformed input,
+  // not "no history" (bug-hunt 2026-12-16).
+  const samples = input.samples === undefined ? [] : input.samples;
   if (!Array.isArray(samples)) throw new ValidationError('samples must be an array.');
   let totalObservedSpendWei: bigint | null = null;
   let observedWindowSeconds: bigint | null = null;
@@ -215,7 +236,7 @@ export function forecastSponsorshipRunway(
       total += cost;
       costs.push(cost);
     }
-    totalObservedSpendWei = total;
+    totalObservedSpendWei = assertDerivedUint256(total, 'totalObservedSpendWei');
     observedWindowSeconds = nowSeconds - earliest;
     meanCostPerOpWei = ceilDiv(total, BigInt(samples.length));
     const sorted = [...costs].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
@@ -226,7 +247,10 @@ export function forecastSponsorshipRunway(
     const rank = Number(ceilDiv(BigInt(sorted.length) * 95n, 100n));
     p95CostPerOpWei = sorted[Math.max(0, rank - 1)]!;
     if (observedWindowSeconds > 0n) {
-      observedBurnWeiPerDay = ceilDiv(total * SECONDS_PER_DAY, observedWindowSeconds);
+      observedBurnWeiPerDay = assertDerivedUint256(
+        ceilDiv(total * SECONDS_PER_DAY, observedWindowSeconds),
+        'observedBurnWeiPerDay',
+      );
     } else {
       notes.push('All samples are at nowSeconds: observed window is zero, so no observed burn rate is claimed.');
     }
@@ -235,7 +259,7 @@ export function forecastSponsorshipRunway(
   // ---- planned burn ------------------------------------------------------
   const plannedBurnWeiPerDay =
     plannedOpsPerDay !== null && expectedCostPerOpWei !== null
-      ? plannedOpsPerDay * expectedCostPerOpWei
+      ? assertDerivedUint256(plannedOpsPerDay * expectedCostPerOpWei, 'plannedBurnWeiPerDay')
       : null;
   if ((plannedOpsPerDay === null) !== (expectedCostPerOpWei === null)) {
     notes.push('Planned burn needs both plannedOpsPerDay and expectedCostPerOpWei; only one was supplied.');
@@ -281,7 +305,10 @@ export function forecastSponsorshipRunway(
     burnWeiPerDay !== null && horizonSeconds !== null
       ? (() => {
           const needed = ceilDiv(burnWeiPerDay * horizonSeconds, SECONDS_PER_DAY);
-          return needed > effectiveAvailableWei ? needed - effectiveAvailableWei : 0n;
+          return assertDerivedUint256(
+            needed > effectiveAvailableWei ? needed - effectiveAvailableWei : 0n,
+            'requiredTopUpWei',
+          );
         })()
       : null;
 

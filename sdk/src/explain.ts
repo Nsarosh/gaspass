@@ -42,6 +42,7 @@
 import {
   GasPassError,
   GasPassErrorCode,
+  ValidationError,
   decodeSponsorshipError,
   sanitizeErrorText,
 } from './errors.js';
@@ -1277,6 +1278,25 @@ function fmtValue(value: bigint | null, unit: string): string {
  * Unknowns render as "unknown" — never as 0.
  */
 export function formatQuotaExplanation(explanation: QuotaExplanation): string {
+  // Tamper guard (bug-hunt integration 2026-12-16), same discipline
+  // as the other format* renderers: the explain* builders never
+  // throw, but rendering a foreign/tampered explanation object as
+  // fact (invented outcome/confidence, missing quota/raw/provenance)
+  // is refused instead of printed or crashing with a TypeError.
+  if (
+    explanation === null || typeof explanation !== 'object' ||
+    !['accepted', 'rejected', 'limited', 'inconclusive'].includes(explanation.outcome) ||
+    !['cross-checked', 'derived', 'reported', 'inconclusive'].includes(explanation.confidence) ||
+    typeof explanation.headline !== 'string' ||
+    typeof explanation.summary !== 'string' ||
+    !Array.isArray(explanation.boundaries) ||
+    !Array.isArray(explanation.warnings) ||
+    explanation.quota === null || typeof explanation.quota !== 'object' ||
+    explanation.raw === null || typeof explanation.raw !== 'object' ||
+    explanation.provenance === null || typeof explanation.provenance !== 'object'
+  ) {
+    throw new ValidationError('formatQuotaExplanation expects a well-formed explanation; refusing to render it.');
+  }
   const e = explanation;
   const lines: string[] = [
     `${e.headline}`,

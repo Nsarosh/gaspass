@@ -238,7 +238,8 @@ export function HeroV3() {
 
         {/* Developer quickstart: one paste, offline, nothing sent.
             Version/count disclosure matches the README — published
-            v0.1.34 carries the 999-test published suite (same suite as the repo). */}
+            v0.1.34 carries the 999-test published suite; the repo suite is 1,030
+            with bug-hunt regression tests not yet published. */}
         <section
           className="v3-qs"
           id="dev-quickstart"
@@ -251,7 +252,7 @@ export function HeroV3() {
               No wallet, no keys. First it fits the quota; with none, it is refused.
             </p>
             <p className="v3-qs-note">
-              npm: <strong>gaspass-sdk v0.1.34</strong> (999 tests in that release; same suite as the repo).{' '}
+              npm: <strong>gaspass-sdk v0.1.34</strong> (999 tests in that release; repo suite 1,030 — +31 bug-hunt regression tests not yet published).{' '}
               <a href="#/developer?tab=quickstart">Developer Hub →</a>
             </p>
           </div>

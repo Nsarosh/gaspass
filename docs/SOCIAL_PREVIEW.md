@@ -48,7 +48,7 @@ to prepare it at the right size, and the exact steps.
 ## Status
 
 Asset regenerated 2026-12-16 (`docs/social-preview.png`, 1280×640,
-~64 KB, royal blue + white, counts Foundry 1,954/0/0, SDK 999/999, app
+~64 KB, royal blue + white, counts Foundry 1,954/0/0, SDK 1,030/1,030, app
 1,897/1,897, detector 397/397, 6 live UserOps, npm
 `gaspass-sdk` v0.1.34); **not
 uploaded**. Uploading it is a pending **owner-only** action in the

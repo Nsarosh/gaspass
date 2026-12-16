@@ -10,7 +10,7 @@ Checks, offline, from the repo root:
 2. Known-stale strings from the Round 5 audit are absent from the
    judge-facing set.
 3. The verify-claims count in README.md matches evidence/claims.json.
-4. QUICKSTART's monitor count matches the claimed 72/72 suite.
+4. QUICKSTART's monitor count matches the claimed 76/76 suite.
 5. Arithmetic claims of the form "**N** ... (a + b + c)" in the
    judge-facing set and current bundle mirrors actually add up
    (wording-independent: inserting a word such as "native" must
@@ -32,8 +32,9 @@ Checks, offline, from the repo root:
    `+ 22` deep bug-hunt step, `+ 7` water-level step and `+ 5`
    sponsor-audit step, `+ 3`
    doctor preview-parity step and a further `+ 5` audit-fix S3
-   step before the 981 headline — `884 + 27` alone
-   (or missing a later step) under a 981 headline
+   step in the recount chain to the 981 step (the chain then
+   continues to the current 999 headline) — `884 + 27` alone
+   (or missing a later step) under that headline
    (911/919/939/961/964/968/973/976 != 981)
    slipped past check 5 because the addends are not parenthesised
    as a plain breakdown. Garbled word-numbers (`zero.000227419`,
@@ -53,7 +54,7 @@ Checks, offline, from the repo root:
     scripts/counts-manifest.json lockedWei against
     deployments/native-sponsor.json fundingLockedWei (spent
     0.001048%, remaining 99.99895% at the 21-tx total; the
-    13-tx-era 0.00065% / 99.99935% pair fails); the current 981 SDK suite is
+    13-tx-era 0.00065% / 99.99935% pair fails); the current 999 SDK suite is
     never paired with an old file count (53 files; dated
     911/919 recounts at 50 files, the 939 recount at 51 files and
     the 976 recount at 52 files stay legitimate history);
@@ -451,6 +452,9 @@ STALE = [
     "1,895/1,895",                 # app is 1,897/1,897 (fix-all +2, 2026-12-16)
     "396/396",                     # detector is 397/397 (fix-all hex-whitespace +1, 2026-12-16)
     "+18 repo-only",               # gap closed by npm v0.1.34 publish (999 = repo, 2026-12-16)
+    "SDK 999/999",                 # repo SDK is 1,030/1,030 (bug-hunt integration 2026-12-16, +31 repo-only); published v0.1.34 suite 999/999 stays legitimate when labelled published
+    "SDK **999/999**",             # ditto, headline form
+    "999/999 (53 files",           # current repo suite is 1,030/1,030 (55 files); plain 999 stays legitimate as the published suite / labelled recount step
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately
@@ -505,6 +509,15 @@ MIRROR_PAIRS = [
      "submission-bundle/audit/STATIC_ANALYSIS_REPORT.md"),
     ("app/docs/DESIGN_SYSTEM.md",
      "submission-bundle/feature-ui/UI_DESIGN_SYSTEM.md"),
+    # Lagging mirrors found in the 2026-12-16 bug-hunt S3 pass:
+    # RECONCILE missed the cross-source-agreement wording and both
+    # dashboard-guide copies missed the historical-snapshot banner,
+    # because neither was a named pair.
+    ("sdk/RECONCILE.md", "submission-bundle/feature-ui/RECONCILE.md"),
+    ("app/DASHBOARD_GUIDE.md",
+     "submission-bundle/feature-ui/DASHBOARD_GUIDE.md"),
+    ("app/DASHBOARD_GUIDE.md",
+     "submission-bundle/feature-ui/APP_DASHBOARD_GUIDE.md"),
 ]
 
 # "**N** <up to 60 non-paren chars> (a + b + ...)" — integers only,
@@ -512,6 +525,16 @@ MIRROR_PAIRS = [
 # not a digit or a plus), so only plain count breakdowns are checked.
 ARITHMETIC_RE = re.compile(
     r"\*\*(\d{1,6})\*\*[^()\n]{0,60}\((\d{1,6}(?:\s*\+\s*\d{1,6})+)\)"
+)
+
+# "**N** ... (a + b + c on YYYY-MM-DD)" — the trailing date evaded
+# ARITHMETIC_RE (docs/LIMITATIONS.md carried "**21 sponsored txs**
+# (2 + 6 + 5 on 2026-12-15)", 2 + 6 + 5 = 13, gate PASS). Labelled
+# breakdowns ("2 Dec-13 + 6 M + 5 F Dec-15 + 8 round-3 Dec-16") do
+# not match: their addends are not plain, so no false positive.
+ARITHMETIC_DATED_RE = re.compile(
+    r"\*\*(\d{1,6})[^*\n]{0,40}\*\*[^()\n]{0,60}"
+    r"\((\d{1,6}(?:\s*\+\s*\d{1,6})+)\s+on\s+\d{4}-\d{2}-\d{2}\)"
 )
 
 # "(N <words>, a + b + ...)" — the non-bold parenthesised form that
@@ -697,6 +720,8 @@ def main():
             continue
         text = read(rel)
         for m in list(ARITHMETIC_RE.finditer(text)) + list(
+            ARITHMETIC_DATED_RE.finditer(text)
+        ) + list(
             ARITHMETIC_PAREN_RE.finditer(text)
         ):
             claimed = int(m.group(1))
@@ -710,7 +735,8 @@ def main():
                 )
 
     # Recount-chain + garble check (check 8). 884 + 27 = 911 is the
-    # dated doctor/verify step; under the current 991 headline the
+    # dated doctor/verify step; in the recount chain to the
+    # current 1,030 headline (via the 981 and 999 steps) the
     # chain must continue "+ 8" (A-Z S1 regressions), "+ 20"
     # (bug-hunt S1 regressions), "+ 22" (deep bug-hunt regressions),
     # "+ 7" (native-doctor water-level warn + supplied-level tests),
@@ -747,7 +773,7 @@ def main():
                 failures.append(
                     f"recount arithmetic in {rel}: '884 + 27' (= 911) "
                     f"with neither the dated 911 step before it nor "
-                    f"the '+ 8', '+ 20', '+ 22', '+ 7', '+ 5', '+ 3' and further '+ 5' steps after it, under the 991 headline: "
+                    f"the '+ 8', '+ 20', '+ 22', '+ 7', '+ 5', '+ 3' and further '+ 5' steps after it, in the recount chain to the 1,030 headline: "
                     f"{text[max(0, m.start() - 60):m.end() + 60]!r}"
                 )
         for m in re.finditer(r"\b(?:zero|one|two)\.\d{3,}\b", text):
@@ -859,18 +885,20 @@ def main():
         if not os.path.exists(os.path.join(ROOT, rel)):
             continue
         text = normalized(rel)
-        for m in re.finditer(r"\((50|51|52) files\b", text):
+        for m in re.finditer(r"\((50|51|52|53|54) files\b", text):
             before = text[max(0, m.start() - 200):m.start()]
-            counts = re.findall(r"\b(991|986|982|981|976|973|968|964|961|939|919|911|884)\b", before)
+            counts = re.findall(r"\b(1,030|1030|999|991|986|982|981|976|973|968|964|961|939|919|911|884)\b", before)
             if counts and (
-                counts[-1] in ("991", "986", "982", "981")
+                counts[-1] in ("1,030", "1030")
+                or (m.group(1) in ("50", "51", "52", "54")
+                    and counts[-1] in ("999", "991", "986", "982", "981"))
                 or (m.group(1) in ("50", "51")
                     and counts[-1] in ("976", "973", "968", "964", "961"))
                 or (m.group(1) == "50" and counts[-1] == "939")
             ):
                 failures.append(
                     f"SDK file count in {rel}: current {counts[-1]} suite "
-                    f"paired with {m.group(1)} files (991/981 suite is 53 "
+                    f"paired with {m.group(1)} files (1,030 suite is 55 files; 999/991/981 suite is 53 "
                     f"files; 52 was the 976 era, 51 the 939 era, 50 the 911/919 era): "
                     f"{text[max(0, m.start() - 60):m.end() + 20]!r}"
                 )
@@ -1021,8 +1049,14 @@ def main():
         # within the same parenthetical/window.
         for m in re.finditer(r"21 sponsored", text):
             window = text[m.start():m.start() + 260]
-            if re.search(r"2[^)]{0,80}6 M[^)]{0,60}5 F", window) \
-                    and "round-3" not in window and "round 3" not in window:
+            # The breakdown segment is the first parenthetical after
+            # the claim; it must name the 8 round-3 txs (an "8" or
+            # "round-3") alongside 2/6/5, labelled or not — the
+            # unlabelled "(2 + 6 + 5 on 2026-12-15)" form evaded the
+            # old "6 M ... 5 F" literal pattern.
+            segment = window.split(")", 1)[0]
+            if re.search(r"\b2\b[^)]{0,80}\b6\b[^)]{0,60}\b5\b", segment) \
+                    and not re.search(r"\b8\b|round-3|round 3", segment):
                 failures.append(
                     f"round-3 breakdown in {rel}: '21 sponsored' "
                     f"breakdown omits the 8 round-3 txs: "

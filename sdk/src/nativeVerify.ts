@@ -230,6 +230,34 @@ export function verifyNativeSponsoredTx(
 export function formatNativeSponsoredTxVerification(
   verification: NativeSponsoredTxVerification,
 ): string {
+  // Tamper guard (bug-hunt integration 2026-12-16): the other
+  // format* renderers refuse a foreign/tampered result object; this
+  // one rendered any verdict verbatim — a hand-built
+  // { verdict: 'verified', checks: [{status:'fail',...}] } printed
+  // as verified. Refuse unknown verdicts/statuses and any verdict
+  // that contradicts its own checks.
+  if (
+    verification === null || typeof verification !== 'object' ||
+    !['verified', 'mismatch', 'inconclusive'].includes(verification.verdict) ||
+    !(verification.executionStatus === null || verification.executionStatus === '0x0' || verification.executionStatus === '0x1') ||
+    !(verification.senderDeltaWei === null || typeof verification.senderDeltaWei === 'bigint') ||
+    !Array.isArray(verification.checks) ||
+    verification.checks.some(
+      (c) => c === null || typeof c !== 'object' || !['pass', 'fail', 'unknown'].includes(c.status),
+    )
+  ) {
+    throw new ValidationError('formatNativeSponsoredTxVerification expects a well-formed verification; refusing to render it.');
+  }
+  const derivedVerdict = verification.checks.some((c) => c.status === 'fail')
+    ? 'mismatch'
+    : verification.checks.some((c) => c.status === 'unknown')
+      ? 'inconclusive'
+      : 'verified';
+  if (verification.verdict !== derivedVerdict) {
+    throw new ValidationError(
+      `verification verdict '${verification.verdict}' contradicts its checks (derived '${derivedVerdict}'); refusing to render it.`,
+    );
+  }
   const lines = [
     `Native sponsored tx verification: ${verification.verdict}` +
       `  executionStatus=${verification.executionStatus ?? 'unknown'}` +

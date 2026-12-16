@@ -1,5 +1,41 @@
 # CHANGELOG — GasPass
 
+## Unreleased — Bug-hunt integration (2026-12-16, base `2943606`)
+
+- Sergeant 1 SDK fixes: bundler zero-hash rejection (a zero
+  userOp/block/transaction hash names nothing that can exist; on the
+  send path it stays an ambiguous submission, never a success) and
+  null-never-silently-defaults validation across 11 SDK files
+  (only `undefined` defaults; `null` reaches each validator and
+  throws). SDK 999 -> 1,013/1,013 (+14 regression tests, 1 new file).
+- Integration residual fixes: `sanitizeErrorText` no longer leaks a
+  numbered/comma mnemonic list, a scheme-relative localhost/IPv6
+  URL path key, or a dot-joined `api.key` label;
+  `classifyBundlerError` is total against throwing getters (its
+  documented never-throws contract); forecast derived wei figures
+  (total observed spend, burn/day, required top-up) refuse above
+  uint256; activation `template: null` is refused instead of
+  silently creating a demo-template policy (`users: null` was
+  already refused); `formatQuotaExplanation`,
+  `formatNativeSponsoredTxVerification`, `formatQuotaCapChange`
+  and `formatNativeDoctorReport` gained the same tamper guards the
+  other `format*` renderers already had (invented verdicts and
+  verdicts contradicting their own checks are refused). SDK
+  1,013 -> **1,030/1,030** (55 files; +17 regression tests, 1 new
+  file). Published npm `gaspass-sdk@0.1.34` suite stays 999/999;
+  the +31 bug-hunt tests are repo-only and a future publish is a
+  separate decision — no npm publish in this pass.
+- Sergeant 3 docs/gates fixes: LIMITATIONS 21-sponsored breakdown
+  (2 + 6 M + 5 F + 8 round-3), gate false-pass fixes, bundle
+  mirrors re-synced, stale label/version/link fixes.
+- Website/app count sync: hero and proof-evidence surfaces state
+  repo SDK 1,030 vs published 999 (+31 repo-only) instead of
+  "same suite as the repo". App count unchanged 1,897/1,897
+  (34 suites); detector 397/397, monitor 76/76, claims 99/99,
+  Foundry 1,954 unchanged; native proof unchanged: 21 sponsored,
+  8 declines, locked 204.997850804 PROS. No contract edit, form
+  submit/email/wallet/live tx/npm publish/demo upload in this pass.
+
 ## Unreleased — Reconcile sighting agreement + comparative material removed (2026-12-16)
 
 - SDK reconcile structural fix: inner-call success and EntryPoint

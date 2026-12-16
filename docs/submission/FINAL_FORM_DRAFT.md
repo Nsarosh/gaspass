@@ -3,8 +3,8 @@
 **Submission status (2026-12-15): NOT submitted yet** — final
 proof-pack form due before 19 Dec 2026, 21:59 Asia/Dhaka
 (23:59 UTC+8); owner go + live-form screenshot first.
-Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,897/1,897; npm `gaspass-sdk` v0.1.34, published suite 999/999; repo suite 999/999 (same suite as published v0.1.34)); the 2026-12-15 date above is the native-proof/status date, not the count-sync date.
-**Current counts:** Foundry 1,954 · SDK 999/999 · app 1,897 ·
+Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,897/1,897; npm `gaspass-sdk` v0.1.34, published suite 999/999; repo suite 1,030/1,030 (+31 repo-only bug-hunt regression tests not yet published; a future publish is a separate decision)); the 2026-12-15 date above is the native-proof/status date, not the count-sync date.
+**Current counts:** Foundry 1,954 · SDK 1,030/1,030 · app 1,897 ·
 detector 397/397 · monitor 76/76 ·
 claims 99/99 · npm `gaspass-sdk` v0.1.34 · demo v13.
 Any different count in this draft is labelled **historical**
@@ -38,7 +38,7 @@ Current state, stated once here and used throughout:
   control [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) status 1 (Dec-13), then 11 more sponsored Dec-15 (M 6 + F 5, to 13 sponsored) and 8 round-3 sponsored Dec-16 (to 21; 2 + 6 M + 5 F + 8 round-3), sender delta 0 on all 21, budgets 0/0 fail-closed;
   vault active until judging ends, remainder returns to Event Treasury
   `0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B`; final proof-pack form due before Dec 19 23:59 UTC+8.
-- Counts: Foundry 1,954/0/0, SDK 999/999, app 1,897/1,897,  detector 397/397, monitor 76/76.
+- Counts: Foundry 1,954/0/0, SDK 1,030/1,030, app 1,897/1,897,  detector 397/397, monitor 76/76.
   npm `gaspass-sdk` v0.1.34 published (`npm install gaspass-sdk`;
   preflight CLI `npx gaspass-sdk`). Node floor ≥ 20.19.
 - Live UserOps: op1 failed AA95 (disclosed); op2–op5 succeeded via
@@ -407,7 +407,7 @@ only; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C81
 QuotaEngine retroactive caps (a cap set/tightened after reserve binds
 the live reservation and its settlement), a defender foreign-policy
 guard, on-chain allowlist scope validation mirroring the SDK, and
-timelock/multisig readiness tests. Tests: SDK 999/999 (incl. 30 preflight-CLI tests and 5 slim-example drift-guard tests, 36 bundler-transport mock tests, 23 runway-forecast, 15 ERC-7677 paymaster-RPC and 10 ERC-7769 bundler-identity tests; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool), dashboard app 1,897/1,897, detector 397/397, monitor 76/76; Foundry 1,954 passed /
+timelock/multisig readiness tests. Tests: SDK 1,030/1,030 (incl. 30 preflight-CLI tests and 5 slim-example drift-guard tests, 36 bundler-transport mock tests, 23 runway-forecast, 15 ERC-7677 paymaster-RPC and 10 ERC-7769 bundler-identity tests; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool), dashboard app 1,897/1,897, detector 397/397, monitor 76/76; Foundry 1,954 passed /
 0 failed / 0 skipped (124 suites, exit 0 — fully green, incl. the 35
 native willPay adapter tests; Phase 8.5.96 fixed the former 56
 failures + 2 skips, which were test-rig setup and outdated
@@ -442,7 +442,7 @@ ERC-4337 bundler on Pharos Atlantic yet, no external audit yet
 (bundler transport live-proven 2026-12-13 via a self-hosted loopback
 shim, op6; no public/production bundler); hosted site defaults
 to live Atlantic reads, DEMO-labelled views are sample data. Current counts claims
-99/99, SDK 999/999, app 1,897/1,897. Superseded v9 (2:57) states
+99/99, SDK 1,030/1,030, app 1,897/1,897. Superseded v9 (2:57) states
 recording-time counts claims 77/77, SDK 856/856, app 1,744/1,744, npm
 gaspass-sdk v0.1.30, predates the 2026-12-13 native funding, and
 remains history only.)

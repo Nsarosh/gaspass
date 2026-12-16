@@ -365,6 +365,19 @@ export function classifyBundlerError(error: unknown): BundlerErrorClassification
   // non-retryable, contradicting its own details.retryable=true).
   // Bounded depth + seen-set: total on cyclic/hostile objects.
   const seen = new Set<object>();
+  // Throwing getters (bug-hunt integration 2026-12-16): a hostile or
+  // broken error object whose `code`/`message`/`data`/`details`/
+  // `cause` accessor throws made this "never throws" classifier
+  // throw. Every property read goes through safeGet; an unreadable
+  // field is treated as absent, never as a reason to crash (and
+  // never as a retryable verdict).
+  const safeGet = (obj: object, key: string): unknown => {
+    try {
+      return (obj as Record<string, unknown>)[key];
+    } catch {
+      return undefined;
+    }
+  };
   let current: unknown = error;
   for (let depth = 0; depth <= 4; depth++) {
     if (typeof current === 'string') {
@@ -373,64 +386,74 @@ export function classifyBundlerError(error: unknown): BundlerErrorClassification
     }
     if (current === null || typeof current !== 'object' || seen.has(current)) break;
     seen.add(current);
-    const o = current as Record<string, unknown>;
+    const o = current;
     // Integer codes only (R2-S1): a NaN/fractional code is not a JSON-RPC
     // code; echoing it back would mislead callers matching on rpcCode.
     // A string `code` is the SDK's GasPassErrorCode, never an RPC code.
-    if (rpcCode === null && typeof o.code === 'number' && Number.isInteger(o.code)) {
-      rpcCode = o.code;
+    const code = safeGet(o, 'code');
+    if (rpcCode === null && typeof code === 'number' && Number.isInteger(code)) {
+      rpcCode = code;
     }
-    if (typeof o.message === 'string') text += ` ${o.message}`;
-    if (typeof o.data === 'string') text += ` ${o.data}`;
+    const message = safeGet(o, 'message');
+    if (typeof message === 'string') text += ` ${message}`;
+    const data = safeGet(o, 'data');
+    if (typeof data === 'string') text += ` ${data}`;
     // Nested data object (R2-S1): bundlers commonly nest the EntryPoint
     // reason as data: { message: 'AA31 ...' } (or data.data). One bounded
     // level only — classification stays total and cannot recurse forever
     // on a cyclic/hostile error object.
-    if (o.data !== null && typeof o.data === 'object') {
-      const d = o.data as Record<string, unknown>;
-      if (typeof d.message === 'string') text += ` ${d.message}`;
-      if (typeof d.data === 'string') text += ` ${d.data}`;
-      if (rpcCode === null && typeof d.code === 'number' && Number.isInteger(d.code)) {
-        rpcCode = d.code;
+    if (data !== null && typeof data === 'object') {
+      const dMessage = safeGet(data, 'message');
+      if (typeof dMessage === 'string') text += ` ${dMessage}`;
+      const dData = safeGet(data, 'data');
+      if (typeof dData === 'string') text += ` ${dData}`;
+      const dCode = safeGet(data, 'code');
+      if (rpcCode === null && typeof dCode === 'number' && Number.isInteger(dCode)) {
+        rpcCode = dCode;
       }
     }
+    const status = safeGet(o, 'status');
     if (
       httpStatus === null &&
-      typeof o.status === 'number' &&
-      Number.isInteger(o.status) &&
-      o.status >= 100 &&
-      o.status <= 599
+      typeof status === 'number' &&
+      Number.isInteger(status) &&
+      status >= 100 &&
+      status <= 599
     ) {
-      httpStatus = o.status;
+      httpStatus = status;
     }
-    if (o.details !== null && typeof o.details === 'object') {
-      const d = o.details as Record<string, unknown>;
+    const details = safeGet(o, 'details');
+    if (details !== null && typeof details === 'object') {
+      const dStatus = safeGet(details, 'status');
       if (
         httpStatus === null &&
-        typeof d.status === 'number' &&
-        Number.isInteger(d.status) &&
-        d.status >= 100 &&
-        d.status <= 599
+        typeof dStatus === 'number' &&
+        Number.isInteger(dStatus) &&
+        dStatus >= 100 &&
+        dStatus <= 599
       ) {
-        httpStatus = d.status;
+        httpStatus = dStatus;
       }
-      if (rpcCode === null && typeof d.rpcCode === 'number' && Number.isInteger(d.rpcCode)) {
-        rpcCode = d.rpcCode;
+      const dRpcCode = safeGet(details, 'rpcCode');
+      if (rpcCode === null && typeof dRpcCode === 'number' && Number.isInteger(dRpcCode)) {
+        rpcCode = dRpcCode;
       }
-      if (retryAfterMs === null) retryAfterMs = saneRetryAfterMs(d.retryAfterMs);
+      if (retryAfterMs === null) retryAfterMs = saneRetryAfterMs(safeGet(details, 'retryAfterMs'));
+      const dCategory = safeGet(details, 'category');
       if (
         detailCategory === null &&
-        typeof d.category === 'string' &&
-        BUNDLER_ERROR_CATEGORIES.has(d.category)
+        typeof dCategory === 'string' &&
+        BUNDLER_ERROR_CATEGORIES.has(dCategory)
       ) {
-        detailCategory = d.category as BundlerErrorCategory;
+        detailCategory = dCategory as BundlerErrorCategory;
       }
-      if (detailRetryable === null && typeof d.retryable === 'boolean') {
-        detailRetryable = d.retryable;
+      const dRetryable = safeGet(details, 'retryable');
+      if (detailRetryable === null && typeof dRetryable === 'boolean') {
+        detailRetryable = dRetryable;
       }
     }
-    if (retryAfterMs === null) retryAfterMs = saneRetryAfterMs(o.retryAfterMs);
-    current = o.cause;
+    if (retryAfterMs === null) retryAfterMs = saneRetryAfterMs(safeGet(o, 'retryAfterMs'));
+    current = safeGet(o, 'cause');
   }
   // Word-boundary AA match, same rule as errors.ts: never fire inside hex.
   const m = /\bAA(\d{2})\b/.exec(text);
@@ -567,6 +590,18 @@ function parseBundlerBytes32(value: unknown, what: string): Hex {
       details: { field: what },
     });
   }
+  // Zero hash (bug-hunt 2026-12-16): every bytes32 this client parses
+  // is a hash (userOpHash / blockHash / transactionHash), and the zero
+  // hash names no op, block, or transaction that can exist. It was
+  // accepted verbatim — sendUserOperation reported success under the
+  // zero hash and a receipt with a zero transactionHash read as
+  // landed. Reject it like the zero sender/EntryPoint above; on the
+  // send path this stays an ambiguous submission, never a success.
+  if (/^0x0{64}$/.test(value)) {
+    throw new BundlerError(`Bundler returned a zero ${what} hash, which names no real op, block, or transaction.`, {
+      details: { field: what },
+    });
+  }
   return value as Hex;
 }
 
@@ -597,7 +632,7 @@ export class BundlerClient {
       }
       assertNoUnknownKeys(options, 'BundlerClient options', ['requestTimeoutMs']);
     }
-    const timeout = options?.requestTimeoutMs ?? DEFAULT_BUNDLER_REQUEST_TIMEOUT_MS;
+    const timeout = options?.requestTimeoutMs === undefined ? DEFAULT_BUNDLER_REQUEST_TIMEOUT_MS : options.requestTimeoutMs;
     if (!Number.isInteger(timeout) || timeout <= 0 || timeout > MAX_TIMER_TIMEOUT_MS) {
       // Upper bound (daily1214 S1): the value feeds AbortSignal.timeout
       // directly, and a delay above 2^31-1 ms overflows the platform
@@ -1155,13 +1190,13 @@ export class BundlerClient {
         'backoffMultiplier',
       ]);
     }
-    const maxPollMs = options?.maxPollMs ?? pollMs;
+    const maxPollMs = options?.maxPollMs === undefined ? pollMs : options.maxPollMs;
     if (!Number.isInteger(maxPollMs) || maxPollMs < pollMs) {
       throw new ConfigurationError(
         `maxPollMs must be an integer >= pollMs (${pollMs}), got: ${String(options?.maxPollMs)}.`,
       );
     }
-    const backoffMultiplier = options?.backoffMultiplier ?? 1.5;
+    const backoffMultiplier = options?.backoffMultiplier === undefined ? 1.5 : options.backoffMultiplier;
     if (
       typeof backoffMultiplier !== 'number' ||
       !Number.isFinite(backoffMultiplier) ||

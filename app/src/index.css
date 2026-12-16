@@ -4442,6 +4442,13 @@ html[data-theme='light'] .sidebar :focus-visible{outline-color:var(--focus)}
 .tq-ops-head h2{margin:0}
 .tq-ops-caption{margin:4px 0 10px;font-size:12px;color:var(--text-muted)}
 .tq-ops-table{font-size:13px}
+/* Mobile overflow (bug-hunt integration QA 2026-12-16, 390px):
+   the nowrap UNKNOWN pill (196px) overflowed its ~146px KPI card
+   and the .table-wrap -16px bleed inside the 18px-padded .tq-ops
+   card pushed the document to 409px. The pill may wrap; the ops
+   table scrolls inside the card without the bleed. */
+.tq-src{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.tq-ops .table-wrap{margin:0;padding:0}
 .tq-rank{color:var(--text-muted);font-weight:600}
 .tq-ops-verify{text-align:right;white-space:nowrap}
 .tq-overview .section-head{margin:10px 0 4px}
