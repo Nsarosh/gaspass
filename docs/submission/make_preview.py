@@ -101,8 +101,8 @@ FIELDS = [
      "Clone repo -> ./judge-repro.sh (one command: quickstart "
      "exact-edge accept / +1 wei reject / reconcile / 1-wei tamper, "
      "curated tests, preflight Decision-parity; honest PASS/FAIL). "
-     "Foundry 1,954/0/0, SDK 982/982, app 1,887/1,887, detector 395/395, "
-     "intelligence 59/59, monitor 72/72. "
+     "Foundry 1,954/0/0, SDK 991/991, app 1,895/1,895, detector 396/396, "
+     monitor 76/76. "
      "[Full steps: draft section 10.]",
      False),
     ("New evidence (proof + full-stack units, AI suite)",
@@ -117,7 +117,7 @@ FIELDS = [
      "organizer-gated funding not performed. "
      "ScopedAuthorization proof unit + full-stack unit live (grant "
      "registered, live scope discrimination, op5 I1 wei-exact). "
-     "Deterministic AI suite (no LLM, advisory-only); monitor 72/72 + "
+     "Deterministic AI suite (no LLM, advisory-only); monitor 76/76 + "
      "browser-local detector feed (UNKNOWN on RPC failure).", False),
     ("Tech stack",
      "Solidity (ERC-4337, Foundry), TypeScript SDK, React dashboard "

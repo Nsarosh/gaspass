@@ -320,6 +320,15 @@ export function decodePaymasterData(paymasterData: Hex): { policyId: Hex; validU
       'paymasterData policyId is zero; the registry assigns real policy IDs at creation, so this data cannot sponsor anything.',
     );
   }
+  if (validUntil === 0n) {
+    // Mirror encodePaymasterData: the paymaster rejects a zero
+    // anchor with InvalidPaymasterData, so decoding one as valid
+    // let packUserOperation rebuild an op that can never validate
+    // (bug-hunt 2026-12-16 10:30).
+    throw new ConfigurationError(
+      'paymasterData validUntil is 0; the paymaster rejects a zero anchor with InvalidPaymasterData (0 would defeat every expiry clamp).',
+    );
+  }
   if (validUntil > MAX_VALID_UNTIL) {
     throw new ConfigurationError(
       `paymasterData validUntil ${validUntil.toString()} does not fit uint48 (contract field in abi.encode(policyId, validUntil)).`,
@@ -389,7 +398,10 @@ export function packUserOperation(op: BundlerUserOperation): PackedUserOperation
   if (typeof op.signature !== 'string' || op.signature.length < 4) {
     throw new ConfigurationError('signature must be non-empty hex.');
   }
-  for (const field of ['callGasLimit', 'verificationGasLimit', 'preVerificationGas', 'maxFeePerGas'] as const) {
+  // Paymaster gas limits included (bug-hunt 2026-12-16 10:30): a
+  // zero paymasterVerification/PostOp limit packs an op whose
+  // validation/postOp can never run.
+  for (const field of ['callGasLimit', 'verificationGasLimit', 'preVerificationGas', 'maxFeePerGas', 'paymasterVerificationGasLimit', 'paymasterPostOpGasLimit'] as const) {
     if (quantity(op[field], field, MAX_UINT128) === 0n) {
       throw new ConfigurationError(`${field} must be greater than 0.`);
     }
@@ -637,12 +649,13 @@ export async function buildUnsignedUserOp(
   if (factoryParts.factory !== undefined) {
     try {
       const code = await getCode(publicClient, { address: cfg.accountAddress });
-      if (code !== undefined && code !== '0x' && code.length % 2 !== 0) {
-        // Odd-length hex is not bytecode (S2 hunt): a malformed RPC
-        // answer must not read as "already deployed" and silently
-        // drop the initCode the account needs to exist.
+      if (code !== undefined && code !== '0x' && !/^0x(?:[0-9a-fA-F]{2})+$/.test(code)) {
+        // Malformed hex is not bytecode (S2 hunt; non-hex added
+        // bug-hunt 2026-12-16 10:30 — '0xZZ' has even length): a
+        // malformed RPC answer must not read as "already deployed"
+        // and silently drop the initCode the account needs to exist.
         throw new ConfigurationError(
-          `eth_getCode for account ${cfg.accountAddress} returned malformed (odd-length) hex; refusing to decide initCode from it.`,
+          `eth_getCode for account ${cfg.accountAddress} returned malformed hex; refusing to decide initCode from it.`,
         );
       }
       if (code !== undefined && code !== '0x') {

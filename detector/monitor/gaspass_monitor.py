@@ -134,6 +134,30 @@ EXIT_STORM = 4
 _ENV_PREFIX = "GASPASS_MONITOR_"
 
 
+def _redact_url_host(url) -> str:
+    """Host-only form of a URL for logs / --print-config.
+
+    Bug-hunt 2026-12-16 10:30: rpc_url paths commonly carry an API
+    key (e.g. /v2/<key>); printing the full URL in the daemon log
+    and --print-config leaked it into log files. Scheme + host
+    (+port) is enough to identify the endpoint.
+    """
+    try:
+        parts = urllib.parse.urlsplit(url or "")
+    except (ValueError, AttributeError):
+        return "<redacted>"
+    if not parts.hostname:
+        return "<redacted>"
+    host = parts.hostname
+    try:
+        port = parts.port
+    except ValueError:
+        return "<redacted>"
+    if port:
+        host = f"{host}:{port}"
+    return f"{parts.scheme}://{host}/…" if parts.scheme else f"{host}/…"
+
+
 # ---------------------------------------------------------------------------
 # Config
 # ---------------------------------------------------------------------------
@@ -216,6 +240,13 @@ def load_config_file(path: str) -> dict:
     for key, value in data.items():
         if key not in _CONFIG_SPEC:
             raise ValueError(f"config file {path}: unknown key {key!r}")
+        # Bug-hunt 2026-12-16 10:30: an explicit JSON null used to
+        # flow into the numeric validators and crash with TypeError
+        # (e.g. storm_max_events: null -> None < 1). Null means
+        # "not set": keep the default (or, for paymaster, the
+        # required-key usage error below).
+        if value is None:
+            continue
         out[key] = _coerce(key, value)
     return out
 
@@ -632,14 +663,18 @@ class Monitor:
                 rpc_url=cfg["rpc_url"],
                 paymaster=cfg["paymaster"],
                 chain_id=cfg["chain_id"],
-                max_block_age_seconds=cfg["max_block_age_seconds"] or 300,
+                max_block_age_seconds=(cfg["max_block_age_seconds"]
+                                       if cfg.get("max_block_age_seconds") is not None else 300),
                 storm_alert=cfg["storm_alert"],
                 storm_max_events=cfg["storm_max_events"],
                 uoe_monitor=cfg["uoe_monitor"],
                 pinned_stream_id=cfg["pinned_stream_id"],
                 cancel_watch=cfg["cancel_watch"],
                 post_op_revert_watch=cfg["postop_revert_watch"],
-                max_log_span=cfg.get("max_log_span") or 999,
+                # Explicit 0 is a real span (one block per query);
+                # `or 999` silently widened it (bug-hunt 10:30).
+                max_log_span=(cfg["max_log_span"]
+                              if cfg.get("max_log_span") is not None else 999),
             )
             report = detector.run(from_block=cfg["from_block"],
                                   to_block=cfg["to_block"])
@@ -731,7 +766,12 @@ class Monitor:
             }
             self._emit(alert, out)
             alerts.append(alert)
-        elif not storm_detected and was_storm:
+        elif not storm_detected and was_storm and verdict == "HEALTHY":
+            # Bug-hunt 2026-12-16 10:30: only a HEALTHY clean run
+            # clears a storm. An UNKNOWN/STALE (or bricked/halted)
+            # run did not prove the storm ended — clearing there
+            # dropped storm_active and the next storm re-alerted as
+            # a fresh STORM_STARTED.
             alert = {
                 "type": "STORM_CLEARED",
                 "severity": "info",
@@ -815,7 +855,7 @@ class Monitor:
             "last_block": block,
             "last_verdict": verdict,
             "last_exit": exit_code,
-            "storm_active": storm_detected,
+            "storm_active": storm_detected or (was_storm and verdict != "HEALTHY"),
             "storm_count": storm.get("count"),
             # A fail-closed run (UNKNOWN/STALE) is a failed run: the
             # counter grows until a clean run resets it. A real finding
@@ -827,7 +867,7 @@ class Monitor:
         })
         if storm_detected and not was_storm:
             new_state["storm_since_utc"] = _utc_now()
-        if not storm_detected and was_storm:
+        if not storm_detected and was_storm and verdict == "HEALTHY":
             new_state.pop("storm_since_utc", None)
         try:
             write_state(cfg["state_file"], new_state)
@@ -843,7 +883,7 @@ class Monitor:
         A failed run never stops the daemon: it logs a MONITOR_ERROR
         alert and retries after the poll interval."""
         out = out if out is not None else sys.stdout
-        print(f"[MONITOR] daemon started: rpc={self.cfg['rpc_url']} "
+        print(f"[MONITOR] daemon started: rpc={_redact_url_host(self.cfg.get('rpc_url'))} "
               f"paymaster={self.cfg['paymaster']} "
               f"poll={self.cfg['poll_seconds']}s "
               f"storm_alert={'ON' if self.cfg['storm_alert'] else 'OFF'}",
@@ -976,7 +1016,11 @@ def main(argv=None) -> int:
         print(f"usage error: {exc}", file=sys.stderr)
         return EXIT_USAGE
     if args.print_config:
-        print(json.dumps(cfg, indent=2, default=str))
+        shown = dict(cfg)
+        for _key in ("rpc_url", "webhook_url"):
+            if shown.get(_key):
+                shown[_key] = _redact_url_host(shown[_key])
+        print(json.dumps(shown, indent=2, default=str))
         return 0
     try:
         detector_module = load_detector_module(cfg["detector_dir"])

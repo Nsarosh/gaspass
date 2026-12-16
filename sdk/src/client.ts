@@ -586,7 +586,11 @@ export class GasPass {
       } catch (err) {
         throw new ConfigurationError(`Could not read code at ${name} address ${address}.`, { cause: err });
       }
-      if (code === undefined || code === '0x' || code.length % 2 !== 0) {
+      // Non-hex code (bug-hunt 2026-12-16 10:30): a malformed RPC
+      // answer like '0xZZ' has even length and used to pass as
+      // deployed bytecode. Same strict pattern as chainIdentity's
+      // assertContractCode.
+      if (code === undefined || !/^0x(?:[0-9a-fA-F]{2})+$/.test(code)) {
         throw new ConfigurationError(
           `${name} address ${address} holds no code on chain ${this.cfg.chainId}. Deploy the contract first, or fix sponsorshipProvider.${name === 'EntryPoint v0.7.0' ? 'entryPointAddress' : name === 'GasPassRegistry' ? 'registryAddress' : 'paymasterAddress'}. (EntryPoint default is the canonical Atlantic address ${ENTRYPOINT_V07_ADDRESS}.)`,
         );

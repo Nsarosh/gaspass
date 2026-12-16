@@ -67,8 +67,12 @@ marked UNKNOWN rather than guessed.
    sponsor deployed, funding-request email sent 2026-12-12 22:42
    Asia/Dhaka, organizer review passed (funding review, not an external audit), 205 PROS locked 2026-12-13,
    live boundary+control proof executed (sender delta 0, locked
-   204.999772581 PROS wei-exact at that point; extended 2026-12-15
-   to 21 sponsored txs, locked 204.997850804 PROS). Remaining
+   204.999772581 PROS wei-exact at that point; extended
+   2026-12-15 (M + F sequences) to 13 sponsored txs, then
+   2026-12-16 round-3 to 21 sponsored txs
+   (2 + 6 M + 5 F + 8 round-3), locked 204.997850804 PROS;
+   the 8 decline broadcasts are separate from the 21 sponsored).
+   Remaining
    native-side limits:
    budgets 0 fail-closed until granted, single-operator owner key,
    vault remainder returns to the Event Treasury after judging.
@@ -86,8 +90,11 @@ marked UNKNOWN rather than guessed.
 
 4. **Native boundary-run density — still conceded, narrower.**
    GasPass's live native proof is now 21 sponsored transactions
-   (boundary `run(0)`, control `run(1)`, plus 6 M-sequence + 5 F-sequence on 2026-12-15;
-   8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7, type 0x53, status 0, sender paid, locked delta 0)). Against a reported
+   (boundary `run(0)`, control `run(1)`, plus 6 M-sequence + 5 F-sequence on 2026-12-15,
+   plus 8 round-3 sponsored on 2026-12-16; separately, 8 decline
+   broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7, type
+   0x53, status 0, sender paid, locked delta 0) — declines are not
+   part of the 21 sponsored count). Against a reported
    15-step native sequence, later claimed as a 46-step campaign
    (QuotaGuard, own tracking, not rerun by us — UNKNOWN until
    re-checked), GasPass may still exercise fewer distinct live
@@ -97,7 +104,7 @@ marked UNKNOWN rather than guessed.
    tamper test, claims 99/99, judge-repro 7/7, kata pack,
    zero-spend edges — `docs/BOUNDARY_PROOF.md` "Boundary
    density"), stated on judge surfaces without naming competitors
-   or claiming 13 transactions equal a longer sequence.
+   or claiming 21 transactions equal a longer sequence.
 
 ## What would change this assessment
 

@@ -1,5 +1,11 @@
 # Native decline broadcasts — RESULT (2026-12-16)
 
+> Forward pointer (2026-12-16): this file is the first-6 decline
+> sequence record (Decisions 9/6/8/3/2/1, sponsored count then 13).
+> Round 3 completed the set: 8/8 declines (adding Decisions 4/7)
+> and 21 sponsored total — see `evidence/native-round3/RESULT.md`.
+> The record below is unchanged history.
+
 Six decline transactions were broadcast and included on Pharos
 Atlantic (chain 688689) against sponsor
 `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, target ReferenceApp

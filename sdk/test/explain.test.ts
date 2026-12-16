@@ -285,8 +285,21 @@ describe('GasPass rejections', () => {
       error: { code: 'SPONSOR_BUDGET_EXHAUSTED', revertName: 'InsufficientBudget', message: 'budget', details: { worstCaseCost: 5n, available: 0n } },
     });
     expect(e.triggeredRule).toBe('sponsor-budget');
-    expect(e.quota.shortfallWei).toBe(5n);
+    // A sponsor-budget shortfall is not a quota shortfall
+    // (bug-hunt 2026-12-16 10:30).
+    expect(e.quota.shortfallWei).toBeNull();
+    expect(e.remediation?.additionalQuotaWei).toBeNull();
     expect(e.boundaries[0]?.limit).toBe(0n); // genuine zero budget
+  });
+
+  it('MAX_SPEND_PER_TX shortfall is not reported as quota shortfall (bug-hunt 2026-12-16 10:30)', () => {
+    const e = explainGasPassRejection({
+      error: { code: 'MAX_SPEND_PER_TX_EXCEEDED', details: { worstCaseCost: 1_000n, maxSpendPerTx: 999n } },
+    });
+    expect(e.triggeredRule).toBe('max-spend-per-tx');
+    expect(e.boundaries[0]?.excess).toBe(1n);
+    expect(e.quota.shortfallWei).toBeNull();
+    expect(e.remediation?.additionalQuotaWei).toBeNull();
   });
 
   it('GAS_BOUND_EXCEEDED component cap pair', () => {

@@ -234,8 +234,9 @@ class TestSplitRange(unittest.TestCase):
                          [(0, 999), (1000, 1999), (2000, 2500)])
 
     def test_inverted_range_yields_no_chunks(self):
-        # Pinned pre-existing behaviour: no crash, no request, no SAFE
-        # verdict (see test_inverted_range_still_healthy_no_crash).
+        # _split_range itself still tiles to nothing; run() rejects
+        # the inverted range as UNKNOWN before scanning
+        # (test_inverted_or_negative_range_is_unknown_not_healthy).
         self.assertEqual(GasPassDetector._split_range(200, 100), [])
 
     def test_chunks_tile_without_gaps_or_overlaps(self):
@@ -297,17 +298,32 @@ class TestDefaultWindowD5Obs1(unittest.TestCase):
                 self.assertLessEqual(b - a, MAX_LOG_SPAN,
                                      f"oversize request [{a}, {b}]")
 
-    def test_inverted_range_still_healthy_no_crash(self):
-        # Pinned pre-existing behaviour (8.5.26 S4): an inverted range
-        # does not crash and does not produce a SAFE verdict by error —
-        # it reports the requested window with zero logs. No request is
-        # issued for an empty tiling.
-        chain = WindowedChain()
-        report = make_detector(chain).run(from_block=200, to_block=100)
-        self.assertEqual(report["verdict"], "HEALTHY")
-        self.assertEqual(report["eventScan"]["fromBlock"], 200)
-        self.assertEqual(report["eventScan"]["toBlock"], 100)
-        self.assertEqual(_spans(chain), [])
+    def test_inverted_or_negative_range_is_unknown_not_healthy(self):
+        # Bug-hunt 2026-12-16 10:30: an inverted range used to scan
+        # nothing and still report HEALTHY on the empty window.
+        # Fail closed: UNKNOWN, no crash.
+        for kwargs in ({"from_block": 200, "to_block": 100},
+                       {"from_block": -5, "to_block": 100},
+                       {"from_block": 0, "to_block": -1},
+                       {"from_block": 10 ** 9}):
+            chain = WindowedChain()
+            report = make_detector(chain).run(**kwargs)
+            self.assertEqual(report["verdict"], "UNKNOWN", kwargs)
+
+    def test_bad_chain_id_and_block_age_are_usage_errors(self):
+        # Bug-hunt 2026-12-16 10:30: chain_id=True passed as chain 1;
+        # NaN/inf/<=0 max_block_age disabled staleness checks.
+        import math
+        for kwargs in ({"chain_id": True}, {"chain_id": 0},
+                       {"chain_id": -1}, {"chain_id": "688689"},
+                       {"max_block_age_seconds": math.nan},
+                       {"max_block_age_seconds": math.inf},
+                       {"max_block_age_seconds": 0},
+                       {"max_block_age_seconds": -5},
+                       {"max_block_age_seconds": True}):
+            with self.assertRaises(ValueError, msg=str(kwargs)):
+                GasPassDetector(rpc_url="http://fake:8545",
+                                paymaster=PAYMASTER, **kwargs)
 
 
 # ===========================================================================

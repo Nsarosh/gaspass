@@ -821,6 +821,29 @@ export function reconcileReceipt(input: ReconcileInput): ReconcileResult {
         chainCost = ev.actualGasCost;
       }
     }
+    // Receipt binding (bug-hunt 2026-12-16 daily round): a submission
+    // identified only by userOpHash must not reconcile against an
+    // unrelated transaction's receipt. The receipt binds via its own
+    // userOpHash, a matching transactionHash, or an extracted event
+    // (SpendSettled/UserOperationEvent log) carrying the userOpHash —
+    // raw receipts have no userOpHash field, so the event path is the
+    // legitimate one. Without any of these the receipt is unbound.
+    if (subUserOpHash.kind === 'value' && chainUserOpHash.kind === 'missing') {
+      const txBound =
+        subTxHash.kind === 'value' && chainTxHash.kind === 'value' && chainTxHash.value === subTxHash.value;
+      const eventBound = [...decodedEvents, ...logEvents].some(
+        (ev) => ev.userOpHash.kind === 'value' && ev.userOpHash.value === subUserOpHash.value,
+      );
+      if (!txBound && !eventBound) {
+        add(
+          'chain-receipt.userop-hash-match',
+          'unknown',
+          'Chain receipt is not bound to the submission userOpHash (no receipt userOpHash, no matching transactionHash, no event carrying the userOpHash).',
+          subUserOpHash.value,
+          chainTxHash.kind === 'value' ? chainTxHash.value : '(missing)',
+        );
+      }
+    }
   }
 
   if (chainSuccess.kind === 'value' && expectedSuccess.kind === 'value') {

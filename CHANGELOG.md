@@ -1,5 +1,71 @@
 # CHANGELOG — GasPass
 
+## Unreleased — Daily improve round (2026-12-16 11:40)
+
+- SDK: reconcile no longer reconciles a submission identified only
+  by `userOpHash` against an unrelated transaction's receipt — the
+  receipt must bind via its own `userOpHash`, a matching
+  `transactionHash`, or an event carrying the `userOpHash`;
+  explain's accept-contradiction guard now also fires on unknown
+  freshness and missing fee. SDK stays **991/991** (53 files;
+  published npm v0.1.32 suite 981/981, +10 repo-only).
+- Monitor: `rpc_url` host-only redaction no longer crashes on an
+  out-of-range port. Monitor stays **76/76**.
+- Website: hero receipt meter labelled as the ERC-4337 I1 ledger
+  (separate rail); streams-OFF scope qualifier (dashboard-read
+  units; ON only on the latched R-23 closure unit) in Overview,
+  Developer Hub and Settings. App stays **1,895/1,895** (34 suites).
+- Docs/form: BOUNDARY_PROOF decline count corrected to eight
+  broadcasts / all Decisions 9/6/8/3/2/1/4/7; form paste demo-v13
+  date attribution corrected (Dec-15 to 13 sponsored, Dec-16
+  round-3 to 21); 13-total-then-21 step restored in
+  VERIFY_EVERY_CLAIM and NATIVE_WILLPAY_ADAPTER (+ bundle mirrors,
+  manifest rows regenerated; bundle still 143 files). Native proof
+  unchanged: 21 sponsored, 8 declines, locked 204.997850804 PROS,
+  budgets 0/0.
+
+## Unreleased — Bug-hunt round (2026-12-16 10:30)
+
+- Detector: inverted/negative scan range is UNKNOWN, never HEALTHY
+  on an unscanned window; `chain_id` must be a positive int (not
+  bool) and `max_block_age_seconds` finite and > 0 (NaN disabled
+  staleness checks). Detector 395 -> **396/396**.
+- Monitor: `STORM_CLEARED` only on a HEALTHY clean run (UNKNOWN
+  keeps `storm_active`); explicit `max_log_span: 0` honoured (was
+  widened to 999); null config values keep defaults instead of
+  crashing; `rpc_url`/webhook printed host-only in logs and
+  `--print-config`. Monitor 72 -> **76/76**.
+- SDK: `eth_getCode` non-hex answers rejected (client init +
+  initCode decision); explain no longer reports non-quota
+  shortfalls as quota shortfalls; `decodePaymasterData` rejects a
+  zero `validUntil` anchor; `packUserOperation` rejects zero
+  paymaster gas limits. SDK 986 -> **991/991** (53 files, +5
+  regressions; published npm v0.1.32 suite remains 981/981, +10
+  repo-only until a future publish).
+- Website: native-first dual-rail scope line, "Sponsor
+  Intelligence is open" grammar, lookup label accuracy, claim-index
+  keywords derived from records. App 1,892 -> **1,895/1,895**
+  (34 suites, +3 checks).
+- Gates/docs: verify-claims cross-checks round-3 decline evidence
+  directly (8/8 decisions, status/locked-delta/sender-paid) with an
+  exact 99 pass / 20 claims assert; doc-claims bans stale
+  982/1,887/+1 repo-only and superseded counts, AI guard is
+  case-insensitive; stale bundle/docs counts and decomposition
+  arithmetic corrected everywhere. Native proof unchanged: 21
+  sponsored, 8 declines, locked 204.997850804 PROS. No contract
+  edit, form submit/email/wallet/live tx/npm publish/demo upload.
+
+## Unreleased — Bug-hunt round (2026-12-16 08:30)
+
+- Stale 13-transaction headings corrected to 21 sponsored / 8
+  declines; published npm suite misstated as 982 corrected to
+  published 981 / repo 986 / +5 repo-only; AI remnants removed; CI
+  exact suite-count asserts; Overview honest UNKNOWN label;
+  doctor/simulate/monitor validation regressions. SDK 982 ->
+  **986/986** (53 files, +4), app 1,887 -> **1,892/1,892**
+  (34 suites, +5). Native proof unchanged: 21 sponsored, 8
+  declines, locked 204.997850804 PROS.
+
 ## Unreleased — Bug-hunt round (2026-12-16 06:30)
 
 - SDK: `execute()` now validates the call before queueing, so a

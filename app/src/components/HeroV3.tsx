@@ -195,10 +195,11 @@ export function HeroV3() {
               <div
                 className="v3-meter"
                 role="img"
-                aria-label="Realised 69.4 percent, unspent reserve 30.6 percent, of settled 3,655,379 Gwei"
+                aria-label="ERC-4337 I1 ledger, separate rail: realised 69.4 percent, unspent reserve 30.6 percent, of settled 3,655,379 Gwei"
               >
                 <i />
               </div>
+              <p className="receipt-scope">ERC-4337 I1 ledger (op2–op5) — separate rail</p>
               <div className="v3-meter-label">
                 <span>Realised 69.4%</span>
                 <span>Unspent 30.6%</span>
@@ -237,7 +238,7 @@ export function HeroV3() {
 
         {/* Developer quickstart: one paste, offline, nothing sent.
             Version/count disclosure matches the README — published
-            v0.1.32 carries the 981-test published suite (repo 986, +5 repo-only regression tests since). */}
+            v0.1.32 carries the 981-test published suite (repo 991, +10 repo-only regression tests since). */}
         <section
           className="v3-qs"
           id="dev-quickstart"
@@ -250,7 +251,7 @@ export function HeroV3() {
               No wallet, no keys. First it fits the quota; with none, it is refused.
             </p>
             <p className="v3-qs-note">
-              npm: <strong>gaspass-sdk v0.1.32</strong> (981 tests in that release; repo suite 986, +5 repo-only tests since).{' '}
+              npm: <strong>gaspass-sdk v0.1.32</strong> (981 tests in that release; repo suite 991, +10 repo-only tests since).{' '}
               <a href="#/developer?tab=quickstart">Developer Hub →</a>
             </p>
           </div>

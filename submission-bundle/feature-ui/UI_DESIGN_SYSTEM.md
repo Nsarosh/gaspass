@@ -108,9 +108,6 @@ Computed with the WCAG relative-luminance formula.
 - **Security:** severity hierarchy is evidence-first; warning/critical
   tokens are reserved for state, never decoration; meaning is never
   colour alone (badges and labels carry text).
-- **AI Intelligence / Copilot:** subtle violet (`--ai`) — answer-card
-  left rule and the `AI · deterministic` badge; violet appears nowhere
-  else.
 - **Live Monitor / event heatmap:** Frost Blue events, restrained teal
   healthy, semantic warning/critical cells; intensity via token
   `color-mix`, legend + provenance + counts on every chart.

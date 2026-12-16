@@ -1,7 +1,7 @@
 /**
- * detectorFeed.ts — live detector/monitor evidence feed for the AI
- * Intelligence screen (Limitation 1 fix: dashboard detector feed was
- * unwired, so live trend/forecast were always UNKNOWN).
+ * detectorFeed.ts — live detector/monitor evidence feed for the
+ * Sponsor Intelligence screen (Limitation 1 fix: dashboard detector
+ * feed was unwired, so live trend/forecast were always UNKNOWN).
  *
  * WHAT THIS IS
  * - Read-only browser ingestion of GasPass events straight from the
@@ -12,10 +12,9 @@
  *   the adapter's paymaster), registry, defender (discovered via
  *   paymaster.defender()), and EntryPoint UserOperationEvent filtered
  *   per paymaster. Every contract carries a role + provenance label;
- *   duplicate addresses are scanned once. Shared by the AI
- *   Intelligence and Sponsor Intelligence screens through
- *   loadLiveDetectorFeed's in-flight dedupe + cursor checkpoint, so
- *   the two screens never issue duplicate scans for one refresh.
+ *   duplicate addresses are scanned once. Sponsor Intelligence
+ *   loads it through loadLiveDetectorFeed's in-flight dedupe +
+ *   cursor checkpoint, so one refresh never issues duplicate scans.
  * - Bounded eth_getLogs tiles (≤999 blocks per query, halved on
  *   provider range errors down to a 10-block floor — Alchemy Free
  *   caps at 10), bounded total window (default last 10,000 blocks),

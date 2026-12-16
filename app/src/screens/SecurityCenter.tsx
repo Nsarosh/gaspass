@@ -607,7 +607,7 @@ export function SecurityCenter({ adapter, query, refreshTick, connectionTick }: 
                 <CardHead title="Monitor heartbeat & last synchronization" sub="What is — and is not — being watched right now" />
                 <dl className="kv">
                   <dt>Last verified run</dt><dd className="num">2026-12-11 ~04:04 Dhaka · pinned block {MONITOR_SNAPSHOT.pinnedBlock.toLocaleString('en-US')} (latest seen {MONITOR_SNAPSHOT.latestBlock.toLocaleString('en-US')})</dd>
-                  <dt>Live feed</dt><dd><Badge tone="warning">Not on this screen</Badge><span className="secondary" style={{ fontSize: 12.5 }}> — the bounded browser-local detector feed scans only while Sponsor Intelligence are open; it does not refresh this dated snapshot and is not background monitoring</span></dd>
+                  <dt>Live feed</dt><dd><Badge tone="warning">Not on this screen</Badge><span className="secondary" style={{ fontSize: 12.5 }}> — the bounded browser-local detector feed scans only while Sponsor Intelligence is open; it does not refresh this dated snapshot and is not background monitoring</span></dd>
                   <dt>Daemon</dt><dd>{MONITOR_SNAPSHOT.daemon.note}</dd>
                   <dt>Webhook</dt><dd>{MONITOR_SNAPSHOT.webhook.configured ? 'Configured' : <Badge tone="neutral">No endpoint configured</Badge>}<span className="secondary" style={{ fontSize: 12.5 }}> — {MONITOR_SNAPSHOT.webhook.note}</span></dd>
                   <dt>Stream cancellations</dt><dd>{MONITOR_SNAPSHOT.streamCancellations.reason}</dd>

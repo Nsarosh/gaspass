@@ -277,8 +277,8 @@
         "captionsSha256": "7b735bd788511ce65d3422b0842fcd33c3a3b993458f9ee42e629bd01366d93d",
         "spokenProof": "205 PROS locked; sender paid 0 wei; Verify-All 17 checks pass, 0 fail, 1 N/A; +1 gwei tamper makes 3 checks fail",
         "currentFoundry": "1954/0/0",
-        "currentApp": "1892/1892",
-        "currentSdk": "986/986",
+        "currentApp": "1895/1895",
+        "currentSdk": "991/991",
         "v13Uploaded": true,
         "voiceover": true,
         "historical": {

@@ -8,6 +8,8 @@ import type { Address, Hex, WalletClient } from 'viem';
 import { getUserOperationHash } from 'viem/account-abstraction';
 import {
   BundlerClient,
+  GasPass,
+  buildUnsignedUserOp,
   buildAgentScopedGrant,
   buildPolicyFromTemplate,
   decodeSponsorshipError,
@@ -408,5 +410,61 @@ describe('sign mutation snapshot + frozen chain', () => {
   it('pharosAtlanticChain is frozen', () => {
     expect(Object.isFrozen(pharosAtlanticChain)).toBe(true);
     expect(Object.isFrozen(pharosAtlanticChain.rpcUrls.default.http)).toBe(true);
+  });
+});
+
+describe('eth_getCode non-hex answers (bug-hunt 2026-12-16 10:30)', () => {
+  it('GasPass.init verifyOnChain rejects non-hex code as no code', async () => {
+    const publicClient = {
+      getChainId: async () => 688689,
+      readContract: async () => 0n,
+      request: async () => '0xZZ',
+    };
+    await expect(
+      GasPass.init({
+        walletClient: { account: { address: A }, signMessage: async () => '0x' } as never,
+        policyId: POLICY,
+        accountAddress: A,
+        sponsorshipProvider: {
+          bundlerUrl: 'http://127.0.0.1:3000',
+          registryAddress: A,
+          paymasterAddress: B,
+        },
+        publicClient: publicClient as never,
+      }),
+    ).rejects.toThrow(/holds no code/);
+  });
+
+  it('buildUnsignedUserOp refuses to decide initCode from non-hex code', async () => {
+    const cfg = resolveConfig({
+      walletClient: { account: { address: A }, signMessage: async () => '0x' } as never,
+      policyId: POLICY,
+      accountAddress: A,
+      sponsorshipProvider: {
+        bundlerUrl: 'http://127.0.0.1:3000',
+        registryAddress: A,
+        paymasterAddress: B,
+        chainId: 31337,
+      },
+      publicClient: { getChainId: async () => 31337, readContract: async () => 0n } as never,
+      initCode: `0x${'33'.repeat(20)}deadbeef` as Hex,
+    });
+    const publicClient = {
+      readContract: async () => 0n,
+      estimateFeesPerGas: async () => ({
+        maxFeePerGas: 1_000_000_000n,
+        maxPriorityFeePerGas: 1_000_000_000n,
+      }),
+      getBlock: async () => ({ timestamp: 1_800_000_000n }),
+      request: async () => '0xZZ',
+    };
+    await expect(
+      buildUnsignedUserOp(
+        cfg,
+        publicClient as never,
+        { account: { address: A } } as never,
+        { to: B, data: '0x12345678' as Hex },
+      ),
+    ).rejects.toThrow(/malformed hex/);
   });
 });

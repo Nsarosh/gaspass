@@ -394,9 +394,11 @@ export function Overview({ adapter, query, refreshTick, connectionTick }: Screen
           <div>
             <h2 className="tq-overview-title">Overview</h2>
             <p className="tq-scope">
-              ERC-4337 gas-sponsorship infrastructure on Pharos Atlantic: a paymaster
-              (contract paying the gas) sponsors each UserOperation (a user&rsquo;s
-              action) under policy budgets, quotas and reservations.{' '}
+              Native-first, dual-rail gas sponsorship on Pharos Atlantic: the
+              native type-0x53 sponsor pays gas for ordinary transactions, and
+              the ERC-4337 paymaster rail sponsors each UserOperation (a
+              user&rsquo;s action) under policy budgets, quotas and
+              reservations.{' '}
               <strong>Why the model matters:</strong> caps bound the sponsor&rsquo;s worst case{' '}
               <em>before</em> execution; settlement reconciles to the wei (smallest
               unit) under I1: realised + unspent = settled.
@@ -416,7 +418,7 @@ export function Overview({ adapter, query, refreshTick, connectionTick }: Screen
           </p>
         </div>
         <form className="tq-search" onSubmit={submitLookup} role="search">
-          <label className="sr-only" htmlFor="tq-lookup-input">Look up a UserOp or transaction hash, or go to a screen</label>
+          <label className="sr-only" htmlFor="tq-lookup-input">Look up a UserOp or transaction hash</label>
           <input
             id="tq-lookup-input"
             className="tq-search-input mono"
@@ -1084,9 +1086,9 @@ export function Overview({ adapter, query, refreshTick, connectionTick }: Screen
           <Card className="section-gap">
             <CardHead title="What this dashboard cannot show live" sub="Honest limits, stated where the data would be" />
             <ul className="list-plain">
-              <li><strong>Detector alerts on this screen:</strong> not scanned here — the bounded browser-local detector feed runs only while Sponsor Intelligence are open (singleton plus unit/proof paymasters when configured, labelled window, UNKNOWN when unavailable; no hosted backend, indexer, or background monitoring). <strong>Detector-inferred D2 fallback episodes</strong> remain unavailable everywhere — no dedicated fallback event exists in the contracts; observed fallback-kind events on Sponsor Intelligence are not inferred episodes. The monitor figures above are the dated snapshot (2026-12-11 ~04:04 Dhaka), not refreshed by the feed.</li>
+              <li><strong>Detector alerts on this screen:</strong> not scanned here — the bounded browser-local detector feed runs only while Sponsor Intelligence is open (singleton plus unit/proof paymasters when configured, labelled window, UNKNOWN when unavailable; no hosted backend, indexer, or background monitoring). <strong>Detector-inferred D2 fallback episodes</strong> remain unavailable everywhere — no dedicated fallback event exists in the contracts; observed fallback-kind events on Sponsor Intelligence are not inferred episodes. The monitor figures above are the dated snapshot (2026-12-11 ~04:04 Dhaka), not refreshed by the feed.</li>
               <li><strong>Full transaction history:</strong> unavailable live — no indexer over EntryPoint <code className="mono">UserOperationEvent</code> logs is configured. Only the op1–op5 ledger above (dated record 2026-12-11/12; op6 bundler + quota proof cited in evidence) is stated as history here, plus point lookups by hash in the Transaction Explorer.</li>
-              <li><strong>Streams &amp; trust registry:</strong> unavailable live — streams are OFF on the Atlantic deployment (no stream controller) and no TrustRegistry is deployed, so those reads report UNCONFIGURED / UNKNOWN instead of invented data.</li>
+              <li><strong>Streams &amp; trust registry:</strong> unavailable live — streams are OFF on the dashboard-read Atlantic units (no stream controller there; ON only on the latched R-23 closure unit) and no TrustRegistry is deployed, so those reads report UNCONFIGURED / UNKNOWN instead of invented data.</li>
               <li><strong>QuotaEngine:</strong> QuotaEngine maximal live on quota unit only (2026-12-13); advisory-only on legacy/dashboard-read units (quota unit 0x73570EC757E9d7a717E1f5B485874C8146299D2A, streams OFF, not dashboard-read); on legacy units the maximal engine is never fed / never passes validation (old stipends). Quota figures on this screen come from legacy registry/paymaster reads.</li>
             </ul>
           </Card>

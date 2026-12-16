@@ -429,6 +429,15 @@ STALE = [
     "same suite as the repo",       # published v0.1.32 suite is 981, repo is 982 (+1 repo-only); same-suite claims are stale since 2026-12-16
     "same 981",                    # ditto
     "SDK 981 / app 1,880 are",     # current headline is SDK 982 / app 1,887 (bug-hunt recount); "were" form stays legitimate history
+    "982/982",                     # SDK is 991/991 (bug-hunt 2026-12-16 10:30, +5 regressions); plain 982 stays legitimate as labelled recount history
+    "SDK 982",                     # ditto, headline form; dated "SDK 982 was" recount history is not in judge docs
+    "1,887/1,887",                 # app is 1,895/1,895 (bug-hunt 2026-12-16 10:30, +3 checks); plain 1,887 stays legitimate as labelled recount history
+    "app 1,887",                   # ditto, headline form
+    "+1 repo-only",                # published 981 vs repo 991 is +10 repo-only (bug-hunt 2026-12-16 10:30)
+    "986/986",                     # SDK is 991/991 (bug-hunt 2026-12-16 10:30); plain 986 stays legitimate as the labelled recount step
+    "1,892/1,892",                 # app is 1,895/1,895 (bug-hunt 2026-12-16 10:30); plain 1,892 stays legitimate as the labelled recount step
+    "395/395",                     # detector is 396/396 (bug-hunt 2026-12-16 10:30)
+    "72/72",                       # monitor is 76/76 (bug-hunt 2026-12-16 10:30)
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately
@@ -683,7 +692,7 @@ def main():
                 )
 
     # Recount-chain + garble check (check 8). 884 + 27 = 911 is the
-    # dated doctor/verify step; under the current 982 headline the
+    # dated doctor/verify step; under the current 991 headline the
     # chain must continue "+ 8" (A-Z S1 regressions), "+ 20"
     # (bug-hunt S1 regressions), "+ 22" (deep bug-hunt regressions),
     # "+ 7" (native-doctor water-level warn + supplied-level tests),
@@ -720,7 +729,7 @@ def main():
                 failures.append(
                     f"recount arithmetic in {rel}: '884 + 27' (= 911) "
                     f"with neither the dated 911 step before it nor "
-                    f"the '+ 8', '+ 20', '+ 22', '+ 7', '+ 5', '+ 3' and further '+ 5' steps after it, under the 982 headline: "
+                    f"the '+ 8', '+ 20', '+ 22', '+ 7', '+ 5', '+ 3' and further '+ 5' steps after it, under the 991 headline: "
                     f"{text[max(0, m.start() - 60):m.end() + 60]!r}"
                 )
         for m in re.finditer(r"\b(?:zero|one|two)\.\d{3,}\b", text):
@@ -807,16 +816,16 @@ def main():
                 )
         for m in re.finditer(r"\((50|51|52) files\b", text):
             before = text[max(0, m.start() - 200):m.start()]
-            counts = re.findall(r"\b(982|981|976|973|968|964|961|939|919|911|884)\b", before)
+            counts = re.findall(r"\b(991|986|982|981|976|973|968|964|961|939|919|911|884)\b", before)
             if counts and (
-                counts[-1] in ("982", "981")
+                counts[-1] in ("991", "986", "982", "981")
                 or (m.group(1) in ("50", "51")
                     and counts[-1] in ("976", "973", "968", "964", "961"))
                 or (m.group(1) == "50" and counts[-1] == "939")
             ):
                 failures.append(
                     f"SDK file count in {rel}: current {counts[-1]} suite "
-                    f"paired with {m.group(1)} files (982/981 suite is 53 "
+                    f"paired with {m.group(1)} files (991/981 suite is 53 "
                     f"files; 52 was the 976 era, 51 the 939 era, 50 the 911/919 era): "
                     f"{text[max(0, m.start() - 60):m.end() + 20]!r}"
                 )
@@ -939,7 +948,10 @@ def main():
             continue
         text = normalized(rel)
         for pat in ROUND3_STALE_RES:
-            if re.search(pat, text):
+            # re.I (bug-hunt 2026-12-16 10:30): a lowercase
+            # "ai intelligence suite" current claim must fail too;
+            # the "(?! removal)" lookahead keeps removal history.
+            if re.search(pat, text, re.I):
                 failures.append(
                     f"round-3 consistency in {rel}: /{pat}/ "
                     f"(21 sponsored = 2 + 6 M + 5 F + 8 round-3 "
@@ -1004,8 +1016,8 @@ def main():
             f"published npm version ({published})"
         )
 
-    if "detector/monitor/tests       # 72 tests" not in read("docs/QUICKSTART.md"):
-        failures.append("QUICKSTART monitor count is not 72 tests")
+    if "detector/monitor/tests       # 76 tests" not in read("docs/QUICKSTART.md"):
+        failures.append("QUICKSTART monitor count is not 76 tests")
 
     if failures:
         print("doc-claims gate: FAIL")

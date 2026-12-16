@@ -81,7 +81,9 @@ export function buildClaimIndex(): ClaimRow[] {
       source: 'Native proof timeline rows (computed: locked − Σ fees)',
       verify: 'Verify-All native check + timeline footer recomputation',
       state: 'historical',
-      keywords: '204.997850804 remaining locked fees 0.002149196',
+      // Derived (bug-hunt 2026-12-16 10:30): hard-coded keyword
+      // numbers went stale at every recount.
+      keywords: `${formatPros(nativeRemainingWei())} remaining locked fees ${formatPros(nativeTotalFeesWei())}`,
     },
     {
       id: 'native-count',
@@ -90,7 +92,7 @@ export function buildClaimIndex(): ClaimRow[] {
       source: 'evidence/native-funding-live/ (steps 1–2) + evidence/native-proof-extended/ (steps 3–8) + evidence/native-proof-extended-f/ (steps 9–13) + evidence/native-round3/ (steps 14–21)',
       verify: 'Timeline rows — every hash links to Pharosscan',
       state: 'historical',
-      keywords: '21 native sponsored sender delta 0 wei boundary control f sequence',
+      keywords: `${NATIVE_PROOF_TXS.length} native sponsored sender delta 0 wei boundary control f sequence round-3`,
     },
     {
       id: 'registry-cap',
@@ -99,7 +101,7 @@ export function buildClaimIndex(): ClaimRow[] {
       source: `GasPassNativeSponsor ${NATIVE_LOCK.sponsor.slice(0, 10)}… registration`,
       verify: 'Deployment tab / explorer contract read',
       state: 'verified',
-      keywords: '10 gwei cap registry sponsor',
+      keywords: `${NATIVE_LOCK.registryCapGwei} gwei cap registry sponsor`,
     },
     {
       id: 'verify-all',
@@ -108,7 +110,7 @@ export function buildClaimIndex(): ClaimRow[] {
       source: 'app/src/verifyAll.ts over the dated record',
       verify: 'Run Verify-All above; tamper +1 gwei flips exactly 3 checks to FAIL',
       state: 'verified',
-      keywords: '17 pass 0 fail 1 na verify-all tamper computed',
+      keywords: `${verifyAll.passed} pass ${verifyAll.failed} fail ${verifyAll.notApplicable} na verify-all tamper computed`,
     },
     {
       id: 'claims-check',
@@ -147,7 +149,7 @@ export function buildClaimIndex(): ClaimRow[] {
       source: 'npm registry + app/src/data/proofEvidence.ts TEST_EVIDENCE.sdk',
       verify: 'npm view gaspass-sdk',
       state: 'verified',
-      keywords: 'sdk npm gaspass-sdk 0.1.32 986 981',
+      keywords: `sdk npm gaspass-sdk ${sdkPublishedVersion()} ${TEST_EVIDENCE.sdk.vitest} ${TEST_EVIDENCE.sdk.vitest.split('/')[0]}`,
     },
     {
       id: 'deployment-verification',
@@ -156,7 +158,7 @@ export function buildClaimIndex(): ClaimRow[] {
       source: VERIFY_DEPLOYMENT.script,
       verify: 'Verification tab; re-run the script against Atlantic RPC',
       state: 'verified',
-      keywords: '24/0/0 deployment verification rpc',
+      keywords: `${VERIFY_DEPLOYMENT.pass}/${VERIFY_DEPLOYMENT.failures}/${VERIFY_DEPLOYMENT.warnings} deployment verification rpc`,
     },
     {
       id: 'i1-totals',

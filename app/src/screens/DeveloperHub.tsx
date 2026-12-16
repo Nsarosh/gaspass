@@ -519,7 +519,7 @@ export function DeveloperHub() {
               </table>
             </div>
             <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
-              Stream controller: zero address — streams are OFF. TrustRegistry: not deployed. Full evidence,
+              Stream controller: zero address on the dashboard-read units — streams are OFF there (ON only on the latched R-23 closure unit). TrustRegistry: not deployed. Full evidence,
               including the VerifyDeployment 24/0/0 result and B2 provenance, is in the Proof &amp; Verification
               Center.
             </p>

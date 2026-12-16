@@ -145,7 +145,7 @@ export const LIMITATIONS_SUMMARY: readonly LimitationRow[] = [
   {
     title: 'Detector feed is browser-local and bounded',
     detail:
-      'It scans live only while Sponsor Intelligence are open (singleton plus unit/proof paymasters when configured, registry, defender, EntryPoint; labelled window, UNKNOWN on failure/empty) — no hosted backend, indexer, or background monitoring, and detector-inferred D2 episodes remain unavailable. The monitor snapshot elsewhere is a dated historical record (2026-12-11 ~04:04 Dhaka, pinned block 34,357,252), not refreshed by the feed; detector/monitor/gaspass_monitor.py is the separate daemon.',
+      'It scans live only while Sponsor Intelligence is open (singleton plus unit/proof paymasters when configured, registry, defender, EntryPoint; labelled window, UNKNOWN on failure/empty) — no hosted backend, indexer, or background monitoring, and detector-inferred D2 episodes remain unavailable. The monitor snapshot elsewhere is a dated historical record (2026-12-11 ~04:04 Dhaka, pinned block 34,357,252), not refreshed by the feed; detector/monitor/gaspass_monitor.py is the separate daemon.',
   },
   {
     title: 'Full-stack unit: grant registered, op5 proven',

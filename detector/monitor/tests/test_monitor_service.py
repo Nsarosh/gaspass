@@ -207,6 +207,27 @@ class TestCleanAndStorm(_Base):
         self.assertFalse(_state(self.tmp.name)["storm_active"])
         self.assertNotIn("storm_since_utc", _state(self.tmp.name))
 
+    def test_storm_not_cleared_by_unknown_run(self):
+        # Bug-hunt 2026-12-16 10:30: STORM_CLEARED only on a HEALTHY
+        # clean run; an UNKNOWN run keeps storm_active in state.
+        chain = FakeChain()
+        chain.logs = episode_logs(5)
+        res1 = self.run_monitor(chain, storm_alert=True)
+        self.assertEqual(res1["exit_code"], 4)
+        self.assertTrue(_state(self.tmp.name)["storm_active"])
+        bad = FakeChain(rpc_error_on={"eth_chainId"})
+        res2 = self.run_monitor(bad, storm_alert=True)
+        self.assertEqual(res2["report"]["verdict"], "UNKNOWN")
+        self.assertNotIn("STORM_CLEARED", _types(_alerts(self.tmp.name)))
+        self.assertTrue(_state(self.tmp.name)["storm_active"])
+        self.assertIn("storm_since_utc", _state(self.tmp.name))
+        # A later HEALTHY clean run does clear it.
+        chain.logs = []
+        res3 = self.run_monitor(chain, storm_alert=True)
+        self.assertEqual(res3["exit_code"], 0)
+        self.assertIn("STORM_CLEARED", _types(_alerts(self.tmp.name)))
+        self.assertFalse(_state(self.tmp.name)["storm_active"])
+
     def test_halted_beats_storm_exit_2(self):
         chain = FakeChain(expected=ETHER, live=ETHER - 70 * 10 ** 15)
         chain.logs = episode_logs(25)
@@ -474,6 +495,55 @@ class TestConfig(_Base):
         self.assertEqual((cfg["from_block"], cfg["to_block"]), (500, None))
         cfg = mon.build_config(self._ns(paymaster=PAYMASTER, to_block=100))
         self.assertEqual((cfg["from_block"], cfg["to_block"]), (None, 100))
+
+    def test_null_config_values_keep_defaults_not_crash(self):
+        # Bug-hunt 2026-12-16 10:30: explicit JSON null crashed the
+        # numeric validators with TypeError.
+        cfg_path = os.path.join(self.tmp.name, "nulls.json")
+        with open(cfg_path, "w") as fh:
+            json.dump({"paymaster": PAYMASTER, "storm_max_events": None,
+                       "poll_seconds": None, "rpc_url": None,
+                       "chain_id": None, "max_log_span": None}, fh)
+        cfg = mon.build_config(self._ns(config=cfg_path))
+        self.assertEqual(cfg["storm_max_events"], 10)
+        self.assertEqual(cfg["poll_seconds"], 60)
+        self.assertEqual(cfg["rpc_url"], "http://127.0.0.1:8557")
+        self.assertEqual(cfg["max_log_span"], 999)
+
+    def test_explicit_max_log_span_zero_is_passed_through(self):
+        # Bug-hunt 2026-12-16 10:30: `or 999` widened explicit 0.
+        seen = {}
+
+        class _Det:
+            def run(self, from_block=None, to_block=None):
+                return {"verdict": "HEALTHY", "storm": {"detected": False},
+                        "latestBlock": 1, "reasons": []}
+
+        def _factory(**kwargs):
+            seen.update(kwargs)
+            return _Det()
+
+        m = mon.Monitor(_cfg(self.tmp.name, max_log_span=0),
+                        types.SimpleNamespace(GasPassDetector=_factory))
+        m.run_once(out=self.out)
+        self.assertEqual(seen["max_log_span"], 0)
+
+    def test_print_config_redacts_rpc_url_path(self):
+        # Bug-hunt 2026-12-16 10:30: rpc_url paths carry API keys.
+        import contextlib
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = mon.main(["--paymaster", PAYMASTER,
+                           "--rpc-url", "https://rpc.example/v2/SECRETKEY",
+                           "--webhook-url", "https://hooks.example/SECRET2",
+                           "--print-config"])
+        self.assertEqual(rc, 0)
+        out = buf.getvalue()
+        self.assertNotIn("SECRETKEY", out)
+        self.assertNotIn("SECRET2", out)
+        self.assertIn("rpc.example", out)
+        self.assertEqual(mon._redact_url_host(
+            "https://rpc.example:8545/v2/key"), "https://rpc.example:8545/…")
 
     def test_unknown_config_key_is_usage_error(self):
         cfg_path = os.path.join(self.tmp.name, "bad.json")

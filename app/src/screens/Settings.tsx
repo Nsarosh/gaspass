@@ -281,14 +281,14 @@ export function Settings({
           </table>
         </div>
         <p className="muted text-12 mt-5">
-          The stream controller is the zero address on the live deployment (streams OFF), so
+          The stream controller is the zero address on the dashboard-read units (streams OFF there; ON only on the latched R-23 closure unit), so
           stream reads report UNCONFIGURED and stream panels show their honest “streams OFF”
           state — that never blocks the core registry / paymaster / NFT live reads. The
           per-policy unit paymaster (<code className="mono">{LIVE_ADDRESSES.unitPaymaster}</code>) is a second paymaster
           on the same deployment; the adapter reads the singleton paymaster configured above,
           while the detector feed additionally scans the unit and ScopedAuthorization proof
           paymasters when configured (both are configured in the hosted build) for events,
-          labelled by role — only while Sponsor Intelligence are open.
+          labelled by role — only while Sponsor Intelligence is open.
         </p>
       </Card>
 

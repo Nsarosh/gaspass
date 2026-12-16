@@ -157,6 +157,11 @@ const fProof = JSON.parse(readFileSync(
   join(root, 'evidence/native-proof-extended-f/results.json'), 'utf8'));
 const declineProof = JSON.parse(readFileSync(
   join(root, 'evidence/native-decline-broadcasts/results.json'), 'utf8'));
+const round3Proof = JSON.parse(readFileSync(
+  join(root, 'evidence/native-round3/results.json'), 'utf8'));
+const round3Declines = round3Proof.entries.filter(e => e.kind === 'decline');
+const round3Sponsored = round3Proof.entries.filter(
+  e => e.kind === 'sponsored' && e.verdict === 'PASS');
 const nativeDeployment = JSON.parse(readFileSync(
   join(root, 'deployments/native-sponsor.json'), 'utf8'));
 const extSponsored = extended.entries.filter(e => e.kind === 'sponsored');
@@ -291,7 +296,41 @@ check('native locked reconciliation wei-exact cumulative: 205 PROS - (Dec-13 0.0
     c.tx === declineProof.config[i].txHash) &&
   nativeDeployment.declineProof.landed === 6 &&
   nativeDeployment.declineProof.declineSenderPaidWei ===
-    recon.declineProof.declineSenderPaidWei);
+    recon.declineProof.declineSenderPaidWei &&
+  // Round-3 decline evidence cross-checked directly (bug-hunt
+  // 2026-12-16 10:30): the first-6 file plus round-3 D4/D7 must
+  // together be exactly 8 declines covering all 8 decision codes,
+  // each status 0, locked delta 0, sender paid the fee. Folded
+  // into this check so the 99-check count is unchanged.
+  round3Proof.sponsoredTotal === 21 && round3Proof.declineTotal === 8 &&
+  round3Proof.lockedWei === recon.wei.lockedAfterWei &&
+  round3Proof.budgets === '0/0' &&
+  round3Declines.length === 2 &&
+  round3Sponsored.length === 8 &&
+  round3Sponsored.every(e => e.senderDeltaWei === '0' &&
+    BigInt(e.lockedDeltaWei) === -BigInt(e.feeWei)) &&
+  (() => {
+    const all = [
+      ...declineProof.declines.map(d => ({
+        decision: d.decision, statusOk: d.status === 0,
+        lockedDeltaWei: d.lockedDeltaWei,
+        senderPaidWei: BigInt(d.senderPaidWei),
+      })),
+      ...round3Declines.map(d => ({
+        decision: d.decisionExpected, statusOk: d.status === '0x0',
+        lockedDeltaWei: d.lockedDeltaWei,
+        senderPaidWei: -BigInt(d.senderDeltaWei),
+        feeWei: BigInt(d.feeWei),
+      })),
+    ];
+    return all.length === 8 &&
+      JSON.stringify(all.map(d => d.decision).sort((a, b) => a - b)) ===
+        '[1,2,3,4,6,7,8,9]' &&
+      new Set(all.map(d => d.decision)).size === 8 &&
+      all.every(d => d.statusOk && d.lockedDeltaWei === '0' &&
+        d.senderPaidWei > 0n &&
+        (d.feeWei === undefined || d.senderPaidWei === d.feeWei));
+  })());
 // Demo v13 (171s/2:51) is the current recording; v9 stays pinned
 // under demo.historical so the superseded record cannot drift.
 const demoClaim = claims.claims.find(c => c.id === 'demo-v13-current');
@@ -307,8 +346,8 @@ check('demo v13 uploaded (171s, voiceover+captions, release/asset/bytes/sha256),
   demoClaim.demo.captionsBytes === 2589 &&
   demoClaim.demo.captionsSha256 === '7b735bd788511ce65d3422b0842fcd33c3a3b993458f9ee42e629bd01366d93d' &&
   demoClaim.demo.currentFoundry === '1954/0/0' &&
-  demoClaim.demo.currentSdk === '986/986' &&
-  demoClaim.demo.currentApp === '1892/1892' &&
+  demoClaim.demo.currentSdk === '991/991' &&
+  demoClaim.demo.currentApp === '1895/1895' &&
   demoClaim.demo.historical.release === 'https://github.com/Nsarosh/gaspass/releases/tag/demo-v9' &&
   demoClaim.demo.historical.asset === 'gaspass-demo-v9.mp4' &&
   demoClaim.demo.historical.durationSeconds === 177 &&
@@ -399,7 +438,7 @@ check('VERIFY_EVERY_CLAIM.md lists every judge-facing address',
   addresses.every((a) => containsHexToken(verifyPage, a)));
 const COUNT_DOCS = ['README.md', 'docs/submission/FINAL_FORM_DRAFT.md',
   'docs/EVIDENCE_MAP.md'];
-const COUNTS = ['1,954', '986/986', '1,892', '395/395', '72/72'];
+const COUNTS = ['1,954', '991/991', '1,895', '396/396', '76/76'];
 check(`headline counts (${COUNTS.join(' · ')}) agree in README/form/evidence-map`,
   COUNT_DOCS.every((f) => COUNTS.every((n) => containsCount(read(f), n))));
 // Structural bound, not a fixed line count: everything from the top
@@ -451,5 +490,12 @@ check('I1 aggregate op2-op5: realised 2536130 + unspent 1119249 = settled 365537
   sum('realisedGwei') === 2536130n && sum('unspentGwei') === 1119249n &&
   sum('settledGwei') === 3655379n &&
   sum('realisedGwei') + sum('unspentGwei') === sum('settledGwei'));
+// Exact-count assert (bug-hunt 2026-12-16 10:30): a check silently
+// dropped (or a claim removed) must fail even if every remaining
+// check passes — 99 pass / 0 fail / 20 claims is the pinned shape.
+if (pass !== 99 || claimCount !== 20) {
+  fail++;
+  console.log(`FAIL exact count: expected 99 pass / 20 claims, got ${pass} pass / ${claimCount} claims`);
+}
 console.log(`claims: ${pass} pass, ${fail} fail (${claimCount} claims)`);
 process.exit(fail ? 1 : 0);

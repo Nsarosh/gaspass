@@ -241,6 +241,18 @@ describe('real ChallengeSponsor evidence', () => {
     });
     expect(r.verdict).toBe('mismatch');
     expect(check(r, 'chain-receipt.hash-match')?.status).toBe('fail');
+    // A submission identified only by userOpHash must not reconcile
+    // against an unrelated transaction's receipt (unbound receipt).
+    const unbound = reconcileReceipt({
+      ...control,
+      submission: {
+        ...control.submission,
+        transactionHash: undefined,
+        userOpHash: `0x${'ab'.repeat(32)}`,
+      },
+    });
+    expect(unbound.verdict).toBe('inconclusive');
+    expect(check(unbound, 'chain-receipt.userop-hash-match')?.status).toBe('unknown');
   });
 
   it('missing logs are inconclusive; empty logs are a mismatch', () => {

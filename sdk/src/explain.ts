@@ -959,7 +959,10 @@ export function explainGasPassRejection(input: ExplainGasPassRejectionInput): Qu
   const fix = remediation(known.action, known.detail, {
     maxGasLimit: known.rule === 'gas-limit' ? limit : maxAffordableGas,
     maxFeePerGasWei: maxAffordableFee,
-    additionalQuotaWei: known.unit === 'wei' ? shortfall : null,
+    // Only a quota-rule shortfall is additional quota (bug-hunt
+    // 2026-12-16 10:30): a max-spend/daily/budget shortfall was
+    // reported as quota to obtain, which fixes nothing.
+    additionalQuotaWei: known.rule === 'quota' && known.unit === 'wei' ? shortfall : null,
     // A reset time that is not in the future is not a wait target.
     waitUntil:
       window !== null && window.secondsUntilReset !== null ? window.resetsAt : null,
@@ -984,7 +987,8 @@ export function explainGasPassRejection(input: ExplainGasPassRejectionInput): Qu
     ...baseQuota,
     remainingBeforeWei: baseQuota.remainingBeforeWei ?? (known.rule === 'quota' ? limit : null),
     shortfallWei:
-      (known.unit === 'wei' ? shortfall : null) ?? baseQuota.shortfallWei,
+      (known.rule === 'quota' && known.unit === 'wei' ? shortfall : null) ??
+      baseQuota.shortfallWei,
   };
 
   return {
@@ -1202,11 +1206,12 @@ export function explainSimulation(
       firstUnknown !== undefined ||
       malformedChecks > 0 ||
       boundaries.length === 0 ||
-      stale === true ||
+      stale !== false ||
+      fee === null ||
       fee === 0n)
   ) {
     contradiction =
-      'Simulation verdict is accept, but its checks/provenance do not support an accept (failing, unknown, malformed, missing, stale, or zero-fee) — outcome inconclusive.';
+      'Simulation verdict is accept, but its checks/provenance do not support an accept (failing, unknown, malformed, missing, stale-or-unknown-freshness, or missing/zero fee) — outcome inconclusive.';
   } else if (r.verdict === 'reject' && firstFail === undefined) {
     contradiction =
       'Simulation verdict is reject, but no check fails — outcome inconclusive.';

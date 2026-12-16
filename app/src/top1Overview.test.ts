@@ -48,7 +48,18 @@ check('v3 hero honest record, no FirstScreenProof duplicate',
   && heroV3.includes('HISTORICAL') && heroV3.includes('205 PROS locked')
   && heroV3.includes('sender delta 0') && heroV3.includes('gaspass-wordmark.png')
   && !heroV3.includes('funding pending'));
-check('what GasPass does in scope line', overview.includes('ERC-4337 gas-sponsorship infrastructure'));
+check('what GasPass does in scope line', overview.includes('Native-first, dual-rail gas sponsorship')
+  && overview.includes('native type-0x53 sponsor')
+  && overview.includes('ERC-4337 paymaster rail'));
+/* Bug-hunt 2026-12-16 10:30: grammar + sr-only label accuracy. */
+check('Sponsor Intelligence is open (singular) in Overview copy',
+  overview.includes('Sponsor Intelligence is open')
+  && !overview.includes('Sponsor Intelligence are open'));
+check('lookup sr-only label does not promise screen navigation',
+  overview.includes('>Look up a UserOp or transaction hash</label>')
+  && !overview.includes('or go to a screen'));
+check('index.html repo count matches current SDK suite label',
+  !indexHtml.includes('repo 982') && !indexHtml.includes('+1 repo-only'));
 check('why sponsorship model matters in scope line', overview.includes('Why the model matters'));
 check('network/RPC status in lookup head', overview.includes('tq-network') && overview.includes('RPC <strong>UNKNOWN</strong>'));
 check('demo RPC never claimed connected', overview.includes('demo mode attempts no connection'));
@@ -172,7 +183,7 @@ check('external demo/github/npm links labelled, demo current v13, homepage quick
   && heroV3.includes('Judge: Run verify-all')
   && heroV3.includes('Developer: 60-second quickstart')
   && heroV3.includes('npm install gaspass-sdk@0.1.32\nnpx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02')
-  && heroV3.includes('981 tests in that release; repo suite 986')
+  && heroV3.includes('981 tests in that release; repo suite 991')
   && indexHtml.includes('<code>npm install gaspass-sdk</code>')
   && overview.includes('opens in a new tab'));
 check('native sponsor card funded: 205 locked, 204.997850804 after 21 sponsored, cap 10',

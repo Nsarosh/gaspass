@@ -82,6 +82,11 @@ describe('encodePaymasterAndData', () => {
     expect(() => decodePaymasterData(`0x${'00'.repeat(63)}` as Hex)).toThrow(ConfigurationError);
   });
 
+  it('decodePaymasterData rejects a zero validUntil anchor (bug-hunt 2026-12-16 10:30)', () => {
+    const zeroAnchor = concat([POLICY_ID, pad('0x0', { size: 32 })]);
+    expect(() => decodePaymasterData(zeroAnchor)).toThrow(/validUntil is 0/);
+  });
+
   it('encodePaymasterData rejects a validUntil that does not fit uint48', () => {
     expect(() => encodePaymasterData(POLICY_ID, 1n << 48n)).toThrow(ConfigurationError);
     expect(() => encodePaymasterData(POLICY_ID, -1n)).toThrow(ConfigurationError);
@@ -125,6 +130,15 @@ describe('packUserOperation', () => {
       encodePaymasterAndData(PAYMASTER, 300_000n, 500_000n, POLICY_ID, VALID_UNTIL),
     );
     expect(size(packed.paymasterAndData)).toBe(116);
+  });
+
+  it('packUserOperation rejects zero paymaster gas limits (bug-hunt 2026-12-16 10:30)', () => {
+    expect(() =>
+      packUserOperation({ ...bundlerOp, paymasterVerificationGasLimit: '0x0' }),
+    ).toThrow(/paymasterVerificationGasLimit/);
+    expect(() =>
+      packUserOperation({ ...bundlerOp, paymasterPostOpGasLimit: '0x0' }),
+    ).toThrow(/paymasterPostOpGasLimit/);
   });
 
   it('uses empty initCode for a deployed account (no factory)', () => {

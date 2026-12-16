@@ -214,10 +214,10 @@ revoked A's leftover 0.00015 PROS budget, settled the two
 decline cases — target not allowlisted (Decision 2), frozen
 (Decision 1 for both senders), revoked/zero budget (Decision 9),
 and gasLimit 300,001 (Decision 8) — were read-only `checkPayment`
-previews there. **None was broadcast in that sequence**; six
+previews there. **None was broadcast in that sequence**; eight
 decline broadcasts later landed 2026-12-16 (decline subsection
-below), proving on-chain decline inclusion for Decisions
-9/6/8/3/2/1.
+below), proving on-chain decline inclusion for all Decisions
+9/6/8/3/2/1/4/7.
 
 **Settle honesty.** The two settle calls (C9/C10) recorded the
 2026-12-13 boundary/control consumptions; settle is

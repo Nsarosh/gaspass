@@ -6,7 +6,7 @@
 > design description, 16 sidebar items, op1–op4 proof scope, and
 > the 235/235 app battery) are **not current claims** and must
 > not be read as the present state. For current counts and proof
-> scope use the root `README.md` (app 1,892/1,892, 21 native
+> scope use the root `README.md` (app 1,895/1,895, 21 native
 > sponsored transactions) and `docs/LIMITATIONS.md` (including
 > R-23 status by unit).
 

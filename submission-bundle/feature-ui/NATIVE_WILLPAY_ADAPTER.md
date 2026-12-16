@@ -221,8 +221,8 @@ forge test   # full suite
 > proof executed the same evening: grant [`0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`](https://atlantic.pharosscan.xyz/tx/0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740); boundary
 > `run(0)` [`0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) status 0, gasUsed 113,693; control `run(1)`
 > [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) status 1, gasUsed 113,726; sender delta 0 both.
-> Extended 2026-12-15 by 6 M-sequence + 5 F-sequence sponsored txs (13 total, sender
-> delta 0 on all 21; 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7); settle operator =
+> Extended 2026-12-15 by 6 M-sequence + 5 F-sequence sponsored txs (13 total, then
+> +8 round-3 on 2026-12-16 to 21 total, sender delta 0 on all 21; 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7); settle operator =
 > wallet A, accounting-only — `docs/BOUNDARY_PROOF.md` §3);
 > cumulative fees 0.002149196 PROS, locked now 204.997850804 PROS
 > wei-exact; sender budgets back to 0/0 (fail-closed), config

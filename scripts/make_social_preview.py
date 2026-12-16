@@ -16,11 +16,19 @@ MUTED = (75, 85, 104)
 CARD = (238, 240, 244)
 BORDER = (212, 216, 226)
 
+# Counts read from scripts/counts-manifest.json (single source of
+# truth) so this card cannot go stale at a recount (bug-hunt
+# 2026-12-16 10:30; previously hard-coded 982/1,887).
+import json as _json
+import os as _os
+with open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
+                        "counts-manifest.json")) as _fh:
+    _m = _json.load(_fh)
 STATS = [
-    ("1,954/0/0", "Foundry"),
-    ("982/982", "SDK"),
-    ("1,887/1,887", "App"),
-    ("395/395", "Detector"),
+    (f"{_m['foundryPassed']:,}/{_m['foundryFailed']}/{_m['foundrySkipped']}", "Foundry"),
+    (f"{_m['sdkTests']:,}/{_m['sdkTests']:,}", "SDK"),
+    (f"{_m['appTests']:,}/{_m['appTests']:,}", "App"),
+    (f"{_m['detectorTests']:,}/{_m['detectorTests']:,}", "Detector"),
 ]
 SUBLINE = "npm: gaspass-sdk v0.1.32  -  6 live UserOps (op1-op6), I1 wei-exact"
 

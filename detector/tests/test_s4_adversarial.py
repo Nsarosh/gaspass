@@ -502,13 +502,10 @@ class TestS4MalformedRpcBeyondF1(unittest.TestCase):
         self.assertEqual(det.run(to_block=100.0)["verdict"], "UNKNOWN")
 
     def test_from_block_above_to_block_does_not_crash(self):
-        # The detector does not validate ordering itself; the fake
-        # transport answers anyway. A real RPC would reject the range
-        # (RpcError -> UNKNOWN). Pinned: no crash, no SAFE verdict.
+        # Bug-hunt 2026-12-16 10:30: inverted range is UNKNOWN
+        # (unscanned window), never HEALTHY, and never a crash.
         report = make_detector(FakeChain()).run(from_block=200, to_block=100)
-        self.assertEqual(report["verdict"], "HEALTHY")
-        self.assertEqual(report["eventScan"]["fromBlock"], 200)
-        self.assertEqual(report["eventScan"]["toBlock"], 100)
+        self.assertEqual(report["verdict"], "UNKNOWN")
 
     def test_2mib_log_data_is_malformed_not_crash(self):
         log = fallback_log("StreamPausedFallbackToBase")

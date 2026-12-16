@@ -1247,7 +1247,24 @@ class GasPassDetector:
     ):
         self.rpc = RpcClient(rpc_url, transport=transport)
         self.paymaster = self._check_address(paymaster, "paymaster")
+        # Bug-hunt 2026-12-16 10:30: chain_id=True used to pass as
+        # chain 1 (bool is an int subclass) and a NaN/inf/<=0
+        # max_block_age_seconds silently disabled the staleness and
+        # future-timestamp checks (every comparison with NaN is
+        # False). Bad config is a usage error at init, like the
+        # storm/max_log_span validators below.
+        if isinstance(chain_id, bool) or not isinstance(chain_id, int) \
+                or chain_id <= 0:
+            raise ValueError(
+                f"chain_id must be a positive int, got {chain_id!r}")
         self.chain_id = chain_id
+        if isinstance(max_block_age_seconds, bool) or not isinstance(
+                max_block_age_seconds, (int, float)) \
+                or not math.isfinite(max_block_age_seconds) \
+                or max_block_age_seconds <= 0:
+            raise ValueError(
+                "max_block_age_seconds must be a finite number > 0, "
+                f"got {max_block_age_seconds!r}")
         self.expected_policy_id = (
             self._check_bytes32(expected_policy_id, "expected policy id")
             if expected_policy_id
@@ -1600,12 +1617,11 @@ class GasPassDetector:
         Chunks are contiguous and non-overlapping: chunk[i+1] starts
         exactly one block after chunk[i] ends, so the union covers the
         requested range with no gaps and no double-covered blocks. An
-        inverted range (from_block > to_block) yields NO chunks — the
-        caller then issues no request at all. That preserves the pinned
-        pre-existing behaviour (no crash, no SAFE verdict) for an
-        inverted range; a real RPC would reject it, and a fake transport
-        answers anyway, so the run reports the requested window with
-        zero logs. A single block yields one chunk; exactly 1,000 blocks
+        inverted range (from_block > to_block) yields NO chunks here,
+        but run() rejects inverted/negative ranges as UNKNOWN before
+        any scan (bug-hunt 2026-12-16 10:30) — an unscanned window
+        must never read HEALTHY. A single block yields one chunk;
+        exactly 1,000 blocks
         yield one chunk (span 999); 1,001 blocks yield two."""
         if to_block < from_block:
             return []
@@ -2356,6 +2372,21 @@ class GasPassDetector:
                     raise MalformedResponse(
                         f"{label} must be an int block number, got {value!r}"
                     )
+                if value is not None and value < 0:
+                    raise MalformedResponse(
+                        f"{label} must be >= 0, got {value}"
+                    )
+            # Bug-hunt 2026-12-16 10:30: an inverted range used to
+            # tile to zero chunks, scan nothing, and still report
+            # HEALTHY on the empty window. Fail closed to UNKNOWN:
+            # a window that was never scanned proves nothing.
+            if from_block is not None and to_block is not None \
+                    and from_block > to_block:
+                raise MalformedResponse(
+                    f"inverted scan range: from_block {from_block} > "
+                    f"to_block {to_block} — refusing to report on an "
+                    f"unscanned window"
+                )
             chain = self.rpc.call("eth_chainId", [])
             chain_id = _parse_block_number(chain, "eth_chainId")
             if chain_id != self.chain_id:
@@ -2480,6 +2511,11 @@ class GasPassDetector:
             # oversized request.
             end = b1 if to_block is None else to_block
             start = max(0, end - (DEFAULT_SCAN_BLOCKS - 1)) if from_block is None else from_block
+            if start > end:
+                raise MalformedResponse(
+                    f"inverted scan range: start {start} > end {end} "
+                    f"— refusing to report on an unscanned window"
+                )
             scan = self.scan_events(start, end)
             # S3F2 keying (8.5.32): every base-only SpendSettled
             # (streamPortion == 0) is a NAMED episode record, not just a
