@@ -26,6 +26,7 @@
  * Run from the repo root:
  *   npm --prefix sdk run example:ai-agent
  */
+import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import type { Address, Hex } from 'viem';
 import {
@@ -210,9 +211,12 @@ export function runAiAgentDappExample(): AiAgentDappSummary {
   };
 }
 
+// Resolve symlinks (A-Z S1): invoked through a symlink, argv[1] is
+// the link path while import.meta.url is the real path — the
+// comparison failed and the example exited 0 having done nothing.
 const invokedAsScript =
   process.argv[1] !== undefined &&
-  import.meta.url === pathToFileURL(process.argv[1]).href;
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
 if (invokedAsScript) {
   try {
     for (const line of runAiAgentDappExample().lines) console.log(line);

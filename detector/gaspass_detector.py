@@ -238,6 +238,7 @@ import math
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 try:  # script run: detector/ is on sys.path
@@ -660,9 +661,36 @@ class InconsistentState(DetectorError):
 # failed call fails the whole run (fail-closed) instead of being retried
 # into a different snapshot.
 # ---------------------------------------------------------------------------
+def _validate_rpc_url(url: str) -> str:
+    """Reject non-http(s) / credentialed RPC URLs at construction.
+
+    Bug-hunt 2026-12-16: the monitor validates rpc_url (scheme, host,
+    embedded credentials) but the detector CLI did not, so
+    --rpc-url file:///etc/passwd reached urllib (which happily
+    speaks file/ftp) and https://user:pass@host put credentials in
+    a value that error paths and logs may echo. Same pattern as
+    detector/monitor/gaspass_monitor.py build_config. Raises
+    ValueError, which the CLI already maps to usage error (exit 1).
+    The URL itself is never echoed in the message.
+    """
+    if not isinstance(url, str) or not url or url != url.strip() \
+            or any(ord(c) < 0x21 or ord(c) == 0x7F for c in url):
+        raise ValueError("rpc_url: must be an http(s) URL with a host")
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise ValueError("rpc_url: must be an http(s) URL with a host")
+    if parts.username is not None or parts.password is not None:
+        raise ValueError("rpc_url: embedded credentials are not accepted")
+    try:
+        _ = parts.port  # raises ValueError on an out-of-range port
+    except ValueError:
+        raise ValueError("rpc_url: invalid port") from None
+    return url
+
+
 class RpcClient:
     def __init__(self, url: str, timeout: float = 15.0, transport=None):
-        self.url = url
+        self.url = _validate_rpc_url(url)
         self.timeout = timeout
         self._transport = transport  # test hook: callable(method, params)
 
@@ -1243,7 +1271,8 @@ class GasPassDetector:
         pinned_stream_id: str | None = None,
         # C4 (8.5.60): the two new watches (#5 cancel, #6 postOp-revert)
         # are SEPARATE, DEFAULT-OFF capabilities — the same posture as
-        # the UOE monitor and the F2 storm alerting. Enabling either is
+        # the UOE monitor (F2 storm alerting, by contrast, is ON by
+        # default since Candidate B). Enabling either is
         # a POLICY DECISION for the owner (the C4 restatement is not yet
         # owner-approved); when OFF, run() behaves exactly as the
         # pre-8.5.60 run and issues no extra RPC call for them.
@@ -3124,14 +3153,17 @@ def main(argv=None) -> int:
     parser.add_argument("--expect-entrypoint", default=None)
     parser.add_argument("--expect-defender", default=None)
     parser.add_argument("--from-block", type=int, default=None,
-                        help="Event scan start (default: latest-1000)")
+                        help="Event scan start (default: "
+                             f"latest-{DEFAULT_SCAN_BLOCKS - 1}, a "
+                             f"{DEFAULT_SCAN_BLOCKS}-block window)")
     parser.add_argument("--to-block", type=int, default=None,
                         help="Event scan end (default: latest)")
     parser.add_argument("--max-block-age", type=int, default=DEFAULT_MAX_BLOCK_AGE_SECONDS)
     parser.add_argument("--json", action="store_true", help="Print the full report as JSON")
-    # F2 (8.5.26): storm alerting. OFF by default — without --storm-alert
-    # the exit-code behaviour is exactly the 8.5.25 behaviour (a storm
-    # exits 0). --storm-max-events is the threshold: storm iff fallback
+    # F2 (8.5.26): storm alerting. ON by default since Candidate B
+    # (2026-12-11); --no-storm-alert restores the 8.5.25 exit-code
+    # behaviour (a storm exits 0). --storm-max-events is the
+    # threshold: storm iff fallback
     # signals in the scan window >= N (default 10, ~5 fallback episodes).
     # Tunable without code changes. Enabling --storm-alert is a POLICY
     # DECISION for the owner — see PHASE_8_5_26_S2_F2_REPORT.md.

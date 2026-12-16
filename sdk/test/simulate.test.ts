@@ -198,11 +198,13 @@ describe('GasPass policy boundaries', () => {
     expect(r.checks.filter((c) => c.status === 'unknown').length).toBe(2);
   });
 
-  it('value is excluded from the reserve and only checked against a supplied cap', () => {
+  it('value is excluded from the reserve; a non-zero value with no cap is unknown, not a pass', () => {
     const base = { wallet: A, snapshot: gaspass(), gasLimit: 150_000n, maxFeePerGas: GWEI, target: REFERENCE_APP, selector: RUN_SELECTOR, nowSeconds: NOW } as const;
     const noCap = simulatePolicy({ ...base, amountWei: 5n * PROS });
     expect(noCap.reserveWei).toBe(150_000_000_000_000n);
-    expect(noCap.verdict).toBe('accept');
+    // A-Z S1: previously 'accept' — no boundary had evaluated the value.
+    expect(noCap.verdict).toBe('limited');
+    expect(noCap.checks.find((c) => c.id === 'value')?.status).toBe('unknown');
     expect(simulatePolicy({ ...base, amountWei: 5n * PROS, maxValuePerTxWei: PROS }).verdict).toBe('reject');
   });
 });

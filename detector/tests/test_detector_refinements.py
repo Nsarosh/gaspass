@@ -54,7 +54,9 @@ from detector.gaspass_detector import (  # noqa: E402
     UOE_TOPIC,
     GasPassDetector,
     MalformedResponse,
+    RpcClient,
     RpcError,
+    main as detector_main,
     _decode_user_operation_event,
 )
 from keccak import keccak_256  # noqa: E402
@@ -816,7 +818,7 @@ class TestReadOnlyPreserved(unittest.TestCase):
             elif isinstance(node, ast.ImportFrom):
                 imports.add(node.module or "")
         allowed = {"__future__", "argparse", "json", "sys", "time",
-                   "urllib.error", "urllib.request", "keccak", "math"}
+                   "urllib.error", "urllib.parse", "urllib.request", "keccak", "math"}
         self.assertTrue(imports <= allowed, f"unexpected import: {imports}")
 
     def test_no_write_identifiers_in_code(self):
@@ -856,6 +858,47 @@ class TestF2StillOff(unittest.TestCase):
     def test_default_scan_blocks_constant(self):
         self.assertEqual(DEFAULT_SCAN_BLOCKS, 1000)
         self.assertEqual(MAX_LOG_SPAN, DEFAULT_SCAN_BLOCKS - 1)
+
+
+class TestRpcUrlValidation(unittest.TestCase):
+    """Bug-hunt 2026-12-16: detector --rpc-url had no scheme /
+    credential validation (the monitor already did)."""
+
+    def test_non_http_schemes_rejected(self):
+        for url in ("file:///etc/passwd", "ftp://rpc.example",
+                    "ws://rpc.example", "rpc.example", "",
+                    "https://", "http://exa mple.com"):
+            with self.assertRaises(ValueError, msg=url):
+                RpcClient(url)
+
+    def test_embedded_credentials_rejected_and_not_echoed(self):
+        with self.assertRaises(ValueError) as ctx:
+            RpcClient("https://user:secretpass@rpc.example")
+        self.assertNotIn("secretpass", str(ctx.exception))
+
+    def test_invalid_port_rejected(self):
+        with self.assertRaises(ValueError):
+            RpcClient("https://rpc.example:99999")
+
+    def test_http_https_with_path_and_port_accepted(self):
+        RpcClient("http://127.0.0.1:8545")
+        RpcClient("https://rpc.example/v2/somekey")
+
+    def test_cli_bad_rpc_url_is_usage_error(self):
+        code = detector_main(["--rpc-url", "file:///etc/passwd",
+                              "--paymaster", PAYMASTER])
+        self.assertEqual(code, 1)
+
+    def test_help_window_matches_default_scan_blocks(self):
+        import contextlib
+        import io
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            with self.assertRaises(SystemExit):
+                detector_main(["--help"])
+        help_text = buf.getvalue()
+        self.assertIn(f"latest-{DEFAULT_SCAN_BLOCKS - 1}", help_text)
+        self.assertNotIn("latest-1000", help_text)
 
 
 if __name__ == "__main__":

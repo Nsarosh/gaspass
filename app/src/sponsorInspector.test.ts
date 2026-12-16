@@ -209,6 +209,30 @@ check('reverting views stay absent/UNKNOWN, code+chain still read',
   reverted.reads.preview === undefined &&
   evaluateInspector(reverted.reads, input).overall === 'UNKNOWN');
 
+// Bounded body (bug-hunt 2026-12-16): an RPC streaming an endless /
+// oversized body must be cut at the cap, not downloaded whole via
+// res.json(). The stream below would yield ~5 MB if read to the end.
+let streamCancelled = false;
+let chunksPulled = 0;
+const floodFetch: InspectorFetch = async () => ({
+  ok: true,
+  status: 200,
+  body: new ReadableStream<Uint8Array>({
+    pull(controller) {
+      chunksPulled += 1;
+      controller.enqueue(new TextEncoder().encode('x'.repeat(65_536)));
+      if (chunksPulled > 80) controller.close();
+    },
+    cancel() { streamCancelled = true; },
+  }),
+});
+const flooded = await fetchInspectorReads('https://rpc.example', input, floodFetch);
+check('oversized RPC body cut at cap, reads stay UNKNOWN',
+  flooded.reads.blockNumber === undefined && flooded.failures.length > 0 &&
+  evaluateInspector(flooded.reads, input).overall === 'UNKNOWN');
+check('oversized RPC stream cancelled, not drained',
+  streamCancelled && chunksPulled < 80);
+
 check('inspector alias hash resolves to the intelligence route',
   parseRouteHash('#/inspector') === 'intelligence' &&
   parseRouteHash('#/intelligence?tab=inspector') === 'intelligence');

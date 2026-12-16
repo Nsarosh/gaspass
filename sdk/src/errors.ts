@@ -15,7 +15,7 @@
  * output, never hand-written — plus the canonical EntryPoint v0.7 error
  * fragments from viem's `entryPoint07Abi`.
  */
-import { BaseError, decodeErrorResult, type Abi, type Hex } from 'viem';
+import { BaseError, decodeErrorResult, encodeErrorResult, type Abi, type Hex } from 'viem';
 import { entryPoint07Abi } from 'viem/account-abstraction';
 import {
   gasPassPaymasterErrorsAbi,
@@ -33,6 +33,29 @@ import { gasPassReservationErrorsAbi } from './reservation-abi.generated.js';
  * endpoint); credential carriers do not. Length is capped so a
  * hostile endpoint cannot amplify logs through our errors.
  */
+/**
+ * Redact one URL-ish token (`scheme://authority/rest` or
+ * `//authority/rest`) to `prefix + host + /[redacted]` when it
+ * carries userinfo or a path/query/fragment carrier; a bare
+ * authority with neither is returned unchanged. The authority is
+ * split at the LAST '@' so a password containing '@' cannot leak
+ * its tail (A-Z S1). Hosts are shown verbatim (underscore hosts
+ * included) — enough to identify the endpoint, nothing more.
+ */
+function redactUrlToken(token: string, prefix: string): string {
+  const rest0 = token.slice(prefix.length);
+  const delim = rest0.search(/[/?#]/);
+  const authority = delim === -1 ? rest0 : rest0.slice(0, delim);
+  const rest = delim === -1 ? '' : rest0.slice(delim);
+  const at = authority.lastIndexOf('@');
+  const host = at === -1 ? authority : authority.slice(at + 1);
+  if (host === '') return `${prefix}[redacted]`;
+  if (at === -1 && rest === '') return token;
+  // A lone trailing sentence punctuation mark is not a carrier.
+  if (at === -1 && /^[.,;:]$/.test(rest)) return token;
+  return `${prefix}${host}/[redacted]`;
+}
+
 export function sanitizeErrorText(text: string): string {
   // Bound the regex work first (bughunt-s1): a hostile endpoint
   // could hand back megabytes of error text and every redaction
@@ -47,27 +70,33 @@ export function sanitizeErrorText(text: string): string {
       '[redacted-private-key]',
     )
     .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ')
+    // URL token redaction (A-Z S1): parse the authority by the LAST
+    // '@' before the first path/query/fragment delimiter — a
+    // password containing '@' ("https://user:p@ss@host/v2/<key>")
+    // previously split at the first '@', leaking the password tail
+    // and the whole path. Underscore hosts ("//my_host/v2/<key>")
+    // leaked the protocol-relative form because the host pattern
+    // only allowed [a-z0-9-]. A bare "//word" with no carrier still
+    // passes through, so prose like "// TODO" is untouched.
     .replace(
-      /\b(https?|wss?|ftp):\/\/(?:[^\s/@]+@)?(\[[0-9a-fA-F:]+\](?::\d+)?|[^\s/:?#@]+(?::\d+)?)([/?#][^\s'")\]]*)?/gi,
-      (m: string, scheme: string, host: string, rest?: string) =>
-        rest || m.includes('@') ? `${scheme}://${host}/[redacted]` : m,
+      /\b(https?|wss?|ftp):\/\/[^\s'")]+/gi,
+      (m: string, scheme: string) => redactUrlToken(m, `${scheme}://`),
     )
-    // Single-label hosts too (bug-hunt integration 2026-12-16):
-    // "//localhost:8545/v2/<key>" leaked because the host pattern
-    // required a dot. A bare "//word" with no path/query/userinfo
-    // still passes through unchanged (see the replacer), so prose
-    // like "// TODO" is untouched; only a path/query carrier or
-    // userinfo triggers redaction. Bracketed IPv6 included.
     .replace(
-      /(^|[\s'"(])\/\/(?:[^\s/@]+@)?(\[[0-9a-fA-F:]+\](?::\d+)?|[a-z0-9-]+(?:\.[a-z0-9-]+)*(?::\d+)?)([/?#][^\s'")\]]*)?/gi,
-      (m: string, pre: string, host: string, rest?: string) =>
-        rest || m.includes('@') ? `${pre}//${host}/[redacted]` : m,
+      /(^|[\s'"(])\/\/[^\s'")]+/g,
+      (m: string, pre: string) => `${pre}${redactUrlToken(m.slice(pre.length), '//')}`,
     )
     // Digest carries several credential fields (response=, nonce=);
-    // redacting only the first token leaked the rest, so the whole
-    // header value goes.
-    .replace(/\b(authorization\s*[:=]\s*digest\b)[^]*/gi, '$1 [redacted]')
-    .replace(/\b(authorization\s*[:=]\s*)(?:basic|bearer|token)?\s*\S+/gi, '$1[redacted]')
+    // redacting only the first token leaked the rest. Consume the
+    // comma-separated field list only (A-Z S1): the previous
+    // whole-rest-of-string rule over-redacted every diagnostic
+    // after the header. Bare "Digest response=..." (no
+    // Authorization label) is a credential carrier too.
+    .replace(
+      /\b((?:authorization\s*[:=]\s*)?digest\s+)([A-Za-z][\w-]*\s*=\s*(?:"[^"]*"|'[^']*'|[^\s,]+)(?:(?:\s*,\s*|\s+)[A-Za-z][\w-]*\s*=\s*(?:"[^"]*"|'[^']*'|[^\s,]+))*)/gi,
+      '$1[redacted]',
+    )
+    .replace(/\b(authorization\s*[:=]\s*)(?:basic|bearer|token)?\s*(?!\[redacted\]|digest\s+\[redacted\])\S+/gi, '$1[redacted]')
     // Cookie / Set-Cookie headers carry session credentials verbatim;
     // the whole value (every name=value pair) is a credential carrier.
     .replace(/\b((?:set-)?cookie\s*[:=]\s*)[^\s;]+(?:;\s*[^\s;=]+=[^\s;]*)*/gi, '$1[redacted]')
@@ -104,8 +133,23 @@ export function sanitizeErrorText(text: string): string {
     // leaked every word because the value pattern stopped at the
     // first digit/comma. Each list item may carry an optional
     // "N." / "N)" marker and a trailing comma.
+    // Quoted phrase values and the other phrase labels (A-Z S1):
+    // 'mnemonic: "abandon ability ..."', "seed: abandon ...",
+    // "recovery phrase: ..." and camelCase seedPhrase/recoveryPhrase
+    // all leaked verbatim. A quoted value is consumed whole; the
+    // bare-label "seed" needs a colon/equals separator (prose about
+    // seeds is not a credential), and "<label> is <words>" needs at
+    // least four phrase words so "mnemonic is not set" stays prose.
     .replace(
-      /\b((?:seed[ _-]?phrase|mnemonic(?:[ _-]?phrase)?)(?:\s*[:=]\s*|\s+))(?:(?:\d{1,2}\s*[.)]\s*)?[A-Za-z]{3,},?(?:\s+(?:\d{1,2}\s*[.)]\s*)?[a-z]{3,},?)*|[A-Za-z0-9+/=_-]{3,})/gi,
+      /\b((?:seed[ _-]?phrase|recovery[ _-]?phrase|mnemonic(?:[ _-]?phrase)?|seed)(?:\s*[:=]\s*|\s+))("[^"]*"|'[^']*')/gi,
+      '$1[redacted]',
+    )
+    .replace(
+      /\b((?:seed[ _-]?phrase|recovery[ _-]?phrase|mnemonic(?:[ _-]?phrase)?)\s+is\s+)(?:[A-Za-z]{3,},?\s+){3,}[A-Za-z]{3,},?/gi,
+      '$1[redacted]',
+    )
+    .replace(
+      /\b((?:seed[ _-]?phrase|recovery[ _-]?phrase|mnemonic(?:[ _-]?phrase)?)(?:\s*[:=]\s*|\s+)|seed\s*[:=]\s*)(?:(?:\d{1,2}\s*[.)]\s*)?[A-Za-z]{3,},?(?:\s+(?:\d{1,2}\s*[.)]\s*)?[a-z]{3,},?)*|[A-Za-z0-9+/=_-]{3,})/gi,
       '$1[redacted]',
     )
     .replace(
@@ -128,13 +172,108 @@ export function sanitizeErrorText(text: string): string {
     // Dot-joined labels too (bug-hunt integration 2026-12-16):
     // "api.key: <value>" / '"api.key": "<value>"' leaked because
     // only [_-] joined label parts.
+    // CamelCase labels too (A-Z S1): sessionId / signingKey /
+    // passwordHash leaked because the core label was followed by a
+    // capitalised suffix with no [_.-] separator, so the separator
+    // check failed. signingKey is its own core (bare "key" stays
+    // unlabelled prose), and a known camel suffix (Id/Hash/Key/
+    // Value/Code — not any capitalised tail, so "author:" and
+    // "Authorization:" are not swallowed by the auth core) may
+    // follow any core.
     .replace(
-      /(["']?(?:[A-Za-z0-9]+[_.-])*(?:api[_.-]?key|secretkey|secret|password|passphrase|passwd|token|private[_.-]?key|access[_.-]?key|auth|credential|session)(?:[_.-][A-Za-z0-9]+)*["']?\s*[:=]\s*)("[^"]*"|'[^']*'|\S+)/gi,
+      /(["']?(?:[A-Za-z0-9]+[_.-])*(?:api[_.-]?key|secretkey|secret|password|passphrase|passwd|token|private[_.-]?key|access[_.-]?key|signing[_.-]?key|session[_.-]?id|auth|credential|session|mnemonic|seed[_.-]?phrase|recovery[_.-]?phrase)(?:[_.-][A-Za-z0-9]+|Id|Hash|Key|Value|Code)*["']?\s*[:=]\s*)("[^"]*"|'[^']*'|\S+)/gi,
       '$1[redacted]',
     )
     .replace(/\s+/g, ' ')
     .trim();
   return cleaned.length > 1000 ? `${cleaned.slice(0, 999)}…` : cleaned;
+}
+
+/** True when an object key names a credential carrier (A-Z S1). */
+function isCredentialKey(key: string): boolean {
+  const joined = key.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (
+    joined.includes('apikey') || joined.includes('privatekey') ||
+    joined.includes('signingkey') || joined.includes('seedphrase') ||
+    joined.includes('recoveryphrase') || joined.includes('passwordhash') ||
+    joined.includes('sessionid') || joined.includes('accesstoken') ||
+    joined.includes('refreshtoken') || joined.includes('clientsecret')
+  ) return true;
+  const parts = key
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .split(/[^A-Za-z0-9]+/)
+    .map((part) => part.toLowerCase())
+    .filter(Boolean);
+  return parts.some((part) =>
+    ['secret', 'password', 'passphrase', 'passwd', 'token', 'credential',
+     'credentials', 'session', 'mnemonic', 'cookie', 'authorization', 'auth',
+     'seed'].includes(part),
+  );
+}
+
+/**
+ * Deep-sanitize an untrusted error value before it is attached as
+ * `cause` or embedded in `details` (A-Z S1): sanitizing only the
+ * top-level message left nested credentials reachable verbatim via
+ * `err.cause.data.apiKey`, `details.data = { nested: { password } }`
+ * and friends — and error objects end up in logs. Strings go
+ * through {@link sanitizeErrorText}, credential-labelled keys are
+ * redacted whole, and the walk is bounded (depth, breadth,
+ * cycles, throwing getters) so a hostile error value cannot hang
+ * or crash the sanitizer. SDK-built {@link GasPassError}s pass
+ * through unchanged (their message/details are SDK-constructed);
+ * caller-constructed errors passed directly to a constructor are
+ * the caller's own and are not rewritten there.
+ */
+export function sanitizeErrorValue(
+  value: unknown,
+  depth = 0,
+  seen: Set<object> = new Set(),
+): unknown {
+  if (typeof value === 'string') return sanitizeErrorText(value);
+  if (
+    value === null || value === undefined ||
+    typeof value === 'number' || typeof value === 'boolean' ||
+    typeof value === 'bigint'
+  ) return value;
+  if (typeof value !== 'object') return `[${typeof value}]`;
+  if (value instanceof GasPassError) return value;
+  if (depth > 6) return '[truncated]';
+  if (seen.has(value)) return '[circular]';
+  seen.add(value);
+  try {
+    if (value instanceof Date) return value.toISOString();
+    if (Array.isArray(value)) {
+      return value.slice(0, 100).map((entry) => sanitizeErrorValue(entry, depth + 1, seen));
+    }
+    if (value instanceof Error) {
+      const clean = new Error(sanitizeErrorText(value.message));
+      clean.name = value.name;
+      const cause = (value as { cause?: unknown }).cause;
+      if (cause !== undefined) {
+        (clean as { cause?: unknown }).cause = sanitizeErrorValue(cause, depth + 1, seen);
+      }
+      for (const key of Object.keys(value).slice(0, 100)) {
+        if (key === 'cause') continue;
+        let entry: unknown;
+        try { entry = (value as unknown as Record<string, unknown>)[key]; } catch { continue; }
+        (clean as unknown as Record<string, unknown>)[key] = isCredentialKey(key)
+          ? '[redacted]'
+          : sanitizeErrorValue(entry, depth + 1, seen);
+      }
+      return clean;
+    }
+    const out: Record<string, unknown> = {};
+    for (const key of Object.keys(value).slice(0, 100)) {
+      if (isCredentialKey(key)) { out[key] = '[redacted]'; continue; }
+      let entry: unknown;
+      try { entry = (value as Record<string, unknown>)[key]; } catch { out[key] = '[unreadable]'; continue; }
+      out[key] = sanitizeErrorValue(entry, depth + 1, seen);
+    }
+    return out;
+  } finally {
+    seen.delete(value);
+  }
 }
 
 /** Stable, machine-readable code for every failure the SDK can report. */
@@ -356,7 +495,7 @@ export class GasBoundExceededError extends GasPassError {
 /**
  * The UserOp declares less paymaster gas than the Finding 1 floors
  * (`VALIDATION_GAS_FLOOR` 300k / `POST_OP_GAS_FLOOR` 650k,
- * GasPassPaymaster.sol:439,444): validation could not complete inside
+ * GasPassPaymaster.sol): validation could not complete inside
  * the declared limit, so the op is rejected at validation instead of
  * failing at settlement. The `code` distinguishes which floor was
  * missed (`PM_VERIFICATION_GAS_TOO_LOW` / `PM_POST_OP_GAS_TOO_LOW`).
@@ -602,7 +741,7 @@ type ErrorFactory = (args: readonly unknown[], revertName: string) => GasPassErr
 const fmtWei = (v: unknown): string => (typeof v === 'bigint' ? v.toString() : String(v));
 
 /**
- * `PolicyStatus` enum names (contracts/SponsorshipPolicy.sol:44-49),
+ * `PolicyStatus` enum names (contracts/SponsorshipPolicy.sol),
  * by uint8 value as viem decodes them. Unknown / non-numeric values
  * fall back to the raw value so a malformed revert never throws here.
  */
@@ -737,7 +876,7 @@ const ERROR_MAP: Record<string, ErrorFactory> = {
   // The UserOp declares less paymaster gas than the measured floors
   // (VALIDATION_GAS_FLOOR 300k / POST_OP_GAS_FLOOR 650k); rejected at
   // validation so settlement cannot fail silently. Args per
-  // GasPassPaymaster.sol:439,444: (uint256 declared, uint256 floor).
+  // GasPassPaymaster.sol: (uint256 declared, uint256 floor).
   PmVerificationGasTooLow: (a, n) =>
     new PaymasterGasFloorError(
       `Declared paymaster verification gas ${fmtWei(a[0])} is below the enforced floor ${fmtWei(a[1])} (Finding 1: validation could not complete inside the declared limit, so the op is rejected at validation instead of failing at settlement). Check the SDK's configured paymaster gas floors (PAYMASTER_VERIFICATION_GAS_FLOOR in config.ts) — the SDK clamps bundler estimates up to the floor, so a value below the floor means the config or the estimate predates the fix.`,
@@ -971,16 +1110,16 @@ const ERROR_MAP: Record<string, ErrorFactory> = {
       details: { policyId: a[0] },
       revertName: n,
     }),
-  // Contract declaration (GasPassRegistry.sol:140):
+  // Contract declaration (GasPassRegistry.sol):
   // `error InvalidStatusTransition(bytes32 policyId, PolicyStatus from, string action)`
   // — a[0] is the policy, a[1] the status it is IN, a[2] the attempted
   // action. (Previously read a[2]/a[3]: "from" was the action string
   // and "action" was always undefined.)
   InvalidStatusTransition: (a, n) =>
     new PolicyInactiveError(
-      `Policy ${String(a[0])} cannot move from ${policyStatusName(a[1])}: ${String(a[2])}.`,
+      `Policy ${String(a[0])} cannot move from ${policyStatusName(a[1])}: ${sanitizeErrorText(String(a[2] ?? ''))}.`,
       GasPassErrorCode.POLICY_INACTIVE,
-      { details: { policyId: a[0], from: a[1], action: a[2] }, revertName: n },
+      { details: { policyId: a[0], from: a[1], action: typeof a[2] === 'string' ? sanitizeErrorText(a[2]) : a[2] }, revertName: n },
     ),
   NotSponsorOrAdmin: (a, n) =>
     new NotAuthorizedCallerError(
@@ -1050,9 +1189,32 @@ function matchAaReason(text: string): GasPassError | undefined {
   return factory ? factory(sanitizeErrorText(text)) : undefined;
 }
 
-function tryDecodeRevertData(data: Hex): GasPassError | undefined {
+function tryDecodeRevertData(data: Hex, exactLength = false): GasPassError | undefined {
+  // Odd-length hex is not a byte string (A-Z S1): viem tolerates it
+  // by nibble-padding, which can turn a truncated/foreign blob
+  // into a known selector.
+  if (data.length % 2 !== 0) return undefined;
   try {
     const decoded = decodeErrorResult({ abi: sponsorshipErrorAbi, data });
+    // Exact-length check for FREE-TEXT extraction only (A-Z S1
+    // decode misclassification): a long hex blob found in prose
+    // (calldata, a signature, a hash with trailing bytes) whose
+    // first four bytes coincide with a known error selector
+    // previously decoded as that error, with arguments read out of
+    // the unrelated blob. Real revert data is exactly the
+    // canonical ABI encoding of (error, args), so re-encode and
+    // require the same byte length. Structured revert data (the
+    // input itself, a `data` field, FailedOp inner data) keeps the
+    // historical tolerance for trailing bytes — the intact args
+    // still decode and garbage cannot change them.
+    if (exactLength) {
+      const canonical = encodeErrorResult({
+        abi: sponsorshipErrorAbi,
+        errorName: decoded.errorName,
+        args: decoded.args as readonly unknown[],
+      } as Parameters<typeof encodeErrorResult>[0]);
+      if (canonical.length !== data.length) return undefined;
+    }
     const factory = Object.hasOwn(ERROR_MAP, decoded.errorName)
       ? ERROR_MAP[decoded.errorName]
       : undefined;
@@ -1072,9 +1234,12 @@ function* extractHexData(
   err: unknown,
   depth = 0,
   seen: Set<object> = new Set(),
-): Generator<Hex> {
+): Generator<{ hex: Hex; exactLength: boolean }> {
   if (depth > 6 || err === null || err === undefined) return;
   if (typeof err === 'string') {
+    // A string that IS revert data (structured) vs prose that
+    // merely contains a hex blob (free text, exact-length only).
+    const structured = /^0x[0-9a-fA-F]+$/.test(err.trim());
     const m = err.slice(0, 8192).match(/0x[0-9a-fA-F]{8,}/g);
     if (m) {
       for (const h of m) {
@@ -1084,7 +1249,7 @@ function* extractHexData(
         // misdecode them. Structured `data` fields are still yielded
         // below regardless of length.
         if (h.length === 42 || h.length === 66) continue;
-        yield h as Hex;
+        yield { hex: h as Hex, exactLength: !structured };
       }
     }
     return;
@@ -1105,7 +1270,7 @@ function* extractHexData(
     }
   };
   const data = read('data');
-  if (typeof data === 'string' && data.startsWith('0x')) yield data as Hex;
+  if (typeof data === 'string' && data.startsWith('0x')) yield { hex: data as Hex, exactLength: false };
   const cause = read('cause');
   if (cause !== undefined) yield* extractHexData(cause, depth + 1, seen);
   for (const key of ['details', 'message', 'shortMessage'] as const) {
@@ -1118,7 +1283,8 @@ function* extractHexData(
  * Decode any failure — a viem error, a bundler JSON-RPC error, raw revert
  * data, or a plain message — into the most specific typed {@link GasPassError}.
  * Never throws; unknown failures become a {@link BundlerError} /
- * {@link GasPassError} with code `UNKNOWN_ERROR` and the original error as cause.
+ * {@link GasPassError} with code `UNKNOWN_ERROR` and a deep-sanitized
+ * copy of the original error as cause (nested credentials redacted).
  */
 export function decodeSponsorshipError(err: unknown): GasPassError {
   try {
@@ -1175,8 +1341,8 @@ function decodeSponsorshipErrorInner(err: unknown): GasPassError {
   }
 
   // Raw revert data anywhere in the error (bundler `data`, viem cause chain, message).
-  for (const hex of extractHexData(err)) {
-    const decoded = tryDecodeRevertData(hex);
+  for (const { hex, exactLength } of extractHexData(err)) {
+    const decoded = tryDecodeRevertData(hex, exactLength);
     if (decoded) return decoded;
   }
 
@@ -1186,7 +1352,7 @@ function decodeSponsorshipErrorInner(err: unknown): GasPassError {
 
   // Bundler JSON-RPC errors that carry no revert data.
   if (err instanceof Error) {
-    return new BundlerError(`Bundler / submission failed: ${sanitizeErrorText(message)}`, { cause: err });
+    return new BundlerError(`Bundler / submission failed: ${sanitizeErrorText(message)}`, { cause: sanitizeErrorValue(err) });
   }
-  return new GasPassError(GasPassErrorCode.UNKNOWN_ERROR, `Unknown failure: ${sanitizeErrorText(message)}`, { cause: err });
+  return new GasPassError(GasPassErrorCode.UNKNOWN_ERROR, `Unknown failure: ${sanitizeErrorText(message)}`, { cause: sanitizeErrorValue(err) });
 }

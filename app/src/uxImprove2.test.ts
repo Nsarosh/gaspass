@@ -107,6 +107,8 @@ check('env qualifiers hide only <=760px and only when collapsed',
 check('env axis values are never hidden by the compact rule',
   !/\.env-bar:not\(\.env-expanded\) \.env-(value|label)/.test(css));
 check('demo banner headline stays outside the disclosure',
+  app.indexOf('DEMO ENVIRONMENT — sample data.') >= 0 &&
+  app.indexOf('<details className="banner-more">') >= 0 &&
   app.indexOf('DEMO ENVIRONMENT — sample data.') <
     app.indexOf('<details className="banner-more">'));
 check('demo banner qualifier text is preserved in the DOM',

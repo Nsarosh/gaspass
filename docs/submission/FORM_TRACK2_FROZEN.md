@@ -100,7 +100,7 @@ Zero-spend checks: reserve == remaining quota approves (Decision 0); +1 wei reje
 op4 real target call (unit paymaster, direct handleOps): tx 0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168, I1 wei-exact
 op5 real target call (full-stack unit, registered scoped grant, direct handleOps): tx 0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1, I1 wei-exact
 op6 self-hosted bundler (2026-12-13): bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c, block 34,537,038, success=true, sender spent 0; no public Atlantic bundler
-Counts: Foundry 1,954/0/0, SDK 1,030/1,030, app 1,897/1,897, detector 397/397, monitor 76/76. Verify: ./judge-repro.sh (Node >= 20.19) from a fresh clone; one-page map docs/EVIDENCE_MAP.md; limits docs/LIMITATIONS.md
+Counts: Foundry 1,954/0/0, SDK 1,050/1,050, app 1,907/1,907, detector 403/403, monitor 76/76. Verify: ./judge-repro.sh (Node >= 20.19) from a fresh clone; one-page map docs/EVIDENCE_MAP.md; limits docs/LIMITATIONS.md
 ```
 
 Limitations (short):

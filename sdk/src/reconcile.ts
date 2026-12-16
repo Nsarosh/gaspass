@@ -529,6 +529,77 @@ export function reconcileReceipt(input: ReconcileInput): ReconcileResult {
     return finish(checks, { transactionHash: null, userOpHash: null, receiptStatus: null, success: null }, false);
   }
 
+  // Unknown-key typo guard (A-Z S1): closed SDK shapes only —
+  // input/submission/options/requirements/accounting. A typo such
+  // as requirements { accouting: true } or input { accouting: ... }
+  // was silently dropped, so the requirement/evidence vanished and
+  // the verdict could still be 'reconciled'. Raw evidence shapes
+  // (bundler claim, chain receipt, logs/events) legitimately carry
+  // extra RPC fields and are NOT guarded here.
+  const unknownKeys = (
+    obj: Record<string, unknown>,
+    label: string,
+    allowed: readonly string[],
+  ): void => {
+    for (const key of Object.keys(obj)) {
+      if (!allowed.includes(key)) {
+        add(
+          'options.shape',
+          'fail',
+          `${label} has unknown key "${key}" (allowed: ${allowed.join(', ')}); refusing to silently ignore it — check for a typo.`,
+        );
+      }
+    }
+  };
+  unknownKeys(input as unknown as Record<string, unknown>, 'input', [
+    'submission', 'bundler', 'chainReceipt', 'accounting', 'options',
+  ]);
+  unknownKeys(input.submission as unknown as Record<string, unknown>, 'submission', [
+    'kind', 'userOpHash', 'transactionHash', 'sender', 'nonce', 'outcome',
+    'expectedSuccess', 'expectedReceiptStatus', 'expectedReserveWei',
+    'expectedQuotaDebitWei',
+  ]);
+  if (isRecord(input.options)) {
+    unknownKeys(input.options as unknown as Record<string, unknown>, 'options', [
+      'requirements', 'expectedEventNames', 'expectedLogTopics',
+      'expectedLogAddresses', 'quotaDebitSource',
+    ]);
+    if (isRecord(input.options.requirements)) {
+      unknownKeys(
+        input.options.requirements as unknown as Record<string, unknown>,
+        'options.requirements',
+        ['chainReceipt', 'logs', 'bundlerLogs', 'accounting', 'settlement'],
+      );
+    }
+  }
+  if (isRecord(input.accounting)) {
+    unknownKeys(input.accounting as unknown as Record<string, unknown>, 'accounting', [
+      'quotaBeforeWei', 'quotaAfterWei', 'expectedQuotaDebitWei', 'reserveWei',
+      'senderBalanceBeforeWei', 'senderBalanceAfterWei', 'expectedSenderDeltaWei',
+      'sponsorBalanceBeforeWei', 'sponsorBalanceAfterWei', 'expectedSponsorDeltaWei',
+      'feeWei', 'settlements', 'i1',
+    ]);
+    if (isRecord(input.accounting.i1)) {
+      unknownKeys(input.accounting.i1 as unknown as Record<string, unknown>, 'accounting.i1', [
+        'actualGasCostWei', 'actualGasCost', 'unspentReserveWei',
+        'basePortionWei', 'settledCostWei', 'settledCost',
+      ]);
+    }
+    if (Array.isArray(input.accounting.settlements)) {
+      for (const entry of input.accounting.settlements) {
+        if (isRecord(entry)) {
+          // ReconcileSettlementInput + SpendSettlement fields.
+          unknownKeys(entry as unknown as Record<string, unknown>, 'accounting.settlements[]', [
+            'userOpHash', 'transactionHash', 'user', 'mode',
+            'actualGasCostWei', 'actualGasCost', 'streamPortionWei', 'streamPortion',
+            'basePortionWei', 'basePortion', 'postOpGasReserveCostWei',
+            'postOpGasReserveCost', 'settledCostWei', 'policyId', 'blockNumber',
+          ]);
+        }
+      }
+    }
+  }
+
   const submission = input.submission as unknown as Record<string, unknown>;
   const bundler = isRecord(input.bundler) ? (input.bundler as unknown as Record<string, unknown>) : null;
   const chain = isRecord(input.chainReceipt) ? (input.chainReceipt as unknown as Record<string, unknown>) : null;
@@ -1181,10 +1252,41 @@ export function reconcileReceipt(input: ReconcileInput): ReconcileResult {
       if (expectedDebit.kind === 'missing') expectedDebit = parseWei(accounting['reserveWei']);
     }
     if (expectedDebit.kind === 'missing' && options.quotaDebitSource !== undefined && allSettlements.length > 0) {
-      const s = allSettlements[0] as unknown as Record<string, unknown>;
-      if (options.quotaDebitSource === 'basePortion') expectedDebit = parseWei(field(s, 'basePortionWei', 'basePortion'));
-      else if (options.quotaDebitSource === 'settledCost') expectedDebit = settledCostOf(s);
-      else expectedDebit = parseWei(accounting['reserveWei']);
+      if (options.quotaDebitSource === 'reserve') {
+        expectedDebit = parseWei(accounting['reserveWei']);
+      } else {
+        // Consensus derivation (A-Z S1): deriving from
+        // allSettlements[0] only made the expected debit depend on
+        // source ordering — a shell accounting record first hid a
+        // decoded settlement's amount (derivation missing, quota
+        // check flattered), and a derived settledCost that
+        // disagreed with another source's explicit settledCost was
+        // never compared. Every settlement that carries the source
+        // quantity must agree; disagreement is malformed evidence.
+        const derived: Array<Parsed<bigint>> = allSettlements.map((entry) => {
+          const s = entry as unknown as Record<string, unknown>;
+          return options.quotaDebitSource === 'basePortion'
+            ? parseWei(field(s, 'basePortionWei', 'basePortion'))
+            : settledCostOf(s);
+        });
+        const values = derived.filter(
+          (d): d is { kind: 'value'; value: bigint } => d.kind === 'value',
+        );
+        if (derived.some((d) => d.kind === 'invalid')) {
+          expectedDebit = INVALID;
+        } else if (values.length > 0 && values.some((d) => d.value !== values[0]!.value)) {
+          add(
+            'accounting.quota-derivation',
+            'fail',
+            `Derived expected quota debit (${options.quotaDebitSource}) disagrees across settlement sources; one settlement cannot debit two amounts.`,
+            values[0]!.value.toString(),
+            values.find((d) => d.value !== values[0]!.value)!.value.toString(),
+          );
+          expectedDebit = INVALID;
+        } else if (values.length > 0) {
+          expectedDebit = values[0]!;
+        }
+      }
     }
     if (expectedDebit.kind === 'invalid' || (expectedDebit.kind === 'value' && expectedDebit.value < 0n)) {
       add('accounting.quota-delta', 'fail', 'Expected quota debit is malformed or negative.');

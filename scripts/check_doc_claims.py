@@ -33,7 +33,8 @@ Checks, offline, from the repo root:
    sponsor-audit step, `+ 3`
    doctor preview-parity step and a further `+ 5` audit-fix S3
    step in the recount chain to the 981 step (the chain then
-   continues to the current 999 headline) — `884 + 27` alone
+   continues via 999 to the current 1,030 headline) — `884 + 27`
+   alone
    (or missing a later step) under that headline
    (911/919/939/961/964/968/973/976 != 981)
    slipped past check 5 because the addends are not parenthesised
@@ -54,8 +55,8 @@ Checks, offline, from the repo root:
     scripts/counts-manifest.json lockedWei against
     deployments/native-sponsor.json fundingLockedWei (spent
     0.001048%, remaining 99.99895% at the 21-tx total; the
-    13-tx-era 0.00065% / 99.99935% pair fails); the current 999 SDK suite is
-    never paired with an old file count (53 files; dated
+    13-tx-era 0.00065% / 99.99935% pair fails); the current 1,030 SDK
+    suite is never paired with an old file count (53 files; dated
     911/919 recounts at 50 files, the 939 recount at 51 files and
     the 976 recount at 52 files stay legitimate history);
     README carries exactly one H1 title (the summary + full
@@ -86,6 +87,16 @@ Checks, offline, from the repo root:
     AI Intelligence Suite) fails. Bundle copies of claims.json,
     TEST_EVIDENCE.md and native-sponsor.json must match their
     sources byte-for-byte.
+13. Superseded SDK suite count (2026-12-16 A-Z S3): repo and
+    published npm v0.1.35 suite are both 1,030/1,030, so any
+    "999/999" in current-facing docs (judge docs, current bundle
+    mirrors, shipped SDK guides, docs/SOCIAL_PREVIEW.md) fails
+    unless its immediate context labels it history (the v0.1.33 /
+    v0.1.34 published suite, "then", recount/history). The literal
+    STALE tokens only caught headline forms ("SDK 999/999"); the
+    table cell "| 999/999 |", "999/999 published suite",
+    "`gaspass-sdk@0.1.35` suite 999/999" and the counts-list form
+    "+ 999/999 +" all passed while stale.
 
 Exit 0 = pass, 1 = fail (each failure printed). No network, no writes.
 """
@@ -438,23 +449,27 @@ STALE = [
     "SDK **981/981**",             # ditto, headline form
     "same 981",                    # ditto
     "SDK 981 / app 1,880 are",     # current headline is SDK 982 / app 1,887 (bug-hunt recount); "were" form stays legitimate history
-    "982/982",                     # SDK is 999/999 (bug-hunt 2026-12-16 10:30, +5 regressions); plain 982 stays legitimate as labelled recount history
+    "982/982",                     # SDK was 999/999 then (bug-hunt 2026-12-16 10:30, +5 regressions), now 1,030/1,030; plain 982 stays legitimate as labelled recount history
     "SDK 982",                     # ditto, headline form; dated "SDK 982 was" recount history is not in judge docs
-    "1,887/1,887",                 # app is 1,897/1,897 (bug-hunt 2026-12-16 10:30, +3 checks); plain 1,887 stays legitimate as labelled recount history
+    "1,887/1,887",                 # app is 1,907/1,907 (bug-hunt 2026-12-16 10:30, +3 checks); plain 1,887 stays legitimate as labelled recount history
     "app 1,887",                   # ditto, headline form
     "+1 repo-only",                # published 981 vs repo 991 is +18 repo-only (bug-hunt 2026-12-16 10:30)
-    "986/986",                     # SDK is 999/999 (bug-hunt 2026-12-16 10:30); plain 986 stays legitimate as the labelled recount step
-    "1,892/1,892",                 # app is 1,897/1,897 (bug-hunt 2026-12-16 10:30); plain 1,892 stays legitimate as the labelled recount step
-    "395/395",                     # detector is 397/397 (bug-hunt 2026-12-16 10:30)
+    "986/986",                     # SDK was 999/999 then (bug-hunt 2026-12-16 10:30), now 1,030/1,030; plain 986 stays legitimate as the labelled recount step
+    "1,892/1,892",                 # app is 1,907/1,907 (bug-hunt 2026-12-16 10:30); plain 1,892 stays legitimate as the labelled recount step
+    "395/395",                     # detector is 403/403 (bug-hunt 2026-12-16 10:30)
     "72/72",                       # monitor is 76/76 (bug-hunt 2026-12-16 10:30)
-    "991/991",                     # SDK is 999/999 (fix-all reconcile +8, 2026-12-16); plain 991 stays legitimate as labelled recount history
+    "991/991",                     # SDK was 999/999 then (fix-all reconcile +8, 2026-12-16), now 1,030/1,030; plain 991 stays legitimate as labelled recount history
     "+10 repo-only",               # published 981 vs repo 999 is +18 repo-only (fix-all 2026-12-16)
-    "1,895/1,895",                 # app is 1,897/1,897 (fix-all +2, 2026-12-16)
-    "396/396",                     # detector is 397/397 (fix-all hex-whitespace +1, 2026-12-16)
-    "+18 repo-only",               # gap closed by npm v0.1.35 publish (999 = repo, 2026-12-16)
-    "SDK 999/999",                 # repo SDK is 1,030/1,030 (bug-hunt integration 2026-12-16, published in v0.1.35); published v0.1.35 suite 999/999 stays legitimate when labelled published
+    "1,895/1,895",                 # app is 1,907/1,907 (fix-all +2, 2026-12-16)
+    "396/396",                     # detector is 403/403 (fix-all hex-whitespace +1, 2026-12-16)
+    "+18 repo-only",               # gap closed by npm v0.1.33 publish (999 = repo then; 1,030 = repo at v0.1.35, 2026-12-16)
+    "SDK 999/999",                 # repo SDK is 1,030/1,030 (bug-hunt integration 2026-12-16, published in v0.1.35); plain 999 stays legitimate as the v0.1.33/v0.1.34 published suite / labelled recount step (check 13)
     "SDK **999/999**",             # ditto, headline form
-    "999/999 (53 files",           # current repo suite is 1,030/1,030 (55 files); plain 999 stays legitimate as the published suite / labelled recount step
+    "999/999 (53 files",           # current repo suite is 1,050/1,050 (56 files); plain 999 stays legitimate as the v0.1.33/v0.1.34 published suite / labelled recount step
+    "| 999/999 |",                 # bare table-cell form (EVALUATOR_CHECKLIST SDK-suite row, A-Z S3 2026-12-16); check 13 covers the other bare forms
+    "999/999 published suite",     # reversed published form (FAQ/PREFLIGHT_CLI, A-Z S3); published v0.1.35 suite is 1,030/1,030
+    "+ 999/999 +",                 # counts-list form (submission README index, A-Z S3)
+    "(999 repo = published)",      # unscoped equality form (sdk/README reconcile line mislabelled v0.1.35, A-Z S3); "(999 repo = published then)" stays legitimate history
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately
@@ -1111,6 +1126,41 @@ def main():
 
     if "detector/monitor/tests       # 76 tests" not in read("docs/QUICKSTART.md"):
         failures.append("QUICKSTART monitor count is not 76 tests")
+
+    # Superseded SDK suite count (check 13). Current-facing set:
+    # judge docs + current bundle mirrors (evidence/ excluded as
+    # dated records) + shipped SDK guides (CHANGELOG.md is the
+    # history record) + the social-preview prep note, which states
+    # the card's counts as current. A "999/999" survives only with
+    # a history label in its immediate context: the v0.1.33/v0.1.34
+    # version just before it, or "then"/recount/history just after.
+    if counts_manifest.get("sdkTests") != 999:
+        current_facing = list(dict.fromkeys(
+            JUDGE_DOCS
+            + [rel for rel in bundle_current
+               if not rel.startswith("submission-bundle/evidence/")]
+            + [rel for rel in shipped_guides
+               if not rel.endswith("CHANGELOG.md")]
+            + ["docs/SOCIAL_PREVIEW.md"]
+        ))
+        for rel in current_facing:
+            if not os.path.exists(os.path.join(ROOT, rel)):
+                continue
+            text = normalized(rel)
+            for m in re.finditer(r"999/999", text):
+                before = text[max(0, m.start() - 40):m.start()]
+                after = text[m.end():m.end() + 80]
+                if re.search(r"v?0\.1\.3[34]\b", before) or re.search(
+                    r"\bthen\b|recount|history|superseded", after, re.I
+                ):
+                    continue
+                failures.append(
+                    f"superseded SDK suite count in {rel}: '999/999' "
+                    f"without a history label (repo and published "
+                    f"npm v0.1.35 suite are both 1,030/1,030; label "
+                    f"v0.1.33/v0.1.34 history as such): "
+                    f"{text[max(0, m.start() - 60):m.end() + 60]!r}"
+                )
 
     if failures:
         print("doc-claims gate: FAIL")

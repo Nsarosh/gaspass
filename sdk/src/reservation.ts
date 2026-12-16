@@ -121,7 +121,7 @@ import {
   assertTransactionHash,
 } from './validation.js';
 
-/** Contract maximum reservation lifetime (SponsorshipReservation.sol:190). */
+/** Contract maximum reservation lifetime (SponsorshipReservation.sol). */
 export const MAX_RESERVATION_TTL_SECONDS = 3600;
 /** Default reservation lifetime: matches the paymaster's default validityWindow (900 s). */
 export const DEFAULT_RESERVATION_TTL_SECONDS = 900;

@@ -29,7 +29,12 @@
  *   code is reported verbatim with no invented meaning.
  */
 
+import { readBoundedJson, type BoundedBodyResponse } from './boundedBody.ts';
+
 export const INSPECTOR_CHAIN_ID = 688689;
+/** Cap on one JSON-RPC response body (eth_getCode is the largest
+ * legitimate reply; anything near this is a broken/hostile RPC). */
+export const INSPECTOR_MAX_RPC_RESPONSE_BYTES = 1_000_000;
 
 export interface InspectorInput {
   sponsor: string;
@@ -329,7 +334,7 @@ export function decodePreview(
 export type InspectorFetch = (
   url: string,
   init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal },
-) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>;
+) => Promise<{ ok: boolean; status: number } & BoundedBodyResponse>;
 
 export interface InspectorFetchResult {
   reads: InspectorReads;
@@ -374,7 +379,10 @@ export async function fetchInspectorReads(
         signal: controller.signal,
       });
       if (!res.ok) throw new Error(`http ${res.status}`);
-      const payload = (await res.json()) as { result?: unknown; error?: unknown };
+      // Bounded download: never res.json() an unbounded RPC body.
+      const payload = (await readBoundedJson(
+        res, INSPECTOR_MAX_RPC_RESPONSE_BYTES,
+      )) as { result?: unknown; error?: unknown };
       if (payload === null || typeof payload !== 'object' || 'error' in payload && payload.error) {
         throw new Error('rpc error');
       }

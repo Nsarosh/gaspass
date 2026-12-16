@@ -242,8 +242,15 @@ export function formatNativeSponsoredTxVerification(
     !(verification.executionStatus === null || verification.executionStatus === '0x0' || verification.executionStatus === '0x1') ||
     !(verification.senderDeltaWei === null || typeof verification.senderDeltaWei === 'bigint') ||
     !Array.isArray(verification.checks) ||
+    // Empty-checks guard (A-Z S1): checks: [] derived 'verified'
+    // from no evidence; id/detail rendered verbatim (forging).
+    verification.checks.length === 0 ||
     verification.checks.some(
-      (c) => c === null || typeof c !== 'object' || !['pass', 'fail', 'unknown'].includes(c.status),
+      (c) =>
+        c === null || typeof c !== 'object' ||
+        !['pass', 'fail', 'unknown'].includes(c.status) ||
+        typeof c.id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(c.id) ||
+        typeof c.detail !== 'string' || /[\u0000-\u001f\u007f]/.test(c.detail),
     )
   ) {
     throw new ValidationError('formatNativeSponsoredTxVerification expects a well-formed verification; refusing to render it.');

@@ -162,6 +162,7 @@ check('hash search while already on Transaction Explorer is consumed',
   layout.includes('requestTxLookupPrefill(hex)') &&
   explorer.includes('TX_HASH_PREFILL_EVENT') && explorer.includes('consumeTxLookupPrefill()'));
 check('bottom bar sits outside the inert main-wrap so More can close its drawer',
+  layout.indexOf('</main>') >= 0 &&
   layout.indexOf('<nav className="bottom-nav"') > layout.indexOf('</main>') &&
   layout.slice(layout.indexOf('</main>'), layout.indexOf('<nav className="bottom-nav"')).includes('</div>') &&
   layout.includes('onClick={() => { onNavigate(item.id); onCloseMobile(); }}'));

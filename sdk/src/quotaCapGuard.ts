@@ -304,7 +304,16 @@ export function formatQuotaCapChange(a: QuotaCapChangeAssessment): string {
     !['safe', 'exhausted-on-set', 'binds-live-reservations', 'verify-unreserved-spend', 'loosening', 'unknown', 'no-change'].includes(a.verdict) ||
     a.safeToSet !== (a.verdict === 'safe') ||
     !(a.headroomAfterWei === null || typeof a.headroomAfterWei === 'bigint') ||
-    !Array.isArray(a.warnings)
+    !Array.isArray(a.warnings) ||
+    // Rendered-field guard (A-Z S1): level/warnings rendered
+    // verbatim into a one-line summary — newline/comma forging —
+    // and 'safe' beside a negative headroom is a contradiction
+    // (safe means proposed covers spent + committed).
+    /[\u0000-\u001f\u007f]/.test(a.level) ||
+    !a.warnings.every(
+      (w) => typeof w === 'string' && !/[\u0000-\u001f\u007f]/.test(w),
+    ) ||
+    (a.verdict === 'safe' && a.headroomAfterWei !== null && a.headroomAfterWei < 0n)
   ) {
     throw new ValidationError('formatQuotaCapChange expects a well-formed assessment; refusing to render it.');
   }

@@ -25,6 +25,7 @@ import {
   decodeSponsorshipError,
   GasPassErrorCode,
   sanitizeErrorText,
+  sanitizeErrorValue,
   UserOpTimeoutError,
   type GasPassError,
 } from './errors.js';
@@ -486,13 +487,22 @@ export function classifyBundlerError(error: unknown): BundlerErrorClassification
   if (httpStatus === 429) {
     return { category: 'rate-limited', retryable: true, aaCode, rpcCode, retryAfterMs };
   }
+  if (httpStatus === 408) {
+    // Request timeout: a proxy/bundler gave up waiting — for a send
+    // the op may already have been accepted (ambiguousSubmission
+    // on the thrown error governs re-submit, never this flag).
+    return { category: 'internal', retryable: true, aaCode, rpcCode, retryAfterMs };
+  }
   if (httpStatus !== null && httpStatus >= 500) {
     return { category: 'internal', retryable: true, aaCode, rpcCode, retryAfterMs };
   }
   if (detailRetryable !== null) {
     return { category: 'unknown', retryable: detailRetryable, aaCode, rpcCode, retryAfterMs };
   }
-  if (/\brate.?limit|too many requests\b/i.test(text)) {
+  // Word boundaries both sides (A-Z S1): the old /rate.?limit/
+  // fired inside "separate limit" / "corporate limited",
+  // classifying an unrelated rejection as retryable throttling.
+  if (/\brate[-\s]?limit(?:ed|ing)?\b|\btoo many requests\b/i.test(text)) {
     return { category: 'rate-limited', retryable: true, aaCode, rpcCode, retryAfterMs };
   }
   return { category: 'unknown', retryable: false, aaCode, rpcCode, retryAfterMs };
@@ -657,6 +667,14 @@ export class BundlerClient {
     // re-submitting. Read/estimate calls are idempotent, so their
     // transport failures are definite.
     const ambiguous = method === 'eth_sendUserOperation';
+    // HTTP statuses that cannot prove a send was refused (A-Z S1):
+    // 5xx (proxy/server failure), 408 (a proxy timed out waiting —
+    // the bundler may have accepted the op) and 429 (throttling may
+    // be answered by a gateway AFTER forwarding, or by the bundler
+    // after mempool admission). Treating 408/429 as definite
+    // rejections invited a blind re-submit of an accepted op.
+    const ambiguousHttpStatus = (status: number): boolean =>
+      ambiguous && (status >= 500 || status === 408 || status === 429);
     // Serialize BEFORE the transport try (deep hunt): a circular /
     // bigint params value throws locally, nothing was sent, so it
     // is a definite failure — previously it was reported as an
@@ -694,7 +712,7 @@ export class BundlerClient {
         timedOut
           ? `Bundler at ${displayUrl} did not answer ${method} within ${this.requestTimeoutMs} ms.${ambiguous ? ' The UserOp may already have been accepted — check for its receipt before re-submitting; do not treat this as a rejection.' : ''}`
           : `Could not reach the bundler at ${displayUrl} (${method}). Check that your self-hosted bundler (Rundler/Alto) is running and the URL is correct — there is no public bundler for Pharos Atlantic.${ambiguous ? ' The UserOp may already have been accepted — check for its receipt before re-submitting; do not treat this as a rejection.' : ''}`,
-        { cause, ambiguousSubmission: ambiguous, details: { method, timedOut } },
+        { cause: sanitizeErrorValue(cause), ambiguousSubmission: ambiguous, details: { method, timedOut } },
       );
     }
     if (res.type === 'opaqueredirect' || (res.status >= 300 && res.status < 400)) {
@@ -730,10 +748,10 @@ export class BundlerClient {
           details: {
           status: res.status,
           method,
-          retryable: res.status === 429 || res.status >= 500,
+          retryable: res.status === 429 || res.status === 408 || res.status >= 500,
           retryAfterMs: parseRetryAfterMs(res.headers?.get?.('retry-after')),
         },
-          ambiguousSubmission: ambiguous && res.status >= 500,
+          ambiguousSubmission: ambiguousHttpStatus(res.status),
         });
       }
       throw new BundlerError(`Bundler at ${displayUrl} returned non-JSON for ${method}.`, {
@@ -768,10 +786,10 @@ export class BundlerClient {
         details: {
           status: res.status,
           method,
-          retryable: res.status === 429 || res.status >= 500,
+          retryable: res.status === 429 || res.status === 408 || res.status >= 500,
           retryAfterMs: parseRetryAfterMs(res.headers?.get?.('retry-after')),
         },
-        ambiguousSubmission: ambiguous && res.status >= 500,
+        ambiguousSubmission: ambiguousHttpStatus(res.status),
       });
     }
     if (rpc.error !== undefined) {
@@ -779,12 +797,12 @@ export class BundlerClient {
       // or inside the message). Decode it into a typed error first.
       // An explicit JSON-RPC error is a DEFINITE rejection even for
       // eth_sendUserOperation (the bundler answered and refused) —
-      // EXCEPT over HTTP 5xx (bughunt 2026-12-12): a proxy/server
+      // EXCEPT over HTTP 5xx/408 (bughunt 2026-12-12, A-Z S1): a proxy/server
       // failure synthesizing an error body cannot prove the bundler
       // refused the op, so a send stays ambiguous and the caller
       // must not mark the reservation failed / re-submit blindly.
       const decoded = decodeBundlerError(rpc.error, method);
-      if (ambiguous && res.status >= 500) {
+      if (ambiguous && (res.status >= 500 || res.status === 408)) {
         throw new BundlerError(
           `Bundler at ${displayUrl} answered HTTP ${res.status} for ${method} (${sanitizeErrorText(decoded.message)}). The UserOp may already have been accepted — check for its receipt before re-submitting; do not treat this as a rejection.`,
           {
@@ -804,7 +822,7 @@ export class BundlerClient {
         // error as cause, but the retry verdict + Retry-After hint
         // must reach the caller instead of being discarded.
         throw new BundlerError(
-          `Bundler at ${displayUrl} answered HTTP 429 for ${method} (${sanitizeErrorText(decoded.message)}).`,
+          `Bundler at ${displayUrl} answered HTTP 429 for ${method} (${sanitizeErrorText(decoded.message)}).${ambiguous ? ' The UserOp may already have been accepted — check for its receipt before re-submitting; do not treat this as a rejection.' : ''}`,
           {
             details: {
               method,
@@ -814,7 +832,10 @@ export class BundlerClient {
               retryAfterMs: parseRetryAfterMs(res.headers?.get?.('retry-after')),
             },
             cause: decoded,
-            ambiguousSubmission: false,
+            // A 429 on a SEND is ambiguous (A-Z S1, see
+            // ambiguousHttpStatus): retryable throttling for reads,
+            // never proof the op was refused.
+            ambiguousSubmission: ambiguous,
           },
         );
       }
@@ -1284,12 +1305,14 @@ export function decodeBundlerError(error: unknown, method: string): GasPassError
       return new BundlerError(`Bundler ${method} failed: ${sanitizeErrorText(error.message)}`, {
         details: {
           rpcCode: error.code,
-          data: typeof error.data === 'string' ? sanitizeErrorText(error.data) : error.data,
+          // Deep sanitize (A-Z S1): object-shaped data previously
+          // passed through verbatim, nested credentials included.
+          data: sanitizeErrorValue(error.data),
           category: classification.category,
           retryable: classification.retryable,
           aaCode: classification.aaCode,
         },
-        cause: error,
+        cause: sanitizeErrorValue(error),
       });
     }
     return decoded;

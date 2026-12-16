@@ -28,6 +28,7 @@ const claimIndex = read('./data/claimIndex.ts');
 const developerHub = read('./screens/DeveloperHub.tsx');
 const sdkReference = read('./data/sdkReference.ts');
 const charts = read('./components/charts.tsx');
+const heroV3 = read('./components/HeroV3.tsx');
 
 let passed = 0;
 let failed = 0;
@@ -74,7 +75,17 @@ check('micro-label floor is 11px', css.includes('.env-label,.first-proof-grid dt
    the first screen (tq-s2 deduplicated the old proof strip). */
 check('checklist not rendered by App before the screen h1', !app.includes('<JudgeChecklist'));
 check('checklist collapsed below the fold, after the h1 (tq-s2: proof strip deduplicated into KPI/verdict)',
-  overview.indexOf('<h1>Overview</h1>') < overview.indexOf('tq-kpis') &&
+  // Bug-hunt 2026-12-16: this check was vacuous — it ordered
+  // '<h1>Overview</h1>', which does not exist in Overview.tsx
+  // (indexOf -1 is < every real index, so it always passed). The
+  // real h1 is HeroV3's v3-title, rendered first in Overview;
+  // assert that structure with every needle required present.
+  (heroV3.match(/<h1[\s>]/g) ?? []).length === 1 &&
+  heroV3.includes('<h1 className="v3-title">') &&
+  overview.indexOf('<HeroV3 />') >= 0 &&
+  overview.indexOf('tq-kpis') >= 0 &&
+  overview.indexOf('<JudgeChecklist') >= 0 &&
+  overview.indexOf('<HeroV3 />') < overview.indexOf('tq-kpis') &&
   overview.indexOf('tq-kpis') < overview.indexOf('<JudgeChecklist') &&
   overview.includes('premium-checklist'));
 
@@ -200,6 +211,7 @@ check('scrollable-table scan never overwrites a pre-existing label',
   !app.includes("if (!el.getAttribute('aria-label') || ours)"));
 check('policy change-summary table scrolls inside its card on mobile',
   policies.includes('<div className="table-wrap">') &&
+  policies.indexOf('data table-compact') >= 0 &&
   policies.indexOf('table-wrap') < policies.indexOf('data table-compact') &&
   // Bug-hunt integration QA 2026-12-16: 390px overview overflowed to
   // 409px (nowrap UNKNOWN pill + table-wrap bleed in .tq-ops).

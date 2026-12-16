@@ -111,9 +111,14 @@ describe('forecast invariants (property)', () => {
         expect(f.projectedExhaustionAtSeconds).toBe(NOW + f.runwaySeconds!);
       }
 
-      // Ops remaining floors against the expected cost.
+      // Ops remaining floors against the conservative cost basis:
+      // the larger of expected and observed mean cost (A-Z S1 —
+      // a cheaper expected cost must not overstate ops vs history).
       expect(f.opsRemaining).not.toBeNull();
-      const cost = input.expectedCostPerOpWei;
+      const cost =
+        f.meanCostPerOpWei !== null && f.meanCostPerOpWei > input.expectedCostPerOpWei
+          ? f.meanCostPerOpWei
+          : input.expectedCostPerOpWei;
       expect(f.opsRemaining! * cost).toBeLessThanOrEqual(f.effectiveAvailableWei);
       expect(f.effectiveAvailableWei).toBeLessThan((f.opsRemaining! + 1n) * cost);
 

@@ -424,6 +424,20 @@ export class LiveAdapter implements GasPassAdapter {
       onSettled: (c) => {
         for (const listener of this.connectionListeners) listener(c);
       },
+      onError: (err) => {
+        // Background retry rejected: push an honest disconnected
+        // state at once instead of leaving the shell on the
+        // "retry in progress" pending value until the next poll.
+        const state: ConnectionState = {
+          status: 'disconnected',
+          rpcUrl: redactRpcUrl(this.cfg.rpcUrl),
+          lastError:
+            `RPC background retry failed (${redactRpcUrl(this.cfg.rpcUrl)}): ` +
+            `${(sanitizeAdapterErrorText(err instanceof Error ? err.message : String(err))).replace(/https?:\/\/[^\s]+/gi, '[url-redacted]').slice(0, 200)}`,
+          checkedAt: new Date(),
+        };
+        for (const listener of this.connectionListeners) listener(state);
+      },
       isHealthy: (c) => c.status === 'connected',
       pendingValue: () => ({
         status: 'disconnected',

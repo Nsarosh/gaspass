@@ -57,8 +57,8 @@ export const ENTRYPOINT_V07_ADDRESS = '0x0000000071727De22E5E9d8BAf0edAc6f37da03
 /**
  * Paymaster gas floors — SINGLE SOURCE OF TRUTH on the SDK side.
  * Must match `GasPassPaymaster.VALIDATION_GAS_FLOOR` /
- * `POST_OP_GAS_FLOOR` (contracts/GasPassPaymaster.sol:340,366), enforced
- * by `_checkGasBoundAndCost` (:1053–1058). Measured reality
+ * `POST_OP_GAS_FLOOR` (contracts/GasPassPaymaster.sol), enforced
+ * by `_checkGasBoundAndCost`. Measured reality
  * (docs/GAS_REPORT.md): validation worst path 213,558–246,683 gas,
  * postOp worst path 426,181–540,810 gas — Phase 8.4 (F-GAS-1,
  * FIXED): the combined worst postOp path (entitlement + stream split
@@ -85,11 +85,11 @@ export const PAYMASTER_POST_OP_GAS_FLOOR = 650_000n;
  * validityWindowSeconds` when it builds a UserOp, so the window must
  * satisfy the same bounds the paymaster enforces on its own
  * `validityWindow` immutable at deploy
- * (contracts/GasPassPaymaster.sol:576: 60..3600 s) — below 60 s a
+ * (contracts/GasPassPaymaster.sol: 60..3600 s) — below 60 s a
  * bundler rejects the op as expiring too soon, above 3600 s the anchor
  * outlives every reservation TTL the SDK will issue. Default 900 s
  * matches the paymaster's deploy default
- * (scripts/DeployGasPass.s.sol:203) and the reservation TTL default.
+ * (scripts/DeployGasPass.s.sol) and the reservation TTL default.
  */
 export const DEFAULT_VALIDITY_WINDOW_SECONDS = 900;
 /** Shortest caller-supplied authorization validity window the paymaster accepts, seconds. */
@@ -185,7 +185,7 @@ export interface GasPassInitConfig {
    * anchor (Phase 8.3, R1): the SDK sets
    * `validUntil = chainNow + validityWindowSeconds` when it builds a
    * UserOp. Default: 900 s. Must be an integer in 60..3600 (the
-   * paymaster's own deploy bounds, GasPassPaymaster.sol:576). The
+   * paymaster's own deploy bounds, GasPassPaymaster.sol). The
    * paymaster clamps the anchor down to every stored expiry
    * (policy / auth / token / stream end) and the EntryPoint enforces
    * the clamped value (AA32) at inclusion — the window bounds the
@@ -358,6 +358,28 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
   }
   const registryAddress = assertNonZeroAddress(sponsorshipProvider.registryAddress, 'sponsorshipProvider.registryAddress');
   const paymasterAddress = assertNonZeroAddress(sponsorshipProvider.paymasterAddress, 'sponsorshipProvider.paymasterAddress');
+  // Distinct-role addresses (A-Z S1): registry == paymaster (or
+  // either == EntryPoint/account) is always a copy-paste config
+  // mistake — one contract cannot be two of these roles — yet it
+  // resolved cleanly and only failed later as confusing on-chain
+  // reverts (or, with verifyContracts off, sponsored calls against
+  // the wrong contract). Reservation address is checked below,
+  // once resolved.
+  const roleAddresses: Array<[string, string]> = [
+    ['accountAddress', validAccount],
+    ['sponsorshipProvider.entryPointAddress', entryPointAddress],
+    ['sponsorshipProvider.registryAddress', registryAddress],
+    ['sponsorshipProvider.paymasterAddress', paymasterAddress],
+  ];
+  for (let i = 0; i < roleAddresses.length; i++) {
+    for (let j = i + 1; j < roleAddresses.length; j++) {
+      if (roleAddresses[i]![1].toLowerCase() === roleAddresses[j]![1].toLowerCase()) {
+        throw new ConfigurationError(
+          `${roleAddresses[i]![0]} and ${roleAddresses[j]![0]} are the same address (${roleAddresses[i]![1]}); each role is a distinct contract/account — check for a copy-paste mistake.`,
+        );
+      }
+    }
+  }
 
   // Only `undefined` defaults (bug-hunt 2026-12-16): `chainId: null`
   // used to fall through `??` to Atlantic, silently re-pointing a
@@ -424,12 +446,12 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
     paymasterVerificationGasLimit < PAYMASTER_VERIFICATION_GAS_FLOOR
   ) {
     throw new ConfigurationError(
-      `paymasterVerificationGasLimit ${paymasterVerificationGasLimit} is below the paymaster's enforced floor ${PAYMASTER_VERIFICATION_GAS_FLOOR} (GasPassPaymaster.VALIDATION_GAS_FLOOR, contracts/GasPassPaymaster.sol:340). Set it to at least ${PAYMASTER_VERIFICATION_GAS_FLOOR}, or leave it unset to use the bundler estimate (clamped up to the floor).`,
+      `paymasterVerificationGasLimit ${paymasterVerificationGasLimit} is below the paymaster's enforced floor ${PAYMASTER_VERIFICATION_GAS_FLOOR} (GasPassPaymaster.VALIDATION_GAS_FLOOR, contracts/GasPassPaymaster.sol). Set it to at least ${PAYMASTER_VERIFICATION_GAS_FLOOR}, or leave it unset to use the bundler estimate (clamped up to the floor).`,
     );
   }
   if (paymasterPostOpGasLimit !== undefined && paymasterPostOpGasLimit < PAYMASTER_POST_OP_GAS_FLOOR) {
     throw new ConfigurationError(
-      `paymasterPostOpGasLimit ${paymasterPostOpGasLimit} is below the paymaster's enforced floor ${PAYMASTER_POST_OP_GAS_FLOOR} (GasPassPaymaster.POST_OP_GAS_FLOOR, contracts/GasPassPaymaster.sol:471). Set it to at least ${PAYMASTER_POST_OP_GAS_FLOOR}, or leave it unset to use the bundler estimate (clamped up to the floor).`,
+      `paymasterPostOpGasLimit ${paymasterPostOpGasLimit} is below the paymaster's enforced floor ${PAYMASTER_POST_OP_GAS_FLOOR} (GasPassPaymaster.POST_OP_GAS_FLOOR, contracts/GasPassPaymaster.sol). Set it to at least ${PAYMASTER_POST_OP_GAS_FLOOR}, or leave it unset to use the bundler estimate (clamped up to the floor).`,
     );
   }
 
@@ -448,7 +470,7 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
   // Validity window (Phase 8.3, R1): the anchor `validUntil =
   // chainNow + validityWindowSeconds` must stay inside the
   // paymaster's own deploy bounds (60..3600 s,
-  // GasPassPaymaster.sol:576). Fail fast at init(), not at submit
+  // GasPassPaymaster.sol). Fail fast at init(), not at submit
   // time — a window below 60 s is rejected by bundlers as expiring
   // too soon, and a window above 3600 s outlives every reservation
   // TTL the SDK will issue.
@@ -459,7 +481,7 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
     validityWindowSeconds > MAX_VALIDITY_WINDOW_SECONDS
   ) {
     throw new ConfigurationError(
-      `validityWindowSeconds must be an integer in ${MIN_VALIDITY_WINDOW_SECONDS}..${MAX_VALIDITY_WINDOW_SECONDS} (paymaster deploy bounds, GasPassPaymaster.sol:576), got: ${String(config.validityWindowSeconds)}.`,
+      `validityWindowSeconds must be an integer in ${MIN_VALIDITY_WINDOW_SECONDS}..${MAX_VALIDITY_WINDOW_SECONDS} (paymaster deploy bounds, GasPassPaymaster.sol), got: ${String(config.validityWindowSeconds)}.`,
     );
   }
 
@@ -494,6 +516,16 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
           assertNonZeroAddress(config.reservation.address, 'reservation.address'),
     ttlSeconds: reservationTtlSeconds,
   });
+
+  if (reservation.address !== undefined) {
+    for (const [name, addr] of roleAddresses) {
+      if (reservation.address.toLowerCase() === addr.toLowerCase()) {
+        throw new ConfigurationError(
+          `reservation.address and ${name} are the same address (${addr}); the reservation contract is a distinct deployment — check for a copy-paste mistake.`,
+        );
+      }
+    }
+  }
 
   let gasLimits: ResolvedGasPassConfig['gasLimits'];
   if (config.gasLimits !== undefined) {

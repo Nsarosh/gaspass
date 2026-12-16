@@ -115,7 +115,7 @@ jobs:
       # Exact test-case count gate (same pattern as the app job):
       # the log is parsed by scripts/check-suite-test-count.mjs and
       # must equal counts-manifest sdkTests/sdkTestFiles exactly
-      # (1,030 tests, 55 files, 0 failed/skipped) — a deleted case
+      # (1,050 tests, 56 files, 0 failed/skipped) — a deleted case
       # cannot leave CI green under a stale headline count.
       - name: SDK tests + coverage ratchet (exact count gate)
         shell: bash
@@ -299,7 +299,7 @@ jobs:
           submodules: recursive
 
       # Stdlib-only suites (no requirements file in detector/);
-      # verified locally on Python 3.12: detector 397 tests,
+      # verified locally on Python 3.12: detector 403 tests,
       # monitor 76 tests, all OK.
       - name: Set up Python 3.12
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
@@ -351,8 +351,8 @@ jobs:
       # deployments/native-sponsor.json, sdk/API_REFERENCE.md,
       # judge-repro.sh, verify-claims pins, CI MIN_PASSED, README,
       # submission-bundle tree) and fails with file:line/field on
-      # drift. It also pins the published npm suite (999 for
-      # 0.1.35; repo suite 1,030/1,030, published in v0.1.35) and bans any
+      # drift. It also pins the published npm suite (1,030 for
+      # 0.1.35, repo suite 1,050/1,050, +20 repo-only) and bans any
       # judge-facing doc misstating the published count. Its mutation test
       # proves the gate can fail (locked +1 wei, sender delta
       # 1 wei, claims 98/99, previous npm version, misstated

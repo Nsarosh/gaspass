@@ -1,5 +1,27 @@
 # CHANGELOG — GasPass
 
+## Unreleased — A-Z bug hunt (2026-12-16, base `4717eca`)
+
+- SDK: `sanitizeErrorText` leak paths closed (quoted/capitalized
+  mnemonic, seed/recovery-phrase and camelCase credential labels,
+  URL password), nested `cause`/`details` sanitized,
+  `assertSecureHttpUrl` refuses path-carried API keys, reconcile
+  unknown keys fail instead of silently dropping requirements,
+  simulate value check is `unknown` without a cap, bundler
+  HTTP 408/429 is ambiguous. SDK 1,030 -> **1,050/1,050**
+  (56 files; +20 regression tests, 1 new file; published npm
+  v0.1.35 suite stays 1,030/1,030, +20 repo-only).
+- Website/detector: detector `--rpc-url` validation, vacuous
+  heading check made real, browser body download cap, rpcProbe
+  onError, stale AI screenshot artifacts removed. App
+  1,897 -> **1,907/1,907** (34 suites); detector
+  397 -> **403/403**; monitor 76/76 unchanged.
+- Docs/gates: stale current SDK count 999/999 synced to the
+  current suite everywhere it stated current state; doc-claims
+  check 13 and counts-manifest published-suite scan hardened
+  (163 checks). Native proof unchanged: 21 sponsored, 8
+  declines, locked 204.997850804 PROS.
+
 ## Unreleased — Bug-hunt integration (2026-12-16, base `2943606`)
 
 - Sergeant 1 SDK fixes: bundler zero-hash rejection (a zero

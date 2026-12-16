@@ -242,7 +242,8 @@ describe('ambiguous submission semantics', () => {
       sponsorshipProvider: {
         bundlerUrl: 'http://127.0.0.1:3000',
         registryAddress: ADDR,
-        paymasterAddress: ADDR,
+        // Distinct from registry (A-Z S1 same-address guard).
+        paymasterAddress: '0x3333333333333333333333333333333333333333' as Address,
         chainId: 31337,
       },
       publicClient,
@@ -387,7 +388,8 @@ describe('input validation hardening', () => {
       sponsorshipProvider: {
         bundlerUrl: 'http://127.0.0.1:3000',
         registryAddress: ADDR,
-        paymasterAddress: ADDR,
+        // Distinct from registry (A-Z S1 same-address guard).
+        paymasterAddress: '0x3333333333333333333333333333333333333333' as Address,
       },
     };
     expect(() =>

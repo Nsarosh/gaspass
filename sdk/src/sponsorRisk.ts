@@ -757,6 +757,20 @@ export function formatSponsorRiskAssessment(a: SponsorRiskAssessment): string {
   ) {
     throw new ValidationError('formatSponsorRiskAssessment expects a well-formed assessment; refusing to render it.');
   }
+  // Entry guard (A-Z S1): driver/unknown entries are indicator ids;
+  // a tampered entry carrying commas/newlines forged extra fields
+  // or log lines in the one-line rendering, and a known/total
+  // completeness that disagrees with the unknown list is foreign.
+  const idLike = (v: unknown): boolean =>
+    typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(v);
+  if (
+    !a.drivers.every(idLike) ||
+    !a.unknownIndicators.every(idLike) ||
+    a.completeness.total !== a.completeness.known + a.unknownIndicators.length ||
+    a.completeness.total === 0
+  ) {
+    throw new ValidationError('formatSponsorRiskAssessment expects a well-formed assessment; refusing to render it.');
+  }
   const drivers =
     a.overallLevel !== 'unknown' && a.drivers.length > 0 ? a.drivers.join(',') : 'none';
   const unknown = a.unknownIndicators.length > 0 ? a.unknownIndicators.join(',') : 'none';

@@ -502,7 +502,14 @@ export function formatPolicyOptimization(o: SponsorshipPolicyOptimization): stri
       !['maxSpendPerTx', 'perUserCap', 'dailySpendLimit', 'dailyTxLimit', 'sponsorBudget'].includes(r.field) ||
       !['tighten', 'raise', 'keep', 'unknown'].includes(r.action) ||
       (r.current !== null && (typeof r.current !== 'bigint' || r.current < 0n)) ||
-      (r.recommended !== null && (typeof r.recommended !== 'bigint' || r.recommended < 0n))
+      (r.recommended !== null && (typeof r.recommended !== 'bigint' || r.recommended < 0n)) ||
+      // Rendered-field guard (A-Z S1): unit/confidence/currentUnlimited
+      // were rendered verbatim, so a tampered object could print an
+      // invented unit/confidence or 'unlimited' beside a finite cap.
+      !['wei', 'count'].includes(r.unit) ||
+      !['high', 'medium', 'low', 'unknown'].includes(r.confidence) ||
+      typeof r.currentUnlimited !== 'boolean' ||
+      (r.currentUnlimited && r.current !== null)
     ) {
       throw new ValidationError('optimization contains a malformed recommendation; refusing to render it.');
     }

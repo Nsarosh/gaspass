@@ -248,7 +248,7 @@ export function computeValidUntil(nowSeconds: bigint, validityWindowSeconds: num
     validityWindowSeconds > MAX_VALIDITY_WINDOW_SECONDS
   ) {
     throw new ConfigurationError(
-      `validityWindowSeconds must be an integer in ${MIN_VALIDITY_WINDOW_SECONDS}..${MAX_VALIDITY_WINDOW_SECONDS} (paymaster deploy bounds, GasPassPaymaster.sol:576), got: ${String(validityWindowSeconds)}.`,
+      `validityWindowSeconds must be an integer in ${MIN_VALIDITY_WINDOW_SECONDS}..${MAX_VALIDITY_WINDOW_SECONDS} (paymaster deploy bounds, GasPassPaymaster.sol), got: ${String(validityWindowSeconds)}.`,
     );
   }
   const validUntil = nowSeconds + BigInt(validityWindowSeconds);

@@ -2,7 +2,7 @@
 
 > **Native-proof update (2026-12-15 M + F sequences; decline broadcasts 2026-12-16):** the live native proof is now **21 sponsored transactions** (2 on 2026-12-13 + 6 Dec-15 M sequence, 18/18 landed + 5 Dec-15 F sequence, 18 landed of 20 attempts + 8 Dec-16 round-3), sender delta **0 wei on all 21**, cumulative proof fees **0.002149196 PROS** (0.000227419 + 0.000606092 + 0.000499741 + 0.000815944 round-3), locked **204.997850804 PROS**, budgets **0/0 fail-closed**, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7). Disclosed F incidents: two FC10 attempts rejected pre-landing (TX_OVER_SIZE, not on-chain, no nonce consumed) and a runner crash in post-verify after FC3 had landed (verdict recovered read-only from receipt + post-state, step not retried); F owner config cost 0.000545279 PROS paid by the owner, not from the lock. F sponsored hashes are listed in `docs/submission/FORM_TRACK1_FROZEN.md` (amendment) and `docs/submission/FINAL_FORM_DRAFT.md` §9. Evidence: `evidence/native-proof-extended/RESULT.md` (M sequence), `evidence/native-proof-extended-f/RESULT.md` (F sequence), `evidence/native-decline-broadcasts/RESULT.md` (decline 8/8 landed + 6 config, separate from extended 38 attempts / 36 landed). Figures below dated 2026-12-13 are that day's historical record.
 
-Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,897/1,897; npm `gaspass-sdk` v0.1.35, published suite 1,030/1,030; repo suite 1,030/1,030 (published in v0.1.35; no gap)); the 2026-12-15 date above is the native-proof/status date, not the count-sync date.
+Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,907/1,907; npm `gaspass-sdk` v0.1.35, published suite 1,030/1,030; repo suite 1,050/1,050 (+20 repo-only, not yet published)); the 2026-12-15 date above is the native-proof/status date, not the count-sync date.
 
 **Current state (2026-12-15): Track 1 `Custom willPay Policy
 Contract` is the settled primary track — organizer-funded and
@@ -24,8 +24,8 @@ it are recording-time counts. Reserve vs settlement: quota is
 *reserved* at `gasLimit × maxFeePerGas`, the sponsor is *settled*
 on actual `gasUsed × fee` only (detail:
 `docs/BOUNDARY_PROOF.md` §3). Current counts: Foundry 1,954 ·
-SDK 1,030/1,030 (55 files; published npm `gaspass-sdk`
-v0.1.35 suite 1,030/1,030 (repo suite 1,030/1,030, same suite)) · app 1,897/1,897 · claims
+SDK 1,050/1,050 (55 files; published npm `gaspass-sdk`
+v0.1.35 suite 1,030/1,030 (repo suite 1,050/1,050, +20 repo-only)) · app 1,907/1,907 · claims
 99/99 · demo v13; any different count below is labelled
 historical (recording/deployment time), not current. Deployment
 and live-proof figures below are **historical evidence** (Atlantic,
@@ -238,7 +238,7 @@ The paymaster contract changed **0 bytes** during the expansion
   unavailable reason — unavailable renders "—" plus reason, never 0;
   sample data visually distinct). Source:
   `app/docs/UIUX_TRUST_OVERHAUL_REPORT.md`, `app/src/trust.ts`.
-- App test battery **1,897/1,897** current (34 suites, 2026-12-16
+- App test battery **1,907/1,907** current (34 suites, 2026-12-16
   bug-hunt recount: 1,880 + 7 (06:30 round) + 5 (08:30 round)
   + 3 (10:30 round) = 1,897; recount arithmetic in
   `SUBMISSION_PROOF.md` §6; typecheck and production build exit 0).
@@ -253,7 +253,7 @@ The paymaster contract changed **0 bytes** during the expansion
   `docs/SCREENSHOTS.md`. Current demo is v13 (2:51, English voiceover +
   captions, royal blue + white UI, 205 PROS locked, Verify-All
   17 PASS / 0 FAIL / 1 N/A); superseded v9 states its recording-time counts (claims 77/77, SDK
-  856/856, app 1,744/1,744; current SDK 1,030/1,030 (published npm v0.1.35 suite 1,030/1,030), app 1,897/1,897,
+  856/856, app 1,744/1,744; current SDK 1,050/1,050 (published npm v0.1.35 suite 1,030/1,030), app 1,907/1,907,
   claims 99/99) and predates the 2026-12-13 native funding
   (historical recording); the superseded v8 recording counts
   (1,942/808/1,696 at `23c0949`) are likewise recording-time, not
@@ -349,16 +349,16 @@ Foundry/detector labelled by measurement commit)
   production contract touched). (Historical: 1,469/56/2 before
   8.5.96; 1,430/56/2 pre-fix baseline; 1,437/56/2 at 8.5.80;
   1,443/56/2 at 8.5.81/8.5.83 baseline.)
-- **SDK (vitest): 1,030/1,030** (55 files; 2026-12-15 recount: 884 + 27 native doctor/verify tests in 2 new files + 8 A-Z bug-fix regression tests + 20 bug-hunt S1 regression tests in 1 new file + 22 deep bug-hunt regression tests in 1 new file + 7 native-doctor water-level tests (warn + supplied-level verify) + 5 sponsor-audit CLI tests + 3 doctor preview-parity tests + 5 audit-fix S3 gate/script regression tests in 1 new file + 1 execute() call-validation regression test (bug-hunt 2026-12-16 06:30) + 4 validation regression tests (08:30 round) + 5 bug-hunt 10:30 regression tests (eth_getCode non-hex, explain quota-shortfall, paymasterData/pack bounds) + 14 bug-hunt Sergeant-1 regression tests in 1 new file + 17 bug-hunt integration residual regression tests in 1 new file (= 1,030); published npm v0.1.35 suite 1,030/1,030; repo 1,030/1,030 (previous v0.1.31 suite was 866); recount arithmetic in
+- **SDK (vitest): 1,050/1,050** (56 files; 2026-12-15 recount: 884 + 27 native doctor/verify tests in 2 new files + 8 A-Z bug-fix regression tests + 20 bug-hunt S1 regression tests in 1 new file + 22 deep bug-hunt regression tests in 1 new file + 7 native-doctor water-level tests (warn + supplied-level verify) + 5 sponsor-audit CLI tests + 3 doctor preview-parity tests + 5 audit-fix S3 gate/script regression tests in 1 new file + 1 execute() call-validation regression test (bug-hunt 2026-12-16 06:30) + 4 validation regression tests (08:30 round) + 5 bug-hunt 10:30 regression tests (eth_getCode non-hex, explain quota-shortfall, paymasterData/pack bounds) + 14 bug-hunt Sergeant-1 regression tests in 1 new file  + 17 bug-hunt integration residual regression tests in 1 new file + 20 A-Z bug-hunt 2026-12-16 regression tests in 1 new file (= 1,050); published npm v0.1.35 suite 1,030/1,030; repo 1,050/1,050 (+20 repo-only; previous v0.1.31 suite was 866); recount arithmetic in
   `SUBMISSION_PROOF.md` §6; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool), exit 0; `npm run typecheck`,
   `npm run typecheck:examples`, `npm run example:quickstart`, and build
   all exit 0.
-- **Detector (Python):** detector suite **397/397**, monitor suite **76/76** (Candidate B cursor pipeline,
+- **Detector (Python):** detector suite **403/403**, monitor suite **76/76** (Candidate B cursor pipeline,
   2026-12-11; +2 Day-1 hardening); adversarial
   suite 83/85 with 2 expected-fail findings remaining (unshipped
   fallback events F3, mid-plan divergence F7 — see
   `detector/tests_adversarial/README.md`).
-- **App: 1,897/1,897** (34 suites; recount in `SUBMISSION_PROOF.md` §6),  typecheck exit 0, build exit 0;
+- **App: 1,907/1,907** (34 suites; recount in `SUBMISSION_PROOF.md` §6),  typecheck exit 0, build exit 0;
   **WCAG 2.2 AA** on contrast recomputation.
 - Compiled sizes (Round 8, `scripts/check-contract-sizes.mjs` gate):
   paymaster 24,281 B (margin 295 B), library 24,498 B (margin 78 B),

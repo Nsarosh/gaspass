@@ -69,6 +69,7 @@ import {
   type DashboardConfig,
 } from './config.ts';
 import { RPC_READ_TIMEOUT_MS } from './rpcProbe.ts';
+import { readBoundedText } from './boundedBody.ts';
 
 export const FEED_SCHEMA_VERSION = 'ai-intelligence/1';
 export const FEED_WINDOW_BLOCKS = 10_000n;
@@ -650,7 +651,9 @@ export function createHttpFeedIndexer(
         headers: { accept: 'application/json' },
       });
       if (!res.ok) throw new Error(`indexer HTTP ${res.status}`);
-      const text = await res.text();
+      // Bounded download: the cap is enforced while streaming, not
+      // after res.text() has already pulled an unbounded body in.
+      const text = await readBoundedText(res, FEED_MAX_CHECKPOINT_JSON_CHARS);
       if (text.length > FEED_MAX_CHECKPOINT_JSON_CHARS) {
         throw new Error(`indexer response above the ${FEED_MAX_CHECKPOINT_JSON_CHARS}-char bound`);
       }

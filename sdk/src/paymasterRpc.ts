@@ -156,6 +156,40 @@ function parseUserOperation(value: unknown): PaymasterRpcUserOperation {
 }
 
 /**
+ * True only for an SVG data URI with no scriptable content (A-Z
+ * S1). Decodes base64 / percent-encoded payloads and refuses
+ * script elements, event-handler attributes, foreignObject,
+ * javascript: or external hrefs, and DOCTYPE/ENTITY (XXE /
+ * entity-expansion in XML parsers). Undecodable payloads refuse.
+ */
+function isBenignSvgDataUri(icon: string): boolean {
+  const comma = icon.indexOf(',');
+  if (comma === -1) return false;
+  const meta = icon.slice(0, comma).toLowerCase();
+  const payload = icon.slice(comma + 1);
+  let svg: string;
+  try {
+    if (meta.includes(';base64')) {
+      const binary = atob(payload.replace(/\s/g, ''));
+      const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
+      svg = new TextDecoder().decode(bytes);
+    } else {
+      svg = decodeURIComponent(payload);
+    }
+  } catch {
+    return false;
+  }
+  if (!/<svg[\s>]/i.test(svg)) return false;
+  return !(
+    /<!doctype|<!entity|<script[\s>]|<foreignobject[\s>]|<iframe[\s>]|<object[\s>]|<embed[\s>]|<a[\s>]/i.test(svg) ||
+    /\son\w+\s*=/i.test(svg) ||
+    /(?:href|xlink:href|src)\s*=\s*["']\s*(?:javascript:|data:text\/html|https?:|\/\/)/i.test(svg) ||
+    /url\(\s*["']?\s*(?:javascript:|https?:|\/\/)/i.test(svg) ||
+    /@import/i.test(svg)
+  );
+}
+
+/**
  * Build the ERC-7677 handler. Configuration is validated eagerly and
  * throws {@link ConfigurationError}; per-request failures are returned
  * as JSON-RPC errors, never thrown, so the handler can sit directly
@@ -207,6 +241,13 @@ export function createPaymasterRpcHandler(
     config.entryPointAddress === undefined ? ENTRYPOINT_V07_ADDRESS : config.entryPointAddress,
     'entryPointAddress',
   );
+  if (paymaster.toLowerCase() === entryPoint.toLowerCase()) {
+    // Same-address config (A-Z S1): the paymaster can never be the
+    // EntryPoint; answering wallets with it sponsors nothing.
+    throw new ConfigurationError(
+      'paymasterAddress and entryPointAddress are the same address; the GasPass paymaster is a distinct deployment from the EntryPoint.',
+    );
+  }
   const chainId = config.chainId === undefined ? PHAROS_ATLANTIC_CHAIN_ID : config.chainId;
   if (!Number.isSafeInteger(chainId) || chainId <= 0) {
     throw new ConfigurationError(`chainId must be a positive integer, got: ${String(chainId)}.`);
@@ -278,6 +319,20 @@ export function createPaymasterRpcHandler(
     ) {
       throw new ConfigurationError(
         'sponsor.icon must be an image data URI (data:image/png|jpeg|gif|webp|svg+xml, ERC-7677 MUST); remote URLs and non-image data URIs are not accepted.',
+      );
+    }
+    if (
+      typeof config.sponsor.icon === 'string' &&
+      /^data:image\/svg\+xml[;,]/i.test(config.sponsor.icon) &&
+      !isBenignSvgDataUri(config.sponsor.icon)
+    ) {
+      // SVG is XML, not a raster (A-Z S1): a script-bearing icon
+      // handed to wallets is stored XSS in any surface that inlines
+      // or navigates to it instead of rendering via <img>. Benign
+      // SVG stays accepted; script/event-handler/foreignObject/
+      // external-reference/DOCTYPE payloads are refused.
+      throw new ConfigurationError(
+        'sponsor.icon SVG must be a benign image: no <script>, event handlers, <foreignObject>, javascript:/external references, or DOCTYPE/ENTITY declarations. Use a raster icon (png/jpeg/gif/webp) if in doubt.',
       );
     }
   }

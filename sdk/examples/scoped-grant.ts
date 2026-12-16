@@ -38,6 +38,7 @@
  * and asserts the same discrimination; if a grant has since expired or
  * been revoked it fails loudly instead of printing a stale claim.
  */
+import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import type { Address, Hex, PublicClient } from 'viem';
 import { GasPassInspector } from '../src/index.js';
@@ -223,9 +224,12 @@ export async function runScopedGrantExample(
   return { mode, lines, results };
 }
 
+// Resolve symlinks (A-Z S1): invoked through a symlink, argv[1] is
+// the link path while import.meta.url is the real path — the
+// comparison failed and the example exited 0 having done nothing.
 const invokedAsScript =
   process.argv[1] !== undefined &&
-  import.meta.url === pathToFileURL(process.argv[1]).href;
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
 if (invokedAsScript) {
   const mode = process.argv.includes('--live') ? 'live' : 'offline';
   runScopedGrantExample(mode).then(

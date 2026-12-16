@@ -108,9 +108,9 @@ export interface SimulatePolicyInput {
   target: Address;
   /** 4-byte function selector, e.g. '0xa444f5e9'. */
   selector: Hex;
-  /** Call value in wei (default 0). NOT part of the gas reserve; only checked against `maxValuePerTxWei` when the snapshot supplies one. */
+  /** Call value in wei (default 0). NOT part of the gas reserve; checked against `maxValuePerTxWei` when supplied — a non-zero value with no cap is `unknown`, never a pass. */
   amountWei?: bigint | undefined;
-  /** Optional per-tx value cap, wei (0 = no value allowed is NOT implied; omit = not evaluated). */
+  /** Optional per-tx value cap, wei (0 = no value allowed; omit = value boundary not evaluated). */
   maxValuePerTxWei?: bigint | undefined;
   /** Evaluation time, unix seconds. Defaults to now; inject for deterministic tests. */
   nowSeconds?: bigint | undefined;
@@ -211,8 +211,10 @@ function assertSelector(value: unknown): Hex {
   // passed as a 4-byte selector and matched nothing on-chain.
   if (typeof value !== 'string' || !isHex(value) || value.length !== 10) {
     throw new ValidationError(
-      `selector must be a 4-byte hex value (0x + 8 hex characters), got: ${typeof value === 'string' ? value : typeof value}.`,
-      { details: { selector: value } },
+      // No raw echo (A-Z S1): a credential pasted into this field
+      // must not be reflected into logs via message/details.
+      `selector must be a 4-byte hex value (0x + 8 hex characters), got: ${typeof value === 'string' ? `a string of length ${value.length}` : typeof value}.`,
+      { details: { selector: typeof value === 'string' ? `string(${value.length})` : typeof value } },
     );
   }
   const selector = value.toLowerCase() as Hex;
@@ -370,7 +372,7 @@ export function simulatePolicy(input: SimulatePolicyInput): SimulationResult {
     }
     allowedTargets = snap.allowedTargets.map((t, i) => {
       if (typeof t !== 'string' || !isAddress(t)) {
-        throw new ValidationError(`snapshot.allowedTargets[${i}] is not a valid address: ${String(t)}.`);
+        throw new ValidationError(`snapshot.allowedTargets[${i}] is not a valid address (got ${typeof t === 'string' ? `a string of length ${t.length}` : typeof t}).`);
       }
       // Zero target (bug-hunt 2026-12-16): like the zero selector, the
       // zero address can never be an allowlisted call target — naming
@@ -535,8 +537,14 @@ export function simulatePolicy(input: SimulatePolicyInput): SimulationResult {
   if (dailyTxRemaining !== undefined || kind === 'gaspass-policy') push(countCheck('daily-tx-count', 'daily tx count', dailyTxRemaining, 'dailyTxRemaining'));
   if (windowTxRemaining !== undefined || kind === 'gaspass-policy') push(countCheck('window-tx-count', 'window tx count', windowTxRemaining, 'windowTxRemaining'));
 
-  if (maxValuePerTxWei === undefined) {
-    push({ id: 'value', status: 'pass', boundary: 'call value (not part of the gas reserve)', current: amountWei, limit: null, remaining: null, unit: 'wei', message: `Call value ${amountWei.toString()} wei is not sponsored gas and is excluded from the reserve; no value cap was supplied to check it against.`, remediation: null });
+  if (maxValuePerTxWei === undefined && amountWei === 0n) {
+    push({ id: 'value', status: 'pass', boundary: 'call value (not part of the gas reserve)', current: amountWei, limit: null, remaining: null, unit: 'wei', message: 'Call value is 0 wei; there is no value for a cap to bound.', remediation: null });
+  } else if (maxValuePerTxWei === undefined) {
+    // A-Z S1: a non-zero call value with no cap supplied previously
+    // PASSED, so the verdict could be a clean accept for a call
+    // whose value no boundary had evaluated. Like every other
+    // omitted optional boundary, it is unknown (verdict limited).
+    push({ id: 'value', status: 'unknown', boundary: 'amount <= maxValuePerTx', current: amountWei, limit: null, remaining: null, unit: 'wei', message: `Call value ${amountWei.toString()} wei is not sponsored gas and is excluded from the reserve, but no maxValuePerTxWei cap was supplied to check it against.`, remediation: 'Supply maxValuePerTxWei to evaluate the value boundary.' });
   } else {
     const remaining = maxValuePerTxWei - amountWei;
     push({ id: 'value', status: remaining >= 0n ? 'pass' : 'fail', boundary: 'amount <= maxValuePerTx', current: amountWei, limit: maxValuePerTxWei, remaining, unit: 'wei', message: remaining >= 0n ? 'Call value fits the supplied cap.' : `Call value exceeds the supplied cap by ${(-remaining).toString()} wei.`, remediation: remaining >= 0n ? null : `Lower the call value to at most ${maxValuePerTxWei.toString()} wei.` });

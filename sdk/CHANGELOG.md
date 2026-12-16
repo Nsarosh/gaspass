@@ -1,5 +1,14 @@
 # Changelog — `gaspass-sdk`
 
+## Unreleased (repo-only, not yet published)
+
+- A-Z bug-hunt fixes: `sanitizeErrorText` leak paths, nested
+  cause/details sanitization, secure-URL path-key refusal,
+  reconcile unknown-key fail-closed, simulate value-cap
+  `unknown`, bundler 408/429 ambiguous. Repo suite
+  **1,050/1,050** (56 files); published v0.1.35 suite remains
+  1,030/1,030 (+20 repo-only). Exports 357 unchanged.
+
 ## 0.1.35 — 2026-12-16 (published)
 
 - Bundler zero-hash rejection; null-never-silently-defaults

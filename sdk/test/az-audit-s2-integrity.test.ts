@@ -35,8 +35,9 @@ function baseConfig(): GasPassInitConfig {
     accountAddress: ADDR,
     sponsorshipProvider: {
       bundlerUrl: 'http://127.0.0.1:3000',
-      registryAddress: ADDR,
-      paymasterAddress: ADDR,
+      // Distinct role addresses (A-Z S1 same-address guard).
+      registryAddress: '0x1111111111111111111111111111111111111111' as Address,
+      paymasterAddress: '0x2222222222222222222222222222222222222222' as Address,
     },
   };
 }

@@ -8,7 +8,7 @@ Every symbol exported from `src/index.ts` (the package entry point),
 grouped by declaring module, in entry-point order. **357 exports**
 (169 values, 188 types). Summaries are the first
 sentence of each declaration's JSDoc; `—` means the declaration carries
-no JSDoc summary yet (93 of 357). For behaviour,
+no JSDoc summary yet (94 of 357). For behaviour,
 limits, and worked examples see the guides shipped with the package
 (`INTEGRATION_GUIDE.md`, `SIMULATION.md`, `EXPLAINABILITY.md`,
 `RECONCILE.md`, `PREFLIGHT_CLI.md`, `FORECAST.md`,
@@ -55,7 +55,7 @@ reference describes the repository source it was generated from.
 | `CircuitBreakerTrippedError` | class | The SelfDefendingController is paused or its circuit breaker tripped (check 1). |
 | `ConfigurationError` | class | The SDK was misconfigured (bad addresses, missing bundler URL, ...). |
 | `decodeSponsorshipError` | function | Decode any failure — a viem error, a bundler JSON-RPC error, raw revert data, or a plain message — into the most specific typed {@link GasPassError}. |
-| `sanitizeErrorText` | function | Redact credentials from untrusted error text before it is embedded in an SDK error message (bughunt 2026-12-12). |
+| `sanitizeErrorText` | function | — |
 | `EntitlementInvalidError` | class | The entitlement is invalid: missing, expired, or transferred away (check 5). |
 | `GasBoundExceededError` | class | The UserOp's declared gas limits exceed the policy bound (check 7). |
 | `GasPassError` | class | Base class for all GasPass SDK errors. |
@@ -65,7 +65,7 @@ reference describes the repository source it was generated from.
 | `MaxSpendPerTxExceededError` | class | Worst-case cost exceeds the policy's per-transaction spend cap. |
 | `NotAuthorizedCallerError` | class | The caller of `activate()` is not the policy sponsor or an admin. |
 | `PaymasterDepositTooLowError` | class | EntryPoint: the paymaster's deposit is too low to cover the UserOp (AA31). |
-| `PaymasterGasFloorError` | class | The UserOp declares less paymaster gas than the Finding 1 floors (`VALIDATION_GAS_FLOOR` 300k / `POST_OP_GAS_FLOOR` 650k, GasPassPaymaster.sol:439,444): validation could not complete inside the declared limit, so the op is rejected at va… |
+| `PaymasterGasFloorError` | class | The UserOp declares less paymaster gas than the Finding 1 floors (`VALIDATION_GAS_FLOOR` 300k / `POST_OP_GAS_FLOOR` 650k, GasPassPaymaster.sol): validation could not complete inside the declared limit, so the op is rejected at validation… |
 | `PaymasterPausedError` | class | The paymaster is paused (check 1). |
 | `PaymasterValidationExpiredError` | class | EntryPoint: the paymaster validation window has passed (AA32). |
 | `PolicyInactiveError` | class | The policy is not active: paused, revoked, or expired (check 3). |
@@ -117,7 +117,7 @@ reference describes the repository source it was generated from.
 |---|---|---|
 | `DEFAULT_RESERVATION_TTL_SECONDS` | const | Default reservation lifetime: matches the paymaster's default validityWindow (900 s). |
 | `GasPassReservationClient` | class | Client for the SponsorshipReservation ledger: reserve, validate, release and inspect per-UserOp reservations for one policy, with contract-identity checks before every write. |
-| `MAX_RESERVATION_TTL_SECONDS` | const | Contract maximum reservation lifetime (SponsorshipReservation.sol:190). |
+| `MAX_RESERVATION_TTL_SECONDS` | const | Contract maximum reservation lifetime (SponsorshipReservation.sol). |
 | `ReservationStatus` | const | Reservation lifecycle (SponsorshipReservation.sol ReservationStatus). |
 | `readLinkedStreamId` | function | Read the stream linked to (policyId, user) on the paymaster (bytes32(0) = base only). |
 | `resolveReservationAddress` | function | Read the reservation contract address the paymaster is wired to (address(0) = none configured). |

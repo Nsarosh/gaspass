@@ -253,7 +253,7 @@ describe('bounds: entitlementTokenId, zero selector, wrong-chain RPC', () => {
       accountAddress: A,
       sponsorshipProvider: {
         bundlerUrl: 'http://127.0.0.1:3000',
-        registryAddress: A,
+        registryAddress: '0x3333333333333333333333333333333333333333' as Address,
         paymasterAddress: B,
         chainId: 1,
       },
@@ -427,7 +427,7 @@ describe('eth_getCode non-hex answers (bug-hunt 2026-12-16 10:30)', () => {
         accountAddress: A,
         sponsorshipProvider: {
           bundlerUrl: 'http://127.0.0.1:3000',
-          registryAddress: A,
+          registryAddress: '0x3333333333333333333333333333333333333333' as Address,
           paymasterAddress: B,
         },
         publicClient: publicClient as never,
@@ -442,7 +442,7 @@ describe('eth_getCode non-hex answers (bug-hunt 2026-12-16 10:30)', () => {
       accountAddress: A,
       sponsorshipProvider: {
         bundlerUrl: 'http://127.0.0.1:3000',
-        registryAddress: A,
+        registryAddress: '0x3333333333333333333333333333333333333333' as Address,
         paymasterAddress: B,
         chainId: 31337,
       },

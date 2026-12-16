@@ -214,6 +214,10 @@ check('static snapshot pins boundary/control txs with status and 0 wei delta',
   indexHtml.includes('receipt status 0') &&
   indexHtml.includes('receipt status 1'));
 check('static snapshot sits inside #root so React replaces it on load',
+  indexHtml.indexOf('id="root"') >= 0 &&
+  indexHtml.indexOf('static proof snapshot') >= 0 &&
+  indexHtml.indexOf('</section>') >= 0 &&
+  indexHtml.indexOf('<noscript>') >= 0 &&
   indexHtml.indexOf('id="root"') < indexHtml.indexOf('static proof snapshot') &&
   indexHtml.indexOf('</section>') < indexHtml.indexOf('<noscript>'));
 check('noscript explains the snapshot instead of a blank shell',

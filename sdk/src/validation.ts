@@ -36,12 +36,22 @@ export const MAX_UINT256 = (1n << 256n) - 1n;
  */
 export const MAX_TIMER_TIMEOUT_MS = 2_147_483_647;
 
+/**
+ * Describe a rejected string value WITHOUT echoing it (A-Z S1):
+ * validation errors end up in logs, and a caller who pasted a
+ * credential into an address/hex field must not have it reflected
+ * back verbatim. Type + length is enough to fix the call.
+ */
+function describeRejectedValue(value: unknown): string {
+  return typeof value === 'string' ? `a string of length ${value.length}` : typeof value;
+}
+
 /** Validate an Ethereum address; returns the EIP-55 checksummed form. */
 export function assertAddress(value: unknown, name: string): Address {
   if (typeof value !== 'string' || !isAddress(value)) {
     throw new ValidationError(
-      `${name} must be a valid Ethereum address, got: ${typeof value === 'string' ? value : typeof value}.`,
-      { details: { [name]: value } },
+      `${name} must be a valid Ethereum address, got: ${describeRejectedValue(value)}.`,
+      { details: { [name]: describeRejectedValue(value) } },
     );
   }
   return getAddress(value);
@@ -74,8 +84,8 @@ export function assertBytes32(value: unknown, name: string): Hex {
   // the caller wrote. Odd-length hex is not a byte string.
   if (typeof value !== 'string' || !isHex(value) || value.length !== 66) {
     throw new ValidationError(
-      `${name} must be a 32-byte hex value (0x + 64 hex characters), got: ${typeof value === 'string' ? value : typeof value}.`,
-      { details: { [name]: value } },
+      `${name} must be a 32-byte hex value (0x + 64 hex characters), got: ${describeRejectedValue(value)}.`,
+      { details: { [name]: describeRejectedValue(value) } },
     );
   }
   return value;
@@ -174,8 +184,8 @@ export function assertHex(value: unknown, name: string): Hex {
   // odd-length hex ('0x123'), which is not a byte string — encoders
   // either throw a raw error or silently pad, altering the calldata.
   if (typeof value !== 'string' || !isHex(value) || value.length % 2 !== 0) {
-    throw new ValidationError(`${name} must be 0x-prefixed hex, got: ${typeof value === 'string' ? value : typeof value}.`, {
-      details: { [name]: value },
+    throw new ValidationError(`${name} must be 0x-prefixed hex, got: ${describeRejectedValue(value)}.`, {
+      details: { [name]: describeRejectedValue(value) },
     });
   }
   return value;
@@ -186,7 +196,9 @@ export function assertNonNegativeBigint(value: unknown, name: string): bigint {
   if (typeof value !== 'bigint') {
     throw new ValidationError(
       `${name} must be a bigint (wei as a whole number), got ${typeof value}. Pass e.g. 0n or 1000000000000000000n — never a float or a decimal string.`,
-      { details: { [name]: value } },
+      // Type only (A-Z S1): the raw value may be an object/string
+      // carrying a credential; details end up in logs.
+      { details: { [name]: typeof value } },
     );
   }
   if (value < 0n) {
@@ -310,6 +322,30 @@ export function assertSecureHttpUrl(value: unknown, name: string): string {
   if (url.search !== '' || url.hash !== '') {
     throw new ValidationError(
       `${name} must not carry a query string or fragment (credential carriers such as ?apiKey=...); the URL is handed to the wallet — use a credential-free https URL.`,
+    );
+  }
+  // Path-carried keys are the same carrier (A-Z S1): the hosted-RPC
+  // shape https://host/v2/<api-key> passed the userinfo/query checks
+  // and handed the key to the wallet. Block a version segment
+  // followed by a key-like segment, a credential-labelled segment
+  // pair (/apiKey/<value>), and any long token-like segment; plain
+  // service paths (/rpc, /api/paymaster, /v1/paymaster) stay valid.
+  const segments = url.pathname.split('/').filter(Boolean).map((seg) => {
+    try { return decodeURIComponent(seg); } catch { return seg; }
+  });
+  const keyLike = (seg: string): boolean => /^[A-Za-z0-9][A-Za-z0-9_-]{15,}$/.test(seg);
+  const pathCarriesKey = segments.some((seg, i) => {
+    const next = segments[i + 1];
+    if (next !== undefined && /^v\d+$/i.test(seg) && keyLike(next)) return true;
+    if (
+      next !== undefined &&
+      /^(?:api[-_]?key|access[-_]?token|auth|secret|token|key)$/i.test(seg)
+    ) return true;
+    return seg.length >= 32 && /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(seg) && /\d/.test(seg) && /[A-Za-z]/.test(seg);
+  });
+  if (pathCarriesKey) {
+    throw new ValidationError(
+      `${name} must not carry a credential in its path (such as /v2/<api-key>); the URL is handed to the wallet — use a credential-free https URL.`,
     );
   }
   const loopback =

@@ -23,8 +23,8 @@ smoothed over. Full limitation list: `docs/LIMITATIONS.md`. Claim
 index with an offline verifier: `evidence/claims.json` +
 `node scripts/verify-claims.mjs`.
 
-Counts on this page: SDK **1,030/1,030** (55 files, 357 exports; published npm `gaspass-sdk@0.1.35` suite 1,030/1,030; `npm --prefix sdk test`,
-exit 0), dashboard app **1,897/1,897** (sum of the 34 suites in
+Counts on this page: SDK **1,050/1,050** (55 files, 357 exports; published npm `gaspass-sdk@0.1.35` suite 1,030/1,030; `npm --prefix sdk test`,
+exit 0), dashboard app **1,907/1,907** (sum of the 34 suites in
 `npm --prefix app test`, exit 0 — see the recount note in §6), Foundry
 **1,954/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
 (re-run: `forge test`, see §5).
@@ -222,9 +222,9 @@ export PATH="$HOME/.foundry/bin:$PATH"
 git submodule update --init --recursive
 forge build
 forge test                       # Foundry 1,954 passed / 0 failed / 0 skipped
-npm --prefix sdk test            # SDK 1,030/1,030 (55 files)
+npm --prefix sdk test            # SDK 1,050/1,050 (56 files)
 npm --prefix sdk run typecheck && npm --prefix sdk run typecheck:examples
-npm --prefix app test            # app 1,897/1,897 (34 suites)
+npm --prefix app test            # app 1,907/1,907 (34 suites)
 python3 -m unittest discover -s detector/tests            # 397
 python3 -m unittest discover -s detector/monitor/tests       # 76
 ```
@@ -235,7 +235,15 @@ from an RPC you trust — reconciliation proves the supplied evidence
 is mutually consistent, not that a supplied receipt is genuine
 (`sdk/RECONCILE.md`).
 
-## 6. Count recount note (app 1,897, SDK 1,030, detector 397, monitor 76)
+## 6. Count recount note (app 1,907, SDK 1,050, detector 403, monitor 76)
+
+A-Z bug-hunt recount (2026-12-16): SDK **1,050** (56 files) = 1,030
++ 20 A-Z regression tests (1 new file: sanitizeErrorText leak paths,
+reconcile unknown-key fail-open, simulate value-cap unknown, bundler
+408/429 ambiguous, secure-URL path key); published npm v0.1.35 suite
+stays 1,030/1,030 (+20 repo-only, publish is a separate owner
+decision). App **1,907** (34 suites) = 1,897 + 10 A-Z checks;
+detector **403** = 397 + 6 A-Z tests; monitor **76** unchanged.
 
 Bug-hunt integration recount (2026-12-16): SDK **1,030** (55 files) = 999
 + 14 Sergeant-1 bug-hunt regression tests (1 new file: bundler zero-hash
@@ -243,19 +251,19 @@ rejection, null-never-defaults validation) + 17 integration residual
 regression tests (1 new file: sanitizeErrorText leaks, classifyBundlerError
 throwing getters, forecast uint256 derived overflow, activation
 template/users null, format* tamper guards); published npm v0.1.35 suite
-1,030/1,030, same suite as the repo — the fixes shipped in the
+1,030/1,030 = repo suite then — the fixes shipped in the
 owner-approved v0.1.35 publish (2026-12-16). App/detector/monitor counts
-unchanged by this round.
+unchanged by that round.
 
 Fix-all recount (2026-12-16, history): SDK **999** (53 files) = 991
 (10:30) + 8 reconcile fail-closed regressions; published npm
-v0.1.33 suite 999/999, same suite as the repo then (the +18 gap vs
+v0.1.33 suite 999/999, repo suite 999/999 then (the +18 gap vs
 v0.1.32 closed by that publish; repo has since grown to 1,030,
 shipped in v0.1.35); app **1,897** (34 suites) =
 1,895 + 2 (StatusBar UNKNOWN wording, chart segment sanitize);
 detector **397** = 396 + 1 (hex-whitespace strictness); monitor
-**76** unchanged. SDK 1,030 / app 1,897 / detector 397 / monitor 76
-are the current headline counts. The dated recount steps below
+**76** unchanged. SDK 1,050 / app 1,907 / detector 403 / monitor 76
+are the current headline counts (A-Z recount above). The dated recount steps below
 are history and are not rewritten.
 
 Bug-hunt recount (2026-12-16 10:30 round): SDK **991** (53 files)
@@ -512,7 +520,7 @@ Intelligence 59 = 40 + 19 Round 7 adversarial; monitor 72 = 60
   rendered Foundry 1,942 / SDK 808 / app 1,696 at HEAD `23c0949`)
   and earlier are history. The SDK is
   published on npm as `gaspass-sdk` v0.1.35 (latest, published
-  2026-12-16, published 1,030/1,030 suite (repo 1,030/1,030, same suite); previous v0.1.31
+  2026-12-16, published 1,030/1,030 suite (repo 1,050/1,050, +20 repo-only); previous v0.1.31
   registry-verified 2026-12-14 with clean-install smoke pass incl.
   `npx gaspass-sdk` Decision 0 exit 0 — the `.bin` symlink
   no-op in 0.1.0/0.1.1 is fixed in 0.1.2);

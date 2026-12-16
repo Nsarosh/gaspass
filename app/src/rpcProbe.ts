@@ -85,6 +85,7 @@ export class BackgroundRetryProbe<T> {
   private readonly watchdogMs: number;
   private readonly settledCacheMs: number;
   private readonly onSettled?: (value: T) => void;
+  private readonly onError?: (err: unknown) => void;
 
   constructor(opts: {
     probe: () => Promise<T>;
@@ -95,6 +96,11 @@ export class BackgroundRetryProbe<T> {
     watchdogMs?: number;
     settledCacheMs?: number;
     onSettled?: (value: T) => void;
+    /** Called when a BACKGROUND attempt rejects (bug-hunt
+     * 2026-12-16): previously the rejection was dropped silently,
+     * so the shell kept showing the pending value until the next
+     * poll with no sign the retry had already failed. */
+    onError?: (err: unknown) => void;
   }) {
     this.probe = opts.probe;
     this.isHealthy = opts.isHealthy;
@@ -104,6 +110,16 @@ export class BackgroundRetryProbe<T> {
     this.watchdogMs = opts.watchdogMs ?? RPC_BACKGROUND_WATCHDOG_MS;
     this.settledCacheMs = opts.settledCacheMs ?? RPC_SETTLED_CACHE_MS;
     this.onSettled = opts.onSettled;
+    this.onError = opts.onError;
+  }
+
+  private notifyError(err: unknown): void {
+    try {
+      this.onError?.(err);
+    } catch {
+      // A throwing listener must not turn a handled background
+      // rejection into an unhandled one.
+    }
   }
 
   /** True while a background retry is scheduled or running. */
@@ -127,11 +143,15 @@ export class BackgroundRetryProbe<T> {
           this.onSettled?.(value);
         }
       },
-      () => {
-        // A rejected retry is dropped; the next check probes afresh.
+      (err: unknown) => {
+        // A rejected retry is dropped (the next check probes
+        // afresh) but never silently: onError tells the shell the
+        // retry already failed instead of leaving it on the
+        // pending value until the next poll.
         if (this.background === retry) {
           this.background = null;
           this.backgroundSettled = null;
+          this.notifyError(err);
         }
       },
     );
@@ -187,10 +207,11 @@ export class BackgroundRetryProbe<T> {
             this.onSettled?.(value);
           }
         },
-        () => {
+        (err: unknown) => {
           if (this.background === first) {
             this.background = null;
             this.backgroundSettled = null;
+            this.notifyError(err);
           }
         },
       );

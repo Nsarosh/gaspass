@@ -87,7 +87,7 @@ describe('1. odd-length hex is not a byte string', () => {
         accountAddress: ADDR,
         sponsorshipProvider: {
           bundlerUrl: 'http://127.0.0.1:3000',
-          registryAddress: ADDR,
+          registryAddress: ADDR2,
           paymasterAddress: PAYMASTER,
         },
         // 20-byte factory + 1 nibble: not a byte string.
@@ -103,7 +103,7 @@ describe('1. odd-length hex is not a byte string', () => {
       accountAddress: ADDR,
       sponsorshipProvider: {
         bundlerUrl: 'http://127.0.0.1:3000',
-        registryAddress: ADDR,
+        registryAddress: ADDR2,
         paymasterAddress: PAYMASTER,
       },
     };
@@ -167,7 +167,7 @@ describe('2. credential leakage', () => {
       accountAddress: ADDR,
       sponsorshipProvider: {
         bundlerUrl: 'http://127.0.0.1:3000',
-        registryAddress: ADDR,
+        registryAddress: ADDR2,
         paymasterAddress: PAYMASTER,
         rpcUrl: secretUrl,
       },

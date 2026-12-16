@@ -494,6 +494,29 @@ export class GasPassInspector {
       config.entryPointAddress === undefined
         ? ENTRYPOINT_V07_ADDRESS
         : assertNonZeroAddress(config.entryPointAddress, 'entryPointAddress');
+    // Distinct-role addresses (A-Z S1, same rule as resolveConfig):
+    // one deployment cannot be registry and paymaster (etc.) at
+    // once; equality is a copy-paste mistake that would read the
+    // wrong contract under a trusted label.
+    const roleAddresses: Array<[string, string | undefined]> = [
+      ['registryAddress', registryAddress],
+      ['paymasterAddress', paymasterAddress],
+      ['streamControllerAddress', streamControllerAddress],
+      ['entitlementTokenAddress', entitlementTokenAddress],
+      ['defenderAddress', defenderAddress],
+      ['entryPointAddress', entryPointAddress],
+    ];
+    for (let i = 0; i < roleAddresses.length; i++) {
+      for (let j = i + 1; j < roleAddresses.length; j++) {
+        const [nameA, addrA] = roleAddresses[i]!;
+        const [nameB, addrB] = roleAddresses[j]!;
+        if (addrA !== undefined && addrB !== undefined && addrA.toLowerCase() === addrB.toLowerCase()) {
+          throw new ConfigurationError(
+            `${nameA} and ${nameB} are the same address (${addrA}); each role is a distinct deployment — check for a copy-paste mistake.`,
+          );
+        }
+      }
+    }
     const chainId = config.chainId === undefined ? PHAROS_ATLANTIC_CHAIN_ID : config.chainId;
     if (!Number.isSafeInteger(chainId) || chainId <= 0) {
       throw new ConfigurationError(`chainId must be a positive integer, got: ${String(chainId)}.`);
@@ -1766,7 +1789,7 @@ export class GasPassInspector {
     // UserOp's `paymasterData` is the 64-byte
     // `abi.encode(policyId, validUntil)` built by `encodePaymasterData`
     // in userOp.ts. The contract documents the same split
-    // (GasPassPaymaster.sol:828-838).
+    // (GasPassPaymaster.sol).
     const paymasterData = context;
 
     // The policy read throws POLICY_NOT_FOUND for an unknown ID — turn

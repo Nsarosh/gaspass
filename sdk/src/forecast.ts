@@ -103,7 +103,7 @@ export interface SponsorshipRunwayForecast {
   plannedBurnWeiPerDay: bigint | null;
   /** Burn actually used for projections (max of the two when both known). */
   burnWeiPerDay: bigint | null;
-  /** Whole ops the effective balance still covers at mean/expected cost. */
+  /** Whole ops the effective balance still covers at the larger of mean/expected cost (never overstated). */
   opsRemaining: bigint | null;
   /** Seconds until effective balance reaches 0 at burnWeiPerDay. */
   runwaySeconds: bigint | null;
@@ -281,7 +281,16 @@ export function forecastSponsorshipRunway(
   }
 
   // ---- projections --------------------------------------------------------
-  const costPerOpForOps = expectedCostPerOpWei ?? meanCostPerOpWei;
+  // Conservative cost basis (A-Z S1): preferring a supplied
+  // expectedCostPerOpWei below the observed mean overstated
+  // opsRemaining against the sponsor's own settled history. Like
+  // burn (max of observed/planned), ops use the larger known cost.
+  const costPerOpForOps =
+    expectedCostPerOpWei !== null && meanCostPerOpWei !== null
+      ? expectedCostPerOpWei >= meanCostPerOpWei
+        ? expectedCostPerOpWei
+        : meanCostPerOpWei
+      : (expectedCostPerOpWei ?? meanCostPerOpWei);
   const opsRemaining =
     costPerOpForOps !== null && costPerOpForOps > 0n
       ? effectiveAvailableWei / costPerOpForOps
@@ -442,6 +451,30 @@ export function formatRunwayForecast(f: SponsorshipRunwayForecast): string {
     throw new ValidationError(
       `forecast.utilizationBps must be an integer in 0..10000 or null, got: ${String(f.utilizationBps)}.`,
     );
+  }
+  // Consistency guard (A-Z S1): a tampered forecast could render
+  // status=healthy beside 99% utilization, status=exhausted beside
+  // a long runway, or a crossed alert as the "next" alert.
+  if (
+    (f.status === 'exhausted' && f.runwaySeconds !== null && f.runwaySeconds !== 0n) ||
+    (f.status === 'healthy' &&
+      ((f.utilizationBps !== null && f.utilizationBps >= 7_500) ||
+        (f.runwaySeconds !== null && f.runwaySeconds < 7n * SECONDS_PER_DAY))) ||
+    (f.status === 'critical' &&
+      f.runwaySeconds !== null && f.runwaySeconds >= SECONDS_PER_DAY &&
+      (f.utilizationBps === null || f.utilizationBps < 9_000)) ||
+    (f.nextAlert !== null && typeof f.nextAlert === 'object' && f.nextAlert.crossed === true) ||
+    !Array.isArray(f.alerts) ||
+    f.alerts.some(
+      (a) =>
+        a === null || typeof a !== 'object' ||
+        !Number.isInteger(a.thresholdBps) || a.thresholdBps < 1 || a.thresholdBps > 10_000 ||
+        typeof a.crossed !== 'boolean' ||
+        (a.projectedAtSeconds !== null &&
+          (typeof a.projectedAtSeconds !== 'bigint' || a.projectedAtSeconds < 0n)),
+    )
+  ) {
+    throw new ValidationError('forecast status/alerts contradict its figures; refusing to render it.');
   }
   if (f.nextAlert !== null) {
     const a = f.nextAlert;

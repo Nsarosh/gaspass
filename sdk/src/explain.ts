@@ -1297,7 +1297,87 @@ export function formatQuotaExplanation(explanation: QuotaExplanation): string {
   ) {
     throw new ValidationError('formatQuotaExplanation expects a well-formed explanation; refusing to render it.');
   }
+  // Deep tamper guard (A-Z S1): the shallow guard above let a
+  // hand-built object render an 'accepted' outcome beside a failing
+  // boundary, negative shortfalls, non-bigint amounts (rendered via
+  // toString), and newline-bearing labels/messages that forge extra
+  // log lines. Validate every rendered field and the outcome /
+  // confidence / boundary consistency the builders guarantee.
   const e = explanation;
+  const bad = (): never => {
+    throw new ValidationError('formatQuotaExplanation expects a well-formed explanation; refusing to render it.');
+  };
+  const cleanText = (v: unknown): boolean =>
+    typeof v === 'string' && !/[\u0000-\u001f\u007f]/.test(v);
+  const optBigint = (v: unknown, nonNegative = false): boolean =>
+    v === null || (typeof v === 'bigint' && (!nonNegative || v >= 0n));
+  const optText = (v: unknown): boolean => v === null || cleanText(v);
+  if (
+    !cleanText(e.headline) || !cleanText(e.summary) ||
+    !optText(e.triggeredRule) || !optText(e.bindingRule) ||
+    !e.warnings.every(cleanText) ||
+    (e.outcome === 'inconclusive') !== (e.confidence === 'inconclusive') ||
+    (e.outcome !== 'inconclusive' && e.boundaries.length === 0)
+  ) bad();
+  const checkRemediation = (r: unknown): boolean => {
+    if (r === null) return true;
+    if (typeof r !== 'object') return false;
+    const rem = r as Record<string, unknown>;
+    return (
+      cleanText(rem.action) && cleanText(rem.detail) &&
+      optBigint(rem.maxGasLimit, true) && optBigint(rem.maxFeePerGasWei, true) &&
+      optBigint(rem.additionalQuotaWei, true) && optBigint(rem.waitUntil, true)
+    );
+  };
+  for (const b of e.boundaries) {
+    if (
+      b === null || typeof b !== 'object' ||
+      !cleanText(b.rule) || !cleanText(b.label) || !cleanText(b.message) ||
+      !['pass', 'fail', 'unknown'].includes(b.status) ||
+      !['gas', 'wei', 'count', 'seconds', 'none'].includes(b.unit) ||
+      !optBigint(b.current, true) || !optBigint(b.limit, true) ||
+      !optBigint(b.remainingAfter) ||
+      !optBigint(b.shortfall, true) || !optBigint(b.excess, true) ||
+      !checkRemediation(b.remediation) ||
+      !(
+        b.window === null ||
+        (typeof b.window === 'object' &&
+          ['daily', 'window', 'expiry'].includes(b.window.kind) &&
+          optBigint(b.window.resetsAt, true) &&
+          optBigint(b.window.secondsUntilReset, true) &&
+          cleanText(b.window.basis))
+      )
+    ) bad();
+  }
+  if (
+    (e.outcome === 'accepted' || e.outcome === 'limited') &&
+    e.boundaries.some((b) => b.status === 'fail')
+  ) bad();
+  if (
+    !optBigint(e.quota.remainingBeforeWei, true) ||
+    !optBigint(e.quota.remainingAfterWei) ||
+    !optBigint(e.quota.shortfallWei, true) ||
+    !(e.quota.unlimited === null || typeof e.quota.unlimited === 'boolean') ||
+    !(
+      e.reserve === null ||
+      (typeof e.reserve === 'object' &&
+        optBigint(e.reserve.gasLimit, true) &&
+        optBigint(e.reserve.maxFeePerGasWei, true) &&
+        optBigint(e.reserve.reserveWei, true) &&
+        cleanText(e.reserve.formula))
+    ) ||
+    !checkRemediation(e.remediation) ||
+    !(e.raw.decisionCode === null ||
+      (typeof e.raw.decisionCode === 'number' && Number.isInteger(e.raw.decisionCode))) ||
+    !optText(e.raw.decisionCodeRaw) || !optText(e.raw.decisionName) ||
+    !optText(e.raw.errorCode) || !optText(e.raw.revertName) || !optText(e.raw.reason) ||
+    !cleanText(e.provenance.source) ||
+    !optBigint(e.provenance.capturedAt, true) ||
+    !optBigint(e.provenance.blockNumber, true) ||
+    !optBigint(e.provenance.ageSeconds, true) ||
+    !(e.provenance.stale === null || typeof e.provenance.stale === 'boolean') ||
+    !optText(e.provenance.note)
+  ) bad();
   const lines: string[] = [
     `${e.headline}`,
     `Outcome: ${e.outcome} (confidence: ${e.confidence})`,

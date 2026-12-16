@@ -106,5 +106,50 @@ check('hung probe returns pending', (await probe3.check()) === 'retrying');
 await sleep(360);
 check('watchdog drops the hung attempt and re-probes', (await probe3.check()) === 'connected' && calls3 === 2);
 
+// Background rejection is never silent (bug-hunt 2026-12-16): the
+// retry's failure reaches onError, and the next check re-probes.
+let calls4 = 0;
+const errors4: string[] = [];
+const probe4 = new BackgroundRetryProbe<string>({
+  probe: async () => {
+    calls4 += 1;
+    if (calls4 === 1) return 'disconnected';
+    if (calls4 === 2) throw new Error('retry boom');
+    return 'connected';
+  },
+  isHealthy: (v) => v === 'connected',
+  pendingValue: () => 'retrying',
+  firstCheckTimeoutMs: 50,
+  retryDelayMs: 10,
+  onError: (e) => errors4.push(e instanceof Error ? e.message : String(e)),
+});
+check('unhealthy first check before failing retry', (await probe4.check()) === 'disconnected');
+await sleep(40);
+check('background retry rejection reaches onError', errors4.join() === 'retry boom');
+check('check after background rejection re-probes', (await probe4.check()) === 'connected' && calls4 === 3);
+
+// Hung first check that later rejects in the background: onError too.
+let calls5 = 0;
+const errors5: string[] = [];
+const probe5 = new BackgroundRetryProbe<string>({
+  probe: async () => {
+    calls5 += 1;
+    if (calls5 === 1) {
+      await sleep(60);
+      throw new Error('late boom');
+    }
+    return 'connected';
+  },
+  isHealthy: (v) => v === 'connected',
+  pendingValue: () => 'retrying',
+  firstCheckTimeoutMs: 20,
+  retryDelayMs: 10,
+  onError: (e) => errors5.push(e instanceof Error ? e.message : String(e)),
+});
+check('hung first check pending before late rejection', (await probe5.check()) === 'retrying');
+await sleep(100);
+check('late background rejection reaches onError', errors5.join() === 'late boom');
+check('check after late rejection re-probes', (await probe5.check()) === 'connected' && calls5 === 2);
+
 console.log(`rpcProbe: ${passed} passed, ${failed} failed`);
 if (failed > 0) throw new Error(`${failed} rpcProbe test(s) failed`);

@@ -53,7 +53,7 @@ export const USER_OPERATION_EVENT = parseAbiItem(
 );
 
 /**
- * Paymaster `SpendSettled` event (GasPassPaymaster.sol:384-401). Written
+ * Paymaster `SpendSettled` event (GasPassPaymaster.sol). Written
  * as an explicit fragment — same pattern as `USER_OPERATION_EVENT` above —
  * because viem's `getLogs` cannot infer the event args from the
  * generated paymaster ABI (`abi` + `eventName` form). The fragment must

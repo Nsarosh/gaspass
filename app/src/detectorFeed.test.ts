@@ -603,6 +603,27 @@ async function main(): Promise<void> {
         .fetchCheckpoint({ chainId: 688689, contractsFingerprint: fp, windowFrom: 1n, headBlock: 10_000n });
     } catch { threw = true; }
     check('http indexer wrong-chain response rejected', threw);
+    // Bounded download (bug-hunt 2026-12-16): an indexer streaming
+    // past the checkpoint cap is cut while streaming, not after a
+    // whole-body res.text().
+    let feedCancelled = false;
+    let feedChunks = 0;
+    const floodFetch = async () => new Response(new ReadableStream<Uint8Array>({
+      pull(controller) {
+        feedChunks += 1;
+        controller.enqueue(new TextEncoder().encode('x'.repeat(262_144)));
+        if (feedChunks > 40) controller.close();
+      },
+      cancel() { feedCancelled = true; },
+    }), { status: 200 });
+    let floodThrew = false;
+    try {
+      await createHttpFeedIndexer('https://indexer.example.com/feed', floodFetch as typeof fetch)
+        .fetchCheckpoint({ chainId: 688689, contractsFingerprint: fp, windowFrom: 1n, headBlock: 10_000n });
+    } catch { floodThrew = true; }
+    check('http indexer oversized body rejected at cap', floodThrew);
+    check('http indexer oversized stream cancelled, not drained',
+      feedCancelled && feedChunks < 40);
   }
 
   console.log(`detectorFeed: ${passed} passed, ${failed} failed`);

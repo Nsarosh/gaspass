@@ -177,7 +177,7 @@ check('panel + timeline + claim index mounted on Proof screen (lazy chunk only);
   && proofScreen.includes('document.body.appendChild(a)')
   && proofScreen.includes('setTimeout(() => URL.revokeObjectURL(url), 1000)')
   && !proofScreen.includes('447 checks across these listed suites')
-  && proofScreen.includes('1,897/1,897 checks (34 suites)')
+  && proofScreen.includes('1,907/1,907 checks (34 suites)')
   // Timeline filter: pressed chip is visibly primary, not just aria.
   && proofExtras.includes("filter === chip.id ? ' primary' : ''"));
 check('panel run/tamper/filter chips; aria-live wraps only the summary, not the table',

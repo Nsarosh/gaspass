@@ -455,8 +455,26 @@ export function formatNativeDoctorReport(report: NativeDoctorReport): string {
     typeof report.reserveWei !== 'bigint' || report.reserveWei < 0n ||
     report.provenance === null || typeof report.provenance !== 'object' ||
     !Array.isArray(report.checks) ||
+    // Empty-checks / rendered-field guard (A-Z S1): checks: []
+    // derived 'ready' from no evidence at all, and id/detail/
+    // warning/fix/provenance rendered verbatim (newline forging).
+    report.checks.length === 0 ||
+    !['live-read', 'supplied'].includes(report.provenance.source) ||
+    (report.provenance.blockNumber !== undefined &&
+      (typeof report.provenance.blockNumber !== 'bigint' || report.provenance.blockNumber < 0n)) ||
+    (report.provenance.rpcHost !== undefined &&
+      (typeof report.provenance.rpcHost !== 'string' ||
+        /[\u0000-\u001f\u007f\s]/.test(report.provenance.rpcHost))) ||
     report.checks.some(
-      (c) => c === null || typeof c !== 'object' || !['pass', 'warn', 'fail', 'unknown'].includes(c.status),
+      (c) =>
+        c === null || typeof c !== 'object' ||
+        !['pass', 'warn', 'fail', 'unknown'].includes(c.status) ||
+        typeof c.id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(c.id) ||
+        typeof c.detail !== 'string' || /[\u0000-\u001f\u007f]/.test(c.detail) ||
+        (c.warning !== undefined &&
+          (typeof c.warning !== 'string' || /[\u0000-\u001f\u007f]/.test(c.warning))) ||
+        (c.fix !== undefined &&
+          (typeof c.fix !== 'string' || /[\u0000-\u001f\u007f]/.test(c.fix))),
     )
   ) {
     throw new ValidationError('formatNativeDoctorReport expects a well-formed report; refusing to render it.');
