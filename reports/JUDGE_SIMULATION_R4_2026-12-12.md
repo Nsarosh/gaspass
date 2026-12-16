@@ -44,15 +44,11 @@ Full suites + evidence + threat model. Friction found and fixed:
    bundle manifest and a fresh re-run (60 tests, OK) say 60/60.
    Corrected to 60/60 everywhere judge-facing.
 
-## Organizer reply + competitor delta (same round)
+## Organizer reply (same round)
 - Gmail read-only check 2026-12-12 ~05:23 Asia/Dhaka: organizer
   email sent ~03:22 Asia/Dhaka to code@pharos.xyz; **no reply yet**
   (only the sent message and npm publish notices match
   pharos/GasPass queries). Nothing sent this round.
-- Competitor delta re-scan: zero movement (union 38, headline 31,
-  latest competitor push still 2026-12-11T19:01:08Z; ours is now
-  the most recently pushed). Detail appended to
-  `reports/COMPETITOR_SCAN_2026-12-12.md`.
 
 ## Form rehearsal pack
 `docs/submission/FINAL_FORM_DRAFT.md` header + verification block

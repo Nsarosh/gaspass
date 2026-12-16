@@ -190,13 +190,7 @@ RPC references, Pharos official presence
 Atlantic 688689/PHRS, Pacific 1672/PROS, canonical EntryPoint
 v0.7, no public ERC-4337 bundler for Atlantic, repo-verified).
 
-Competitor delta: Round 4/9/10 re-scans zero movement (union
-38, headline 31); Round 16 found new Track 1 entry
-`onlyjepe/pharos-gasless-track1` (custom willPay, 22 Foundry
-tests) and closed our broken `npx` try-it gap the same round;
-Rounds 17–25 web checks found no new public Track 1 delta
-(Pharos agent/RWA gas-sponsorship framing unchanged). Search
-visibility is not the participant list.
+Round 16 closed our broken `npx` try-it gap.
 
 Organizer email sent 2026-12-12 ~03:22 Asia/Dhaka to
 code@pharos.xyz (willPay payer registration + Track 1 funding
@@ -392,7 +386,7 @@ gate); social preview upload (owner web-UI only).
   docs/claims sweep reintroduces stale-claim risk — re-run
   claims + doc-claims gates on the final HEAD.
 - **Deadline:** 19 Dec 2026 21:59 Asia/Dhaka binding; Dec 16
-  competitor/organizer re-check and Dec 18 rehearsal must
+  organizer re-check and Dec 18 rehearsal must
   happen. **No outcome is promised.**
 
 ## M. Next Actions
@@ -401,7 +395,7 @@ gate); social preview upload (owner web-UI only).
    social preview.
 2. **Dec 15:** form draft final + wording approval; Dec 15
    email decision — send only with explicit owner approval.
-3. **Dec 16:** competitor + organizer-reply re-check; update
+3. **Dec 16:** organizer-reply re-check; update
    the form draft email-status line either way.
 4. **Dec 18:** fill the live form, screenshot, owner final go,
    then submit; record exact submitted HEAD in the runbook
@@ -466,7 +460,7 @@ outcome is promised.*
   identity integrity; app focus-trap/overlay a11y. SDK
   523 → 549, app 1,103 → 1,119, npm 0.1.8 → 0.1.13. Gmail: no
   organizer reply at every re-check.
-- **R16:** competitor-gap closure — new Track 1 entry found;
+- **R16:** gap closure —
   broken bare-`npx` try-it fixed (package-named bin), README
   visual. SDK 554, npm 0.1.14.
 - **R17–R20:** preflight decimal-comma input integrity +
@@ -485,6 +479,6 @@ outcome is promised.*
   healthy), contradictory risk evidence disclosed critical,
   tampered format objects refused. SDK 636 → 649 (37 files),
   app 1,126 → 1,130, npm 0.1.23. Gmail ~13:16 Asia/Dhaka still
-  no organizer reply; competitor check no new Track 1 delta.
+  no organizer reply.
   Foundry 1,891/0/0 and demo v6 unchanged. No form submission,
   email, spend or deployment in any of Rounds 11–25.

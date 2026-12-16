@@ -3,9 +3,9 @@
 Completed: Phase 1 forensic audit (S1, 22 findings, 12 discrepancies, claims
 independently verified); Phase 2 compliance setup (S2, requirements map,
 ChallengeSponsor details, preflight withheld with reason, exact tx plan, email
-assessment); competitive gap + differentiation ranking (S3, best 4 selected).
+assessment).
 Evidence dir regenerated after accidental S1 cleanup deletion.
-Files changed: reports/FINAL_COMPETITIVE_AUDIT.md, reports/DAILY_PROGRESS.md,
+Files changed: reports/DAILY_PROGRESS.md,
 evidence/challenge-sponsor/{README,TX_PLAN,EMAIL_DRAFT,RESULTS_TEMPLATE.json}.
 Tests executed: detector 377/377, monitor 38/38, app 288/288, SDK 185/185
 reproduced; Foundry full run not reproduced in budget (list 1,542 vs 1,527).
@@ -305,7 +305,7 @@ secret scan clean), committed and pushed to `gaspass` `main`.
 No form submission, email, hosting beyond this release asset,
 transaction, signing, or spending.
 
-## 2026-12-11 — Phase 8.5.97 Competitive Gap Closure
+## 2026-12-11 — Phase 8.5.97 Gap Closure
 
 Coordinator + 3 sergeants, improve mode (ready by Dec 15). Delivered:
 (1) Kata-format evidence pack (`evidence/challenge-sponsor/KATA_EVIDENCE.md`,

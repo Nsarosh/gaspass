@@ -95,10 +95,9 @@ the 21 sponsored, and the extended sequences' 38 attempts / 36
 landed historical line is separate (decline 8/8 landed + 6 config
 set/restore). Settle calls used operator = wallet A, so settle
 role separation is weak (settle is accounting-only). A longer multi-step live
-sequence still exercises more distinct live state transitions —
-a competitor's claimed 15-step, later claimed 46-step, native run
-(not rerun by us) may do so — and on that axis GasPass's native
-run is still short; that gap is conceded, not argued away. What
+sequence still exercises more distinct live state transitions,
+and on that axis GasPass's native run is still short; that gap is
+conceded, not argued away. What
 surrounds the 21 tx is verification density a
 judge can re-run in minutes: 4 zero-spend `checkPayment` edges,
 the 6-case kata pack, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A

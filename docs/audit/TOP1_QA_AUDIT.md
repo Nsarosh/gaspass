@@ -105,8 +105,7 @@ hero scale, CSS weight, RPC recheck cost.
 | Completeness | 6 | Read-only by design and says so; but no bundler on Atlantic, streams OFF, registration/funding still pending organizer — the product story has visible unfinished edges no UI polish can hide. |
 
 Mean ≈ **7.1/10**. Top-1 contention rests on data-integrity/evidence
-differentiation, not on visual supremacy; a competitor with a cleaner
-first screen and equal honesty would beat this today.
+differentiation, not on visual supremacy.
 
 ## Top-5 weaknesses
 

@@ -551,6 +551,54 @@ describe('fix-all 2026-12-16 cross-source and contradiction checks', () => {
     });
     expect(r3.verdict).toBe('mismatch');
     expect(check(r3, 'settlement.mode-success')?.status).toBe('fail');
+    // Sighting agreement (structural fix): receipt success=true but
+    // the UserOperationEvent says the inner call reverted. First-
+    // wins extraction used to drop the event sighting and reconcile.
+    const r4 = reconcileReceipt({
+      ...base,
+      chainReceipt: {
+        ...base.chainReceipt,
+        events: [{ name: 'UserOperationEvent', userOpHash: USER_OP_HASH, success: false, actualGasCostWei: 950n }],
+      },
+    });
+    expect(r4.verdict).toBe('mismatch');
+    expect(check(r4, 'chain.success-event-match')?.status).toBe('fail');
+    // Receipt cost vs UserOperationEvent cost disagreement.
+    const r5 = reconcileReceipt({
+      ...base,
+      chainReceipt: {
+        ...base.chainReceipt,
+        events: [{ name: 'UserOperationEvent', userOpHash: USER_OP_HASH, success: true, actualGasCostWei: 951n }],
+      },
+    });
+    expect(r5.verdict).toBe('mismatch');
+    expect(check(r5, 'chain.cost-event-match')?.status).toBe('fail');
+    // Two UserOperationEvents in one source, second contradicting
+    // the first, are duplicate + contradictory evidence.
+    const r6 = reconcileReceipt({
+      ...base,
+      chainReceipt: {
+        ...base.chainReceipt,
+        success: undefined,
+        actualGasCostWei: undefined,
+        events: [
+          { name: 'UserOperationEvent', userOpHash: USER_OP_HASH, success: true, actualGasCostWei: 950n },
+          { name: 'UserOperationEvent', userOpHash: USER_OP_HASH, success: false, actualGasCostWei: 950n },
+        ],
+      },
+    });
+    expect(r6.verdict).toBe('mismatch');
+    expect(check(r6, 'logs.event-duplicate')?.status).toBe('fail');
+    expect(check(r6, 'chain.success-event-match')?.status).toBe('fail');
+    // Agreeing sightings still reconcile (fixture verdict unchanged).
+    const r7 = reconcileReceipt({
+      ...base,
+      chainReceipt: {
+        ...base.chainReceipt,
+        events: [{ name: 'UserOperationEvent', userOpHash: USER_OP_HASH, success: true, actualGasCostWei: 950n }],
+      },
+    });
+    expect(r7.verdict).toBe('reconciled');
   });
 
   it('M3: rejected/pending never reconcile, even with the chain-receipt requirement waived', () => {

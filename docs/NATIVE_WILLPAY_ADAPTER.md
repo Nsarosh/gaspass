@@ -20,7 +20,7 @@ willPay-style entries. This adapter brings GasPass's quota discipline —
 per-user budgets, selector caps, target allowlist, per-transaction
 reserve cap, sponsor-wide global cap, freeze — to that native path, so
 the same sponsor policy governs both mechanisms. It is an original
-design derived from GasPass quota concepts; no competitor code was used
+design derived from GasPass quota concepts
 or consulted.
 
 ## Honesty boundaries (read first)

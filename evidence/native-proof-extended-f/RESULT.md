@@ -131,9 +131,8 @@ protocolCaller zero, senderCallerAllowed true. Nonces: A 201, B 10.
 ## Honest limits
 
 - 13 sponsored transactions is still not a long sequence: a
-  competitor's claimed 15-step run, later claimed as a 46-step
-  campaign (competitor claims, not rerun by us), may exercise more
-  distinct live transitions. That concession stands.
+  longer multi-step run may exercise more distinct live
+  transitions. That concession stands.
 - Operator for the settle steps was wallet A, also the owner and a
   sponsored sender — role separation is weak in this proof.
 - Decline decisions are preview-proven (`checkPayment`), not

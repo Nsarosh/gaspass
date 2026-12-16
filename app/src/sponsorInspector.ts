@@ -6,7 +6,7 @@
  * now, would sponsorship be approved — and if not, exactly which
  * named rule declines it?"
  *
- * Design (own implementation; no competitor code or branding):
+ * Design (own implementation):
  * - Plain JSON-RPC `eth_chainId` / `eth_blockNumber` / `eth_getCode` /
  *   `eth_getTransactionCount` / `eth_call` view reads only. No wallet,
  *   no signing, no transaction, no quota consumed. The handful of

@@ -1,5 +1,30 @@
 # CHANGELOG — GasPass
 
+## Unreleased — Reconcile sighting agreement + comparative material removed (2026-12-16)
+
+- SDK reconcile structural fix: inner-call success and EntryPoint
+  actualGasCost sightings (receipt fields + UserOperationEvent
+  encodings) must now all agree; first-wins extraction previously
+  dropped a later contradictory sighting and could reconcile false
+  evidence. Duplicate UserOperationEvent within one source is a
+  mismatch. Fail-only checks added (`chain.success-event-match`,
+  `chain.cost-event-match`, `logs.event-duplicate`); existing
+  check ids, verdict semantics and evidence fixtures unchanged
+  (agreeing sightings still reconcile). Regression scenarios added
+  inside the existing M2 case; SDK stays **999/999** (53 files).
+  This fix is repo-only: published npm `gaspass-sdk@0.1.33` does
+  not contain it yet; a publish is a separate owner decision.
+- All comparative/positioning material removed from the public
+  repo by owner decision, including
+  the final comparative audit report and comparative clauses in
+  current docs; limitations are now stated in GasPass's own terms.
+  GasPass's own audit tooling (audit CLI, Sponsor Inspector) is
+  unchanged. Counts unchanged: app 1,897/1,897, detector 397/397,
+  monitor 76/76, claims 99/99, bundle 143 files; native proof
+  unchanged: 21 sponsored, 8 declines, locked 204.997850804 PROS.
+  No form submit/email/wallet/live tx/npm publish/demo upload/
+  contract edit in this pass.
+
 ## Unreleased — Fix-all round 2, Sergeant 3 docs/gates (2026-12-16)
 
 - Lock percentages corrected everywhere current: spent
@@ -36,7 +61,7 @@
   stale dates/pointers fixed (README counts heading, TEST_EVIDENCE
   monitor 76/76, engines >=20.19, coverage comment, bundler mock
   36 tests, sdk CHANGELOG unreleased note, limits-stated-once
-  claim); competitor doc count fixes only (breakdown, 222 -> 11
+  claim); doc count fixes only (breakdown, 222 -> 11
   root-level Markdown). Counts unchanged: SDK 991/991, app
   1,895/1,895, detector 396/396, monitor 76/76, claims 99/99,
   bundle 143 files. No form submit/email/wallet/live tx/npm
@@ -593,7 +618,7 @@
   headline + currency paragraphs, form draft §6A (+ §10/§13 pointers,
   frozen track forms), and judge docs (evidence index/map, evaluator
   checklist, FAQ, reviewer manual, verify-every-claim, submission
-  checklist/readme/summary/proof, competitor positioning, demo script
+  checklist/readme/summary/proof, positioning, demo script
   status, deadline/registration
   packs, runbook, preview generator) now cite v13 as current.
 - False "v9 states current counts" claims corrected (FAQ,
@@ -962,7 +987,7 @@
   (owner-approved); no form submission, email, spend or deploy
   in this integration.
 
-## Daily improve round — count recount + competitor early re-check (2026-12-12)
+## Daily improve round — count recount (2026-12-12)
 
 - **App count corrected:** re-measured `npm --prefix app test`
   (exit 0): **1,445/1,445** across **25** `test:*` suites. The
@@ -972,11 +997,6 @@
   docs, `evidence/claims.json` + `scripts/verify-claims.mjs` pin,
   doc-claims stale list, form draft and submission-bundle mirrors
   synced; historical entries below unchanged.
-- **Competitor early re-check:** two new same-day entrants
-  (`Bigmanmarsh/pharaday`, `CodeMogul001/pharossponsor`); known
-  leaders (pharos-lanes, onlyjepe, TriplePlayLabs) unmoved since
-  the ~15:58 Asia/Dhaka check. Detail:
-  `reports/COMPETITOR_SCAN_2026-12-12.md`.
 - **Counts:** Foundry **1,891/0/0**, SDK **748/748**, app
   **1,445/1,445** (25 suites). No form submission, email, spend,
   upload or npm publish.
@@ -1006,7 +1026,7 @@
   unit addresses, coherent bindings, post-mining re-checks);
   caller-supplied chain identity refused. SDK 706 -> **748/748**
   (39 files).
-- **S3 docs/competitor:** competitor delta re-check (no movement),
+- **S3 docs:** ecosystem delta re-check (no movement),
   judge-path docs currency sweep, doc-claims gate extended.
 - **Counts:** Foundry **1,891/0/0**, SDK **748/748**, app
   **1,229/1,229** (21 suites). `gaspass-sdk` v0.1.25 published on npm
@@ -1040,8 +1060,7 @@
   EntryPoint deposit ceilings, binding constraint named, honest
   UNKNOWN, exact bigint top-up), judge jump nav, mobile/a11y
   polish. App 1,130 -> **1,168/1,168**, axe 0 violations.
-- **S3 docs/competitor:** pharos-lanes demo/headline delta,
-  onlyjepe Track 1 willPay noted, organizer reply still none
+- **S3 docs:** organizer reply still none
   (Gmail read-only 2026-12-12 ~14:47 Dhaka), README first-screen
   counts/demo-v6 sync, claims verifier 45/45.
 - **`gaspass-sdk` v0.1.24** published on npm (owner-approved
@@ -1054,7 +1073,7 @@
 
 - **Gap hunt:** Gmail — still no organizer reply (only the sent
   cohort_50 email; checked 2026-12-12 ~13:16 Asia/Dhaka).
-  Competitor web check: Pharos agent/RWA gas-sponsorship framing
+  Ecosystem web check: Pharos agent/RWA gas-sponsorship framing
   unchanged, no public Track 1 submission delta found.
   Highest-value gap was decision-input integrity in our own pure
   sponsor-decision trio: a typo'd optional key (`reservdWei`) in
@@ -1083,7 +1102,7 @@
 ## Round 24 proactive improvement + npm 0.1.22 (2026-12-12)
 
 - **Gap hunt:** Gmail — still no organizer reply (only the sent
-  cohort_50 email and npm publish notices). Competitor web check:
+  cohort_50 email and npm publish notices). Ecosystem web check:
   Pharos agent/RWA gas-sponsorship framing unchanged, no public
   Track 1 submission delta found. Highest-value gap was in our
   own read paths: a PAUSED stream's checkpointed `accruedQuota`
@@ -1116,7 +1135,7 @@
 ## Round 23 proactive improvement + npm 0.1.21 (2026-12-12)
 
 - **Gap hunt:** Gmail — still no organizer reply (only npm publish
-  notices). Competitor web check: Pharos agent-authorization /
+  notices). Ecosystem web check: Pharos agent-authorization /
   gas-substitution framing unchanged, no new Track 1 delta.
   Highest-value gap was activation read integrity in our own SDK:
   every read driving `activateSponsorshipOnce` was cast-trusted, so
@@ -1171,7 +1190,7 @@
 
 - **Gap hunt:** Gmail — still no organizer reply (only npm publish
   notices; the sent willPay/Track 1 request remains unanswered).
-  Competitor web check: Pharos-native gas substitution / agent
+  Ecosystem web check: Pharos-native gas substitution / agent
   authorization framing unchanged, no new Track 1 delta. Highest-
   value gap was settlement/inclusion record integrity in our own
   SDK: `getSpendSettlement` returned a removed (reorged),
@@ -1203,7 +1222,7 @@
 ## Round 20 proactive improvement + npm 0.1.18 (2026-12-12)
 
 - **Gap hunt:** Gmail — still no organizer reply (only the sent
-  willPay/Track 1 request and npm publish notices). Competitor web
+  willPay/Track 1 request and npm publish notices). Ecosystem web
   check: hosted AA providers (Alchemy/Pimlico/ZeroDev/Openfort)
   compete on session keys + scoped agent authorization + audit —
   GasPass's agent-scoped grant is the matching surface, and its
@@ -1235,7 +1254,7 @@
 ## Round 19 proactive improvement + npm 0.1.17 (2026-12-12)
 
 - **Gap hunt:** Gmail — no organizer reply yet (`from:pharos.xyz`
-  empty; only npm publish notices). Competitor web check found no
+  empty; only npm publish notices). Ecosystem web check found no
   new Track 1 delta beyond Round 16's entries. Highest-value gap
   was quota-cap guard integrity in our own SDK:
   `assessQuotaCapChange` returned `safe` when
@@ -1267,7 +1286,7 @@
 ## Round 18 proactive improvement + npm 0.1.16 (2026-12-12)
 
 - **Gap hunt:** Gmail — no organizer reply yet (`from:pharos.xyz`
-  empty). Competitor web check found no new Track 1 delta beyond
+  empty). Ecosystem web check found no new Track 1 delta beyond
   Round 16's entries. Highest-value gap was ERC-7677/zero-policy
   integrity in our own SDK: a zero `policyId` (never assigned by
   the registry) was accepted by the client config, the ERC-7677
@@ -1298,7 +1317,7 @@
 ## Round 17 proactive improvement + npm 0.1.15 (2026-12-12)
 
 - **Gap hunt:** Gmail — no organizer reply yet (only npm publish
-  notices; `from:pharos.xyz` empty). Competitor web check found no
+  notices; `from:pharos.xyz` empty). Ecosystem web check found no
   new Track 1 delta beyond Round 16's entries. Highest-value gap
   was in our own headline try-it path: the preflight CLI stripped
   every `,`/`_` from numeric flags, so a decimal comma silently
@@ -1323,14 +1342,8 @@
   Foundry **1,891/0/0**, SDK **558/558**, app **1,119/1,119**,
   demo v6. No form submission, email, spend or deployment.
 
-## Round 16 competitor-gap closure + npm 0.1.14 (2026-12-12)
+## Round 16 gap closure + npm 0.1.14 (2026-12-12)
 
-- **Competitor delta:** new Track 1 entry
-  `onlyjepe/pharos-gasless-track1` (custom willPay TargetedSponsor,
-  22 Foundry tests, boundary evidence B1-B5 done, B6 pending
-  funding, vault below water level) and `hackid02/pharos-lanes`
-  (Track 2 diagnostics: README opens with a bare `npx pharos-lanes`
-  one-liner plus Inspector screenshots, no-clone/no-keys Try-it).
 - **Highest gap closed (npx try-it + README visual):** our
   documented `npx gaspass-preflight` was broken for anyone without
   a local install — bare npx resolves a package name and no
@@ -1340,8 +1353,7 @@
   0.02` works cold (Decision 0, exit 0; zero quota Decision 9,
   exit 2); `gaspass-preflight` kept as installed alias. Root and
   SDK READMEs now open with the Try-it block and the dashboard
-  visual linked to the hosted demo, matching the lanes first
-  screen. +5 SDK package-bin tests (549 -> 554).
+  visual linked to the hosted demo. +5 SDK package-bin tests (549 -> 554).
 - **`gaspass-sdk` v0.1.14** published on npm as latest
   (owner-approved patch; SDK changed), registry-verified +
   clean-install + bare-npx smoke. Counts: Foundry **1,891/0/0**,
@@ -1412,7 +1424,7 @@
   battery breakdown (now 29, summing to 1,113).
 - **S3 final check:** Gmail organizer-reply re-check ~10:21
   Asia/Dhaka still NO reply (only npm publish notices);
-  competitor re-scan found no new Build Gasless submission.
+  ecosystem re-scan found no new Build Gasless submission.
 - **`gaspass-sdk` v0.1.12** published on npm as latest
   (owner-approved patch; SDK changed), registry-verified +
   clean-install smoke (152 value exports; contradictory
@@ -1445,7 +1457,7 @@
   (app 1107 -> 1110).
 - **S3 final check:** Gmail organizer-reply re-check ~10:10
   Asia/Dhaka still NO reply (only the sent organizer email);
-  competitor re-scan found no new Build Gasless submission,
+  ecosystem re-scan found no new Build Gasless submission,
   delta zero again.
 - **`gaspass-sdk` v0.1.11** published on npm as latest
   (owner-approved patch; SDK changed). Counts: Foundry
@@ -1470,7 +1482,7 @@
   refocuses the field when focus sits outside the input.
   +2 uxAudit checks (app 1105 -> 1107).
 - **S3 final check:** Gmail organizer-reply re-check ~09:54
-  Asia/Dhaka still NO reply (only npm publish notices); competitor
+  Asia/Dhaka still NO reply (only npm publish notices); ecosystem
   re-scan found no new Build Gasless submission (Pharos
   programmable-gas PR only), delta zero again.
 - **`gaspass-sdk` v0.1.10** published on npm as latest (owner-approved
@@ -1491,7 +1503,7 @@
   +2 uxAudit checks (app 1103 -> 1105).
 - **S3 final check:** Gmail organizer-reply re-check ~09:33
   Asia/Dhaka still NO reply (only the Dec-12 sent mail + npm
-  publish notices); competitor re-scan found no new Build Gasless
+  publish notices); ecosystem re-scan found no new Build Gasless
   submission (Pharos programmable-gas PR only), delta zero again.
 - **`gaspass-sdk` v0.1.9** published on npm as latest (owner-approved
   patch; identical-code v0.1.8 also landed via the registry async
@@ -1511,7 +1523,7 @@
   status request (a hung wallet/provider cannot block the caller
   past `timeoutMs`); +2 SDK regressions. S3 final check: Gmail
   organizer-reply re-check ~09:12 Asia/Dhaka still NO reply,
-  competitor delta re-scan ~09:14 zero movement again, form
+  ecosystem delta re-scan ~09:14 zero movement again, form
   draft demo-v5 line corrected to v6. S2 blocked, no changes.
 - **`gaspass-sdk` v0.1.7 published on npm** (latest,
   owner-approved; registry-verified, 150 value exports / 322
@@ -1533,7 +1545,7 @@
   URL, 8 MiB bounded bundler + detector batch-RPC reads, onboarding
   hardening; contracts clean), S2 demo v6 live (`4ac0754`; 169 s,
   recording counts at `197068b` disclosed), S3 final report A–N
-  current, Gmail organizer-reply re-check NO reply, competitor
+  current, Gmail organizer-reply re-check NO reply, ecosystem
   delta zero (`e7d02c7`).
 - **`gaspass-sdk` v0.1.6 published on npm** (latest, owner-approved;
   registry-verified, 150 value exports / 322 total, clean-install
@@ -1678,7 +1690,7 @@
   22→30 at base; `docs/ROUND4_CONTRACTS_SECURITY.md`), Developer
   Playground (S2: ERC-7677 RPC simulator + forecast/optimizer in
   Developer Hub, labelled simulation, no wallet/tx), judge-simulation
-  friction fixes + competitor delta zero movement + form rehearsal
+  friction fixes + ecosystem delta zero movement + form rehearsal
   refresh (S3; Gmail read-only check: organizer reply still none).
 - **Exact counts:** Foundry **1,856/0/0** (117 suites; 1,830 + 26),
   SDK **445/445** (26 files), app **920/920** (15 suites; 832 + 88
@@ -1783,7 +1795,7 @@
 - **S2 presentation merged:** Frost Blue live screenshots (5, bundle
   mirrored), social preview + submission preview regenerated at
   SDK 319/app 735 (social upload owner-pending), form-draft
-  five-UserOps polish, competitor scan (repo-only); Proof card fixed
+  five-UserOps polish, ecosystem scan (repo-only); Proof card fixed
   4 → 5 UserOps.
 - **S1 demo v4 docs merged:** demo v4 **prepared locally, NOT
   uploaded** (154 s, sha256 `99b3a010…6626e` in `docs/DEMO_SCRIPT.md`;
@@ -1815,8 +1827,8 @@
   verification steps; owner placeholders only remain. Submission
   preview re-rendered (1400×3477, Frost accent).
 - Evaluator checklist: full-stack/op5 row + current header; README
-  15-min path op1–op5; LIMITATIONS app count 735; competitor re-run
-  `reports/COMPETITOR_SCAN_2026-12-12.md` (public GitHub search only).
+  15-min path op1–op5; LIMITATIONS app count 735; ecosystem re-run
+  `reports/ecosystem scan report` (public GitHub search only).
   Bundle mirrors re-synced (122 files). No deploy/spend/tx/submit/
   email/upload; R-23 OPEN, streams OFF.
 
@@ -2101,7 +2113,7 @@
   + secret scan. No production contract changed; test counts
   unchanged unless re-verified in the commit record.
 
-## Phase 8.5.97 (2026-12-11) — Competitive gap closure
+## Phase 8.5.97 (2026-12-11) — Gap closure
 
 - Kata-format evidence pack (`evidence/challenge-sponsor/KATA_EVIDENCE.md`),
   evaluator checklist (`docs/EVALUATOR_CHECKLIST.md`), limitations

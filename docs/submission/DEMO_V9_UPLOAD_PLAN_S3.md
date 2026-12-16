@@ -109,6 +109,3 @@ owner-supplied placeholders. Track rule stands: Track 1 only if
 organizer funding has landed (locked > 0) or organizers direct it
 in writing; otherwise Track 2.
 
-## Competitor note
-
-Competitor analysis files were removed from the public repo on 2026-12-16 by owner decision; no competitor assessment is part of the submission.

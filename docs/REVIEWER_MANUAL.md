@@ -199,10 +199,9 @@ recount), the
 control `run(1)` (status 1) on 2026-12-13, plus 6 M-sequence and 5 F-sequence more on
 2026-12-15 and 8 round-3 more on 2026-12-16 — sender delta 0 wei on all 21, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7, type 0x53, status 0, sender paid, locked delta 0), settle operator = wallet A (weak
 role separation, accounting-only). It is still not presented as a
-long live sequence: a longer multi-step live run — e.g. a
-competitor's claimed 15-step, later claimed 46-step, native run
-(not rerun by us) — may exercise more distinct live transitions
-than 21 transactions do; that gap is conceded, not relabelled.
+long live sequence: a longer multi-step live run may exercise
+more distinct live transitions than 21 transactions do; that gap
+is conceded, not relabelled.
 Around those 21 transactions
 sits verification a judge can re-run without trusting this page:
 the 4 zero-spend edges (exact-edge approve, +1-wei reject, gas-cap

@@ -1376,10 +1376,6 @@ unit record instead of editing its steps.
 - reports/DAY1_SECURITY_ARCHITECTURE_HARDENING.md:142 — 1. R-23 OPEN (streams OFF, not armed); prototype fallback in-tree vs "NOT shipped" docs.
 - reports/DAY1_SECURITY_ARCHITECTURE_HARDENING.md:169 — 3. One visual language for LIVE/DEMO/UNKNOWN/NOT CONNECTED; R-23 and ScopedAuth
 
-### `reports/FINAL_COMPETITIVE_AUDIT.md`
-
-- reports/FINAL_COMPETITIVE_AUDIT.md:34 — LICENSE (route-dependent). Other HIGH: R-23 open (unbounded cumulative loss,
-
 ### `reports/ORIGINAL_CAPABILITY_GAP_RESEARCH.md`
 
 - reports/ORIGINAL_CAPABILITY_GAP_RESEARCH.md:37 — 3. **R-23 cancel/revoke halves** shipped safely: code prototype exists; shipping needs owner decision reversal + redeployment + evidence rebuild. Streams OFF, s
@@ -1397,10 +1393,6 @@ unit record instead of editing its steps.
 - reports/SECURITY_ARCHITECTURE_AUDIT.md:117 — | postOp accounting | Reserve over-record (quota) + reconstructed charge (funding), idempotent | Calibrated constants; legacy contexts skip funding write; R-23 
 - reports/SECURITY_ARCHITECTURE_AUDIT.md:122 — | Streams | Accrual + checkpoint + pause parity | R-23 OPEN cancel/revoke | Keep OFF; close only via redeploy path | High |
 - reports/SECURITY_ARCHITECTURE_AUDIT.md:180 — 2. Keep streams OFF; R-23 closure only via the documented redeploy path.
-
-### `reports/competitor-s2-evaluation.md`
-
-- reports/competitor-s2-evaluation.md:40 — only, R-23 open with streams off. On the same rubric that is roughly
 
 ## Tier D — code/tests/scripts
 

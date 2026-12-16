@@ -829,15 +829,60 @@ export function reconcileReceipt(input: ReconcileInput): ReconcileResult {
       if (ev.nonce.kind === 'value' && subNonce.kind === 'value' && ev.name === 'QuotaReserved' && ev.nonce.value !== subNonce.value) {
         add('logs.event-nonce-match', 'fail', 'QuotaReserved nonce differs from submission nonce.', subNonce.value.toString(), ev.nonce.value.toString());
       }
-      if (chainSuccess.kind === 'missing' && ev.name === 'UserOperationEvent' && ev.success.kind !== 'missing') {
-        chainSuccess = ev.success;
-        if (chainSuccess.kind === 'invalid') {
+      // Sighting agreement, not first-wins (structural fix
+      // 2026-12-16): inner-call success and EntryPoint actualGasCost
+      // can be sighted in the receipt fields and in one or more
+      // UserOperationEvent encodings. Every sighting of the same
+      // fact must agree; taking the first and dropping a later
+      // contradictory sighting let false evidence reconcile (the
+      // settlement/reserve/fee paths already enforce this).
+      if (ev.name === 'UserOperationEvent' && ev.success.kind !== 'missing') {
+        if (ev.success.kind === 'invalid') {
           add('chain.success-boolean', 'fail', 'UserOperationEvent success is not a boolean; refusing to coerce it.');
+        } else if (chainSuccess.kind === 'missing') {
+          chainSuccess = ev.success;
+        } else if (chainSuccess.kind === 'value' && chainSuccess.value !== ev.success.value) {
+          add(
+            'chain.success-event-match',
+            'fail',
+            'UserOperationEvent success contradicts the other chain success sighting; one inner call cannot both succeed and revert.',
+            String(chainSuccess.value),
+            String(ev.success.value),
+          );
         }
       }
-      if (chainCost.kind === 'missing' && ev.name === 'UserOperationEvent' && ev.actualGasCost.kind !== 'missing') {
-        chainCost = ev.actualGasCost;
+      if (ev.name === 'UserOperationEvent' && ev.actualGasCost.kind !== 'missing') {
+        if (chainCost.kind === 'missing') {
+          chainCost = ev.actualGasCost;
+        } else if (
+          chainCost.kind === 'value' &&
+          ev.actualGasCost.kind === 'value' &&
+          chainCost.value !== ev.actualGasCost.value
+        ) {
+          add(
+            'chain.cost-event-match',
+            'fail',
+            'UserOperationEvent actualGasCost contradicts the other chain cost sighting; one UserOp cannot have two EntryPoint costs.',
+            chainCost.value.toString(),
+            ev.actualGasCost.value.toString(),
+          );
+        }
       }
+    }
+    // One submission has one UserOperationEvent per source; the
+    // same event in decoded + raw form is one sighting, but two
+    // within one source is duplicate evidence (structural fix
+    // 2026-12-16, mirroring settlement.duplicate).
+    const uoeDecoded = decodedEvents.filter((e) => e.name === 'UserOperationEvent').length;
+    const uoeLogs = logEvents.filter((e) => e.name === 'UserOperationEvent').length;
+    if (uoeDecoded > 1 || uoeLogs > 1) {
+      add(
+        'logs.event-duplicate',
+        'fail',
+        `Duplicate UserOperationEvent evidence for one submission: decoded x${uoeDecoded}, logs x${uoeLogs}.`,
+        'at most 1 per source',
+        `decoded=${uoeDecoded}, logs=${uoeLogs}`,
+      );
     }
     // Receipt binding (bug-hunt 2026-12-16 daily round): a submission
     // identified only by userOpHash must not reconcile against an
