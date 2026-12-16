@@ -63,7 +63,7 @@ quota accounting that cannot be raced, and proof afterwards that
 settlement happened exactly as claimed. GasPass provides that layer:
 policy contracts with per-policy caps, 15-dimension quotas, reservations
 and a self-defending controller; a TypeScript SDK (npm gaspass-sdk
-v0.1.33) with offline policy simulation, quota explainability, a
+v0.1.34) with offline policy simulation, quota explainability, a
 preflight-guard CLI (npx gaspass-sdk) that predicts accept/reject with
 the exact boundary before any transaction is sent, and wei-exact receipt
 reconciliation; and a read-only dashboard whose trust model never
@@ -86,7 +86,7 @@ Repository / demo / hosted:
 https://github.com/Nsarosh/gaspass
 Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 (2:51, 7,912,987 bytes, English voiceover + captions; current royal blue + white UI, 205 PROS locked, sender delta 0 wei on boundary/control, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1), +1 gwei tamper flips exactly 3 checks to FAIL; superseded v9 states recording-time counts SDK 856/856, app 1,744/1,744 and predates native funding — history)
 Hosted demo (read-only, live Atlantic reads): https://nsarosh.github.io/gaspass/
-npm: npm install gaspass-sdk (v0.1.33); preflight CLI: npx gaspass-sdk
+npm: npm install gaspass-sdk (v0.1.34); preflight CLI: npx gaspass-sdk
 Chain: Pharos Atlantic testnet, chain ID 688689
 Submitted commit: [OWNER: record exact HEAD at submission time]
 ```

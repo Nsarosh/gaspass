@@ -3,10 +3,10 @@
 **Submission status (2026-12-15): NOT submitted yet** — final
 proof-pack form due before 19 Dec 2026, 21:59 Asia/Dhaka
 (23:59 UTC+8); owner go + live-form screenshot first.
-Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,897/1,897; npm `gaspass-sdk` v0.1.33, published suite 999/999; repo suite 999/999 (same suite as published v0.1.33)); the 2026-12-15 date above is the native-proof/status date, not the count-sync date.
+Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,897/1,897; npm `gaspass-sdk` v0.1.34, published suite 999/999; repo suite 999/999 (same suite as published v0.1.34)); the 2026-12-15 date above is the native-proof/status date, not the count-sync date.
 **Current counts:** Foundry 1,954 · SDK 999/999 · app 1,897 ·
 detector 397/397 · monitor 76/76 ·
-claims 99/99 · npm `gaspass-sdk` v0.1.33 · demo v13.
+claims 99/99 · npm `gaspass-sdk` v0.1.34 · demo v13.
 Any different count in this draft is labelled **historical**
 (recording/deployment time) — not current.
 
@@ -39,7 +39,7 @@ Current state, stated once here and used throughout:
   vault active until judging ends, remainder returns to Event Treasury
   `0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B`; final proof-pack form due before Dec 19 23:59 UTC+8.
 - Counts: Foundry 1,954/0/0, SDK 999/999, app 1,897/1,897,  detector 397/397, monitor 76/76.
-  npm `gaspass-sdk` v0.1.33 published (`npm install gaspass-sdk`;
+  npm `gaspass-sdk` v0.1.34 published (`npm install gaspass-sdk`;
   preflight CLI `npx gaspass-sdk`). Node floor ≥ 20.19.
 - Live UserOps: op1 failed AA95 (disclosed); op2–op5 succeeded via
   direct `handleOps`, I1 wei-exact on all four; op6 (2026-12-13)
@@ -158,7 +158,7 @@ sender delta 0 wei on every one plus 8 decline broadcasts covering
 all 8 decision codes on-chain, leaving 204.997850804 PROS locked
 wei-exact and budgets 0/0 fail-closed. The same policy layer ships
 as an ERC-4337 paymaster system with a TypeScript SDK + CLI on npm
-(gaspass-sdk v0.1.33: audit, doctor and preflight commands) for
+(gaspass-sdk v0.1.34: audit, doctor and preflight commands) for
 offline policy simulation and wei-exact receipt reconciliation,
 reproducible from the public repo with Verify-All 17 PASS / 0 FAIL /
 1 N/A, ./judge-repro.sh 7/7 and claims 99/99.
@@ -189,7 +189,7 @@ Solution. GasPass is that layer, as contracts + SDK + read-only dashboard:
   (ERC-1155 entitlement; holding it alone never authorizes),
   GasStreamController (time-accrued quota; streams OFF on the old
   live units, ON only on the latched R-23 closure unit), TrustRegistry.
-- SDK (published on npm as `gaspass-sdk` v0.1.33,
+- SDK (published on npm as `gaspass-sdk` v0.1.34,
   `npm install gaspass-sdk`; preflight CLI `npx gaspass-sdk`): init / activate / execute, read-only
   inspector, reservation client, one-time activation with templates and
   an example DApp, offline policy simulation (simulatePolicy), quota
@@ -552,13 +552,13 @@ Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the re
 4. Test suites: npm --prefix sdk test (999/999; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 1,897/1,897 (npm --prefix app test, Node >= 22.18); detector 397/397 + monitor 76/76 (python3 -m unittest discover -s detector/tests, detector/monitor/tests; adversarial 83/85 with 2 documented expected-fail findings F3/F7). Foundry: 1,954 passed / 0 failed / 0 skipped (124 suites, fully green, exit 0).
 5. On-chain check: fetch the native sponsored tx hashes (21 cumulative, above) and ChallengeSponsor boundary/control hashes from any Atlantic RPC/explorer (eth_getTransactionReceipt); confirm receipt status, type 0x53 + payer = sponsor and sender delta 0 for the native runs (or re-run node evidence/native-proof-extended/verify-receipts.mjs, read-only, no keys), the QuotaReserved log, and quota/balance state at block-1 vs the receipt block; feed those values into reconcileReceipt (sdk/RECONCILE.md). Reconciliation proves supplied pieces agree; chain truth requires a receipt source you trust.
 6. Deployment verification script: scripts/VerifyDeployment.s.sol (historical result 24/0/0 at deployment commit 91998ce; record in deployments/atlantic-testnet.json).
-Claims verifier: node scripts/verify-claims.mjs (offline; recomputes every wei identity in evidence/claims.json and cross-checks the npm package claim against sdk/package.json and the organizer-email status claim). npm: npm install gaspass-sdk (v0.1.33) / npx gaspass-sdk. Kata evidence pack: evidence/challenge-sponsor/KATA_EVIDENCE.md. Native willPay adapter (deployed policy ledger, parity only): docs/NATIVE_WILLPAY_ADAPTER.md + evidence/native-willpay-adapter/. Live target call: evidence/live-target-call/. Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 (2:51, English voiceover + captions; script record docs/DEMO_SCRIPT.md). Architecture: docs/ARCHITECTURE_OVERVIEW.md. Limitations one-pager: docs/LIMITATIONS.md.
+Claims verifier: node scripts/verify-claims.mjs (offline; recomputes every wei identity in evidence/claims.json and cross-checks the npm package claim against sdk/package.json and the organizer-email status claim). npm: npm install gaspass-sdk (v0.1.34) / npx gaspass-sdk. Kata evidence pack: evidence/challenge-sponsor/KATA_EVIDENCE.md. Native willPay adapter (deployed policy ledger, parity only): docs/NATIVE_WILLPAY_ADAPTER.md + evidence/native-willpay-adapter/. Live target call: evidence/live-target-call/. Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 (2:51, English voiceover + captions; script record docs/DEMO_SCRIPT.md). Architecture: docs/ARCHITECTURE_OVERVIEW.md. Limitations one-pager: docs/LIMITATIONS.md.
 ```
 
 ## 11. Tech stack
 
 ```
-Solidity (ERC-4337 paymaster system, Foundry), TypeScript SDK (viem-based, published on npm as gaspass-sdk v0.1.33), React dashboard (read-only), Python detector/monitor (read-only). Pharos Atlantic testnet, chain ID 688689.
+Solidity (ERC-4337 paymaster system, Foundry), TypeScript SDK (viem-based, published on npm as gaspass-sdk v0.1.34), React dashboard (read-only), Python detector/monitor (read-only). Pharos Atlantic testnet, chain ID 688689.
 ```
 
 ## 12. Limitations (paste if the form asks; otherwise they are in the README)
@@ -646,7 +646,7 @@ Registration status:    [OWNER CONFIRMATION: registered or not; if not, register
   full-stack unit with registered grant and live scope discrimination,
   monitor
   daemon + browser-local detector feed, npm-published SDK
-  (`gaspass-sdk` v0.1.33, `npx gaspass-sdk`), agent-scoped
+  (`gaspass-sdk` v0.1.34, `npx gaspass-sdk`), agent-scoped
   sponsorship SDK workflow, explainable sponsor-risk indicators,
   EIP-5792 `wallet_sendCalls` helper + runnable ERC-7677 paymaster RPC
   server example, generated SDK API reference, QuotaEngine

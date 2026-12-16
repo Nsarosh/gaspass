@@ -1,5 +1,17 @@
 # Changelog — `gaspass-sdk`
 
+## 0.1.34 — 2026-12-16 (published)
+
+- Published on npm 2026-12-16 (owner-approved); published suite
+  **999/999** (53 files), same suite as the repo. Reconcile
+  sighting-agreement fix: inner-call success and EntryPoint
+  actualGasCost sightings (receipt fields + UserOperationEvent
+  encodings) must all agree; contradictory or duplicate-event
+  evidence now fails instead of first-wins reconciling. Existing
+  check ids, verdict semantics and evidence fixtures unchanged.
+  Exports 357 unchanged. Registry latest verified + clean-install
+  smoke (import, CLI audit/doctor/preflight).
+
 ## 0.1.33 — 2026-12-16 (published)
 
 - Published on npm 2026-12-16 (owner-approved fix-all round);

@@ -23,7 +23,7 @@ boundary rejects it and what fixes it?
 > accepting verdict is downgraded to `limited`, never silently passed.
 
 > **Published:** the allowlist / `--tx-data` / proof-bundle surface
-> described here ships in npm `gaspass-sdk` v0.1.33 (SDK suite
+> described here ships in npm `gaspass-sdk` v0.1.34 (SDK suite
 > 999/999 published suite; repo 999/999, same suite as published; previous v0.1.31 suite was 866).
 
 Source: `sdk/examples/preflight-cli.ts`, wrapping `simulatePolicy`
@@ -228,7 +228,7 @@ never a pass. Exit codes mirror preflight: 0 ready, 2 blocked
 gating. Full guide, programmatic API
 (`diagnoseNativeSponsorship` / `fetchNativeDoctorReads` /
 `verifyNativeSponsoredTx`) and stated limits: `sdk/NATIVE_DOCTOR.md`.
-Shipped in npm `gaspass-sdk` v0.1.33, like the flags above.
+Shipped in npm `gaspass-sdk` v0.1.34, like the flags above.
 
 ## Audit subcommand (sponsor-level, address alone)
 
@@ -288,6 +288,6 @@ target or `checkPayment` preview is audited (use doctor for one
 intended call); a healthy verdict is a point-in-time read at the
 reported block, not a reservation, and final approval is the
 protocol `willPay` at inclusion. Shipped in npm `gaspass-sdk`
-v0.1.33, like the doctor subcommand above. From a clone:
+v0.1.34, like the doctor subcommand above. From a clone:
 `npm --prefix sdk run build`, then
 `node sdk/bin/preflight.js audit --sponsor <0x-address>`.

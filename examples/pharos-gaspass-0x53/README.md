@@ -60,7 +60,7 @@ verdict about that snapshot. Installed from npm, the import is
 
 Before sending, diagnose the live setup read-only; after, re-verify
 that the sender paid exactly 0 wei. Both ship in npm
-`gaspass-sdk` v0.1.33 (`sdk/NATIVE_DOCTOR.md`):
+`gaspass-sdk` v0.1.34 (`sdk/NATIVE_DOCTOR.md`):
 
 ```bash
 node sdk/bin/preflight.js doctor --sender 0xYourWallet \

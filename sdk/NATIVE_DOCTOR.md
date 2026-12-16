@@ -1,6 +1,6 @@
 # Native doctor + verify (type 0x53 rail)
 
-> **Shipped in npm `gaspass-sdk` v0.1.33:** `diagnoseNativeSponsorship`,
+> **Shipped in npm `gaspass-sdk` v0.1.34:** `diagnoseNativeSponsorship`,
 > `fetchNativeDoctorReads`, `verifyNativeSponsoredTx` and the
 > `gaspass-sdk doctor` subcommand. From a clone:
 > `npm --prefix sdk run build`, then use the SDK or

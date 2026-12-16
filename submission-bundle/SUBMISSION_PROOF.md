@@ -23,7 +23,7 @@ smoothed over. Full limitation list: `docs/LIMITATIONS.md`. Claim
 index with an offline verifier: `evidence/claims.json` +
 `node scripts/verify-claims.mjs`.
 
-Counts on this page: SDK **999/999** (53 files, 357 exports; published npm `gaspass-sdk@0.1.33` suite 999/999; `npm --prefix sdk test`,
+Counts on this page: SDK **999/999** (53 files, 357 exports; published npm `gaspass-sdk@0.1.34` suite 999/999; `npm --prefix sdk test`,
 exit 0), dashboard app **1,897/1,897** (sum of the 34 suites in
 `npm --prefix app test`, exit 0 — see the recount note in §6), Foundry
 **1,954/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
@@ -239,7 +239,7 @@ is mutually consistent, not that a supplied receipt is genuine
 
 Fix-all recount (2026-12-16): SDK **999** (53 files) = 991
 (10:30) + 8 reconcile fail-closed regressions; published npm
-v0.1.33 suite 999/999, same suite as the repo (the +18 gap vs
+v0.1.34 suite 999/999, same suite as the repo (the +18 gap vs
 v0.1.32 closed by this publish); app **1,897** (34 suites) =
 1,895 + 2 (StatusBar UNKNOWN wording, chart segment sanitize);
 detector **397** = 396 + 1 (hex-whitespace strictness); monitor
@@ -252,7 +252,7 @@ Bug-hunt recount (2026-12-16 10:30 round): SDK **991** (53 files)
 userOp, explain non-quota shortfall, decodePaymasterData zero
 anchor, packUserOperation zero paymaster gas); published npm
 v0.1.32 suite was then 981/981, so the +10 was repo-only until
-the v0.1.33 publish above; app **1,895** (34 suites) = 1,892
+the v0.1.34 publish above; app **1,895** (34 suites) = 1,892
 (08:30) + 3 (scope/grammar/label checks); detector **396** =
 395 + 1 (chain_id/max_block_age validation; inverted-range test
 updated in place); monitor **76** = 72 + 4 (storm-clear only on
@@ -500,7 +500,7 @@ Intelligence 59 = 40 + 19 Round 7 adversarial; monitor 72 = 60
   `docs/DEMO_SCRIPT.md`; the superseded v8 (2:47,
   rendered Foundry 1,942 / SDK 808 / app 1,696 at HEAD `23c0949`)
   and earlier are history. The SDK is
-  published on npm as `gaspass-sdk` v0.1.33 (latest, published
+  published on npm as `gaspass-sdk` v0.1.34 (latest, published
   2026-12-16, published 999/999 suite (repo 999/999); previous v0.1.31
   registry-verified 2026-12-14 with clean-install smoke pass incl.
   `npx gaspass-sdk` Decision 0 exit 0 — the `.bin` symlink

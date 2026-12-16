@@ -15,7 +15,7 @@ to prepare it at the right size, and the exact steps.
   It is a text/stat card, **not** a dashboard screenshot, so it makes
   no live-state claim; the counts on it (Foundry 1,954/0/0, SDK
   999/999, app 1,897/1,897, detector 397/397) plus the
-  "npm: gaspass-sdk v0.1.33 — 6 live UserOps (op1-op6), I1 wei-exact"
+  "npm: gaspass-sdk v0.1.34 — 6 live UserOps (op1-op6), I1 wei-exact"
   line are current at regeneration. (The previous card, regenerated
   2026-12-12 in the Frost Blue identity, showed Foundry 1,856/0/0,
   SDK 445/445, app 1,007/1,007 and 5 live UserOps — superseded.)
@@ -50,7 +50,7 @@ to prepare it at the right size, and the exact steps.
 Asset regenerated 2026-12-16 (`docs/social-preview.png`, 1280×640,
 ~64 KB, royal blue + white, counts Foundry 1,954/0/0, SDK 999/999, app
 1,897/1,897, detector 397/397, 6 live UserOps, npm
-`gaspass-sdk` v0.1.33); **not
+`gaspass-sdk` v0.1.34); **not
 uploaded**. Uploading it is a pending **owner-only** action in the
 GitHub web UI (steps above) — GitHub exposes no API for the social
 preview image, and no agent has changed repository settings.

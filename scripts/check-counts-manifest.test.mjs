@@ -137,7 +137,7 @@ test('mutation: extended total without the M/F split fails', () => {
 });
 
 test('mutation: publishedSdkTests credited above the repo count fails', () => {
-  // Published npm v0.1.33 suite (999) equals the repo suite; the
+  // Published npm v0.1.34 suite (999) equals the repo suite; the
   // false-pass this field bans is crediting the published package
   // with more tests than the repo has.
   const { problems } = run(mutated({
@@ -194,7 +194,7 @@ test('published-suite scanner: honest contrast forms yield only the published co
 
 test('published-suite scanner: the banned false-pass phrasing is caught', () => {
   const falsePass =
-    'published npm v0.1.33 suite is 986/986, the same suite ' +
+    'published npm v0.1.34 suite is 986/986, the same suite ' +
     '(previous v0.1.31 suite was 866)';
   assert.deepEqual(
     publishedSuiteClaims(falsePass).map((c) => c.count),

@@ -9,7 +9,7 @@ submission. Longer form with sources: `SUBMISSION_README.md`
 §"Honest limitations"; audit detail: `docs/archive/FINAL_AUDIT_REPORT.md`,
 `docs/archive/SECURITY_REPORT.md`, `docs/archive/SUBMISSION_READINESS.md`.
 
-Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,897/1,897; npm `gaspass-sdk` v0.1.33, published suite 999/999; repo suite 999/999 (same suite as published v0.1.33)); the 2026-12-15 date above is the native-proof/status date, not the count-sync date, and the "counts/demo synced 2026-12-14" wording in the header line above is superseded for counts by this note (demo v13 is unchanged).
+Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,897/1,897; npm `gaspass-sdk` v0.1.34, published suite 999/999; repo suite 999/999 (same suite as published v0.1.34)); the 2026-12-15 date above is the native-proof/status date, not the count-sync date, and the "counts/demo synced 2026-12-14" wording in the header line above is superseded for counts by this note (demo v13 is unchanged).
 
 Registry-cap preview bound: at cap+1 wei the sponsor preview alone does not enforce the registry cap (preview only, never broadcast; evidence `evidence/native-proof-extended-f/RESULT.md`). Mitigation: budgets are 0/0 fail-closed and the doctor checks the cap before any grant.
 
@@ -107,7 +107,7 @@ Boundary transactions and the I1 identity, with explorer links:
   PROS wei-exact, budgets back to 0/0 (fail-closed), config
   restored. Final proof-pack form submission has not been sent
   (due before Dec 19 23:59 UTC+8). SDK is published on npm as
-  `gaspass-sdk` v0.1.33 published 2026-12-16 (published 999/999 suite; repo 999/999); publication is a distribution channel, not an
+  `gaspass-sdk` v0.1.34 published 2026-12-16 (published 999/999 suite; repo 999/999); publication is a distribution channel, not an
   audit or endorsement.
 - Hosted demo is live (https://nsarosh.github.io/gaspass/, read-only,
   LIVE read-only Atlantic RPC default; stream/trust UNCONFIGURED,

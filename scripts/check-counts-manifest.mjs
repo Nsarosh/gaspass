@@ -81,7 +81,7 @@ export function countTestFiles(root, relDir) {
 
 /**
  * Extract every current published-suite count claim from a doc:
- * "published npm v0.1.33 suite 999/999", "published suite 981
+ * "published npm v0.1.34 suite 999/999", "published suite 981
  * tests", "published 999/999 suite". The scan stops at ';' and at
  * end-of-line, so the legitimate contrast form "published suite
  * 981/981; repo suite 999/999 (+18 repo-only...)" yields only 981,
@@ -114,7 +114,7 @@ export function publishedSuiteClaims(textContent) {
 /**
  * The false-pass pattern this gate exists to ban: crediting the
  * published package with the repo suite count, e.g. "published npm
- * v0.1.33 suite is 999/999, the same suite" when the published
+ * v0.1.34 suite is 999/999, the same suite" when the published
  * suite is 981 and 999 includes repo-only tests. The tempered
  * scan refuses to cross an intervening "N/N" pair, so the honest
  * contrast "published suite 999/999 (repo
@@ -224,7 +224,7 @@ export function checkCountsManifest({ root, manifest: m }) {
     `monitor ${m.monitorTests}/${m.monitorTests}`);
 
   // --- published npm suite vs repo SDK suite -----------------------
-  // The published tarball suite (999 for 0.1.33) equals the repo
+  // The published tarball suite (999 for 0.1.34) equals the repo
   // suite (999); when they differ, the gap is repo-only tests.
   // Crediting the published package with the repo count is a false
   // claim a judge can falsify with one clean install, so the two

@@ -12,8 +12,9 @@
   check ids, verdict semantics and evidence fixtures unchanged
   (agreeing sightings still reconcile). Regression scenarios added
   inside the existing M2 case; SDK stays **999/999** (53 files).
-  This fix is repo-only: published npm `gaspass-sdk@0.1.33` does
-  not contain it yet; a publish is a separate owner decision.
+  Published the same day as npm `gaspass-sdk@0.1.34`
+  (owner-approved; registry latest verified + clean-install
+  smoke), so published and repo SDK match; no gap remains.
 - All comparative/positioning material removed from the public
   repo by owner decision, including
   the final comparative audit report and comparative clauses in
@@ -23,7 +24,8 @@
   monitor 76/76, claims 99/99, bundle 143 files; native proof
   unchanged: 21 sponsored, 8 declines, locked 204.997850804 PROS.
   No form submit/email/wallet/live tx/npm publish/demo upload/
-  contract edit in this pass.
+  contract edit in this pass (npm 0.1.34 publish owner-approved
+  separately the same day).
 
 ## Unreleased — Fix-all round 2, Sergeant 3 docs/gates (2026-12-16)
 
