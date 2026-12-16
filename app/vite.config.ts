@@ -143,8 +143,8 @@ function buildVersionCheck(base: string, defaultDataSource: string): Plugin {
  * Meta-CSP limits (documented, not hidden): frame-ancestors,
  * report-uri/report-to and sandbox are ignored in <meta> delivery,
  * so clickjacking defence still rests on the app having no
- * wallet/signing surface. form-action 'none' is safe: the one form
- * (Copilot) preventDefault()s and never navigates.
+ * wallet/signing surface. form-action 'none' is safe: the app has
+ * no navigating form.
  */
 function contentSecurityPolicy(): Plugin {
   return {

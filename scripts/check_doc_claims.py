@@ -422,6 +422,13 @@ STALE = [
     "v0.1.31 does not",             # doctor/audit ship in v0.1.32; dated changelog history is not swept
     "does not carry `audit` yet",   # ditto
     "does not contain them yet",    # ditto
+    "1,880/1,880",                 # app is 1,887/1,887 (bug-hunt +7, 34 suites, 2026-12-16); plain 1,880 stays legitimate as labelled recount history
+    "app count 1,880",             # current app is 1,887/1,887 (34 suites); plain 1,880 stays legitimate only as labelled recount history
+    "SDK 981/981",                 # repo SDK is 982/982 (bug-hunt execute-validation +1, 2026-12-16); published v0.1.32 suite 981/981 stays legitimate when labelled published
+    "SDK **981/981**",             # ditto, headline form
+    "same suite as the repo",       # published v0.1.32 suite is 981, repo is 982 (+1 repo-only); same-suite claims are stale since 2026-12-16
+    "same 981",                    # ditto
+    "SDK 981 / app 1,880 are",     # current headline is SDK 982 / app 1,887 (bug-hunt recount); "were" form stays legitimate history
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately
@@ -676,7 +683,7 @@ def main():
                 )
 
     # Recount-chain + garble check (check 8). 884 + 27 = 911 is the
-    # dated doctor/verify step; under the current 981 headline the
+    # dated doctor/verify step; under the current 982 headline the
     # chain must continue "+ 8" (A-Z S1 regressions), "+ 20"
     # (bug-hunt S1 regressions), "+ 22" (deep bug-hunt regressions),
     # "+ 7" (native-doctor water-level warn + supplied-level tests),
@@ -713,7 +720,7 @@ def main():
                 failures.append(
                     f"recount arithmetic in {rel}: '884 + 27' (= 911) "
                     f"with neither the dated 911 step before it nor "
-                    f"the '+ 8', '+ 20', '+ 22', '+ 7', '+ 5', '+ 3' and further '+ 5' steps after it, under the 981 headline: "
+                    f"the '+ 8', '+ 20', '+ 22', '+ 7', '+ 5', '+ 3' and further '+ 5' steps after it, under the 982 headline: "
                     f"{text[max(0, m.start() - 60):m.end() + 60]!r}"
                 )
         for m in re.finditer(r"\b(?:zero|one|two)\.\d{3,}\b", text):
@@ -800,16 +807,16 @@ def main():
                 )
         for m in re.finditer(r"\((50|51|52) files\b", text):
             before = text[max(0, m.start() - 200):m.start()]
-            counts = re.findall(r"\b(981|976|973|968|964|961|939|919|911|884)\b", before)
+            counts = re.findall(r"\b(982|981|976|973|968|964|961|939|919|911|884)\b", before)
             if counts and (
-                counts[-1] == "981"
+                counts[-1] in ("982", "981")
                 or (m.group(1) in ("50", "51")
                     and counts[-1] in ("976", "973", "968", "964", "961"))
                 or (m.group(1) == "50" and counts[-1] == "939")
             ):
                 failures.append(
                     f"SDK file count in {rel}: current {counts[-1]} suite "
-                    f"paired with {m.group(1)} files (981 suite is 53 "
+                    f"paired with {m.group(1)} files (982/981 suite is 53 "
                     f"files; 52 was the 976 era, 51 the 939 era, 50 the 911/919 era): "
                     f"{text[max(0, m.start() - 60):m.end() + 20]!r}"
                 )

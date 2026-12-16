@@ -1,5 +1,37 @@
 # CHANGELOG — GasPass
 
+## Unreleased — Bug-hunt round (2026-12-16 06:30)
+
+- SDK: `execute()` now validates the call before queueing, so a
+  malformed call throws locally instead of first sending a stream
+  checkpoint (and possibly reservation) transaction. SDK
+  981 -> **982/982** (53 files; +1 regression test; published npm
+  v0.1.32 suite remains 981/981, so the +1 is repo-only until a
+  future publish).
+- Website: Proof tab native timeline corrected 13 -> 21
+  transactions with round-3 (steps 14-21) source attribution;
+  app count decomposition arithmetic completed (2,100 − 225
+  AI-suite removal + 5 RPC + 7 bug-hunt = **1,887/1,887**, 34
+  suites); quota-proof scenario denominator clarified (16 named
+  scenarios, 26 scenario tests); Developer Hub now foregrounds
+  the CLI (audit/doctor/preflight, same package) with the install
+  pinned to `gaspass-sdk@0.1.32`; RPC background watchdog margin
+  fixed (15s -> 18s, above retry delay + transport ceiling);
+  duplicate Sponsor Intelligence next-step card fixed; dead
+  AI-suite CSS remnants removed.
+- Gates: counts-manifest refuses unknown flags, checks app test
+  chain set equality against disk, and pins CI `MIN_PASSED` as an
+  exact line; verify-claims requires strict-true verification
+  flags and non-empty decline/config arrays; five gate scripts'
+  main guards resolve symlinks (a symlinked gate no longer exits
+  0 without running).
+- Docs: docs index orphan AI-suite fragment removed; count sync
+  SDK 982 / app 1,887 across judge docs, form drafts, app surface,
+  claims pins, bundle mirrors and preview generators; native
+  proof unchanged: 21 sponsored, 8 declines, locked
+  204.997850804 PROS. No contract edit, form submit/email/wallet/
+  live tx/npm publish/demo upload in this pass.
+
 ## Unreleased — Improve2 integration (2026-12-16)
 
 - Docs/form/evidence: native-first 3-sentence form short

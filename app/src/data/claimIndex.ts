@@ -87,7 +87,7 @@ export function buildClaimIndex(): ClaimRow[] {
       id: 'native-count',
       claim: 'Native sponsored transactions (type 0x53)',
       value: `${NATIVE_PROOF_TXS.length} (${succeeded} succeeded, ${reverted} reverted as expected), sender delta 0 wei each, fees ${formatPros(nativeTotalFeesWei())} PROS`,
-      source: 'evidence/native-funding-live/ + evidence/native-proof-extended/ + evidence/native-proof-extended-f/ (steps 9–13)',
+      source: 'evidence/native-funding-live/ (steps 1–2) + evidence/native-proof-extended/ (steps 3–8) + evidence/native-proof-extended-f/ (steps 9–13) + evidence/native-round3/ (steps 14–21)',
       verify: 'Timeline rows — every hash links to Pharosscan',
       state: 'historical',
       keywords: '21 native sponsored sender delta 0 wei boundary control f sequence',
@@ -147,7 +147,7 @@ export function buildClaimIndex(): ClaimRow[] {
       source: 'npm registry + app/src/data/proofEvidence.ts TEST_EVIDENCE.sdk',
       verify: 'npm view gaspass-sdk',
       state: 'verified',
-      keywords: 'sdk npm gaspass-sdk 0.1.32 981',
+      keywords: 'sdk npm gaspass-sdk 0.1.32 982 981',
     },
     {
       id: 'deployment-verification',

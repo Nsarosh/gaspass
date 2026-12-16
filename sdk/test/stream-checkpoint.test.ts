@@ -50,6 +50,7 @@ import {
   GasPass,
   GasPassReservationClient,
   ReservationStatus,
+  ValidationError,
   packUserOperation,
 } from '../src/index.js';
 import type { BundlerUserOperation } from '../src/bundler.js';
@@ -535,5 +536,15 @@ describe('F-STREAM-1: SDK stream checkpoint caller', () => {
     // The pre-reservation (default path) settled against the same op.
     const settled = await reservationClient.getReservation(result.userOpHash);
     expect(settled?.status).toBe(ReservationStatus.Settled);
+  });
+
+  it('execute() validates the call before any checkpoint/reservation transaction (bug-hunt 2026-12-16)', async () => {
+    // A malformed call must throw locally: no checkpoint tx, no
+    // reservation tx, nothing mined. Block number is the witness.
+    const blockBefore = await d.publicClient.getBlockNumber();
+    await expect(
+      user.execute({ to: zeroAddress, data: '0x' }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    expect(await d.publicClient.getBlockNumber()).toBe(blockBefore);
   });
 });

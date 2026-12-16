@@ -8,7 +8,7 @@ hard gates; do not submit early (improve/polish mode until submission day).
 
 | File | Purpose |
 |---|---|
-| `FINAL_FORM_DRAFT.md` | Final paste-ready form draft (kata pack, `./judge-repro.sh`, preflight CLI, native sponsor deployed cap 10 gwei, organizer-funded 205 PROS + live proof, op1–op6, quota unit, counts 1,954/0/0 + 981/981 + 1,880/1,880, demo-v13 + hosted URLs filled); only owner placeholders remain (team/contact/social, registration) |
+| `FINAL_FORM_DRAFT.md` | Final paste-ready form draft (kata pack, `./judge-repro.sh`, preflight CLI, native sponsor deployed cap 10 gwei, organizer-funded 205 PROS + live proof, op1–op6, quota unit, counts 1,954/0/0 + 982/982 + 1,887/1,887, demo-v13 + hosted URLs filled); only owner placeholders remain (team/contact/social, registration) |
 | `FORM_TRACK1_FROZEN.md` / `FORM_TRACK2_FROZEN.md` | Form variants per track: **Track 1 primary (funded 2026-12-13)**, Track 2 superseded-but-kept; neither submitted |
 | `SUBMISSION_PREVIEW.png` | Local rehearsal preview image of the draft for owner pre-review (generator: `make_preview.py`); NOT a live-form screenshot |
 | `DEADLINE_REGISTRATION_CHECKLIST.md` | 17 vs 19 Dec discrepancy, owner-confirmed plan (ready 15 Dec, submit 18 Dec, binding deadline 19 Dec 21:59 Dhaka), exact owner/Code Cao questions |

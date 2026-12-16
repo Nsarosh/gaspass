@@ -72,6 +72,11 @@ const targets = [...nextBlock.matchAll(/\{ id: '(\w+)', why:/g)].map((m) => m[1]
 check('onward targets are real nav routes', targets.every((t) => navIds.includes(t)));
 check('onward path rendered by shell', app.includes('<NextSteps route={route}'));
 check('404 keeps its own actions (no ROUTE_NEXT entry)', !nextRoutes.includes('notfound'));
+check('onward-path ids unique per route (no duplicate React key/card, bug-hunt 2026-12-16)',
+  [...nextBlock.matchAll(/^ {2}(\w+): \[([\s\S]*?)\n {2}\]/gm)].every((m) => {
+    const ids = [...m[2].matchAll(/\{ id: '(\w+)', why:/g)].map((x) => x[1]);
+    return new Set(ids).size === ids.length;
+  }));
 
 /* ---- judge path + one-band topbar ---- */
 check('sidebar judge checklist entry pinned', layout.includes('sidebar-judge') && layout.includes('nav-judge') && layout.includes('Judge checklist · 2 min'));

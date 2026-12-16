@@ -18,7 +18,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
-  mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
+  mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -154,6 +154,29 @@ test('CLI: mutated temp copy exits 1, restored manifest exits 0', () => {
       { encoding: 'utf8' });
     assert.equal(good.status, 0, good.stderr);
     assert.match(good.stdout, /counts-manifest PASS/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('CLI: unknown flag refuses with exit 2 instead of passing on the default manifest', () => {
+  const cli = join(root, 'scripts/check-counts-manifest.mjs');
+  const bad = spawnSync(process.execPath, [cli, '--manfest', '/tmp/nope.json'],
+    { encoding: 'utf8' });
+  assert.equal(bad.status, 2);
+  assert.match(bad.stderr, /Usage:/);
+});
+
+test('CLI: running through a symlink still runs the gate (realpath main guard)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gaspass-counts-symlink-'));
+  try {
+    const link = join(dir, 'gate-link.mjs');
+    symlinkSync(join(root, 'scripts/check-counts-manifest.mjs'), link);
+    const good = spawnSync(process.execPath, [link], { encoding: 'utf8' });
+    assert.equal(good.status, 0, good.stderr);
+    assert.match(good.stdout, /counts-manifest PASS/);
+    const bad = spawnSync(process.execPath, [link, '--bogus'], { encoding: 'utf8' });
+    assert.equal(bad.status, 2);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

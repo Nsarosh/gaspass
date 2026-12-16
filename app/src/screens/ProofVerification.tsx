@@ -86,7 +86,7 @@ const TABS: { id: TabId; label: string }[] = [
  * reader never has to infer provenance from a badge. */
 const TAB_INTRO: Record<TabId, string> = {
   deployment: 'What is actually deployed on Atlantic — and, just as explicitly, what is implemented but NOT deployed. Every 20-byte address links to the explorer; ids that are not addresses say so and carry no explorer link.',
-  userops: 'The op1–op5 I1 ledger and its reserve transactions, with the I1 identity computed from the values — plus the Dec-13 live proofs (op6 bundler, quota unit) and the 13-transaction native proof timeline outside that ledger. The monitor snapshot at the end is historical (pinned block), not a live feed.',
+  userops: 'The op1–op5 I1 ledger and its reserve transactions, with the I1 identity computed from the values — plus the Dec-13 live proofs (op6 bundler, quota unit) and the 21-transaction native proof timeline (2 + 6 + 5 + 8) outside that ledger. The monitor snapshot at the end is historical (pinned block), not a live feed.',
   verification: 'Independent checks of the deployment record: deployment verification, provenance re-derivation, and the D-1–D-10 decision ledger — including REFUTED and NOT PROVEN rows, shown unsoftened.',
   tests: 'Measured results: contract/SDK/app test counts, gas benchmarks, and contract sizes. Local-build figures are labelled as such and are not deployment claims.',
   limitations: 'What is limited, accepted as a bound, unavailable, or simply not proven. Read this tab before scoring any other claim on this page.',
@@ -547,7 +547,8 @@ export function ProofVerification() {
               on all 21, cumulative fees 0.002149196 PROS, 204.997850804 PROS locked
               after, budgets 0/0 fail-closed (see the native proof timeline above).
               Full detail: evidence/native-funding-live/ +
-              evidence/native-proof-extended/ + evidence/native-proof-extended-f/ (steps 9–13).
+              evidence/native-proof-extended/ + evidence/native-proof-extended-f/ (steps 9–13) +
+              evidence/native-round3/ (steps 14–21).
             </p>
           </Card>
 
@@ -781,7 +782,7 @@ export function ProofVerification() {
                   </tr>
                   <tr>
                     <td style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}><strong>App (current)</strong></td>
-                    <td className="num" style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}>1,880/1,880 checks (34 suites) · typecheck {TEST_EVIDENCE.app.typecheck} · build {TEST_EVIDENCE.app.build}</td>
+                    <td className="num" style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}>1,887/1,887 checks (34 suites) · typecheck {TEST_EVIDENCE.app.typecheck} · build {TEST_EVIDENCE.app.build}</td>
                     <td style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', verticalAlign: 'top' }}>{TEST_EVIDENCE.app.note}</td>
                   </tr>
                 </tbody>

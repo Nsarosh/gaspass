@@ -514,7 +514,7 @@ export function buildProofReport(generatedAtIso: string): ProofReport {
         explorerUrl: explorerTxUrl(tx.hash),
       })),
       source:
-        'evidence/native-funding-live/ (steps 1–2) + evidence/native-proof-extended/ (steps 3–8) + evidence/native-proof-extended-f/ (steps 9–13) + evidence/native-decline-broadcasts/ (decline 6/6, not sponsored), via app/src/data/nativeProof.ts',
+        'evidence/native-funding-live/ (steps 1–2) + evidence/native-proof-extended/ (steps 3–8) + evidence/native-proof-extended-f/ (steps 9–13) + evidence/native-round3/ (steps 14–21) + evidence/native-decline-broadcasts/ + evidence/native-round3/ (declines 8/8, not sponsored), via app/src/data/nativeProof.ts',
     },
     openLimitations: [
       ...Object.entries(OPEN_LIMITATIONS).map(([id, l]) => ({

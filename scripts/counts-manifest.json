@@ -1,6 +1,6 @@
 {
     "appSuites": 34,
-    "appTests": 1880,
+    "appTests": 1887,
     "bundleFiles": 143,
     "claimsChecksPass": 99,
     "claimsChecksTotal": 99,
@@ -26,7 +26,7 @@
     "npmVersion": "0.1.32",
     "schema": "gaspass-counts-manifest/1",
     "sdkTestFiles": 53,
-    "sdkTests": 981,
+    "sdkTests": 982,
     "senderDeltaWei": "0",
     "verifyAllFail": 0,
     "verifyAllNa": 1,

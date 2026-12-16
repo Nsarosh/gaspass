@@ -321,9 +321,16 @@ export const SDK_ERROR_CODES: readonly { code: string; group: string }[] = [
 ] as const;
 
 /** Install + quick-start snippets (from `sdk/README.md` / `sdk/INTEGRATION_GUIDE.md`). */
-export const INSTALL_SNIPPET = `npm install gaspass-sdk viem
+export const INSTALL_SNIPPET = `npm install gaspass-sdk@0.1.32 viem
 # or, from this repo:
 cd sdk && npm install && npm run build`;
+
+/** CLI shipped in the same npm package (sdk/PREFLIGHT_CLI.md):
+ * offline preflight, read-only doctor, sponsor audit. */
+export const CLI_SNIPPET = `# Same package, three read-only CLI tools — no wallet, no transaction:
+npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02  # preflight: accept/reject preview
+npx gaspass-sdk doctor                                             # native-sponsor readiness diagnosis
+npx gaspass-sdk audit --sponsor <0x-address>                       # sponsor audit (add --json for machine output)`;
 
 export const QUICK_START_SNIPPET = `import { GasPass } from 'gaspass-sdk';
 

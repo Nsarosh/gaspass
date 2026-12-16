@@ -4,6 +4,8 @@
  */
 import {
   BackgroundRetryProbe,
+  RPC_BACKGROUND_RETRY_DELAY_MS,
+  RPC_BACKGROUND_WATCHDOG_MS,
   RPC_FIRST_CHECK_TIMEOUT_MS,
   RPC_PROBE_TRANSPORT_TIMEOUT_MS,
   RPC_READ_TIMEOUT_MS,
@@ -26,6 +28,11 @@ check('read ceiling cannot reach the old 40s UNKNOWN', RPC_READ_TIMEOUT_MS <= 12
 check(
   'probe transport outlives the UI deadline so a slow-but-alive RPC can recover',
   RPC_PROBE_TRANSPORT_TIMEOUT_MS > RPC_FIRST_CHECK_TIMEOUT_MS,
+);
+check(
+  'watchdog exceeds retry delay + transport ceiling with margin (bug-hunt 2026-12-16)',
+  RPC_BACKGROUND_WATCHDOG_MS >
+    RPC_BACKGROUND_RETRY_DELAY_MS + RPC_PROBE_TRANSPORT_TIMEOUT_MS,
 );
 
 const fast = await raceFirstCheck(Promise.resolve('ok'), 50);

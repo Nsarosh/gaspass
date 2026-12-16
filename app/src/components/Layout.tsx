@@ -220,7 +220,7 @@ export const ROUTE_NEXT: Partial<Record<RouteId, { id: RouteId; why: string }[]>
   intelligence: [
     { id: 'security', why: 'Events and rejection reference' },
     { id: 'analytics', why: 'Utilization trend behind the totals' },
-    { id: 'security', why: 'Events and rejection reference' },
+    { id: 'proof', why: 'Evidence behind these signals' },
   ],
   optimizer: [
     { id: 'policies', why: 'Inspect the policy these quotas would change' },

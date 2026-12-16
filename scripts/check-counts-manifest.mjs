@@ -43,7 +43,7 @@
  * listed on stderr, one per line.
  * Tests: node --test scripts/check-counts-manifest.test.mjs
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -147,8 +147,10 @@ export function checkCountsManifest({ root, manifest: m }) {
     `currentApp === '${m.appTests}/${m.appTests}'`);
   contains('foundryPassed', 'scripts/verify-claims.mjs',
     `currentFoundry === '${m.foundryPassed}/${m.foundryFailed}/${m.foundrySkipped}'`);
+  // Trailing newline pins the exact value: a substring match would
+  // accept MIN_PASSED = 19540 for a manifest value of 1954.
   contains('foundryPassed', '.github/workflows/ci.yml',
-    `MIN_PASSED = ${m.foundryPassed}`);
+    `MIN_PASSED = ${m.foundryPassed}\n`);
   contains('sdkTests', 'README.md',
     `SDK **${commas(m.sdkTests)}/${commas(m.sdkTests)}**`);
   contains('sdkTestFiles', 'README.md',
@@ -200,14 +202,38 @@ export function checkCountsManifest({ root, manifest: m }) {
   }
   checks++;
   const chainProblems = [];
+  const chainFiles = [];
   for (const name of chain) {
     const cmd = appPkg.scripts?.[name] ?? '';
     const file = cmd.match(/^node (src\/\S+\.test\.ts)$/)?.[1];
     if (!file) chainProblems.push(`${name}: unexpected command ${JSON.stringify(cmd)}`);
     else {
+      chainFiles.push(file);
       try { statSync(join(root, 'app', file)); }
       catch { chainProblems.push(`${name}: app/${file} missing on disk`); }
     }
+  }
+  // Set equality, not just length: duplicating one suite in the
+  // chain while dropping another kept the length (and this gate)
+  // green while a suite silently never ran (bug-hunt 2026-12-16).
+  const diskFiles = [];
+  const walkSuites = (dir) => {
+    for (const name of readdirSync(join(root, 'app', dir))) {
+      const rel = `${dir}/${name}`;
+      if (statSync(join(root, 'app', rel)).isDirectory()) walkSuites(rel);
+      else if (name.endsWith('.test.ts')) diskFiles.push(rel);
+    }
+  };
+  walkSuites('src');
+  const chainSet = new Set(chainFiles);
+  if (chainSet.size !== chainFiles.length) {
+    chainProblems.push('duplicate suite(s) in the test chain');
+  }
+  for (const f of diskFiles) {
+    if (!chainSet.has(f)) chainProblems.push(`app/${f} on disk but not in the test chain`);
+  }
+  for (const f of chainFiles) {
+    if (!diskFiles.includes(f)) chainProblems.push(`app/${f} in the test chain but not on disk`);
   }
   if (chainProblems.length > 0) {
     problems.push(
@@ -361,7 +387,8 @@ export function checkCountsManifest({ root, manifest: m }) {
 }
 
 const isMain =
-  process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
+  process.argv[1] &&
+  realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1]);
 if (isMain) {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
   const args = process.argv.slice(2);
@@ -369,7 +396,17 @@ if (isMain) {
     console.log('Usage: node scripts/check-counts-manifest.mjs [--manifest <path>]');
     process.exit(0);
   }
+  // Unknown flags refuse (bug-hunt 2026-12-16): `--manfest <path>`
+  // used to be silently ignored and the gate PASSed on the default
+  // manifest the caller never asked for.
   const manifestArg = args.indexOf('--manifest');
+  const known = manifestArg >= 0
+    ? args.filter((_, i) => i !== manifestArg && i !== manifestArg + 1)
+    : args;
+  if (known.length > 0 || (manifestArg >= 0 && args[manifestArg + 1] === undefined)) {
+    console.error('Usage: node scripts/check-counts-manifest.mjs [--manifest <path>]');
+    process.exit(2);
+  }
   const manifestPath = manifestArg >= 0
     ? resolve(args[manifestArg + 1])
     : join(root, 'scripts/counts-manifest.json');

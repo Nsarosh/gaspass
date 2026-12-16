@@ -66,6 +66,7 @@ import { executeSponsoredCall, buildSignedUserOp, type ExecuteResult, type Signe
 import { GasPassReservationClient, resolveReservationAddress } from './reservation.js';
 import { checkpointLinkedStream, type LinkedStreamCheckpoint } from './stream.js';
 import {
+  assertExecuteCall,
   assertExpiry,
   assertMinedReceipt,
   assertNoUnknownKeys,
@@ -462,10 +463,14 @@ export class GasPass {
     if (options?.reserve !== undefined && typeof options.reserve !== 'boolean') {
       throw new ConfigurationError('execute() options.reserve must be a boolean.');
     }
-    // Snapshot before queueing (deep hunt): a queued call read the
-    // caller's objects when it finally ran, so mutation while
-    // waiting rewrote the target/value/reserve choice.
-    const callSnapshot = { ...call };
+    // Validate the call BEFORE queueing (bug-hunt 2026-12-16):
+    // executeOnce checkpoints the linked stream and may reserve
+    // on-chain before buildUnsignedUserOp validates the call, so a
+    // malformed call used to burn a checkpoint transaction and only
+    // then throw — breaking the "a malformed call never reaches the
+    // chain" promise above. assertExecuteCall also normalises
+    // value to 0n, so the snapshot is the validated call itself.
+    const callSnapshot = assertExecuteCall(call);
     const optionsSnapshot = options === undefined ? undefined : { ...options };
     // Serialize per instance (see executeQueue): nonce safety.
     const run = this.executeQueue.then(

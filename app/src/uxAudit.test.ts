@@ -22,6 +22,11 @@ const settings = read('./screens/Settings.tsx');
 const analytics = read('./screens/Analytics.tsx');
 const proof = read('./screens/ProofVerification.tsx');
 const sponsorIntel = read('./screens/SponsorIntelligence.tsx');
+const proofEvidence = read('./data/proofEvidence.ts');
+const proofExtras = read('./components/ProofExtras.tsx');
+const claimIndex = read('./data/claimIndex.ts');
+const developerHub = read('./screens/DeveloperHub.tsx');
+const sdkReference = read('./data/sdkReference.ts');
 
 let passed = 0;
 let failed = 0;
@@ -183,6 +188,26 @@ check('policy change-summary table scrolls inside its card on mobile',
 check('no stale AI Intelligence name in user-visible screen copy',
   ![security, settings, analytics, proof, sponsorIntel].some((s) => s.includes('AI Intelligence')) &&
   security.includes('Sponsor Intelligence'));
+
+/* Bug-hunt round 2026-12-16 (S2): stale proof copy, count
+   arithmetic, CLI foregrounding, dead AI-suite remnants. */
+check('proof tab intro says 21-transaction native timeline, not stale 13',
+  proof.includes('21-transaction native proof timeline') &&
+  !proof.includes('13-transaction'));
+check('native proof sources include round-3 steps 14-21 everywhere',
+  proof.includes('evidence/native-round3/ (steps 14–21)') &&
+  proofExtras.includes('evidence/native-round3/ (steps 14–21)') &&
+  claimIndex.includes('evidence/native-round3/ (steps 14–21)'));
+check('app count decomposition arithmetic reaches the headline total',
+  proofEvidence.includes('2,100, then −225 AI Intelligence Suite removal = 1,875') &&
+  proofEvidence.includes('16 named scenarios covered by 26 scenario tests'));
+check('Developer Hub foregrounds CLI audit/doctor/preflight with pinned install',
+  developerHub.includes('CLI — audit, doctor, preflight') &&
+  sdkReference.includes('gaspass-sdk audit --sponsor') &&
+  sdkReference.includes('gaspass-sdk doctor') &&
+  sdkReference.includes('npm install gaspass-sdk@0.1.32 viem'));
+check('no dead AI-suite CSS remnants shipped',
+  !/copilot/i.test(css) && !css.includes('.badge.ai'));
 
 console.log(`uxAudit: ${passed} passed, ${failed} failed`);
 for (const f of failures) console.log(f);

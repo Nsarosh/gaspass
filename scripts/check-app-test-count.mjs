@@ -14,7 +14,7 @@
  * Usage: node scripts/check-app-test-count.mjs <log-file>
  * Tests: node --test scripts/check-app-test-count.test.mjs
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -34,7 +34,7 @@ export function countAppTests(log) {
   return { passed, failed, summaries };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const logPath = process.argv[2];
   if (!logPath) {
     console.error('usage: node scripts/check-app-test-count.mjs <log-file>');

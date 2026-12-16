@@ -31,8 +31,12 @@ export const RPC_READ_TIMEOUT_MS = 12_000;
  * background attempt gets the full read budget.
  */
 export const RPC_PROBE_TRANSPORT_TIMEOUT_MS = 12_000;
-/** A background attempt older than this is presumed hung and dropped. */
-export const RPC_BACKGROUND_WATCHDOG_MS = 15_000;
+/** A background attempt older than this is presumed hung and dropped.
+ * Must exceed retry delay (3 s) + probe transport ceiling (12 s)
+ * with margin: backgroundStartedAt is stamped when the retry is
+ * scheduled, so a 15 s watchdog could drop a legit retry that
+ * settles near the 12 s transport ceiling before onSettled fires. */
+export const RPC_BACKGROUND_WATCHDOG_MS = 18_000;
 /** How long a settled background result is shared with all callers. */
 export const RPC_SETTLED_CACHE_MS = 4_000;
 /** Delay before the single background retry after a failed first check. */

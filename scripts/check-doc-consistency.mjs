@@ -21,7 +21,7 @@
  * Exit 0 = consistent; exit 1 = problems listed on stderr.
  * Tests: node --test scripts/check-doc-consistency.test.mjs
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -119,7 +119,8 @@ export function checkDocs({ readme, limitations, sdkVersion }) {
 }
 
 const isMain =
-  process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+  process.argv[1] &&
+  realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1]);
 if (isMain) {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
   const sdkVersion = JSON.parse(

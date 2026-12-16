@@ -16,7 +16,7 @@
 // predicted decision must never read as a pass to a caller checking
 // only the exit code). Selector 0x8786e1f4 is taken from
 // the recorded calldata in that evidence file.
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -199,4 +199,4 @@ async function main() {
   if (rpc) console.log(`preview-matrix live: ${livePass} match, ${liveFail} mismatch/unknown`);
   process.exit(fail || liveFail ? 1 : 0);
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) main();

@@ -137,8 +137,9 @@ for (const [id, stage, label, status] of [
     s.checkPaymentPre.decision === 0 &&
     native.verdict[stage === 'boundaryA_run0' ? 'boundaryStatus0' : 'controlStatus1'] === true);
   check(`${id}: independent verification type 0x53, payer=sponsor, sender delta 0`, () =>
-    !!v && v.hash === c.receipt.tx && v.type === '0x53' && v.typeOk && v.payerOk &&
-    v.statusOk && v.payer.toLowerCase() === native.sponsor.toLowerCase() &&
+    !!v && v.hash === c.receipt.tx && v.type === '0x53' && v.typeOk === true &&
+    v.payerOk === true && v.statusOk === true &&
+    v.payer.toLowerCase() === native.sponsor.toLowerCase() &&
     v.senderBalanceDeltaReceiptBlockWei === '0');
 }
 // 2026-12-15 extended M + F and 2026-12-16 round-3 proofs are folded
@@ -276,6 +277,13 @@ check('native locked reconciliation wei-exact cumulative: 205 PROS - (Dec-13 0.0
   declineProof.summary.restoreVerified.frozen === false &&
   declineProof.summary.restoreVerified.targetAllowlistEnabled === false &&
   declineProof.summary.restoreVerified.selectorCapSet === false &&
+  // Length pins first: .every() on an empty array is vacuously
+  // true, so emptied declineTxs/configTxs used to pass (bug-hunt
+  // 2026-12-16).
+  recon.declineProof.declineTxs.length === 6 &&
+  recon.declineProof.configTxs.length === 6 &&
+  declineProof.declines.length === 6 &&
+  declineProof.config.length === 6 &&
   recon.declineProof.declineTxs.every((d, i) =>
     d.tx === declineProof.declines[i].txHash &&
     d.decision === declineProof.declines[i].decision) &&
@@ -299,8 +307,8 @@ check('demo v13 uploaded (171s, voiceover+captions, release/asset/bytes/sha256),
   demoClaim.demo.captionsBytes === 2589 &&
   demoClaim.demo.captionsSha256 === '7b735bd788511ce65d3422b0842fcd33c3a3b993458f9ee42e629bd01366d93d' &&
   demoClaim.demo.currentFoundry === '1954/0/0' &&
-  demoClaim.demo.currentSdk === '981/981' &&
-  demoClaim.demo.currentApp === '1880/1880' &&
+  demoClaim.demo.currentSdk === '982/982' &&
+  demoClaim.demo.currentApp === '1887/1887' &&
   demoClaim.demo.historical.release === 'https://github.com/Nsarosh/gaspass/releases/tag/demo-v9' &&
   demoClaim.demo.historical.asset === 'gaspass-demo-v9.mp4' &&
   demoClaim.demo.historical.durationSeconds === 177 &&
@@ -391,7 +399,7 @@ check('VERIFY_EVERY_CLAIM.md lists every judge-facing address',
   addresses.every((a) => containsHexToken(verifyPage, a)));
 const COUNT_DOCS = ['README.md', 'docs/submission/FINAL_FORM_DRAFT.md',
   'docs/EVIDENCE_MAP.md'];
-const COUNTS = ['1,954', '981/981', '1,880', '395/395', '72/72'];
+const COUNTS = ['1,954', '982/982', '1,887', '395/395', '72/72'];
 check(`headline counts (${COUNTS.join(' · ')}) agree in README/form/evidence-map`,
   COUNT_DOCS.every((f) => COUNTS.every((n) => containsCount(read(f), n))));
 // Structural bound, not a fixed line count: everything from the top

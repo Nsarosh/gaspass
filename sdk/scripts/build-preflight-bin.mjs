@@ -18,7 +18,7 @@
  * typecheck:examples`; this step must stay fast and must not fail on
  * unrelated src/ type errors.
  */
-import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
@@ -67,7 +67,7 @@ export function renderPreflightBin() {
 
 const invokedAsScript =
   process.argv[1] !== undefined &&
-  fileURLToPath(import.meta.url) === process.argv[1];
+  realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1]);
 if (invokedAsScript) {
   // Unknown flags refuse (bughunt-s1): `--chek` previously fell into
   // the write branch and regenerated the bin instead of checking it.
