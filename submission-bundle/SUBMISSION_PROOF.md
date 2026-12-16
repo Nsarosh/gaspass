@@ -23,7 +23,7 @@ smoothed over. Full limitation list: `docs/LIMITATIONS.md`. Claim
 index with an offline verifier: `evidence/claims.json` +
 `node scripts/verify-claims.mjs`.
 
-Counts on this page: SDK **1,091/1,091** (58 files, 357 exports; published npm `gaspass-sdk@0.1.35` suite 1,030/1,030; `npm --prefix sdk test`,
+Counts on this page: SDK **1,091/1,091** (58 files, 357 exports; published npm `gaspass-sdk@0.1.36` suite 1,091/1,091; `npm --prefix sdk test`,
 exit 0), dashboard app **1,931/1,931** (sum of the 34 suites in
 `npm --prefix app test`, exit 0 — see the recount note in §6), Foundry
 **1,954/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
@@ -240,9 +240,9 @@ is mutually consistent, not that a supplied receipt is genuine
 A-Z fix integration recount (2026-12-16): SDK **1,091** (58
 files) = 1,083 + 8 A-Z fix regression tests in 1 new file
 (agent-grant typedData tamper-check, CLI numeric bounds,
-forecast/doctor self-reject); published npm v0.1.35 suite stays
-1,030/1,030 (+61 repo-only, publish is a separate owner
-decision). App **1,931** (34 suites) = 1,911 + 20 detector
+forecast/doctor self-reject); published npm v0.1.35 suite stayed
+1,030/1,030 (gap was +61 then; shipped in the owner-approved
+v0.1.36 publish). App **1,931** (34 suites) = 1,911 + 20 detector
 checkpoint fail-closed regression checks (a corrupt checkpoint
 entry discards the whole candidate and rescans from RPC;
 aged-out entries still filter). Detector **404** and monitor
@@ -254,8 +254,7 @@ sum-gated by `scripts/check-counts-manifest.mjs` (170 checks).
 Improvement-session recount (2026-12-16): SDK **1,083** (57
 files) = 1,077 + 6 improvement-session DX regression tests (CLI
 --version/help/typo suggestions, fresh-clone bin hint); published
-npm v0.1.35 suite stayed 1,030/1,030 (gap was +53 then, publish
-is a separate owner decision). App **1,911** (34 suites),
+npm v0.1.35 suite stayed 1,030/1,030 (gap was +53 then). App **1,911** (34 suites),
 detector **404** and monitor **76** unchanged by that session.
 
 Bug-hunt round-2 recount (2026-12-16): SDK **1,077** (57 files) =
@@ -272,7 +271,7 @@ A-Z bug-hunt recount (2026-12-16): SDK **1,050** (56 files) = 1,030
 + 20 A-Z regression tests (1 new file: sanitizeErrorText leak paths,
 reconcile unknown-key fail-open, simulate value-cap unknown, bundler
 408/429 ambiguous, secure-URL path key); published npm v0.1.35 suite
-stays 1,030/1,030 (gap was +20 then). App **1,907** (34 suites) =
+stayed 1,030/1,030 (gap was +20 then). App **1,907** (34 suites) =
 1,897 + 10 A-Z checks; detector **403** = 397 + 6 A-Z tests;
 monitor **76** unchanged.
 
@@ -281,7 +280,7 @@ Bug-hunt integration recount (2026-12-16): SDK **1,030** (55 files) = 999
 rejection, null-never-defaults validation) + 17 integration residual
 regression tests (1 new file: sanitizeErrorText leaks, classifyBundlerError
 throwing getters, forecast uint256 derived overflow, activation
-template/users null, format* tamper guards); published npm v0.1.35 suite
+template/users null, format* tamper guards); published npm v0.1.35 suite was
 1,030/1,030 = repo suite then — the fixes shipped in the
 owner-approved v0.1.35 publish (2026-12-16). App/detector/monitor counts
 unchanged by that round.
@@ -553,8 +552,8 @@ Intelligence 59 = 40 + 19 Round 7 adversarial; monitor 72 = 60
   `docs/DEMO_SCRIPT.md`; the superseded v8 (2:47,
   rendered Foundry 1,942 / SDK 808 / app 1,696 at HEAD `23c0949`)
   and earlier are history. The SDK is
-  published on npm as `gaspass-sdk` v0.1.35 (latest, published
-  2026-12-16, published 1,030/1,030 suite (repo 1,091/1,091, +61 repo-only); previous v0.1.31
+  published on npm as `gaspass-sdk` v0.1.36 (latest, published
+  2026-12-16, published 1,091/1,091 suite (repo 1,091/1,091 = published); previous v0.1.31
   registry-verified 2026-12-14 with clean-install smoke pass incl.
   `npx gaspass-sdk` Decision 0 exit 0 — the `.bin` symlink
   no-op in 0.1.0/0.1.1 is fixed in 0.1.2);

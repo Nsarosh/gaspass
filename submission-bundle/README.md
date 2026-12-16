@@ -22,8 +22,8 @@ needs the owner's explicit go + screenshot. See
 The submission form has not been submitted; organizer reply received 2026-12-12 and 205 PROS organizer funding locked 2026-12-13 (lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), live native proof extended 2026-12-15 (M + F sequences) to 13, then 2026-12-16 round-3 to 21 sponsored txs, sender delta 0 wei on all 21, cumulative fees 0.002149196 PROS, locked 204.997850804 PROS, budgets 0/0 fail-closed, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7) (F: 18 landed of 20 attempts; two FC10 pre-landing rejects and an FC3 post-verify runner crash disclosed in submission/FINAL_FORM_DRAFT.md §9). The public repo
 (https://github.com/Nsarosh/gaspass, `main`, MIT), hosted read-only
 demo (https://nsarosh.github.io/gaspass/), demo v15 (2:05/125 s, English voiceover + captions)
-and npm `gaspass-sdk` v0.1.35 are live (owner-approved). Current
-counts: Foundry 1,954/0/0, SDK 1,091/1,091 (58 files, 357 exports; published npm `gaspass-sdk@0.1.35` suite 1,030/1,030), app 1,931/1,931, detector 404/404, monitor 76/76, claims 99/99 (20 claims).
+and npm `gaspass-sdk` v0.1.36 are live (owner-approved). Current
+counts: Foundry 1,954/0/0, SDK 1,091/1,091 (58 files, 357 exports; published npm `gaspass-sdk@0.1.36` suite 1,091/1,091), app 1,931/1,931, detector 404/404, monitor 76/76, claims 99/99 (20 claims).
 
 ## Start here
 
@@ -114,10 +114,10 @@ counts: Foundry 1,954/0/0, SDK 1,091/1,091 (58 files, 357 exports; published npm
 
 Foundry 1,954 passed / 0 failed / 0 skipped (124 suites);
 SDK 1,091/1,091 (58 files, 357 exports; published npm
-`gaspass-sdk@0.1.35` suite 1,030/1,030; bundler transport
+`gaspass-sdk@0.1.36` suite 1,091/1,091; bundler transport
 live-proven via self-hosted shim (op6), no public bundler);
 app 1,931/1,931; detector 404/404; monitor 76/76;
-WCAG 2.2 AA contrast recomputation (no screen-reader session; not a full conformance claim). npm `gaspass-sdk@0.1.35` published (latest).
+WCAG 2.2 AA contrast recomputation (no screen-reader session; not a full conformance claim). npm `gaspass-sdk@0.1.36` published (latest).
 Realistic QuotaEngine `check()` 57,109 gas (2,891 margin); paymaster
 24,281 B at HEAD (295 B margin; 23,520 B is the pre-scope-fix
 historical build). Elite hardening: 42 findings,

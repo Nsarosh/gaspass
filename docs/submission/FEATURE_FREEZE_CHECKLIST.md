@@ -50,9 +50,9 @@ not paste around it.
   monitor 76/76 · claims 99/99 (99 checks over 20 claims) ·
   Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1; 18 UI checks —
   a different set from claims 99/99, do not add them together) ·
-  npm `gaspass-sdk` v0.1.35 · demo v15. Any different count must be
+  npm `gaspass-sdk` v0.1.36 · demo v15. Any different count must be
   labelled historical (recording/deployment time) on the same line.
-- Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,931/1,931; npm `gaspass-sdk` v0.1.35, published suite 1,030/1,030; repo suite 1,091/1,091 (+61 repo-only, not yet published)); native-proof dates in this document (2026-12-13 funding, 2026-12-15 M/F, 2026-12-16 round-3/declines) are event dates, not the count-sync date.
+- Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,931/1,931; npm `gaspass-sdk` v0.1.36, published suite 1,091/1,091; repo suite 1,091/1,091 = published); native-proof dates in this document (2026-12-13 funding, 2026-12-15 M/F, 2026-12-16 round-3/declines) are event dates, not the count-sync date.
 - **Canonical links:** repo https://github.com/Nsarosh/gaspass ·
   hosted demo https://nsarosh.github.io/gaspass/ · demo video
   https://github.com/Nsarosh/gaspass/releases/tag/demo-v15 ·

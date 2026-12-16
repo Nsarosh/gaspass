@@ -46,7 +46,7 @@ Status key: **ready** = done/in bundle · **needs-user** = owner decision/action
 | Audit / security evidence | ready | `submission-bundle/audit/` (11 deliverables incl. Phase 8.5.84 elite hardening report: 42 findings, 34 fixed, 0 CRITICAL / 5 HIGH). Audit-time docs are preserved as history; owner decisions of 2026-12-11 supersede MED-1/QuotaEngine statuses. |
 | Screenshots | ready | `submission-bundle/screenshots/` — 23 numbered PNGs (dark/light/mobile) + 6 final live/demo PNGs + 5 Frost Blue live PNGs + `playground-full.png` (35 PNGs) + `screenshot-report.json` (report covers shots 01–21; 22–23 and finals noted in bundle README). |
 | Deployment proof (addresses, chain, verification) | ready | Filled historical record on branch: `deployments/atlantic-testnet.json` (`verified: true`, historical commit `91998ce`, Atlantic 688689, VerifyDeployment 24/0/0) + bundle copy/note; six topologies (singleton, per-policy unit, scoped proof unit, full-stack unit, latched R-23 closure unit, quota unit) and op1-op6 proof (op4 unit + op5 full-stack real target calls, op6 self-hosted bundler) in `SUBMISSION_README.md`. Historical evidence, not current RPC health. |
-| Test evidence | ready | `submission-bundle/audit/TEST_EVIDENCE.md` + 8.5.84 report: current Foundry 1,954/0/0, SDK 1,091/1,091 (58 files; published npm `gaspass-sdk@0.1.35` suite 1,030/1,030 (repo 1,091/1,091, +61 repo-only)), app 1,931/1,931, detector 404/404, monitor 76/76 (8.5.84 report counts are audit-time history), WCAG 2.2 AA contrast recomputation (no screen-reader session). |
+| Test evidence | ready | `submission-bundle/audit/TEST_EVIDENCE.md` + 8.5.84 report: current Foundry 1,954/0/0, SDK 1,091/1,091 (58 files; published npm `gaspass-sdk@0.1.36` suite 1,091/1,091 (repo 1,091/1,091 = published)), app 1,931/1,931, detector 404/404, monitor 76/76 (8.5.84 report counts are audit-time history), WCAG 2.2 AA contrast recomputation (no screen-reader session). |
 | Source snapshot reference | ready | `submission-bundle/SOURCE_REFERENCE.md` — bundle copies re-synced 2026-12-16 against `main` (21 sponsored native txs: 2 + 6 M + 5 F + 8 round-3, round-3 on 2026-12-16); the final submitted commit is recorded at submission, not pre-claimed here. Bundle is 155 files (`submission-bundle/MANIFEST.md`). |
 | ChallengeSponsor boundary/control evidence | **ready** | ChallengeSponsor `0xfa219F1493D5ee63cEbC266327E40F0A299D431B`, ReferenceApp `0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983`, SponsorRegistry `0x6971878d08a820dcd2ac83a879752788ade4f6c5`; A boundary + zero-spend boundaries + B control executed, receipts independently verified; bundle copy under `evidence/challenge-sponsor/`. |
 | Verification scripts | ready | `scripts/VerifyDeployment.s.sol`, offline `npm --prefix sdk run example:quickstart`, simulation/explainability/reconcile test suites, and receipt checks per `evidence/challenge-sponsor/TX_PLAN.md` + `sdk/RECONCILE.md`. |
@@ -84,7 +84,7 @@ wording; nothing here asserts eligibility.
   205 PROS locked 2026-12-13, live native proof of 21 sponsored transactions (2 on 2026-12-13 + 6 Dec-15 M + 5 Dec-15 F + 8 Dec-16 round-3, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7); F: 18 landed of 20 attempts, FC10 rejects + FC3 crash disclosed in the banner above) with sender delta 0 wei on all 21, cumulative fees 0.002149196 PROS, locked now 204.997850804 PROS wei-exact (≈99.99895% returnable), budgets 0/0 fail-closed; demo v15
   predates the 2026-12-15 extension (recording-time counts); same policy engine as an ERC-4337 paymaster system (six
   live UserOps op1–op6, I1 wei-exact on the successes); SDK
-  `gaspass-sdk` v0.1.35 with offline simulation, preflight CLI and
+  `gaspass-sdk` v0.1.36 with offline simulation, preflight CLI and
   wei-exact reconciliation; `./judge-repro.sh` reproduces the core
   claims from a fresh clone.
 - **Site judge path:** 1 Overview
@@ -168,8 +168,8 @@ Bundle files are copies. The bug-hunt round 2 docs/evidence pass
 detector-feed scope, WCAG scope, bundle evidence completed with
 the M/F/decline/round-3 dirs) was one re-sync round, not the last:
 its SDK file count then was 56, since superseded — the current SDK
-suite is 1,091/1,091 in **58 files** (published npm v0.1.35 suite
-1,030/1,030, +61 repo-only). Later 2026-12-16 rounds re-synced the
+suite is 1,091/1,091 in **58 files** (published npm v0.1.36 suite
+1,091/1,091 = repo). Later 2026-12-16 rounds re-synced the
 mirrors again; `submission-bundle/MANIFEST.md` (head note + rows,
 sizes + SHA-256) records the latest sync state. If any source
 changes afterwards, re-copy and regenerate the manifest again

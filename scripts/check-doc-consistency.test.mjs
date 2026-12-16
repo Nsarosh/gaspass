@@ -110,7 +110,7 @@ const shortBlock = [
 ].join('\n');
 const goodFirst = {
   readme: [
-    '**Proof:** 205 PROS locked (204.997850804 PROS remains); counts +61 repo-only.',
+    '**Proof:** 205 PROS locked (204.997850804 PROS remains); counts published = repo.',
     'npx gaspass-sdk # reject: Decision 9, exit 2 (the guard working)',
     '[![GasPass Overview, HISTORICAL capture 2026-12-14](docs/screenshots/royal-2026-12-14/overview-desktop-royal-live.png)](x)',
   ].join('\n'),

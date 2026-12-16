@@ -9,7 +9,7 @@ submission. Longer form with sources: `SUBMISSION_README.md`
 §"Honest limitations"; audit detail: `docs/archive/FINAL_AUDIT_REPORT.md`,
 `docs/archive/SECURITY_REPORT.md`, `docs/archive/SUBMISSION_READINESS.md`.
 
-Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,931/1,931; npm `gaspass-sdk` v0.1.35, published suite 1,030/1,030; repo suite 1,091/1,091 (+61 repo-only, not yet published)); the native-proof/status timeline above runs to the 2026-12-16 round-3 extension (demo v15 is unchanged).
+Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,931/1,931; npm `gaspass-sdk` v0.1.36, published suite 1,091/1,091; repo suite 1,091/1,091 = published); the native-proof/status timeline above runs to the 2026-12-16 round-3 extension (demo v15 is unchanged).
 
 Registry-cap preview bound: at cap+1 wei the sponsor preview alone does not enforce the registry cap (preview only, never broadcast; evidence `evidence/native-proof-extended-f/RESULT.md`). Mitigation: budgets are 0/0 fail-closed and the doctor checks the cap before any grant.
 
@@ -107,7 +107,7 @@ Boundary transactions and the I1 identity, with explorer links:
   PROS wei-exact, budgets back to 0/0 (fail-closed), config
   restored. Final proof-pack form submission has not been sent
   (due before Dec 19 23:59 UTC+8). SDK is published on npm as
-  `gaspass-sdk` v0.1.35 published 2026-12-16 (published 1,030/1,030 suite; repo 1,091/1,091, +61 repo-only); publication is a distribution channel, not an
+  `gaspass-sdk` v0.1.36 published 2026-12-16 (published 1,091/1,091 suite; repo 1,091/1,091 = published); publication is a distribution channel, not an
   audit or endorsement.
 - Hosted demo is live (https://nsarosh.github.io/gaspass/, read-only,
   LIVE read-only Atlantic RPC default; stream/trust UNCONFIGURED,

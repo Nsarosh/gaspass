@@ -33,7 +33,7 @@ STATS = [
     (f"{_m['appTests']:,}/{_m['appTests']:,}", "App"),
     (f"{_m['detectorTests']:,}/{_m['detectorTests']:,}", "Detector"),
 ]
-SUBLINE = "npm: gaspass-sdk v0.1.35  -  6 live UserOps (op1-op6), I1 wei-exact"
+SUBLINE = "npm: gaspass-sdk v0.1.36  -  6 live UserOps (op1-op6), I1 wei-exact"
 # Native proof line for the og card, from the same manifest: the
 # previous og-image was hand-made, said only "Dec-13 live proofs"
 # and carried no generator, so it silently missed the Dec-15/16

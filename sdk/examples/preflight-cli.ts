@@ -2209,7 +2209,7 @@ export async function mainAudit(
  * this file's parent directory — the same relative layout in a clone
  * (sdk/examples/ -> sdk/package.json), in the shipped bin
  * (sdk/bin/ -> sdk/package.json), and in the npm tarball. A developer
- * comparing the installed CLI against the docs (published v0.1.35 vs
+ * comparing the installed CLI against the docs (published v0.1.36 vs
  * a repo checkout) needs this without opening node_modules. Any read
  * or shape failure reports 'unknown' rather than crashing the CLI.
  */

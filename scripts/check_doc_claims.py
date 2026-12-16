@@ -57,8 +57,8 @@ Checks, offline, from the repo root:
     scripts/counts-manifest.json lockedWei against
     deployments/native-sponsor.json fundingLockedWei (spent
     0.001048%, remaining 99.99895% at the 21-tx total; the
-    13-tx-era 0.00065% / 99.99935% pair fails); the current 1,030 SDK
-    suite is never paired with an old file count (53 files; dated
+    13-tx-era 0.00065% / 99.99935% pair fails); the current 1,091 SDK
+    suite is never paired with an old file count (53/55 files; dated
     911/919 recounts at 50 files, the 939 recount at 51 files and
     the 976 recount at 52 files stay legitimate history);
     README carries exactly one H1 title (the summary + full
@@ -91,15 +91,16 @@ Checks, offline, from the repo root:
     sources byte-for-byte.
 13. Superseded SDK suite count (2026-12-16 A-Z S3, counts
     updated A-Z fix integration): the repo suite has since
-    grown to 1,091/1,091 (published npm v0.1.35 suite
-    1,030/1,030, +61 repo-only), so any
+    grown to 1,091/1,091 (published npm v0.1.36 suite
+    1,091/1,091 = repo; the +61 gap vs v0.1.35 closed by that
+    publish), so any
     "999/999" in current-facing docs (judge docs, current bundle
     mirrors, shipped SDK guides, docs/SOCIAL_PREVIEW.md) fails
     unless its immediate context labels it history (the v0.1.33 /
     v0.1.34 published suite, "then", recount/history). The literal
     STALE tokens only caught headline forms ("SDK 999/999"); the
     table cell "| 999/999 |", "999/999 published suite",
-    "`gaspass-sdk@0.1.35` suite 999/999" and the counts-list form
+    "`gaspass-sdk@0.1.36` suite 999/999" and the counts-list form
     "+ 999/999 +" all passed while stale.
 14. Bug-hunt round 2 meaning checks (2026-12-16): a rhetorical
     native-proof heading ("only 2 transactions? No — it is N")
@@ -110,7 +111,8 @@ Checks, offline, from the repo root:
     send-ready bundle must carry the cited native-proof evidence
     dirs (M/F extended, decline, round-3) byte-identical to the
     repo evidence tree; and the form paste blocks must disclose
-    the published-suite / repo-only gap beside the repo count.
+    the published-suite / repo-only gap beside the repo count
+    (no gap at v0.1.36: published 1,091/1,091 = repo).
 
 15. Mirror completeness + current-surface leftovers
     (2026-12-16 S3): every bundle copy under evidence/,
@@ -120,7 +122,9 @@ Checks, offline, from the repo root:
     deployment/atlantic-testnet.json or evidence/native-funding-
     live copy passed); the sdk/CHANGELOG.md Unreleased section
     (excluded from the stale sweeps as history) must state the
-    counts-manifest repo suite / file count / repo-only gap —
+    counts-manifest repo suite / file count / published suite
+    (and the repo-only gap while one exists; at v0.1.36 the top
+    published section is checked, published = repo, no gap) —
     it still stated 1,050/1,050 (56 files, +20 repo-only) after
     round 2 moved the repo to 1,083/1,083 (57 files, +47 then); and
     the CI detector/monitor exact-count comment must match the
@@ -503,15 +507,21 @@ STALE = [
     "1,050/1,050 (56 files",        # ditto, file-count form; current is 1,091/1,091 (58 files)
     "1,907/1,907",                  # app is 1,931/1,931 (A-Z fix integration); plain 1,907 stays legitimate as labelled recount history
     "403/403",                      # detector is 404/404 (bug-hunt round 2); plain 403 stays legitimate as labelled recount history
-    "+20 repo-only",                # published 1,030 vs repo 1,091 is +61 repo-only; "gap was +20 then" stays legitimate history
-    "+47 repo-only",                # published 1,030 vs repo 1,091 is +61 repo-only; "gap was +47 then" stays legitimate history
+    "+20 repo-only",                # gap closed by npm v0.1.36 (published 1,091 = repo); "gap was +20 then" stays legitimate history
+    "+47 repo-only",                # gap closed by npm v0.1.36 (published 1,091 = repo); "gap was +47 then" stays legitimate history
     "SDK 1,077/1,077",              # repo SDK is 1,091/1,091 (A-Z fix integration, 2026-12-16); plain 1,077 stays legitimate as labelled recount history
     "SDK **1,077/1,077**",          # ditto, headline form
     "SDK 1,083/1,083",              # repo SDK is 1,091/1,091 (A-Z fix integration, 2026-12-16); plain 1,083 stays legitimate as labelled recount history
     "SDK **1,083/1,083**",          # ditto, headline form
     "1,083/1,083 (57 files",        # ditto, file-count form; current is 1,091/1,091 (58 files)
     "1,911/1,911",                  # app is 1,931/1,931 (A-Z fix integration); plain 1,911 stays legitimate as labelled recount history
-    "+53 repo-only",                # published 1,030 vs repo 1,091 is +61 repo-only; "gap was +53 then" stays legitimate history
+    "+53 repo-only",                # gap closed by npm v0.1.36 (published 1,091 = repo); "gap was +53 then" stays legitimate history
+    "+61 repo-only",                # gap closed by npm v0.1.36 publish (published 1,091/1,091 = repo, 2026-12-16); "gap was +61 then" / "+61 in v0.1.36" stay legitimate history
+    "gaspass-sdk@0.1.35",           # npm latest is v0.1.36 (2026-12-16); plain v0.1.35 shipped-in history stays legitimate
+    "published latest v0.1.35",     # ditto
+    "v0.1.35 is the published",     # ditto, FAQ form
+    "published suite 1,030",        # published v0.1.36 suite is 1,091/1,091; "suite was 1,030" stays legitimate history
+    "1,030/1,030 published suite",  # reversed published form; published v0.1.36 suite is 1,091/1,091
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately
@@ -967,11 +977,12 @@ def main():
         if not os.path.exists(os.path.join(ROOT, rel)):
             continue
         text = normalized(rel)
-        for m in re.finditer(r"\((50|51|52|53|54) files\b", text):
+        for m in re.finditer(r"\((50|51|52|53|54|55|56|57) files\b", text):
             before = text[max(0, m.start() - 200):m.start()]
-            counts = re.findall(r"\b(1,030|1030|999|991|986|982|981|976|973|968|964|961|939|919|911|884)\b", before)
+            counts = re.findall(r"\b(1,091|1091|1,083|1,077|1,050|1,030|1030|999|991|986|982|981|976|973|968|964|961|939|919|911|884)\b", before)
             if counts and (
-                counts[-1] in ("1,030", "1030")
+                counts[-1] in ("1,091", "1091")
+                or (counts[-1] in ("1,030", "1030") and m.group(1) != "55")
                 or (m.group(1) in ("50", "51", "52", "54")
                     and counts[-1] in ("999", "991", "986", "982", "981"))
                 or (m.group(1) in ("50", "51")
@@ -980,7 +991,7 @@ def main():
             ):
                 failures.append(
                     f"SDK file count in {rel}: current {counts[-1]} suite "
-                    f"paired with {m.group(1)} files (1,030 suite is 55 files; 999/991/981 suite is 53 "
+                    f"paired with {m.group(1)} files (1,091 suite is 58 files; 1,030 suite is 55 files; 999/991/981 suite is 53 "
                     f"files; 52 was the 976 era, 51 the 939 era, 50 the 911/919 era): "
                     f"{text[max(0, m.start() - 60):m.end() + 20]!r}"
                 )
@@ -1354,22 +1365,29 @@ def main():
     # it must carry the manifest repo headline. Older Unreleased
     # steps stay legitimate only labelled "then".
     changelog = read("sdk/CHANGELOG.md")
-    unreleased = changelog.split("## Unreleased", 1)[-1].split("\n## ", 1)[0]
+    if "## Unreleased" in changelog:
+        unreleased = changelog.split("## Unreleased", 1)[-1].split("\n## ", 1)[0]
+    else:
+        # Just published: no Unreleased section; the top published
+        # section is the current state and must carry the counts.
+        unreleased = changelog.split("\n## ", 1)[-1].split("\n## ", 1)[0]
     unreleased_norm = re.sub(r"\s+", " ", unreleased)
     sdk_headline = f"{counts_manifest.get('sdkTests', 0):,}"
     published_headline = f"{counts_manifest.get('publishedSdkTests', 0):,}"
     gap_now = counts_manifest.get("sdkTests", 0) - counts_manifest.get(
         "publishedSdkTests", 0
     )
-    for needle, what in (
+    needles = [
         (f"{sdk_headline}/{sdk_headline}", "repo suite"),
         (f"({counts_manifest.get('sdkTestFiles')} files", "SDK file count"),
         (f"{published_headline}/{published_headline}", "published suite"),
-        (f"+{gap_now} repo-only", "repo-only gap"),
-    ):
+    ]
+    if gap_now:
+        needles.append((f"+{gap_now} repo-only", "repo-only gap"))
+    for needle, what in needles:
         if needle not in unreleased_norm:
             failures.append(
-                f"sdk/CHANGELOG.md Unreleased: {what} {needle!r} not "
+                f"sdk/CHANGELOG.md top section: {what} {needle!r} not "
                 f"stated (counts-manifest is the source of truth; "
                 f"the Unreleased section is current state, not "
                 f"history)"
@@ -1377,7 +1395,7 @@ def main():
     for m in re.finditer(r"\+(\d+) repo-only(?! then)", unreleased_norm):
         if int(m.group(1)) != gap_now:
             failures.append(
-                f"sdk/CHANGELOG.md Unreleased: stale gap "
+                f"sdk/CHANGELOG.md top section: stale gap "
                 f"'+{m.group(1)} repo-only' (current gap is "
                 f"+{gap_now}; label superseded steps 'then')"
             )

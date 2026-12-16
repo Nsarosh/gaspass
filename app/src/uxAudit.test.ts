@@ -237,7 +237,7 @@ check('Developer Hub foregrounds CLI audit/doctor/preflight with pinned install'
   developerHub.includes('CLI — audit, doctor, preflight') &&
   sdkReference.includes('gaspass-sdk audit --sponsor') &&
   sdkReference.includes('gaspass-sdk doctor') &&
-  sdkReference.includes('npm install gaspass-sdk@0.1.35 viem'));
+  sdkReference.includes('npm install gaspass-sdk@0.1.36 viem'));
 check('no dead AI-suite CSS remnants shipped',
   !/copilot/i.test(css) && !css.includes('.badge.ai'));
 

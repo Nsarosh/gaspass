@@ -1,6 +1,6 @@
 # Changelog — `gaspass-sdk`
 
-## Unreleased (repo-only, not yet published)
+## 0.1.36 — 2026-12-16 (published)
 
 - A-Z fix round: agent-grant `typedData` tamper-check (swapped
   same-typed fields, field-type changes, extra types, salted
@@ -10,8 +10,11 @@
   >uint64 gas/nonce and >uint256 wei refuse; exact maxima
   accepted), forecast/doctor formatters accept their own
   >uint256 output up to the derived bound. Repo suite
-  **1,091/1,091** (58 files); published v0.1.35 suite remains
-  1,030/1,030 (+61 repo-only). Exports 357 unchanged.
+  **1,091/1,091** (58 files), same suite as the repo. Published
+  on npm 2026-12-16 (owner-approved), shipping the +61 tests
+  since v0.1.35 (1,030); registry latest verified +
+  clean-install smoke (import, CLI audit/doctor/preflight).
+  Exports 357 unchanged.
 - Bug-hunt round 2 fixes: wallet provider errors sanitized (no
   raw message/cause credential leak), bundler hex-quantity
   length bound, SVG icon benign-check bypasses closed, ERC-7677

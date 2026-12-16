@@ -1,5 +1,25 @@
 # CHANGELOG — GasPass
 
+## npm 0.1.36 publish (2026-12-16)
+
+- Published `gaspass-sdk@0.1.36` (owner-approved; registry latest
+  verified + clean-install smoke, CLI audit/doctor/preflight),
+  shipping the +61 SDK tests since v0.1.35: A-Z bug-hunt fixes,
+  bug-hunt round-2 fixes, improvement-session CLI DX
+  (--version/help/typo suggestions, fresh-clone bin hint) and the
+  A-Z fix integration (agent-grant `typedData` tamper-check, CLI
+  numeric bounds, forecast/doctor formatter self-reject fix).
+  Published suite **1,091/1,091** (58 files) = repo suite; no
+  repo-only gap remains. Version/count references synced across
+  README/docs/form/app/claims/counts-manifest/bundle mirrors;
+  historical shipped-in figures kept (v0.1.32 = 981, v0.1.33 and
+  v0.1.34 = 999, v0.1.35 = 1,030). Counts otherwise unchanged:
+  app 1,931/1,931 (34 suites), detector 404/404, monitor 76/76,
+  claims 99/99, Foundry 1,954, bundle 155 files; native proof
+  unchanged: 21 sponsored, 8 declines, locked 204.997850804
+  PROS. No contract edit, form submit/email/wallet/live tx/demo
+  upload in this pass.
+
 ## Unreleased — A-Z fix integration round (2026-12-16, base `f98dee6`)
 
 - SDK signing-confusion closed: agent-grant `typedData` is

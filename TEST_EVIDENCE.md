@@ -4,7 +4,7 @@
 > historical audit record — its counts (e.g. app 235/235, R-23 OPEN)
 > are **not** current. Current headline set: Foundry 1,954 · SDK 1,091/1,091 ·
 > app 1,931/1,931 · detector 404/404 · monitor 76/76 · claims 99/99 · npm
-> `gaspass-sdk` v0.1.35 · demo v15 (2:05, recorded before the
+> `gaspass-sdk` v0.1.36 · demo v15 (2:05, recorded before the
 > 2026-12-15 M/F and 2026-12-16 round-3 extensions, current 21/8 proof; demo v15
 > uploaded as current) · 205 PROS locked, 21 sponsored cumulative
 > (2 + 6 M + 5 F + 8 round-3), sender delta 0 wei on all 21, cumulative fees
@@ -14,7 +14,7 @@
 > closure unit only (residual on legacy units). Start from
 > `README.md` (first 2 minutes), `docs/BOUNDARY_PROOF.md`,
 > `docs/LIMITATIONS.md`; reproduce with `./judge-repro.sh`.
-> Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,931/1,931; npm `gaspass-sdk` v0.1.35, published suite 1,030/1,030; repo suite 1,091/1,091 (+61 repo-only, not yet published)); native-proof dates in this document (2026-12-13 funding, 2026-12-15 M/F, 2026-12-16 round-3/declines) are event dates, not the count-sync date.
+> Sync note (2026-12-16): the counts in this document were synced on 2026-12-16 (app 1,931/1,931; npm `gaspass-sdk` v0.1.36, published suite 1,091/1,091; repo suite 1,091/1,091 = published); native-proof dates in this document (2026-12-13 funding, 2026-12-15 M/F, 2026-12-16 round-3/declines) are event dates, not the count-sync date.
 
 > **8.5.81 status update (2026-12-11):** this deliverable records
 > the audit-time state and is preserved as history. Since the audit:

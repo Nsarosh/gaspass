@@ -148,7 +148,7 @@ test('mutation: extended total without the M/F split fails', () => {
 });
 
 test('mutation: publishedSdkTests credited above the repo count fails', () => {
-  // Published npm v0.1.35 suite (1,030), repo suite 1,091; the
+  // Published npm v0.1.36 suite (1,091) = repo suite 1,091; the
   // false-pass this field bans is crediting the published package
   // with more tests than the repo has.
   const { problems } = run(mutated({
@@ -200,9 +200,9 @@ test('published-suite scanner: honest contrast forms yield only the published co
   // published-suite claim too — a stale "999/999 published suite"
   // passed FAQ/PREFLIGHT_CLI while only the forward forms scanned.
   assert.deepEqual(
-    publishedSuiteClaims('v0.1.35 (1,030/1,030 published suite, repo suite 1,091/1,091, +61 repo-only)')
+    publishedSuiteClaims('v0.1.36 (1,091/1,091 published suite, repo suite 1,091/1,091 = published)')
       .map((c) => c.count),
-    [1030],
+    [1091],
   );
   assert.deepEqual(
     publishedSuiteClaims('published 2026-12-16, 999/999 published suite; repo 1,030/1,030')

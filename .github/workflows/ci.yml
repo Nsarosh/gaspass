@@ -351,8 +351,8 @@ jobs:
       # deployments/native-sponsor.json, sdk/API_REFERENCE.md,
       # judge-repro.sh, verify-claims pins, CI MIN_PASSED, README,
       # submission-bundle tree) and fails with file:line/field on
-      # drift. It also pins the published npm suite (1,030 for
-      # 0.1.35, repo suite 1,091/1,091, +61 repo-only) and bans any
+      # drift. It also pins the published npm suite (1,091 for
+      # 0.1.36; repo suite 1,091/1,091 = published, no gap) and bans any
       # judge-facing doc misstating the published count. Its mutation test
       # proves the gate can fail (locked +1 wei, sender delta
       # 1 wei, claims 98/99, previous npm version, misstated

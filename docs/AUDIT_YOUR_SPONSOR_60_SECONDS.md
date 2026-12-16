@@ -31,7 +31,7 @@ npm --prefix sdk ci          # once; may need network
 npm --prefix sdk run build   # once; the bin imports sdk/dist/
 ```
 
-Node >= 20.19. The published npm package `gaspass-sdk` v0.1.35
+Node >= 20.19. The published npm package `gaspass-sdk` v0.1.36
 carries the basic offline preflight plus the audit, native doctor
 and verify tools below (`npx gaspass-sdk audit ...`); from a clone,
 after the build above, the same command is

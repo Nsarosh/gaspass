@@ -7,7 +7,7 @@ record the exact submitted HEAD at submission time (step 1 below;
 do not rely on a HEAD pinned in this runbook),
 Foundry 1,954/0/0, SDK 1,091/1,091, app 1,931/1,931, detector 404/404,
 monitor 76/76, submission bundle 155 files,
-npm `gaspass-sdk` v0.1.35, demo
+npm `gaspass-sdk` v0.1.36, demo
 demo v15 release live (2:05, https://github.com/Nsarosh/gaspass/releases/tag/demo-v15; superseded v9 is history),
 kata evidence pack + `./judge-repro.sh` + preflight CLI + native
 willPay adapter (deployed parity-only policy ledger) + live target-call evidence all in repo (Option A+B, 2026-12-11).
