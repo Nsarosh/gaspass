@@ -40,7 +40,7 @@ not paste around it.
   attempts, two FC10 TX_OVER_SIZE rejections never landed, FC3
   runner crash reconciled read-only, not retried), sender delta
   0 wei on all 21, cumulative fees 0.002149196 PROS, locked now
-  204.997850804 PROS wei-exact (≈99.99935% returnable), sender
+  204.997850804 PROS wei-exact (≈99.99895% returnable), sender
   budgets 0/0 (fail-closed), 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7). Demo v13
   predates the M/F extensions (stale for native counts; no demo
   v14 uploaded as current). Re-verify the locked balance on-chain at

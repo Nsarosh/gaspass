@@ -70,9 +70,9 @@ Audit your sponsor in 60 seconds: [`docs/AUDIT_YOUR_SPONSOR_60_SECONDS.md`](docs
 
 Honesty note on timing: the clone-and-repro path (`git clone` + `./judge-repro.sh`, listed in the "Verify in 60 seconds" block above) is not a 60-second path on a cold machine — cloning plus the first SDK install can take a few minutes; the 60-second paths are the no-clone dashboard and, once installed, the npm preflight commands.
 
-Limits are stated once above ([Limits, stated first](#limits-stated-first)) and in full in [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md).
+Limits are stated first above ([Limits, stated first](#limits-stated-first)), in full in [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md), and repeated below only where a section's own claim needs its bound beside it.
 
-Disclosure, up front: the extended native sequences took 38 attempts for 36 landed broadcasts in total (M sequence 18 attempts / 18 landed; F sequence 20 attempts / 18 landed — two FC10 attempts rejected before landing, one FC3 runner crash after broadcast, reconciled read-only and not retried) — full detail below. Separately, decline broadcasts 2026-12-16: **8/8 landed + 6 config** set/restore, not counted in the 21 sponsored or the 38/36 line. SDK surface: 357 exports.
+Disclosure, up front: the extended native sequences took 38 attempts for 36 landed broadcasts in total (M sequence 18 attempts / 18 landed; F sequence 20 attempts / 18 landed — two FC10 attempts rejected before landing, one FC3 runner crash after broadcast, reconciled read-only and not retried) — full detail below. Separately, decline broadcasts 2026-12-16: **8/8 landed + 6 config** set/restore for the decline batch (round-3 added a further 10 config broadcasts, hashes not recorded in evidence), not counted in the 21 sponsored or the 38/36 line. SDK surface: 357 exports.
 
 **Judge map (read in this order):** [`docs/README.md`](docs/README.md) (docs index) → [`docs/REVIEWER_MANUAL.md`](docs/REVIEWER_MANUAL.md) (5/15/60-minute paths) → [`docs/EVIDENCE_MAP.md`](docs/EVIDENCE_MAP.md) (claim → evidence → re-check) → [`docs/EVALUATOR_CHECKLIST.md`](docs/EVALUATOR_CHECKLIST.md) (criterion → evidence) → [`docs/VERIFY_EVERY_CLAIM.md`](docs/VERIFY_EVERY_CLAIM.md) (hashes + one-command check). Developer entry: [`docs/QUICKSTART.md`](docs/QUICKSTART.md).
 
@@ -105,8 +105,10 @@ note only states the reading order.
 Atlantic testnet, chain **688689**): **(1) Native (Track 1,
 primary)** — sponsored transactions (type `0x53`) via GasPass's
 own organizer-funded sponsor: **205 PROS locked**, live
-boundary + control plus 6 M-sequence and 5 F-sequence
-sponsored txs on 2026-12-15 (**21 sponsored txs** total), **sender delta 0 wei**
+boundary + control on 2026-12-13 plus 6 M-sequence and
+5 F-sequence sponsored txs on 2026-12-15 plus 8 round-3
+sponsored txs on 2026-12-16 (2 + 6 M + 5 F + 8 round-3 =
+**21 sponsored txs** total), **sender delta 0 wei**
 on all 21 (judge box
 below; `docs/BOUNDARY_PROOF.md` §3). **(2) ERC-4337
 fallback/portability** — same policy/quota/accounting on
@@ -307,7 +309,7 @@ cases, not live production users; proof below.)
 >   (`docs/BOUNDARY_PROOF.md` §1/§3).
 > - **About the 205 PROS lock.** 205 was the organizer's lock
 >   amount, not a GasPass requirement and not an amount spent: the
->   proofs spent 0.002149196 PROS in total (0.00065% of the
+>   proofs spent 0.002149196 PROS in total (0.001048% of the
 >   lock). The larger lock buys a
 >   higher per-transaction fee ceiling and absolute fee budget; it
 >   is not claimed to be more capital-efficient per transaction
@@ -323,7 +325,8 @@ cases, not live production users; proof below.)
 >   remaining gap is conceded, and the ERC-4337 op2–op6 coverage is
 >   not counted as native proof. The standing limits (no public
 >   ERC-4337 bundler yet, single operator key, no external audit yet)
->   are stated once with mitigations in "Limits, stated first" above;
+>   are stated with mitigations in "Limits, stated first" above
+>   (and in full in the Limitations section below);
 >   full list: `docs/LIMITATIONS.md`.
 >
 > Reading path: `docs/REVIEWER_MANUAL.md` ·
@@ -333,7 +336,7 @@ cases, not live production users; proof below.)
 
 ### Track 1 native proof — hashes
 
-**Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both; locked then 204.999772581 PROS. **Extensions (2026-12-15):** M sequence 6 further sponsored txs (18 landed, all PASS; new fees 0.000606092 PROS; locked then 204.999166489 PROS, historical M end state), then F sequence 5 further sponsored txs (18 landed of 20 attempts — two FC10 broadcasts rejected TX_OVER_SIZE before inclusion, never landed; one FC3 runner crash after broadcast, reconciled read-only, not retried; new fees 0.000499741 PROS, owner config cost 0.000545279 PROS paid separately). Cumulative fees 0.002149196 PROS, locked now 204.997850804 PROS wei-exact, cap 10 gwei, budgets 0/0 fail-closed, config restored, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7, type 0x53, status 0, sender paid, locked delta 0). Evidence `evidence/native-proof-extended/RESULT.md` + `evidence/native-proof-extended-f/RESULT.md`; hashes in `docs/BOUNDARY_PROOF.md` §3. Demo v9 and v13 both predate the F sequence (v13 is the current public recording but stale for native counts — it does not show 21 sponsored txs); no demo v14 is uploaded as current.
+**Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both; locked then 204.999772581 PROS. **Extensions (2026-12-15):** M sequence 6 further sponsored txs (18 landed, all PASS; new fees 0.000606092 PROS; locked then 204.999166489 PROS, historical M end state), then F sequence 5 further sponsored txs (18 landed of 20 attempts — two FC10 broadcasts rejected TX_OVER_SIZE before inclusion, never landed; one FC3 runner crash after broadcast, reconciled read-only, not retried; new fees 0.000499741 PROS, owner config cost 0.000545279 PROS paid separately), then round-3 on 2026-12-16 added 8 more sponsored txs (2 node-rejected broadcasts disclosed in `evidence/native-round3/RESULT.md`; 2 + 6 M + 5 F + 8 round-3 = 21). Cumulative fees 0.002149196 PROS, locked now 204.997850804 PROS wei-exact, cap 10 gwei, budgets 0/0 fail-closed, config restored, 8 decline broadcasts landed 2026-12-16 (Decisions 9/6/8/3/2/1/4/7, type 0x53, status 0, sender paid, locked delta 0). Evidence `evidence/native-proof-extended/RESULT.md` + `evidence/native-proof-extended-f/RESULT.md`; hashes in `docs/BOUNDARY_PROOF.md` §3. Demo v9 and v13 both predate the F sequence (v13 is the current public recording but stale for native counts — it does not show 21 sponsored txs); no demo v14 is uploaded as current.
 **Foundry 1,954 · SDK 991/991 (published npm v0.1.32 suite 981/981; +10 repo-only tests since) · app 1,895/1,895 (34 suites) · detector 396 · monitor 76** (all green; docs-only commits do not move these counts) ·
 **[Demo video v13 (2:51, English voiceover + captions; predates the 21-tx proof)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v13)**
 (current demo; superseded v9 stated recording-time counts claims 77/77, SDK 856/856, app 1,744/1,744 — historical, predates native funding) · **npm `gaspass-sdk` v0.1.32**.
@@ -1061,8 +1064,7 @@ consumed 1,018,738,000,000,000 wei) is in `evidence/quota-redeploy/RESULT.md`.
 
 ## Test evidence
 
-Current counts (2026-12-14, incl. native adapter, ScopedAuthorization
-enforcement, and Day 1 S1-02/03/04 fixes) unless labelled with an
+Current counts (2026-12-16) unless labelled with an
 older measurement point; commands in `docs/QUICKSTART.md` §3. CI
 (`.github/workflows/ci.yml`, 7 jobs (6 gating: SDK, judge repro, app,
 clone smoke, detector+monitor, Foundry exact green gate; + 1 report-only)) runs the same suites —

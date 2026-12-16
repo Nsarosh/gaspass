@@ -20,8 +20,9 @@ owner-supplied (see
 ## Source tree this bundle was copied from
 
 - Public repo: https://github.com/Nsarosh/gaspass (`main`); bundle
-  copies last re-synced 2026-12-15 against `main` (21 sponsored
-  native transactions); the final submitted commit is recorded at
+  copies last re-synced 2026-12-16 against `main` (21 sponsored
+  native transactions: 2 on 2026-12-13 + 6 M + 5 F on
+  2026-12-15 + 8 round-3 on 2026-12-16); the final submitted commit is recorded at
   submission, not pre-claimed here.
 - Historical origin (labelled history, not the current source):
   worktree `~/workspace/8577-nemotron-audit/worktree`, branch
@@ -29,11 +30,22 @@ owner-supplied (see
   Foundry counts then measured at `f56148a` (1,469/56/2) — superseded
   by the current counts below.
 - Bundle documents are copies of files in that tree (see
-  `MANIFEST.md`), byte-identical except bundle-only
-  README/SOURCE_REFERENCE/MANIFEST/ROUTE and link-adjusted mirrors
-  (e.g. PROJECT_README, feature-ui/SDK_README).
-  If any source changes, re-sync copies and regenerate `MANIFEST.md`
-  before sending.
+  `MANIFEST.md`), with three honesty classes, not a blanket
+  byte-identical claim: (1) current-facing mirrors named in
+  `scripts/check_doc_claims.py` MIRROR_PAIRS are identical to
+  their sources once Markdown link destinations are normalised
+  for the bundle location (e.g. PROJECT_README,
+  feature-ui/SDK_README), and `evidence/claims.json`,
+  `deployment/native-sponsor.json` and
+  `submission/FORM_TRACK1_FROZEN.md` are byte-identical copies;
+  (2) bundle-only README/SOURCE_REFERENCE/MANIFEST/ROUTE have no
+  single source file; (3) dated audit/feature-ui reports and the
+  evidence subset are snapshots of their era — in particular the
+  Dec-15 M/F extended-proof dirs and the Dec-16
+  `evidence/native-round3/` + `evidence/native-decline-broadcasts/`
+  dirs are repo-only and NOT in this bundle (hashes in the form
+  paste blocks). If any source changes, re-sync copies and
+  regenerate `MANIFEST.md` before sending.
 
 ## Main repo / deployment record
 
@@ -75,9 +87,10 @@ Detail and sourcing are in `SUBMISSION_README.md` and
 - Historical deployment verification at commit `91998ce`:
   VerifyDeployment 24 passed / 0 failed / 0 warnings.
 - Live proof, native first (Track 1 primary): `GasPassNativeSponsor`
-  organizer-funded 205 PROS locked 2026-12-13 (cap 10 gwei); **13
+  organizer-funded 205 PROS locked 2026-12-13 (cap 10 gwei); **21
   sponsored native type-`0x53` transactions** (2 on 2026-12-13 +
-  6 M-sequence + 5 F-sequence on 2026-12-15; F: 18 landed of 20
+  6 M-sequence + 5 F-sequence on 2026-12-15 + 8 round-3 on
+  2026-12-16; F: 18 landed of 20
   attempts, FC10 pre-landing rejects + FC3 post-verify runner crash
   disclosed), sender delta 0 wei on all 21, cumulative fees
   0.002149196 PROS, locked 204.997850804 PROS, budgets 0/0

@@ -38,6 +38,8 @@
     "senderBudgetsAfter": "0 (fail-closed)"
   },
   "lockedBalanceAsOfBlock": 34688509,
+  "lockedBalanceAsOf": "after the 2026-12-16 round-3 sponsored extension and decline broadcasts (evidence/native-round3/RESULT.md); lockedBalanceAsOfBlock 34688509 is the 2026-12-15 F-sequence final-state block, NOT the round-3 end block (round-3 end block not recorded in evidence)",
+  "lockedBalanceAsOfDate": "2026-12-16",
   "fundingLockTx": "0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8",
   "fundingLockBlock": 34574573,
   "fundingLockedWei": "205000000000000000000",
@@ -407,31 +409,38 @@
     "date": "2026-12-16",
     "evidence": "evidence/native-decline-broadcasts/RESULT.md",
     "landed": 6,
+    "landedTotal": 8,
+    "landedScope": "landed=6 is the decline batch (Decisions 9/6/8/3/2/1, evidence/native-decline-broadcasts/); landedTotal=8 adds round-3 D4/D7 (evidence/native-round3/RESULT.md); declineTxs lists all 8",
     "configBroadcasts": 6,
+    "configBroadcastsScope": "6 decline-batch set/restore only; round-3 added a further 10 config broadcasts, hashes not recorded in evidence",
     "decisionsBroadcast": [
       9,
       6,
       8,
       3,
       2,
-      1
-    ],
-    "decisionsPreviewOnly": [
+      1,
       4,
       7
     ],
+    "decisionsPreviewOnly": [],
     "declineSenderPaidWei": "264732000000000",
+    "declineSenderPaidWeiTotal": "357495000000000",
+    "declineSenderPaidWeiScope": "declineSenderPaidWei is the 6-decline batch; total adds round-3 D4/D7 92763000000000",
     "configOwnerPaidWei": "228423000228423",
     "lockedWei": "204997850803999797148",
     "budgetsAfter": "0/0",
-    "sponsoredCountUnchanged": 13,
+    "sponsoredTotalAfterRound3": 21,
+    "sponsoredBreakdown": "2 (2026-12-13) + 6 M + 5 F (2026-12-15) + 8 round-3 (2026-12-16)",
     "declineTxs": [
       "0x1fc260d99ddabc077700195cce05ce2132e6584e5ab73e19d8fe99fd341f5091",
       "0xec8f310887f7b981795c13c48d68cc65fbb17e21b1b52ef09ae82403399c33d0",
       "0x9b16f42a2a930040e18b8607507e331c79fc16ccf46e968dda2725cc8e7e790a",
       "0x427012598fcbcb03b4d487e02fd9ebabddcc3d8d995bce790986fbdbc6914701",
       "0xf4469d8928e79572272e4663d2f0d160cd2fc491e684bc7a6c8f4131e43a864d",
-      "0x5013ef16530b6231cf886ea6188cca6a90a7d8b48802cc66c1a3e7883bd68ef5"
+      "0x5013ef16530b6231cf886ea6188cca6a90a7d8b48802cc66c1a3e7883bd68ef5",
+      "0x82ecd939b5eb98f94af2edf21a552ebc9c30d20851c5816e40b9017fec5e93b0",
+      "0x9f3f778648c8439f7031b083f4156474d15ff304625a6162ba375f125b35f763"
     ],
     "configTxs": [
       "0x5ca9242f90b6f4fec58eeb6e3b34f6304e51c0bce222974fc06be66c710a1fe1",

@@ -1,9 +1,9 @@
 # Test Evidence — GasPass Phase 8.5.77 (Nemotron Audit, Phase 2)
 
-> **Current-state pointer (2026-12-15):** the body below is a dated
+> **Current-state pointer (2026-12-16):** the body below is a dated
 > historical audit record — its counts (e.g. app 235/235, R-23 OPEN)
 > are **not** current. Current headline set: Foundry 1,954 · SDK 991/991 ·
-> app 1,895/1,895 · detector 396/396 · claims 99/99 · npm
+> app 1,895/1,895 · detector 396/396 · monitor 76/76 · claims 99/99 · npm
 > `gaspass-sdk` v0.1.32 · demo v13 (2:51, recorded before the
 > 2026-12-15 M/F and 2026-12-16 round-3 extensions, stale for native counts; no demo v14
 > uploaded as current) · 205 PROS locked, 21 sponsored cumulative

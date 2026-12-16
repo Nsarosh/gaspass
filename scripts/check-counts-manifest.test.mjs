@@ -138,7 +138,7 @@ test('mutation: extended total without the M/F split fails', () => {
 
 test('mutation: publishedSdkTests credited with the repo count fails', () => {
   // The false-pass this field exists to ban: published npm suite
-  // (981) stated as the repo suite (982, +5 repo-only test).
+  // (981) stated as the repo suite (991, +10 repo-only tests).
   const { problems } = run(mutated({
     publishedSdkTests: manifest.sdkTests,
   }));

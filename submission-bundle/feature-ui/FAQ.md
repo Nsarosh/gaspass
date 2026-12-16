@@ -376,8 +376,8 @@ label; do not apply an exchange rate between the two labels.
 No. 205 PROS was the organizer's lock amount after source/bytecode
 review (10 gwei cap), not a GasPass requirement. **Locked is not
 spent:** the live proofs consumed **0.002149196 PROS** in total
-(0.00065% of the lock); **204.997850804 PROS** stayed locked
-(99.99935%, wei-exact, sender budgets back to 0/0) and returns to the Event Treasury after judging. A
+(0.001048% of the lock); **204.997850804 PROS** stayed locked
+(99.99895%, wei-exact, sender budgets back to 0/0) and returns to the Event Treasury after judging. A
 ~45 PROS / 2 gwei lock like comparable Track 1 entries would also
 have covered the proof — almost none of either lock is spent by a
 boundary proof, so "205 vs 45 spent" is the wrong comparison.
@@ -521,8 +521,10 @@ review — Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: 
 policy ledger (holds no funds, pays no gas) plus the funded
 `ISponsor.willPay` sponsor at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`
 (registry cap 10 gwei; boundary `run(0)` [`0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) status 0, control
-`run(1)` [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) status 1, sender delta 0 both; extended 2026-12-15 first to 8 sponsored txs (M sequence),
-then to 21 sponsored txs (F sequence), sender delta 0 on all 21, locked 204.997850804
+`run(1)` [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) status 1, sender delta 0 both; extended 2026-12-15 first to 8 sponsored txs (2 + 6 M sequence),
+then to 13 sponsored txs (5 F sequence), then 2026-12-16
+round-3 to 21 sponsored txs (8 round-3; 2 + 6 M + 5 F +
+8 round-3), sender delta 0 on all 21, locked 204.997850804
 PROS, budgets back to 0/0 fail-closed, config restored; vault remainder returns to Event Treasury
 `0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B` after judging). The ERC-4337 path is also proven live
 (op1–op6, I1 wei-exact on successes) (`docs/NATIVE_WILLPAY_ADAPTER.md`,

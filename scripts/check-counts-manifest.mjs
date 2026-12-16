@@ -29,9 +29,12 @@
  *   README.md + judge-facing docs     every "published ... suite N"
  *                                     claim equals publishedSdkTests
  *                                     (981 for npm 0.1.32, NOT the
- *                                     repo SDK count 986 — the +1
- *                                     repo-only test is not in the
- *                                     published tarball suite)
+ *                                     repo SDK count 991 — the +10
+ *                                     repo-only tests are not in the
+ *                                     published tarball suite); the
+ *                                     claims npm outcome repo-suite
+ *                                     and +N repo-only figures are
+ *                                     bound to sdkTests / the gap
  *   sdk/test/ + sdk/vitest.config.ts  SDK test-file count on disk
  *                                     (the vitest include pattern)
  *   app/src/ + app/package.json       app suite count on disk and
@@ -81,8 +84,8 @@ export function countTestFiles(root, relDir) {
  * "published npm v0.1.32 suite 981/981", "published suite 981
  * tests", "published 981/981 suite". The scan stops at ';' and at
  * end-of-line, so the legitimate contrast form "published suite
- * 981/981; repo suite 986/986 (+5 repo-only...)" yields only 981,
- * and a bare "published SDK + ... 986 SDK (repo)" (no suite count
+ * 981/981; repo suite 991/991 (+10 repo-only...)" yields only 981,
+ * and a bare "published SDK + ... 991 SDK (repo)" (no suite count
  * claimed for the published package) yields nothing. Historical
  * published-suite figures live in CHANGELOG.md, which is history
  * and deliberately not scanned; every scanned doc states current
@@ -111,11 +114,11 @@ export function publishedSuiteClaims(textContent) {
 /**
  * The false-pass pattern this gate exists to ban: crediting the
  * published package with the repo suite count, e.g. "published npm
- * v0.1.32 suite is 986/986, the same suite" when the published
- * suite is 981 and 986 includes a repo-only test. The tempered
+ * v0.1.32 suite is 991/991, the same suite" when the published
+ * suite is 981 and 991 includes repo-only tests. The tempered
  * scan refuses to cross an intervening "N/N" pair, so the honest
- * contrast "published suite 981/981, +5 repo-only test since (repo
- * 986/986)" does not match — the first count after "published"
+ * contrast "published suite 981/981, +10 repo-only tests since (repo
+ * 991/991)" does not match — the first count after "published"
  * must be the repo count itself.
  */
 export function hasPublishedRepoCountClaim(textContent, repoCount) {
@@ -222,7 +225,7 @@ export function checkCountsManifest({ root, manifest: m }) {
 
   // --- published npm suite vs repo SDK suite -----------------------
   // The published tarball suite (981 for 0.1.32) and the repo suite
-  // (986) differ by the repo-only test(s) added since publish.
+  // (991) differ by the repo-only tests added since publish.
   // Crediting the published package with the repo count is a false
   // claim a judge can falsify with one clean install, so the two
   // numbers are separate manifest fields and every current
@@ -235,6 +238,25 @@ export function checkCountsManifest({ root, manifest: m }) {
     'evidence/claims.json', 'published SDK suite');
   eq('publishedSdkTests', publishedInClaims?.[2],
     'evidence/claims.json', 'published SDK suite');
+  // Bind the claims npm outcome's repo-suite figure too: it lagged
+  // at 986/+5 while the manifest moved to 991/+10, and no check
+  // compared it (fixall2 S3, H4).
+  const repoInClaims = npmClaim?.outcome
+    ?.match(/repo suite (\d+)\/(\d+) with \+(\d+) repo-only/);
+  eq('sdkTests', repoInClaims?.[1],
+    'evidence/claims.json', 'repo suite');
+  eq('sdkTests', repoInClaims?.[2],
+    'evidence/claims.json', 'repo suite');
+  checks++;
+  if (Number(repoInClaims?.[3]) !==
+      Number(repoInClaims?.[1]) - Number(publishedInClaims?.[1])) {
+    problems.push(
+      `sdkTests: evidence/claims.json repo-only gap ` +
+        `${JSON.stringify(repoInClaims?.[3])} != claims repo suite ` +
+        `${repoInClaims?.[1]} - claims published suite ` +
+        `${publishedInClaims?.[1]}`,
+    );
+  }
   // Version from the claims source, not the manifest field, so an
   // npmVersion drift fails naming npmVersion only (no cascade).
   contains('publishedSdkTests', 'README.md',

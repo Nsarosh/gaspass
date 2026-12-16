@@ -22,7 +22,11 @@ to FAIL); it discloses no public ERC-4337 bundler on Pharos Atlantic
 yet and no external audit yet — bundler transport is live-proven
 (2026-12-13) via a self-hosted loopback shim (op6), with no
 public/production bundler.
-Cite v13. The superseded v9 (2:57, 177 s) states recording-time
+Current counts (2026-12-16, not spoken in v13): Foundry
+1,954/0/0 · SDK 991/991 (published npm v0.1.32 suite 981/981,
++10 repo-only) · app 1,895/1,895 · detector 396/396 ·
+monitor 76/76; native proof 21 sponsored (2 + 6 M + 5 F +
+8 round-3) + 8 declines. Cite v13. The superseded v9 (2:57, 177 s) states recording-time
 counts (claims 77/77, Foundry 1,954/0/0, SDK 856/856, app
 1,744/1,744, npm `gaspass-sdk` v0.1.30), predates the 2026-12-13
 native funding, and remains history only — its counts are not
@@ -47,7 +51,7 @@ bundler; Slither triaged; no external audit). Dashboard scene is an
 illustrative render, labelled on screen — no capture presented as
 live state. Counts as rendered, current at `23c0949`: Foundry
 1,942/0/0 · SDK 808/808 · app 1,696/1,696 (detector 396,
-intelligence 59, monitor 76). If counts move after `23c0949`,
+intelligence 59 — module since removed (AI Intelligence Suite removal, 2026-12-16) — monitor 76). If counts move after `23c0949`,
 disclose recording-vs-current. Storyboard + exact captions:
 `docs/DEMO_V6_STORYBOARD.md` (v6 storyboard, historical). Burned-in captions + embedded mov_text
 track + SRT sidecar; synthesized sound only, no voiceover. QA: full
@@ -157,9 +161,13 @@ op3 tx
 > and proof paymasters) with no hosted service; audits in the repo
 > are agent audits, not an independent external audit. Test suites:
 > Foundry 1,891 passed / 0 failed / 0 skipped; SDK 808/808,
-> app 1,696/1,696, detector 396/396, intelligence 59/59, monitor 76/71.
-> The native willPay adapter is a parity-only policy ledger (holds
-> no funds, pays no gas), and ScopedAuthorization scope enforcement
+> app 1,696/1,696, detector 396/396, intelligence 59/59, monitor 76/76
+> (recording-time counts in this v9-era script; current counts
+> are stated in the recording-status note above).
+> The native willPay adapter (`GasPassWillPayPolicy`) is a
+> parity-only policy ledger (holds no funds, pays no gas) —
+> distinct from the funded `GasPassNativeSponsor`, which is the
+> live native rail (21 sponsored, sender delta 0 wei), and ScopedAuthorization scope enforcement
 > is live on the proof and full-stack units — singleton and unit
 > remain scope-blind."
 
@@ -178,9 +186,11 @@ a live read.
 
 - Production-ready / fully secure / enterprise-grade.
 - An independent external audit (agent/model audits only, labelled).
-- A bundler-transported target call, streams live, a public bundler, live
-  native willPay sponsorship (adapter is a deployed parity-only
-  policy ledger), a hosted detector service (the Sponsor-Intelligence-screen feed is
+- A bundler-transported target call, streams live, a public bundler,
+  sponsorship by the parity-only adapter itself
+  (`GasPassWillPayPolicy` holds no funds and pays no gas; live
+  native sponsorship is the funded `GasPassNativeSponsor` only,
+  21 sponsored txs, sender delta 0 wei), a hosted detector service (the Sponsor-Intelligence-screen feed is
   browser-local, 10,000-block singleton/unit/proof window), scope
   enforcement on the singleton/unit (proof + full-stack units only), current RPC health/balances from historical records, or the
   v3 video's counts as current.
