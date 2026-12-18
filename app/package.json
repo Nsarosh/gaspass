@@ -3,7 +3,7 @@
     "@fontsource/geist-sans": "^5.3.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "viem": "^2.37.0"
+    "viem": "^2.58.13"
   },
   "description": "GasPass dashboard \u2014 read-only inspection of sponsor budgets, policies, quotas, streams and entitlements on Pharos Atlantic Testnet (live chain reads by default, labelled demo sample data on request). No wallet, no signing, no transactions.",
   "devDependencies": {
